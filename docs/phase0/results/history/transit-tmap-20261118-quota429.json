@@ -1,0 +1,452 @@
+{
+  "generatedAt": "2026-11-18T16:02:07",
+  "provider": "tmap",
+  "status": "PROBED",
+  "calls": 32,
+  "checklist": {
+    "multipleRoutes": null,
+    "totalTransferWalk": null,
+    "segmentModeAndTime": null,
+    "departureTimeParam": "DOC_SUPPORTED",
+    "successRate": 0.0,
+    "successRatePass(>=0.95)": false,
+    "natureDestinationsOk": "0/20",
+    "latencyMs": {
+      "p50": 68,
+      "p95": 81
+    },
+    "storageTerms": "MANUAL_CHECK_REQUIRED"
+  },
+  "timeParamCheck": {
+    "pair": "부평역→구월동 로데오거리",
+    "http": [
+      429,
+      429
+    ],
+    "totalsChanged": false
+  },
+  "pairs": [
+    {
+      "origin": "부평역",
+      "destination": "구월동 로데오거리",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "부평역",
+      "destination": "홍대입구역",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "부평역",
+      "destination": "서울숲",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "부평역",
+      "destination": "올림픽공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "부평역",
+      "destination": "인천대공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "부평역",
+      "destination": "일산호수공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "수원역",
+      "destination": "구월동 로데오거리",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "수원역",
+      "destination": "홍대입구역",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "수원역",
+      "destination": "서울숲",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "수원역",
+      "destination": "올림픽공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "수원역",
+      "destination": "인천대공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "수원역",
+      "destination": "일산호수공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "서울역",
+      "destination": "구월동 로데오거리",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "서울역",
+      "destination": "홍대입구역",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "서울역",
+      "destination": "서울숲",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "서울역",
+      "destination": "올림픽공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "서울역",
+      "destination": "인천대공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "서울역",
+      "destination": "일산호수공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "강남역",
+      "destination": "구월동 로데오거리",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "강남역",
+      "destination": "홍대입구역",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "강남역",
+      "destination": "서울숲",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "강남역",
+      "destination": "올림픽공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "강남역",
+      "destination": "인천대공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "강남역",
+      "destination": "일산호수공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "홍대입구역",
+      "destination": "구월동 로데오거리",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "홍대입구역",
+      "destination": "강남역",
+      "destKind": "COMMERCIAL",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "홍대입구역",
+      "destination": "서울숲",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "홍대입구역",
+      "destination": "올림픽공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "홍대입구역",
+      "destination": "인천대공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    },
+    {
+      "origin": "홍대입구역",
+      "destination": "일산호수공원",
+      "destKind": "NATURE",
+      "http": 429,
+      "error": "HTTP 429",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    }
+  ],
+  "responseSchema": null,
+  "privateDetail": "쌍별 외부 제공자 값은 data/private/phase0/ (git 제외)로 이동"
+}

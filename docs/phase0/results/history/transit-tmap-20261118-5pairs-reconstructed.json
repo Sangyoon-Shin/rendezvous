@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-11-18 (재구성)",
+  "provider": "tmap",
+  "note": "원본 파일은 이후 실행(429 한도 초과)에 덮어써져 사라짐. 같은 대화에서 출력된 값으로 재구성한 기록이다. 응답 원문은 포함하지 않는다.",
+  "status": "PROBED",
+  "calls": 7,
+  "checklist": {
+    "multipleRoutes": true,
+    "totalTransferWalk": true,
+    "segmentModeAndTime": true,
+    "departureTimeParam": "DOC_SUPPORTED (소요 시간 불변, service 운행 여부만 변화)",
+    "successRate": 1.0,
+    "natureDestinationsOk": "3/3",
+    "latencyMs": {
+      "p50": 581,
+      "p95": 736
+    },
+    "storageTerms": "MANUAL_CHECK_REQUIRED"
+  },
+  "pairs": [
+    {
+      "origin": "부평역",
+      "destination": "구월동 로데오거리",
+      "routeCount": 10
+    },
+    {
+      "origin": "부평역",
+      "destination": "홍대입구역",
+      "routeCount": 10
+    },
+    {
+      "origin": "부평역",
+      "destination": "서울숲",
+      "routeCount": 10
+    },
+    {
+      "origin": "부평역",
+      "destination": "올림픽공원",
+      "routeCount": 10
+    },
+    {
+      "origin": "부평역",
+      "destination": "인천대공원",
+      "routeCount": 10
+    }
+  ],
+  "walkCheck": {
+    "pair": "부평역→인천대공원",
+    "legsSumEqualsTotal": true
+  },
+  "privateDetail": "쌍별 외부 제공자 값은 data/private/phase0/ (git 제외)로 이동"
+}

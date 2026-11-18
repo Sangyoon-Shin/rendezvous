@@ -1,0 +1,38 @@
+# ---- 비밀값: 실제 환경 변수 파일은 커밋하지 않는다 (.env.example 만 커밋) ----
+.env
+.env.*
+!.env.example
+*.local
+
+# ---- OS / 에디터 ----
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# ---- Python (tools/) ----
+__pycache__/
+*.pyc
+
+# ---- 로그 ----
+*.log
+logs/
+
+# ---- backend (Gradle) ----
+backend/.gradle/
+backend/build/
+backend/bin/
+backend/out/
+
+# ---- frontend (Node/Vite) ----
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# ---- 원천 데이터 (용량·라이선스 문제로 저장소에 넣지 않음) ----
+data/raw/
+
+# ---- 로컬 전용 분석 데이터 (외부 제공자 값 포함, 약관 확인 전 저장소 금지: 명세서 17.4) ----
+data/private/

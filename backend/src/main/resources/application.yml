@@ -1,0 +1,37 @@
+# 공통 설정. 비밀값(DB 비밀번호, API 키)은 여기에 쓰지 않는다.
+# 값은 OS 환경 변수 또는 backend/.env 파일(.env.example 참고)에서 읽는다.
+spring:
+  application:
+    name: meetpoint
+  config:
+    # backend/.env 가 있으면 properties 형식으로 읽는다. 없으면 무시.
+    import: optional:file:.env[.properties]
+  profiles:
+    # local: PostgreSQL/PostGIS 연결 / nodb: DB 없이 실행 (DB 상태는 NOT_CONFIGURED)
+    default: local
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  version: 0.0.1-SNAPSHOT
+  cors:
+    # 쉼표로 구분한 허용 Origin 목록
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    # 요청 추적용 requestId 를 모든 로그에 붙인다 (RequestLoggingFilter)
+    level: "%5p [%X{requestId:-}]"
+  level:
+    com.example.meetpoint: ${LOG_LEVEL:INFO}

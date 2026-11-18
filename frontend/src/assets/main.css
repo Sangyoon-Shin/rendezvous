@@ -1,0 +1,61 @@
+:root {
+  --color-bg: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-text: #1f2328;
+  --color-text-muted: #5f6670;
+  --color-border: #e3e3df;
+  --color-good: #1a7f37;
+  --color-good-bg: #dcf3e2;
+  --color-warn: #8a5a00;
+  --color-warn-bg: #fbefd5;
+  --color-bad: #b42318;
+  --color-bad-bg: #fde4e1;
+  --color-neutral: #4b5563;
+  --color-neutral-bg: #eceef1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #15171a;
+    --color-surface: #1d2024;
+    --color-text: #e8eaed;
+    --color-text-muted: #a3a9b1;
+    --color-border: #31353b;
+    --color-good: #6fd68a;
+    --color-good-bg: #173322;
+    --color-warn: #f0c46b;
+    --color-warn-bg: #3a2e14;
+    --color-bad: #ff8a80;
+    --color-bad-bg: #3d1a17;
+    --color-neutral: #c3c8cf;
+    --color-neutral-bg: #2a2e34;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family:
+    system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+a {
+  color: inherit;
+}
+
+.container {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}

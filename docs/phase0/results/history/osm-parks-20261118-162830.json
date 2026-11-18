@@ -1,0 +1,101 @@
+{
+  "generatedAt": "2026-11-18T16:28:30",
+  "source": "OpenStreetMap via Overpass API (ODbL)",
+  "parks": [
+    {
+      "park": "인천대공원",
+      "status": "ERROR",
+      "http": 502,
+      "error": "HTTP 502"
+    },
+    {
+      "park": "서울숲",
+      "status": "FOUND",
+      "osmObjects": [
+        "relation/17338887"
+      ],
+      "hasBoundary": true,
+      "pathWays": 162,
+      "walkableKm": 18.46,
+      "kmByHighwayType": {
+        "footway": 16.19,
+        "cycleway": 1.7,
+        "service": 1.39,
+        "path": 0.44,
+        "pedestrian": 0.1,
+        "steps": 0.03
+      },
+      "toilets": 10,
+      "benches": 3,
+      "entranceNodes": 0
+    },
+    {
+      "park": "올림픽공원",
+      "status": "FOUND",
+      "osmObjects": [
+        "way/474960259",
+        "relation/6185423"
+      ],
+      "hasBoundary": true,
+      "pathWays": 272,
+      "walkableKm": 32.93,
+      "kmByHighwayType": {
+        "footway": 21.38,
+        "service": 9.58,
+        "cycleway": 6.24,
+        "path": 4.88,
+        "steps": 0.16,
+        "living_street": 0.13,
+        "pedestrian": 0.13
+      },
+      "toilets": 7,
+      "benches": 7,
+      "entranceNodes": 0
+    },
+    {
+      "park": "일산호수공원",
+      "status": "FOUND",
+      "osmObjects": [
+        "way/32006947"
+      ],
+      "hasBoundary": true,
+      "pathWays": 277,
+      "walkableKm": 28.88,
+      "kmByHighwayType": {
+        "footway": 23.21,
+        "cycleway": 5.02,
+        "service": 2.17,
+        "pedestrian": 0.34,
+        "path": 0.3,
+        "steps": 0.01
+      },
+      "toilets": 9,
+      "benches": 0,
+      "entranceNodes": 0
+    },
+    {
+      "park": "부천중앙공원",
+      "status": "ERROR",
+      "http": 502,
+      "error": "HTTP 502"
+    },
+    {
+      "park": "월드컵공원",
+      "status": "FOUND",
+      "osmObjects": [
+        "relation/14696524"
+      ],
+      "hasBoundary": true,
+      "pathWays": 6,
+      "walkableKm": 5.22,
+      "kmByHighwayType": {
+        "footway": 4.62,
+        "cycleway": 0.4,
+        "steps": 0.21
+      },
+      "toilets": 0,
+      "benches": 0,
+      "entranceNodes": 0
+    }
+  ]
+}

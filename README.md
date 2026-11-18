@@ -1,0 +1,161 @@
+# MeetPoint
+
+여러 참여자의 출발 위치와 대중교통 선호도, 이동 공평성, 모임 목적을 종합적으로 분석하여 식사·술자리·문화생활·산책·취미활동 등 다양한 목적에 적합한 만남 지역과 실제 장소를 추천하는 서비스.
+
+- 개발 기준 문서: [docs/MeetPoint_spec_v2.2.md](docs/MeetPoint_spec_v2.2.md) (최상위 기준)
+- 골격 단계 결정 사항·확인 필요 항목: [docs/stage1-decisions.md](docs/stage1-decisions.md)
+- Phase 0 기술 검증 기록: [docs/phase0/README.md](docs/phase0/README.md) (검증 스크립트: `tools/phase0/`)
+- 이전 명세서: `docs/archive/`
+
+## 현재 상태
+
+**개발 골격 단계(Bootstrap) 완료.** 프론트엔드·백엔드·DB가 연결된 실행 가능한 뼈대와 Health Check만 있다. 추천 알고리즘과 외부 API(Kakao, 대중교통) 연동은 아직 구현하지 않았다.
+
+> 명세서 21.2의 "1단계(동작하는 기본 추천)"와는 다른 작업이다. 자세한 내용은 `docs/stage1-decisions.md` Q-01.
+
+## 기술 스택
+
+| 영역 | 기술 | 버전 |
+|---|---|---|
+| Language | Java | 21 (Zulu 21.0.13에서 확인) |
+| Backend | Spring Boot (Web MVC, Data JPA, Validation) | 4.1.2 |
+| Build | Gradle Wrapper | 9.9.1 |
+| DB 마이그레이션 | Flyway (Spring Boot 관리 버전) | — |
+| API 문서 | springdoc-openapi (Swagger UI) | 3.2.0 |
+| Database | PostgreSQL + PostGIS (Docker) | 16.4 + 3.4.3 (`postgis/postgis:16-3.4`) |
+| Test | JUnit 5, Mockito, Spring Boot Test | Spring Boot 관리 버전 |
+| Frontend | Vue 3 + Vite | Vue 3.5.45, Vite 8.3.8 |
+| 상태 관리 / 라우팅 / HTTP | Pinia / Vue Router / Axios | 4.1.0 / 5.5.1 / 1.21.1 |
+| Node.js | — | 24.18.0에서 확인 (`^22.18.0 \|\| >=24.12.0` 필요) |
+
+## 디렉터리 구조
+
+```text
+agent project/
+├── README.md
+├── .gitignore
+├── .env.example                 # docker-compose 용 (루트 .env 로 복사)
+├── docker-compose.yml           # PostgreSQL + PostGIS
+├── docs/
+│   ├── MeetPoint_spec_v2.2.md   # 개발 기준 명세서
+│   ├── stage1-decisions.md      # 골격 단계 결정·확인 필요 항목·알려진 문제
+│   ├── phase0/                  # Phase 0 기술 검증 기록과 results/ (집계 결과만)
+│   └── archive/                 # 이전 명세서
+├── tools/
+│   └── phase0/                  # 검증 스크립트 (Python 표준 라이브러리)
+├── backend/                     # Spring Boot
+│   ├── .env.example             # backend/.env 로 복사
+│   ├── build.gradle
+│   └── src/
+│       ├── main/java/com/example/meetpoint/
+│       │   ├── MeetpointApplication.java
+│       │   ├── common/
+│       │   │   ├── config/      # AppProperties, CorsConfig, OpenApiConfig
+│       │   │   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
+│       │   │   ├── logging/     # RequestLoggingFilter (X-Request-Id, 좌표 비기록)
+│       │   │   └── response/    # ErrorResponse (공통 오류 형식)
+│       │   ├── health/          # Controller → Service → DatabaseStatusChecker
+│       │   ├── meeting/  participant/  location/  transit/  place/
+│       │   ├── area/  metric/  purpose/  recommendation/
+│       │   │                    # 명세서 11.2 도메인 패키지 (package-info 에 책임·FR·단계 기록)
+│       ├── main/resources/
+│       │   ├── application.yml          # 공통
+│       │   ├── application-local.yml    # PostGIS 연결
+│       │   ├── application-nodb.yml     # DB 없이 실행
+│       │   └── db/migration/V1__enable_postgis.sql
+│       └── test/java/...                # 컨텍스트, Health API, CORS, 오류 형식 테스트
+└── frontend/                    # Vue 3 + Vite
+    ├── .env.example             # frontend/.env.local 로 복사
+    ├── vite.config.js
+    └── src/
+        ├── main.js  App.vue
+        ├── api/        # http.js (Axios 인스턴스, 오류 정규화), healthApi.js
+        ├── config/     # env.js (환경 변수 단일 진입점)
+        ├── layouts/    # DefaultLayout.vue (공통 헤더·푸터)
+        ├── router/     # index.js (레이아웃 + 자식 라우트, 404)
+        ├── stores/     # health.js (Pinia)
+        ├── views/      # HomeView.vue (초기 화면 + 시스템 상태), NotFoundView.vue
+        └── assets/     # main.css (색상 토큰, 다크 모드)
+```
+
+## 실행 방법
+
+### 0. 준비물
+
+- JDK 21, Node.js 22.18+ 또는 24.12+, Docker Desktop
+- Maven·Gradle 설치는 필요 없다 (Gradle Wrapper 사용)
+
+### 1. 환경 변수 파일 만들기
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env.local
+```
+
+`.env`의 `POSTGRES_PASSWORD`와 `backend/.env`의 `DB_PASSWORD`를 **같은 값**으로 바꾼다. 이 파일들은 `.gitignore`로 커밋되지 않는다.
+
+### 2. DB 실행
+
+```powershell
+docker compose up -d db
+```
+
+`docker ps`에서 `meetpoint-db`가 `healthy`가 될 때까지 기다린다.
+
+### 3. 백엔드 실행 (http://localhost:8080)
+
+```powershell
+cd backend; ./gradlew bootRun
+```
+
+- 기본 프로필은 `local`(PostGIS 연결)이다. 기동 시 Flyway가 `V1__enable_postgis.sql`을 적용한다.
+- DB 없이 실행하려면:
+
+```powershell
+cd backend; ./gradlew bootRun --args='--spring.profiles.active=nodb'
+```
+
+### 4. 프론트엔드 실행 (http://localhost:5173)
+
+```powershell
+cd frontend; npm install; npm run dev
+```
+
+### 5. 확인
+
+| 확인 | 방법 | 기대 결과 |
+|---|---|---|
+| Health Check | `curl http://localhost:8080/api/health` | `local`: `status: UP`, `database: UP (PostGIS x.y.z)` / `nodb`: `status: DEGRADED`, `database: NOT_CONFIGURED` |
+| API 문서 | http://localhost:8080/swagger-ui.html | Swagger UI |
+| 프론트엔드 연동 | http://localhost:5173 | "시스템 상태"에 백엔드·데이터베이스 정상 표시 |
+| 테스트 | `cd backend; ./gradlew test` | 8개 테스트 통과 |
+
+## 환경 변수
+
+| 파일 | 변수 | 설명 |
+|---|---|---|
+| `.env` | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Docker DB 설정 |
+| `backend/.env` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | local 프로필 DB 연결 (기본값 없음: 없으면 기동 실패) |
+| | `DB_CONNECTION_TIMEOUT_MS` | 커넥션 대기 시간, 기본 3000 |
+| | `SERVER_PORT`, `LOG_LEVEL`, `CORS_ALLOWED_ORIGINS` | 서버 포트, 로그 레벨, CORS 허용 Origin(쉼표 구분) |
+| | `KAKAO_REST_API_KEY`, `TMAP_APP_KEY`, `ODSAY_API_KEY`, `DATA_GO_KR_SERVICE_KEY` | 외부 API 키. 지금은 Phase 0 검증 스크립트만 사용 |
+| | `TRANSIT_PROVIDER` | **미연결.** Phase 0 결과로 정하고 2단계에서 사용 |
+| `frontend/.env.local` | `VITE_API_BASE_URL`, `VITE_API_TIMEOUT_MS` | 백엔드 주소, 요청 타임아웃 |
+| | `VITE_KAKAO_MAP_APP_KEY` | **미연결.** 비어 있으면 화면에 "미연결" 표시 |
+
+백엔드는 OS 환경 변수가 `backend/.env`보다 우선한다. 프로필은 `.env`가 아니라 실행 인자로 고른다.
+
+## API 규칙 (골격 단계에서 정한 것)
+
+- 성공 응답: DTO를 그대로 반환 (명세서 14·18장 예시 형식)
+- 오류 응답: `ErrorResponse { code, message, status, path, requestId, timestamp, fieldErrors }`
+- 모든 응답에 `X-Request-Id` 헤더. 로그에는 메서드·경로·상태·소요 시간만 남기고 쿼리 문자열·본문은 남기지 않는다(명세서 15.2).
+- CORS: `/api/**`, 허용 헤더 `Authorization`, `Content-Type`, `X-Share-Token`, `X-Request-Id`
+
+## 다음 단계
+
+명세서 21.2 순서를 따른다.
+
+1. **Phase 0 — 기술 검증:** 카카오 대중교통 API 실제 호출(구간 정보·시각 지정·저장 약관), TMAP·ODsay 비교, 상가정보 적재, 지하철 그래프 데이터 확보 가능성, 공원·산책로 데이터 출처 조사
+2. **명세서 1단계 — 동작하는 기본 추천(외부 API 없음):** `transit.graph`에 지하철 그래프·다익스트라, 역 반경 점포 수 기반 임시 점수, 동기 추천 API, baseline 저장

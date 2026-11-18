@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-11-18T16:25:24",
+  "provider": "odsay",
+  "status": "PROBED",
+  "calls": 1,
+  "checklist": {
+    "multipleRoutes": null,
+    "totalTransferWalk": null,
+    "segmentModeAndTime": null,
+    "departureTimeParam": "NOT_IN_DOC",
+    "successRate": 0.0,
+    "successRatePass(>=0.95)": false,
+    "natureDestinationsOk": "0/0",
+    "latencyMs": {
+      "p50": 69,
+      "p95": 69
+    },
+    "storageTerms": "MANUAL_CHECK_REQUIRED"
+  },
+  "timeParamCheck": null,
+  "pairs": [
+    {
+      "origin": "부평역",
+      "destination": "구월동 로데오거리",
+      "destKind": "COMMERCIAL",
+      "http": -1,
+      "error": "BODY_ERROR [{'code': '429', 'message': 'Daily quota exceeded'}]",
+      "errorBodyKeys": [
+        "error"
+      ],
+      "routeCount": 0,
+      "segmentTimes": null,
+      "hasTransfers": null,
+      "hasWalk": null
+    }
+  ],
+  "responseSchema": null,
+  "privateDetail": "쌍별 외부 제공자 값은 data/private/phase0/ (git 제외)로 이동"
+}

@@ -1,0 +1,22 @@
+# 로컬 개발용 PostgreSQL + PostGIS (명세서 v2.2 17.3)
+# 실행: 루트에 .env 를 만든 뒤(.env.example 참고) `docker compose up -d db`
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: meetpoint-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB 를 .env 에 설정하세요}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER 를 .env 에 설정하세요}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 를 .env 에 설정하세요}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - meetpoint-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  meetpoint-db-data:

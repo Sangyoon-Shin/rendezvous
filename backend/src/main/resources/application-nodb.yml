@@ -1,0 +1,10 @@
+# nodb 프로필: DB 없이 애플리케이션만 실행 (프론트엔드 연동·API 골격 확인용).
+# Health Check 의 database 상태는 NOT_CONFIGURED 로 표시된다. 오류를 숨기는 모드가 아니라
+# DB 를 "연결하지 않음"을 명시하는 모드다.
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
+      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration

@@ -1,0 +1,35 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import DefaultLayout from '@/layouts/DefaultLayout.vue'
+
+// 기능 화면(모임 생성, 참여, 추천 결과)은 각 단계에서 이 레이아웃의 children 으로 추가한다.
+const routes = [
+  {
+    path: '/',
+    component: DefaultLayout,
+    children: [
+      {
+        path: '',
+        name: 'home',
+        component: () => import('@/views/HomeView.vue'),
+        meta: { title: 'MeetPoint' },
+      },
+      {
+        path: ':pathMatch(.*)*',
+        name: 'not-found',
+        component: () => import('@/views/NotFoundView.vue'),
+        meta: { title: '페이지를 찾을 수 없음' },
+      },
+    ],
+  },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title}` : 'MeetPoint'
+})
+
+export default router

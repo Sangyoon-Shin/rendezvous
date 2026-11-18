@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-11-18T16:25:28",
+  "status": "OK",
+  "baseUrl": "https://gms.ssafy.io/gmsapi/api.openai.com/v1",
+  "baseUrlSource": "env",
+  "models": {
+    "http": 500,
+    "count": 0,
+    "ids": []
+  },
+  "chat": {
+    "http": 200,
+    "model": "gpt-4o-mini",
+    "latencyMs": 568,
+    "replied": true
+  }
+}
