@@ -30,7 +30,15 @@ public class HealthService {
     public HealthResponse check() {
         Map<String, ComponentStatus> components = new LinkedHashMap<>();
         components.put("database", databaseStatusChecker.check());
-        return new HealthResponse(overall(components), serviceName, appProperties.version(),
+        String status = overall(components);
+        if (!appProperties.health().exposeDetails()) {
+            // 배포 환경: 상태만 공개하고 프로필·오류 코드 같은 내부 정보는 숨긴다
+            Map<String, ComponentStatus> brief = new LinkedHashMap<>();
+            components.forEach((name, c) -> brief.put(name, new ComponentStatus(c.status(), null)));
+            return new HealthResponse(status, serviceName, appProperties.version(), List.of(), brief,
+                    OffsetDateTime.now());
+        }
+        return new HealthResponse(status, serviceName, appProperties.version(),
                 effectiveProfiles(), components, OffsetDateTime.now());
     }
 

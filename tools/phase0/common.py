@@ -23,8 +23,9 @@ RESULTS_DIR = ROOT / "docs" / "phase0" / "results"
 USER_AGENT = "meetpoint-phase0-probe/0.1"
 
 # Windows 콘솔에서도 한글이 깨지지 않도록
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+for _stream in (sys.stdout, sys.stderr):  # 오류 메시지(stderr)도 한글이 깨지지 않게
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8")
 
 
 def load_env() -> dict[str, str]:

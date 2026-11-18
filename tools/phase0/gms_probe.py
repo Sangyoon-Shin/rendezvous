@@ -25,8 +25,8 @@ def main() -> None:
     key = key_or_none(env, "GMS_API_KEY")
     base = setting(env, "GMS_API_BASE_URL", CANDIDATE_BASE)
     if not key:
-        print("[gms] NOT_CONFIGURED: GMS_API_KEY 가 비어 있어 호출하지 않음")
-        write_result("gms", {"status": "NOT_CONFIGURED", "baseUrl": base})
+        # 기존 검증 결과를 덮어쓰지 않도록 결과 파일을 쓰지 않는다
+        print("[gms] NOT_CONFIGURED: GMS_API_KEY 가 비어 있어 호출하지 않음 (결과 파일 유지)")
         return
 
     auth = {"Authorization": f"Bearer {key}"}

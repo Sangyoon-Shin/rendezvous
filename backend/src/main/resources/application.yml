@@ -4,8 +4,11 @@ spring:
   application:
     name: meetpoint
   config:
-    # backend/.env 가 있으면 properties 형식으로 읽는다. 없으면 무시.
-    import: optional:file:.env[.properties]
+    # backend/.env 를 properties 형식으로 읽는다. 없으면 무시.
+    # 실행 위치가 backend/ 이면 첫 번째, 프로젝트 루트(IDE 기본 실행 위치)이면 두 번째 경로가 맞는다.
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:backend/.env[.properties]
   profiles:
     # local: PostgreSQL/PostGIS 연결 / nodb: DB 없이 실행 (DB 상태는 NOT_CONFIGURED)
     default: local
@@ -22,11 +25,17 @@ app:
   cors:
     # 쉼표로 구분한 허용 Origin 목록
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  health:
+    # false 면 Health 응답에서 실행 프로필과 구성 요소 상세(오류 코드 등)를 숨긴다. 배포 환경에서 false.
+    expose-details: ${HEALTH_EXPOSE_DETAILS:true}
 
 springdoc:
+  # 배포 환경에서는 SWAGGER_ENABLED=false 로 API 문서 화면을 끈다.
   api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
     path: /swagger-ui.html
 
 logging:

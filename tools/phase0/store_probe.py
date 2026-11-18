@@ -75,8 +75,9 @@ def main() -> None:
         # 그대로 쓰면 이중 인코딩되어 SERVICE_KEY_IS_NOT_REGISTERED_ERROR(30) 가 난다 (2026-11-18 확인).
         key = urllib.parse.unquote(key)
     if not key:
-        print("[store] NOT_CONFIGURED: DATA_GO_KR_SERVICE_KEY 가 비어 있어 호출하지 않음")
-        result = {"status": "NOT_CONFIGURED", "missingEnv": "DATA_GO_KR_SERVICE_KEY"}
+        # 기존 검증 결과를 NOT_CONFIGURED 로 덮어쓰지 않도록 결과 파일을 쓰지 않는다
+        print("[store] NOT_CONFIGURED: DATA_GO_KR_SERVICE_KEY 가 비어 있어 호출하지 않음 (결과 파일 유지)")
+        return
     else:
         rows = [probe_point(key, p) for p in POINTS]
         for r in rows:

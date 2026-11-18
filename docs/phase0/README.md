@@ -67,7 +67,8 @@ python tools/phase0/osm_probe.py
 | **일일 한도** | **같은 날 약 30회 호출 후 소진.** 2차 자료의 "일 1,000건"과 크게 다름 → 키 상품·한도를 ODsay 콘솔에서 확인 필요 |
 | 응답 시간 | p50 205ms, p95 279ms |
 | 오류 응답 방식 | 한도 초과도 **HTTP 200**으로 오고 본문에 `error`가 담김 → 상태 코드만 보면 성공으로 오판함 (스크립트 수정 완료) |
-| 처음·마지막 도보 포함 여부 | 한도 소진으로 **미확인**. 한도가 풀리면 `subPath` 구성 확인 |
+| 처음·마지막 도보 포함 여부 | 한도 소진으로 **미확인** |
+| 환승 횟수 필드 의미 | `busTransitCount`·`subwayTransitCount`가 탑승 수인지 환승 수인지 **미확인**. 스크립트는 "탑승 수 − 1"로 가정. ODsay를 제외했으므로 더 확인하지 않음 |
 
 **판단:** 한도가 이 수준이면 추천 1회(최대 40회 호출)도 감당하지 못한다. 유료 상품이 아니라면 **주 제공자 후보에서 제외**하는 것이 맞다.
 
@@ -108,18 +109,20 @@ python tools/phase0/osm_probe.py
 | 항목 | 카카오맵 | TMAP | ODsay |
 |---|---|---|---|
 | 엔드포인트 | `GET dapi.kakao.com/v2/routing/publictraffic` | `POST apis.openapi.sk.com/transit/routes` | `GET api.odsay.com/v1/api/searchPubTransPathT` |
-| 인증 | `Authorization: KakaoAK {키}` | 앱 키 (헤더명은 문서 본문에 없음, `appKey`로 가정 → 호출로 확인) | `apiKey` 쿼리 + **호출 IP 화이트리스트** |
+| 인증 | `Authorization: KakaoAK {키}` | `appKey` 헤더 (호출로 확인) | `apiKey` 쿼리 + **호출 IP 화이트리스트** |
 | 복수 경로 | 있음 (`routes[]`) | 있음, `count` 1~10 | 있음 (`path[]`) |
 | 총시간 / 환승 / 도보 | `totalTime`(초) / `transfers` / 도보 구간 `time` 합 | `totalTime`(초) / `transferCount` / `totalWalkTime`(초) | `totalTime`(분) / `busTransitCount`+`subwayTransitCount`(의미 확인 필요) / 도보 구간 `sectionTime` 합 |
 | 구간별 수단·시간 | `steps[].type`(BUS/SUBWAY/WALKING), `time`(초) | `legs[].mode`, `sectionTime`(초) | `subPath[].trafficType`(1 지하철/2 버스/3 도보), `sectionTime`(분) |
-| **출발·도착 시각 지정** | **없음** | **있음** (`searchDttm`, yyyymmddhhmi, 구간별 `service` 운행 여부) | **없음** (지하철 전용 시간표 API만 별도) |
+| **출발·도착 시각 지정** | **없음** | `searchDttm` 있음. **실측 결과 소요 시간은 안 바뀌고 구간별 `service`(운행 여부)만 바뀜** | **없음** (지하철 전용 시간표 API만 별도) |
 | 요금 | `fare` | `fare.regular.totalFare` | `payment` |
-| 무료 한도 | 일 1,000건, 초과 건당 10원 (사전 공지, 첫 앱만) | 문서에서 확인 못 함 → 콘솔 확인 필요 | 일 1,000건·6개월 체험 (2차 자료) → 공식 확인 필요 |
+| 무료 한도 | 일 1,000건, 초과 건당 10원 (사전 공지, 첫 앱만). 실사용 약 100회/일 정상 | **실측 약 10회/일** | 2차 자료 "일 1,000건"과 달리 **실측 약 30회/일** |
 | 결과 저장·캐싱 약관 | 문서에서 확인 못 함 | 문서에서 확인 못 함 | 문서에서 확인 못 함 |
 
 출처: [카카오맵 REST API 레퍼런스](https://developers.kakao.com/docs/ko/kakaomap/rest-api), [카카오맵 공통 가이드](https://developers.kakao.com/docs/ko/kakaomap/common), [카카오 무료 제공량 공지](https://devtalk.kakao.com/t/api-notice-on-new-kakao-map-api-features-and-free-quota-policy/150222), [TMAP 대중교통 API 문서](https://transit.tmapmobility.com/docs/routes), [TMAP 이용 절차](https://transit.tmapmobility.com/guide/procedure), [ODsay LAB 레퍼런스](https://lab.odsay.com/guide/releaseReference), [ODsay 무료 한도·IP 조건(2차 자료)](https://raw.githubusercontent.com/NomaDamas/k-skill/main/docs/features/korean-transit-route.md)
 
-**판단:**
+_(이 표는 문서 조사 결과에 2026-11-18 실측값을 덧붙인 것이다. 최종 판단은 3.0d.)_
+
+**판단 (문서 조사 당시):**
 - 세 제공자 모두 문서상 **구간별 수단·시간**을 주므로 버스·지하철 선호 비율 계산(명세서 4.4)은 가능해 보인다. 실제 응답으로 확인해야 한다.
 - **시각 지정은 TMAP만 지원한다.** 명세서의 "기본 시간대 가정(평일 19시)"을 실제로 반영하려면 TMAP이 필요하다. 카카오·ODsay를 주 제공자로 쓰면 명세서 12.1대로 "시각 미반영" 경고를 고정 표시해야 한다.
 - ODsay의 IP 화이트리스트는 개발 PC·배포 서버 IP가 바뀔 때마다 등록이 필요하다.
@@ -249,7 +252,7 @@ python tools/phase0/osm_probe.py
 - 월드컵공원(5.2km)은 하늘·노을·평화공원 등 하위 공원으로 나뉘어 태깅됐을 가능성이 있다. 공원 이름 매칭만으로는 누락·과소 집계가 생긴다(부천중앙공원도 같은 문제).
 - OSM은 ODbL이다. 출처 표기와, 파생 DB를 공개할 때의 동일 조건 공유 의무를 검토해야 한다(명세서 13.4).
 
-## 4. 명세서에 반영할 후보 (아직 반영하지 않음)
+## 4. 명세서 반영 항목 (v2.3에 반영함)
 
 | ID | 내용 | 관련 절 |
 |---|---|---|

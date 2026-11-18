@@ -22,11 +22,15 @@ public final class LogSanitizer {
     private LogSanitizer() {
     }
 
+    /**
+     * 토큰은 API 경로에만 들어가므로 긴 문자열 규칙은 {@code /api/} 아래에만 적용한다.
+     * (Swagger 정적 파일처럼 이름이 긴 정상 경로가 로그에서 가려지지 않게)
+     */
     public static String maskPath(String path) {
         if (path == null) {
             return null;
         }
         String masked = MEETING_TOKEN.matcher(path).replaceAll("$1" + MASK);
-        return LONG_TOKEN_SEGMENT.matcher(masked).replaceAll(MASK);
+        return masked.startsWith("/api/") ? LONG_TOKEN_SEGMENT.matcher(masked).replaceAll(MASK) : masked;
     }
 }

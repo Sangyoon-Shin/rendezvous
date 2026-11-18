@@ -2,7 +2,7 @@
 
 여러 참여자의 출발 위치와 대중교통 선호도, 이동 공평성, 모임 목적을 종합적으로 분석하여 식사·술자리·문화생활·산책·취미활동 등 다양한 목적에 적합한 만남 지역과 실제 장소를 추천하는 서비스.
 
-- 개발 기준 문서: [docs/MeetPoint_spec_v2.2.md](docs/MeetPoint_spec_v2.2.md) (최상위 기준)
+- 개발 기준 문서: [docs/MeetPoint_spec_v2.3.md](docs/MeetPoint_spec_v2.3.md) (최상위 기준, v2.2 + Phase 0 검증 반영)
 - 골격 단계 결정 사항·확인 필요 항목: [docs/stage1-decisions.md](docs/stage1-decisions.md)
 - Phase 0 기술 검증 기록: [docs/phase0/README.md](docs/phase0/README.md) (검증 스크립트: `tools/phase0/`)
 - 이전 명세서: `docs/archive/`
@@ -37,10 +37,11 @@ agent project/
 ├── .env.example                 # docker-compose 용 (루트 .env 로 복사)
 ├── docker-compose.yml           # PostgreSQL + PostGIS
 ├── docs/
-│   ├── MeetPoint_spec_v2.2.md   # 개발 기준 명세서
+│   ├── MeetPoint_spec_v2.3.md   # 개발 기준 명세서
 │   ├── stage1-decisions.md      # 골격 단계 결정·확인 필요 항목·알려진 문제
 │   ├── phase0/                  # Phase 0 기술 검증 기록과 results/ (집계 결과만)
 │   └── archive/                 # 이전 명세서
+├── data/                        # 원천 데이터(raw/)·로컬 전용 결과(private/) — README 외 git 제외
 ├── tools/
 │   └── phase0/                  # 검증 스크립트 (Python 표준 라이브러리)
 ├── backend/                     # Spring Boot
@@ -129,7 +130,7 @@ cd frontend; npm install; npm run dev
 | Health Check | `curl http://localhost:8080/api/health` | `local`: `status: UP`, `database: UP (PostGIS x.y.z)` / `nodb`: `status: DEGRADED`, `database: NOT_CONFIGURED` |
 | API 문서 | http://localhost:8080/swagger-ui.html | Swagger UI |
 | 프론트엔드 연동 | http://localhost:5173 | "시스템 상태"에 백엔드·데이터베이스 정상 표시 |
-| 테스트 | `cd backend; ./gradlew test` | 8개 테스트 통과 |
+| 테스트 | `cd backend; ./gradlew test` | 14개 테스트 통과 |
 
 ## 환경 변수
 
@@ -139,12 +140,16 @@ cd frontend; npm install; npm run dev
 | `backend/.env` | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | local 프로필 DB 연결 (기본값 없음: 없으면 기동 실패) |
 | | `DB_CONNECTION_TIMEOUT_MS` | 커넥션 대기 시간, 기본 3000 |
 | | `SERVER_PORT`, `LOG_LEVEL`, `CORS_ALLOWED_ORIGINS` | 서버 포트, 로그 레벨, CORS 허용 Origin(쉼표 구분) |
+| | `SWAGGER_ENABLED`, `HEALTH_EXPOSE_DETAILS` | 배포 환경에서는 `false`: Swagger 화면 끄기, Health 응답의 프로필·오류 상세 숨기기 |
 | | `KAKAO_REST_API_KEY`, `TMAP_APP_KEY`, `ODSAY_API_KEY`, `DATA_GO_KR_SERVICE_KEY` | 외부 API 키. 지금은 Phase 0 검증 스크립트만 사용 |
 | | `TRANSIT_PROVIDER` | **미연결.** Phase 0 결과로 정하고 2단계에서 사용 |
 | `frontend/.env.local` | `VITE_API_BASE_URL`, `VITE_API_TIMEOUT_MS` | 백엔드 주소, 요청 타임아웃 |
 | | `VITE_KAKAO_MAP_APP_KEY` | **미연결.** 비어 있으면 화면에 "미연결" 표시 |
 
 백엔드는 OS 환경 변수가 `backend/.env`보다 우선한다. 프로필은 `.env`가 아니라 실행 인자로 고른다.
+`backend/.env`는 실행 위치가 `backend/`이든 프로젝트 루트(IDE 기본)이든 읽힌다.
+
+> ⚠️ **키는 `backend/.env`에만 넣는다.** `.env.example` 파일들은 git에 올라가는 양식이라 항상 비워 둔다.
 
 ## API 규칙 (골격 단계에서 정한 것)
 

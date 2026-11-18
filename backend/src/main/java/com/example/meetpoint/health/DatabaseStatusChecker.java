@@ -36,7 +36,14 @@ public class DatabaseStatusChecker {
             if (!connection.isValid(VALIDATION_TIMEOUT_SECONDS)) {
                 return new ComponentStatus(ComponentStatus.Status.DOWN, "연결 검증 실패");
             }
-            return new ComponentStatus(ComponentStatus.Status.UP, "PostGIS " + postgisVersion(connection));
+            // 연결은 됐지만 PostGIS 확장이 없는 경우를 '연결 실패'와 구분한다
+            try {
+                return new ComponentStatus(ComponentStatus.Status.UP, "PostGIS " + postgisVersion(connection));
+            } catch (SQLException e) {
+                log.warn("Database connected but PostGIS check failed: {}", e.getMessage());
+                return new ComponentStatus(ComponentStatus.Status.DOWN,
+                        "DB 연결됨, PostGIS 확인 실패: " + e.getSQLState());
+            }
         } catch (SQLException e) {
             log.warn("Database health check failed: {}", e.getMessage());
             return new ComponentStatus(ComponentStatus.Status.DOWN, "연결 실패: " + e.getSQLState());

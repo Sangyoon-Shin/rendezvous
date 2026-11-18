@@ -228,8 +228,9 @@ def main() -> None:
     for name in [p for p in (args.provider or sorted(PROVIDERS)) if p not in args.exclude]:
         key = key_or_none(env, PROVIDERS[name][0])
         if not key:
-            result = {"status": "NOT_CONFIGURED", "missingEnv": PROVIDERS[name][0]}
-            print(f"[{name}] NOT_CONFIGURED: {PROVIDERS[name][0]} 가 비어 있어 호출하지 않음")
+            # 키가 없을 때는 결과 파일을 쓰지 않는다 (기존 검증 결과를 NOT_CONFIGURED 로 덮어쓰지 않도록)
+            print(f"[{name}] NOT_CONFIGURED: {PROVIDERS[name][0]} 가 비어 있어 호출하지 않음 (결과 파일 유지)")
+            continue
         else:
             print(f"[{name}] {len(pairs)}쌍 조회 중…")
             result = probe(name, key, pairs)

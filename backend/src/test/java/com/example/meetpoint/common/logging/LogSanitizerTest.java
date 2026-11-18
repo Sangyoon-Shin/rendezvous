@@ -26,4 +26,12 @@ class LogSanitizerTest {
         assertThat(LogSanitizer.maskPath("/api/meetings")).isEqualTo("/api/meetings");
         assertThat(LogSanitizer.maskPath(null)).isNull();
     }
+
+    @Test
+    void keepsLongNonApiPathsReadable() {
+        assertThat(LogSanitizer.maskPath("/swagger-ui/swagger-ui-standalone-preset.js"))
+                .isEqualTo("/swagger-ui/swagger-ui-standalone-preset.js");
+        assertThat(LogSanitizer.maskPath("/webjars/swagger-ui-standalone-preset"))
+                .isEqualTo("/webjars/swagger-ui-standalone-preset");
+    }
 }
