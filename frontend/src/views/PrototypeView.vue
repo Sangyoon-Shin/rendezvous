@@ -1,6 +1,15 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { usePrototypeStore, MAX_PARTICIPANTS } from '@/stores/prototype'
+import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
+import BasePanel from '@/components/base/BasePanel.vue'
+import BaseSelect from '@/components/base/BaseSelect.vue'
+import ChoiceCards from '@/components/base/ChoiceCards.vue'
+import FormField from '@/components/base/FormField.vue'
+import PageHeader from '@/components/base/PageHeader.vue'
+import ToggleGroup from '@/components/base/ToggleGroup.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
 import ResultCard from '@/components/prototype/ResultCard.vue'
 import CandidateRouteMap from '@/components/prototype/CandidateRouteMap.vue'
@@ -18,14 +27,37 @@ const revealComparison = ref(false)
 const selectedCandidate = ref(null)
 
 onMounted(() => store.loadOptions())
+watch(selectedGroup, () => (selectedCandidate.value = null))
 
-const LIMITS = [30, 40, 45, 50, 60, 75, 90, 120]
+const LIMIT_OPTIONS = [30, 40, 45, 50, 60, 75, 90, 120].map((m) => ({ value: m, label: `${m}분` }))
+const TRANSFER_OPTIONS = [
+  { value: null, label: '상관없음' },
+  { value: 0, label: '없이' },
+  { value: 1, label: '1회까지' },
+  { value: 2, label: '2회까지' },
+]
+const WALK_OPTIONS = [
+  { value: null, label: '상관없음' },
+  { value: 10, label: '10분까지' },
+  { value: 15, label: '15분까지' },
+  { value: 20, label: '20분까지' },
+]
 const PURPOSE_HINT = {
   SOCIAL_GENERAL: '밥·술·카페 두루',
   DINING_MEAL: '식사가 중심',
   DRINKING_GENERAL: '술자리, 2차까지',
   CAFE_TALK: '카페에서 오래 이야기',
 }
+const purposeOptions = computed(() =>
+  store.purposes.map((p) => ({ value: p.code, label: p.label, hint: PURPOSE_HINT[p.code] })),
+)
+const groupOptions = computed(() =>
+  store.comparison.map((_, i) => ({
+    value: i,
+    label: `결과 ${i + 1}` + (revealComparison.value
+      ? ` · ${i === store.midpointGroup ? '지도상 중간 역' : '목적에 맞는 추천'}` : ''),
+  })),
+)
 
 const showProblems = computed(() => triedSubmit.value && store.problems.length > 0)
 const comparisonGroup = computed(() => store.comparison[selectedGroup.value])
@@ -52,130 +84,94 @@ async function submit(compare = false) {
 </script>
 
 <template>
-  <section class="intro">
-    <p class="eyebrow">1단계 프로토타입 · 서울</p>
-    <h1>각자 갈 만한 거리 안에서, 이번 모임에 맞는 곳</h1>
-    <p class="muted">모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 3곳 골라 드려요.</p>
-  </section>
+  <PageHeader eyebrow="1단계 프로토타입 · 서울" title="각자 갈 만한 거리 안에서, 이번 모임에 맞는 곳">
+    <p>모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 3곳 골라 드려요.</p>
+  </PageHeader>
 
-  <div v-if="store.optionsError" class="banner bad" role="alert">
-    <strong>백엔드에 연결하지 못했어요.</strong>
+  <BaseAlert v-if="store.optionsError" tone="error" title="백엔드에 연결하지 못했어요." class="gap-below">
     {{ store.optionsError.message }} ({{ store.optionsError.code }})
-    <button type="button" class="link" @click="store.loadOptions()">다시 시도</button>
-  </div>
+    <template #actions>
+      <BaseButton variant="link" @click="store.loadOptions()">다시 시도</BaseButton>
+    </template>
+  </BaseAlert>
 
-  <form class="panel" novalidate @submit.prevent="submit()">
-    <fieldset class="purposes">
+  <BasePanel as="form" padding="lg" novalidate @submit.prevent="submit()">
+    <fieldset>
       <legend>모임 목적</legend>
-      <div class="purpose-grid">
-        <label v-for="p in store.purposes" :key="p.code" class="purpose" :data-on="store.purpose === p.code">
-          <input v-model="store.purpose" type="radio" name="purpose" :value="p.code" />
-          <span class="purpose__label">{{ p.label }}</span>
-          <span class="purpose__hint">{{ PURPOSE_HINT[p.code] }}</span>
-        </label>
-      </div>
+      <ChoiceCards v-model="store.purpose" name="purpose" :options="purposeOptions" />
     </fieldset>
 
     <fieldset>
       <legend>참여자 <span class="muted">({{ store.participants.length }}/{{ MAX_PARTICIPANTS }}명)</span></legend>
       <ol class="people">
         <li v-for="(p, i) in store.participants" :key="i" class="person">
-          <div class="field name">
-            <label :for="'name-' + i">이름</label>
+          <FormField class="name" label="이름" :for="'name-' + i">
             <input :id="'name-' + i" v-model="p.nickname" type="text" maxlength="20" />
-          </div>
-          <div class="field origin">
-            <label :for="'origin-' + i">출발지</label>
+          </FormField>
+          <FormField class="origin" label="출발지" :for="'origin-' + i">
             <OriginInput v-model="p.origin" :input-id="'origin-' + i" />
-          </div>
-          <div class="field limit">
-            <label :for="'limit-' + i">최대 이동</label>
-            <select :id="'limit-' + i" v-model.number="p.maxTravelMinutes">
-              <option v-for="m in LIMITS" :key="m" :value="m">{{ m }}분</option>
-            </select>
-          </div>
-          <div class="field transfers">
-            <label :for="'tr-' + i">환승</label>
-            <select :id="'tr-' + i" v-model="p.maxTransfers">
-              <option :value="null">상관없음</option>
-              <option :value="0">없이</option>
-              <option :value="1">1회까지</option>
-              <option :value="2">2회까지</option>
-            </select>
-          </div>
-          <div class="field walking">
-            <label :for="'walk-' + i">도보</label>
-            <select :id="'walk-' + i" v-model="p.maxWalkingMinutes">
-              <option :value="null">상관없음</option>
-              <option :value="10">10분까지</option>
-              <option :value="15">15분까지</option>
-              <option :value="20">20분까지</option>
-            </select>
-          </div>
-          <button
-            type="button"
+          </FormField>
+          <FormField class="limit" label="최대 이동" :for="'limit-' + i">
+            <BaseSelect :id="'limit-' + i" v-model="p.maxTravelMinutes" :options="LIMIT_OPTIONS" />
+          </FormField>
+          <FormField class="transfers" label="환승" :for="'tr-' + i">
+            <BaseSelect :id="'tr-' + i" v-model="p.maxTransfers" :options="TRANSFER_OPTIONS" />
+          </FormField>
+          <FormField class="walking" label="도보" :for="'walk-' + i">
+            <BaseSelect :id="'walk-' + i" v-model="p.maxWalkingMinutes" :options="WALK_OPTIONS" />
+          </FormField>
+          <BaseButton
+            variant="icon"
             class="remove"
             :disabled="!store.canRemove"
             :aria-label="(p.nickname || '참여자') + ' 빼기'"
             @click="store.removeParticipant(i)"
           >
             ×
-          </button>
+          </BaseButton>
         </li>
       </ol>
-      <button type="button" class="ghost" :disabled="!store.canAdd" @click="store.addParticipant()">+ 참여자 추가</button>
+      <BaseButton variant="ghost" :disabled="!store.canAdd" @click="store.addParticipant()">+ 참여자 추가</BaseButton>
       <p class="muted small privacy">
         출발지는 역으로 고르는 걸 권해요. 장소·주소 좌표는 추천 계산에만 쓰고 저장하지 않아요. 다른 사람에게는 "○○역 근처"로만 보여요.
       </p>
     </fieldset>
 
-    <ul v-if="showProblems" class="problems" role="alert">
-      <li v-for="m in store.problems" :key="m">{{ m }}</li>
-    </ul>
+    <BaseAlert v-if="showProblems" tone="error">
+      <ul class="problems">
+        <li v-for="m in store.problems" :key="m">{{ m }}</li>
+      </ul>
+    </BaseAlert>
 
-    <button type="submit" class="primary" :disabled="store.loading || store.optionsLoading">
+    <BaseButton type="submit" variant="primary" block :disabled="store.loading || store.optionsLoading">
       {{ store.loading ? '실제 경로를 확인하는 중…' : '추천 받기' }}
-    </button>
-    <button type="button" class="ghost" :disabled="store.loading || store.optionsLoading" @click="submit(true)">
+    </BaseButton>
+    <BaseButton variant="ghost" class="compare" :disabled="store.loading || store.optionsLoading" @click="submit(true)">
       평가용 후보 비교
-    </button>
+    </BaseButton>
     <p v-if="store.loading" class="muted small">후보 역마다 참여자별 대중교통 경로를 조회해요. 10~30초 정도 걸려요.</p>
-  </form>
+  </BasePanel>
 
   <section ref="resultsEl" class="results" aria-live="polite">
-    <div v-if="store.comparison.length" role="group" aria-label="비교 결과">
-      <button
-        v-for="(_, i) in store.comparison"
-        :key="i"
-        type="button"
-        class="ghost"
-        :aria-pressed="selectedGroup === i"
-        @click="selectedGroup = i; selectedCandidate = null"
-      >
-        결과 {{ i + 1 }}
-        <template v-if="revealComparison"> · {{ i === store.midpointGroup ? '지도상 중간 역' : '목적에 맞는 추천' }}</template>
-      </button>
+    <ToggleGroup v-if="store.comparison.length" v-model="selectedGroup" label="비교 결과" :options="groupOptions" />
 
-    </div>
-    <div v-if="error" class="banner bad" role="alert">
-      <strong>추천을 받지 못했어요.</strong> {{ error.message }}
-      <span class="muted">({{ error.code }})</span>
-    </div>
+    <BaseAlert v-if="error" tone="error" title="추천을 받지 못했어요.">
+      {{ error.message }} <span class="soft">({{ error.code }})</span>
+    </BaseAlert>
 
     <template v-if="result">
-      <div v-if="estimatedWarning" class="banner warn">{{ estimatedWarning.message }}</div>
+      <BaseAlert v-if="estimatedWarning" tone="warning">{{ estimatedWarning.message }}</BaseAlert>
 
-      <div v-if="result.noCandidateWithinLimits" class="banner bad">
-        <strong>{{ result.noCandidateWithinLimits.message }}</strong>
-        <span v-if="!store.comparison.length" class="muted">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
-      </div>
+      <BaseAlert v-if="result.noCandidateWithinLimits" tone="error" :title="result.noCandidateWithinLimits.message">
+        <span v-if="!store.comparison.length" class="soft">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
+      </BaseAlert>
 
       <template v-if="cards.length">
         <div class="results__head">
           <h2>{{ purposeLabel }} 모임 후보 {{ cards.length }}곳</h2>
           <p v-if="!store.comparison.length" class="muted">모두 각자의 최대 이동시간 안에 있어요. 목적에 맞는 순서예요.</p>
         </div>
-        <p v-if="result.commonSummary" class="summary">{{ result.commonSummary }}</p>
+        <BaseAlert v-if="result.commonSummary" tone="neutral">{{ result.commonSummary }}</BaseAlert>
         <CandidateRouteMap
           :key="selectedGroup"
           :card="mapCard"
@@ -188,12 +184,11 @@ async function submit(compare = false) {
         </div>
       </template>
 
-      <details v-if="otherWarnings.length" class="warnings">
-        <summary>확인하지 못한 후보 {{ otherWarnings.length }}건</summary>
-        <ul>
+      <BaseDisclosure v-if="otherWarnings.length" :summary="`확인하지 못한 후보 ${otherWarnings.length}건`">
+        <ul class="warnings">
           <li v-for="(w, i) in otherWarnings" :key="i">{{ w.message }}</li>
         </ul>
-      </details>
+      </BaseDisclosure>
 
       <p class="muted small footnote">
         경로 조회 {{ result.usage.routeCalls }}회 ({{ result.usage.transitProvider === 'kakao' ? '카카오' : '추정' }}) ·
@@ -212,33 +207,8 @@ async function submit(compare = false) {
 </template>
 
 <style scoped>
-.intro {
-  margin-bottom: 20px;
-}
-.eyebrow {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-accent-text);
-}
-.intro h1 {
-  font-size: clamp(22px, 4.2vw, 30px);
-  line-height: 1.3;
-  margin: 0 0 8px;
-  text-wrap: balance;
-}
-.intro p {
-  margin: 0;
-  max-width: 62ch;
-}
-.panel {
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.gap-below {
+  margin-bottom: var(--space-4);
 }
 fieldset {
   border: 0;
@@ -248,41 +218,8 @@ fieldset {
 }
 legend {
   font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   padding: 0;
-}
-.purpose-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.purpose {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  cursor: pointer;
-}
-.purpose input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.purpose[data-on='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-bg);
-}
-.purpose:has(input:focus-visible) {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.purpose__label {
-  font-weight: 700;
-}
-.purpose__hint {
-  font-size: 12px;
-  color: var(--color-text-muted);
 }
 .people {
   margin: 0 0 10px;
@@ -294,52 +231,26 @@ legend {
 }
 .person {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) repeat(3, minmax(0, 0.9fr)) 36px;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) repeat(3, minmax(0, 0.9fr)) var(--control-height);
+  gap: var(--space-2);
   align-items: end;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.field label {
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
 .privacy {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
 }
-.remove {
-  height: 38px;
-  font-size: 18px;
-  line-height: 1;
-  padding: 0;
-}
-.ghost {
+.compare {
   align-self: flex-start;
-}
-.primary {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border-color: var(--color-accent);
-  font-weight: 700;
-  font-size: 16px;
-  padding: 12px;
-  border-radius: 10px;
 }
 .problems {
   margin: 0;
-  padding: 10px 14px 10px 30px;
-  border-radius: 10px;
-  background: var(--color-bad-bg);
-  color: var(--color-bad);
-  font-size: 14px;
+  padding-left: 18px;
+}
+.soft {
+  opacity: 0.85;
 }
 .results {
-  margin-top: 28px;
-  scroll-margin-top: 16px;
+  margin-top: var(--space-6);
+  scroll-margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -352,71 +263,23 @@ legend {
   margin: 2px 0 0;
   font-size: 14px;
 }
-.summary {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--color-neutral-bg);
-}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 14px;
   align-items: start;
 }
-.banner {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 10px;
-}
-.banner.bad {
-  background: var(--color-bad-bg);
-  color: var(--color-bad);
-}
-.banner.bad .muted {
-  color: inherit;
-  opacity: 0.85;
-}
-.banner.warn {
-  background: var(--color-warn-bg);
-  color: var(--color-warn);
-}
-.warnings summary {
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-.warnings ul {
-  margin: 6px 0 0;
-  font-size: 13px;
-}
-.link {
-  align-self: flex-start;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: inherit;
-  text-decoration: underline;
-}
-.muted {
-  color: var(--color-text-muted);
-}
-.small {
-  font-size: 12px;
+.warnings {
   margin: 0;
+  padding-left: 18px;
 }
 .footnote {
-  margin-top: 4px;
+  margin: var(--space-1) 0 0;
 }
 
 @media (max-width: 720px) {
-  .purpose-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .person {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 36px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) var(--control-height);
     padding-bottom: 10px;
     border-bottom: 1px solid var(--color-border);
   }

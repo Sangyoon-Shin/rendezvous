@@ -1,5 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BasePanel from '@/components/base/BasePanel.vue'
+import BaseSelect from '@/components/base/BaseSelect.vue'
+import ChoiceCards from '@/components/base/ChoiceCards.vue'
+import FormField from '@/components/base/FormField.vue'
 
 const props = defineProps({
   groups: { type: Array, required: true },
@@ -16,6 +21,12 @@ const rejectReasons = [
   ['UNCLEAR_EVIDENCE', '근거가 불명확함'],
   ['OTHER', '기타'],
 ]
+const choiceOptions = [
+  { value: 'YES', label: '예' },
+  { value: 'NO', label: '아니오' },
+  { value: 'NO_CONSENSUS', label: '합의 못함' },
+]
+const rejectOptions = rejectReasons.map(([value, label]) => ({ value, label }))
 const technicalCodes = new Set(['ROUTE_NOT_FOUND', 'API_TIMEOUT', 'QUOTA_EXCEEDED', 'API_ERROR'])
 const groupId = ref('')
 const record = ref(null)
@@ -47,6 +58,16 @@ function ready(item) {
 const answeredCount = computed(() => answers.value.filter(ready).length)
 const validId = computed(() => /^E\d{2,4}$/i.test(groupId.value.trim()))
 const canFinish = computed(() => validId.value && answeredCount.value === answers.value.length)
+
+function setChoice(value) {
+  answer.value.choice = value
+  changeChoice()
+}
+
+function setCard(value) {
+  answer.value.cardRank = value
+  answer.value.benefitCode = ''
+}
 
 function changeChoice() {
   answer.value.cardRank = ''
@@ -104,90 +125,95 @@ function download() {
 </script>
 
 <template>
-  <section class="evaluation" aria-labelledby="evaluation-heading">
-    <h3 id="evaluation-heading">모임 평가 기록</h3>
+  <BasePanel title="모임 평가 기록" aria-label="모임 평가 기록">
     <template v-if="record">
-      <p role="status">응답을 확정했습니다. 결과 1·2 버튼에서 추천 방식을 확인할 수 있어요.</p>
-      <button type="button" class="action" @click="download">평가 기록 내려받기</button>
+      <p role="status" class="plain">응답을 확정했습니다. 결과 1·2 버튼에서 추천 방식을 확인할 수 있어요.</p>
+      <BaseButton class="start" @click="download">평가 기록 내려받기</BaseButton>
     </template>
     <template v-else>
       <div class="evaluation-top">
-        <label>모임 ID
-          <input v-model.trim="groupId" type="text" placeholder="E01" maxlength="5" autocomplete="off" />
-        </label>
+        <FormField label="모임 ID" for="evaluation-group-id">
+          <input id="evaluation-group-id" v-model.trim="groupId" type="text" placeholder="E01" maxlength="5"
+                 autocomplete="off" class="group-id" />
+        </FormField>
         <span class="muted">기록 {{ answeredCount }}/{{ answers.length }}</span>
       </div>
-      <h4>결과 {{ activeIndex + 1 }} 평가</h4>
+      <h4 class="plain">결과 {{ activeIndex + 1 }} 평가</h4>
 
-      <p v-if="answer.state === 'TECHNICAL_FAILURE'" role="status">
+      <p v-if="answer.state === 'TECHNICAL_FAILURE'" role="status" class="plain">
         이 결과는 기술 실패로 기록됩니다. ({{ answer.errorCode }})
       </p>
-      <p v-else-if="answer.state === 'ANSWERED'" role="status">후보가 없어 ‘아니오’로 기록됩니다.</p>
-      <fieldset v-else>
+      <p v-else-if="answer.state === 'ANSWERED'" role="status" class="plain">후보가 없어 ‘아니오’로 기록됩니다.</p>
+      <fieldset v-else class="question">
         <legend>이 결과의 후보 중 한 곳으로 이번 모임을 잡겠습니까?</legend>
-        <div class="choices">
-          <label v-for="[value, text] in [['YES', '예'], ['NO', '아니오'], ['NO_CONSENSUS', '합의 못함']]" :key="value">
-            <input v-model="answer.choice" type="radio" name="evaluation-choice" :value="value" @change="changeChoice" />
-            {{ text }}
-          </label>
-        </div>
+        <ChoiceCards
+          :model-value="answer.choice"
+          name="evaluation-choice"
+          :columns="3"
+          :options="choiceOptions"
+          @update:model-value="setChoice"
+        />
         <template v-if="answer.choice === 'YES'">
-          <label>고른 후보
-            <select v-model="answer.cardRank" @change="answer.benefitCode = ''">
-              <option value="">후보를 선택하세요</option>
-              <option v-for="card in resultCards" :key="card.rank" :value="card.rank">
-                {{ card.rank }}. {{ card.displayName }}
-              </option>
-            </select>
-          </label>
-          <label v-if="selectedCard?.selectionBenefits?.length">결정에 도움 된 문구 (선택)
-            <select v-model="answer.benefitCode">
-              <option value="">선택 안 함</option>
-              <option v-for="benefit in selectedCard.selectionBenefits" :key="benefit.code" :value="benefit.code">
-                {{ benefit.text }}
-              </option>
-            </select>
-          </label>
-          <label>고른 이유 (선택)
-            <input v-model.trim="answer.note" type="text" maxlength="200" placeholder="이름이나 연락처는 적지 마세요" />
-          </label>
+          <FormField label="고른 후보" for="evaluation-card">
+            <BaseSelect
+              id="evaluation-card"
+              :model-value="answer.cardRank"
+              placeholder="후보를 선택하세요"
+              :options="resultCards.map((card) => ({ value: card.rank, label: `${card.rank}. ${card.displayName}` }))"
+              @update:model-value="setCard"
+            />
+          </FormField>
+          <FormField v-if="selectedCard?.selectionBenefits?.length" label="결정에 도움 된 문구 (선택)" for="evaluation-benefit">
+            <BaseSelect
+              id="evaluation-benefit"
+              v-model="answer.benefitCode"
+              placeholder="선택 안 함"
+              :options="selectedCard.selectionBenefits.map((b) => ({ value: b.code, label: b.text }))"
+            />
+          </FormField>
+          <FormField label="고른 이유 (선택)" for="evaluation-note">
+            <input id="evaluation-note" v-model.trim="answer.note" type="text" maxlength="200"
+                   placeholder="이름이나 연락처는 적지 마세요" />
+          </FormField>
         </template>
-        <label v-else-if="answer.choice === 'NO'">거절 이유
-          <select v-model="answer.rejectReason">
-            <option value="">이유를 선택하세요</option>
-            <option v-for="[value, text] in rejectReasons" :key="value" :value="value">{{ text }}</option>
-          </select>
-        </label>
+        <FormField v-else-if="answer.choice === 'NO'" label="거절 이유" for="evaluation-reject">
+          <BaseSelect id="evaluation-reject" v-model="answer.rejectReason" placeholder="이유를 선택하세요"
+                      :options="rejectOptions" />
+        </FormField>
       </fieldset>
-      <p class="muted">두 결과를 기록하고 모임 ID를 입력하면 방식을 공개할 수 있어요. 내려받은 파일로 기록을 보관하세요.</p>
-      <button type="button" class="action" :disabled="!canFinish" @click="finish">평가 기록 후 방식 확인</button>
+      <p class="muted plain">두 결과를 기록하고 모임 ID를 입력하면 방식을 공개할 수 있어요. 내려받은 파일로 기록을 보관하세요.</p>
+      <BaseButton class="start" :disabled="!canFinish" @click="finish">평가 기록 후 방식 확인</BaseButton>
     </template>
-  </section>
+  </BasePanel>
 </template>
 
 <style scoped>
-.evaluation {
+.plain {
+  margin: 0;
+}
+.evaluation-top {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.group-id {
+  width: 8em;
+}
+.question {
   display: grid;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  margin: 0;
+  padding: 10px;
   border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-}
-.evaluation h3, .evaluation h4, .evaluation p { margin: 0; }
-.evaluation-top, .choices { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.evaluation fieldset { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--color-border); border-radius: 8px; }
-.evaluation label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.evaluation input:not([type='radio']), .evaluation select, .action {
+  border-radius: var(--radius-sm);
   min-width: 0;
-  max-width: 100%;
-  font: inherit;
-  color: inherit;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 6px 10px;
 }
-.action { justify-self: start; cursor: pointer; }
-.action:disabled { opacity: 0.55; cursor: not-allowed; }
+.question legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.start {
+  align-self: flex-start;
+}
 </style>

@@ -1,5 +1,9 @@
 <script setup>
 import { computed } from 'vue'
+import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseBadge from '@/components/base/BaseBadge.vue'
+import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
+import BasePanel from '@/components/base/BasePanel.vue'
 
 /**
  * 추천 카드 (명세서 3.5): 지역 이름 → 이곳을 선택하면 → 실제 방문 후보 → 각자 이동시간(참고) → 상세 보기(접힘).
@@ -26,7 +30,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 </script>
 
 <template>
-  <article class="card">
+  <BasePanel as="article" padding="lg" class="card">
     <header class="card__head">
       <span class="rank">{{ card.rank }}</span>
       <div>
@@ -63,7 +67,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
     <section class="travel" aria-label="각자 이동시간">
       <h4>
         각자 이동시간 <span class="muted">(참고)</span>
-        <span v-if="card.travel.estimated" class="badge warn">추정</span>
+        <BaseBadge v-if="card.travel.estimated" tone="warning">추정</BaseBadge>
       </h4>
       <ul>
         <li v-for="p in card.participants" :key="p.nickname" :class="{ far: p.durationMinutes === maxMinutes }">
@@ -75,15 +79,14 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
           <span class="meta">
             환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template>
           </span>
-          <span v-if="!p.withinLimit" class="badge warn row-note">설정한 이동 조건 초과</span>
+          <BaseBadge v-if="!p.withinLimit" tone="warning" class="row-note">설정한 이동 조건 초과</BaseBadge>
           <span v-if="p.walkNote" class="walk-note row-note">{{ p.walkNote }}</span>
         </li>
       </ul>
-      <p v-if="card.travel.spreadNote" class="spread">{{ card.travel.spreadNote }}</p>
+      <BaseAlert v-if="card.travel.spreadNote" tone="warning" class="spread">{{ card.travel.spreadNote }}</BaseAlert>
     </section>
 
-    <details class="more">
-      <summary>상세 보기</summary>
+    <BaseDisclosure summary="상세 보기" class="more">
       <dl>
         <div>
           <dt>목적 적합도</dt>
@@ -101,21 +104,14 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
             <span class="muted">· {{ b.basis.quality === 'ESTIMATED' ? '추정' : '확인' }}</span></dd>
         </div>
       </dl>
-      <p class="muted small">상가정보 기준 {{ dataAsOf }} · 반경 500m · 도보는 직선거리로 추정</p>
-    </details>
-  </article>
+      <p class="muted small basis-note">상가정보 기준 {{ dataAsOf }} · 반경 500m · 도보는 직선거리로 추정</p>
+    </BaseDisclosure>
+  </BasePanel>
 </template>
 
 <style scoped>
 .card {
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  gap: var(--space-4);
 }
 .card__head {
   display: flex;
@@ -237,31 +233,12 @@ ul {
   color: var(--color-text);
 }
 .spread {
-  margin: 6px 0 0;
-  font-size: 13px;
+  margin-top: 6px;
   padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--color-warn-bg);
-  color: var(--color-warn);
-}
-.badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 999px;
-}
-.badge.warn {
-  background: var(--color-warn-bg);
-  color: var(--color-warn);
-}
-.more summary {
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--color-text-muted);
+  font-size: var(--font-sm);
 }
 .more dl {
-  margin: 8px 0 0;
-  font-size: 13px;
+  margin: 0;
 }
 .more dl div {
   display: flex;
@@ -277,11 +254,7 @@ ul {
   margin: 0;
   text-align: right;
 }
-.muted {
-  color: var(--color-text-muted);
-}
-.small {
-  font-size: 12px;
-  margin: 8px 0 0;
+.basis-note {
+  margin: var(--space-2) 0 0;
 }
 </style>

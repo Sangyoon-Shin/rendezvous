@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { searchLocations } from '@/api/prototypeApi'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 
 /**
  * 출발지 고르기 (명세서 3.4): 역·장소·주소를 검색하고 목록에서 골라야 값이 정해진다.
@@ -114,7 +115,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         :class="{ active: i === active }"
         @mousedown.prevent="choose(r)"
       >
-        <span class="kind" :data-kind="r.kind">{{ KIND_LABEL[r.kind] }}</span>
+        <BaseBadge class="kind" :tone="r.kind === 'STATION' ? 'accent' : 'neutral'">{{ KIND_LABEL[r.kind] }}</BaseBadge>
         <span class="text">
           <span class="label">{{ r.label }}</span>
           <span v-if="r.detail" class="detail">{{ r.detail }}</span>
@@ -149,8 +150,8 @@ input[data-chosen='yes'] {
   list-style: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
   max-height: 320px;
   overflow-y: auto;
 }
@@ -168,17 +169,7 @@ input[data-chosen='yes'] {
 }
 .kind {
   flex: none;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 999px;
   margin-top: 2px;
-  background: var(--color-neutral-bg);
-  color: var(--color-neutral);
-}
-.kind[data-kind='STATION'] {
-  background: var(--color-accent-bg);
-  color: var(--color-accent-text);
 }
 .text {
   display: flex;

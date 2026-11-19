@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
 import TravelFlow from './TravelFlow.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BasePanel from '@/components/base/BasePanel.vue'
+import ToggleGroup from '@/components/base/ToggleGroup.vue'
 
 const props = defineProps({
   card: { type: Object, required: true },
@@ -191,31 +194,25 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="route-panel" aria-label="참여자별 이동 지도">
-    <div class="route-heading">
-      <div>
-        <h3>참여자별 이동 경로</h3>
-        <p class="muted route-note">도착역 {{ card.displayName }}</p>
-      </div>
-      <div v-if="cards.length > 1" class="candidate-buttons" role="group" aria-label="지도에서 볼 후보">
-        <button
-          v-for="candidate in cards"
-          :key="candidate.candidateAreaId"
-          type="button"
-          :aria-pressed="candidate.candidateAreaId === card.candidateAreaId"
-          @click="$emit('select', candidate.candidateAreaId)"
-        >
-          {{ candidate.rank }}. {{ candidate.displayName }}
-        </button>
-      </div>
-    </div>
+  <BasePanel class="route-panel" title="참여자별 이동 경로" aria-label="참여자별 이동 지도">
+    <template #subtitle>
+      <p class="muted route-note">도착역 {{ card.displayName }}</p>
+    </template>
+    <template v-if="cards.length > 1" #actions>
+      <ToggleGroup
+        :model-value="card.candidateAreaId"
+        label="지도에서 볼 후보"
+        :options="cards.map((c) => ({ value: c.candidateAreaId, label: `${c.rank}. ${c.displayName}` }))"
+        @update:model-value="$emit('select', $event)"
+      />
+    </template>
 
     <div v-if="env.kakaoMapAppKey" class="map-frame">
       <div ref="container" class="map" aria-label="카카오 지도"></div>
       <p v-if="mapState === 'loading'" class="map-message" role="status">지도 불러오는 중…</p>
       <div v-else-if="mapState === 'failed'" class="map-message" role="status">
         <p>지도를 불러오지 못했어요. 카카오맵 JavaScript 키와 사이트 도메인을 확인해 주세요.</p>
-        <button type="button" @click="connect">다시 시도</button>
+        <BaseButton @click="connect">다시 시도</BaseButton>
       </div>
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
@@ -254,29 +251,11 @@ onBeforeUnmount(() => {
     <p v-if="!card.travel.estimated" class="muted route-note">
       빗금 칸은 추정값이에요. 처음·끝 도보는 출발지·도착역과 승하차 지점의 직선거리로, 대기·기타는 총시간에서 나머지를 뺀 값이에요.
     </p>
-  </section>
+  </BasePanel>
 </template>
 
 <style scoped>
-.route-panel {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  min-width: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-}
-.route-heading, .candidate-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.route-heading {
-  align-items: center;
-  justify-content: space-between;
-}
-.route-heading h3, .route-note { margin: 0; }
+.route-note { margin: 0; }
 .route-note { font-size: 0.875rem; }
 .map-frame { position: relative; }
 .map {
@@ -303,17 +282,14 @@ onBeforeUnmount(() => {
   grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 14px 12px;
 }
-button {
+.route-item {
   font: inherit;
   color: inherit;
   padding: 6px 10px;
   background: transparent;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-}
-button[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -2px; }
-.route-item {
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -324,6 +300,7 @@ button[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -
 }
 .route-item strong { white-space: nowrap; }
 .route-item span.muted { grid-column: 1 / -1; font-size: 0.875rem; }
+.route-item[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -2px; }
 .route-item:disabled { cursor: default; }
 </style>
 
