@@ -29,6 +29,20 @@ app:
     # false 면 Health 응답에서 실행 프로필과 구성 요소 상세(오류 코드 등)를 숨긴다. 배포 환경에서 false.
     expose-details: ${HEALTH_EXPOSE_DETAILS:true}
 
+  kakao:
+    # 비밀값은 backend/.env (KAKAO_REST_API_KEY). 비어 있으면 Kakao 호출 기능이 '미구성' 오류를 낸다
+    rest-api-key: ${KAKAO_REST_API_KEY:}
+    base-url: ${KAKAO_API_BASE_URL:https://dapi.kakao.com}
+    timeout-ms: ${EXTERNAL_API_TIMEOUT_MS:5000}
+  recommendation:
+    # 1단계 테스트 범위 (역 주소 앞부분, 명세서 22.9)
+    region: 서울
+    # kakao | estimate
+    transit-provider: ${TRANSIT_PROVIDER:kakao}
+    # 추천 1회 경로 조회 상한 (명세서 8.4, 21.2)
+    route-budget: 40
+    route-concurrency: 4
+
 springdoc:
   # 배포 환경에서는 SWAGGER_ENABLED=false 로 API 문서 화면을 끈다.
   api-docs:

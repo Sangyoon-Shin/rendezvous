@@ -1,0 +1,191 @@
+package com.example.meetpoint.recommendation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.meetpoint.area.StationData;
+import com.example.meetpoint.purpose.Subpurpose;
+import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest;
+import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.Participant;
+import com.example.meetpoint.recommendation.dto.RecommendationResult;
+import com.example.meetpoint.recommendation.dto.RecommendationResult.Card;
+import com.example.meetpoint.transit.client.TransitRouteClient;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** 명세서 22.6d 추천 표현 테스트 E1~E7 (외부 호출 없이 가짜 경로·장소). */
+class PrototypeRecommendationServiceTest {
+
+    private final RecommendationProperties props = new RecommendationProperties("서울", "kakao", 40, 4);
+    private final PrototypeRecommendationService service =
+            new PrototypeRecommendationService(null, null, Fixtures.places(), props);
+
+    private static Participant p(String name, String origin, Integer limit) {
+        return new Participant(name, origin, limit, null, null);
+    }
+
+    private RecommendationResult run(StationData data, TransitRouteClient routes, Subpurpose purpose,
+                                     Participant... ps) {
+        return service.recommend(new PrototypeRecommendationRequest(purpose, List.of(ps)), data, routes);
+    }
+
+    /** 8개 역: 가운데(S3, S4) 가 가깝고, 상권은 S6 가 가장 크다. */
+    private static StationData city() {
+        List<Map<String, Double>> m = new ArrayList<>();
+        double[] restaurants = {50, 80, 120, 200, 210, 300, 900, 60};
+        for (double r : restaurants) {
+            m.add(Fixtures.metrics(r, 15, 12, 10, 4, 15));
+        }
+        return Fixtures.city(m);
+    }
+
+    @Test
+    void e1_everyBenefitHasBasisAndEvidenceInsideVisitCandidates() {
+        List<Map<String, Double>> m = new ArrayList<>();
+        m.add(Fixtures.metrics(400, 24, 30, 40, 1.5, 30));   // 뚜렷하게 좋은 곳
+        m.add(Fixtures.metrics(400, 10, 5, 5, 6, 5));
+        m.add(Fixtures.metrics(400, 10, 5, 5, 6, 5));
+        RecommendationResult r = run(Fixtures.city(m), Fixtures.routes(5, Map.of(), Map.of()),
+                Subpurpose.DINING_MEAL, p("가", "S0", 60), p("나", "S2", 60));
+        assertThat(r.recommendations()).isNotEmpty();
+        int benefits = 0;
+        for (Card c : r.recommendations()) {
+            Set<String> visitIds = new HashSet<>();
+            c.visitCandidates().forEach(v -> visitIds.add(v.placeId()));
+            for (RecommendationResult.Benefit b : c.selectionBenefits()) {
+                benefits++;
+                assertThat(b.basis()).isNotNull();
+                assertThat(visitIds).containsAll(b.evidencePlaceIds());
+            }
+            assertThat(c.visitCandidates()).hasSizeBetween(3, 6);
+        }
+        assertThat(benefits).isPositive();
+        Card best = r.recommendations().stream().filter(c -> c.candidateAreaId().equals("S0")).findFirst().orElseThrow();
+        assertThat(best.selectionBenefits()).extracting(RecommendationResult.Benefit::code)
+                .contains("MENU_CHOICE");
+        assertThat(best.selectionBenefits().get(0).detail()).contains("약");   // 추정 값은 '약' (10.11 규칙 4)
+    }
+
+    @Test
+    void e2_similarCandidatesGetNoDifferentiatingTextButCommonSummary() {
+        List<Map<String, Double>> m = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            m.add(Fixtures.metrics(300, 20, 15, 25, 2.5, 30));
+        }
+        RecommendationResult r = run(Fixtures.city(m), Fixtures.routes(5, Map.of(), Map.of(0, 1, 1, 1, 2, 1,
+                3, 1, 4, 1, 5, 1)), Subpurpose.SOCIAL_GENERAL, p("가", "S0", 60), p("나", "S5", 60));
+        assertThat(r.recommendations()).hasSizeGreaterThanOrEqualTo(2);
+        assertThat(r.recommendations()).allSatisfy(c -> assertThat(c.selectionBenefits()).isEmpty());
+        assertThat(r.commonSummary()).isNotBlank();
+    }
+
+    @Test
+    void e3_unverifiedInfoIsMarkedAndNeverUsedAsBenefit() {
+        RecommendationResult r = run(city(), Fixtures.routes(5, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 60), p("나", "S7", 60));
+        for (Card c : r.recommendations()) {
+            assertThat(c.visitCandidates()).allSatisfy(v ->
+                    assertThat(v.unverified()).contains("openingHours", "reservation"));
+            assertThat(c.selectionBenefits()).allSatisfy(b ->
+                    assertThat(b.text() + b.detail()).doesNotContain("예약", "영업"));
+        }
+    }
+
+    @Test
+    void e4_candidateOverAnyonesLimitIsExcluded_andNoCandidateNamesThem() {
+        // 나 의 제한 20분: S0 에서 7개 역 거리 → 어디든 가도 가 또는 나 중 하나가 멀다
+        RecommendationResult r = run(city(), Fixtures.routes(10, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 60), p("나", "S7", 20));
+        for (Card c : r.recommendations()) {
+            assertThat(c.participants()).allSatisfy(t ->
+                    assertThat(t.durationMinutes()).isLessThanOrEqualTo(t.limitMinutes()));
+        }
+        RecommendationResult none = run(city(), Fixtures.routes(10, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 15), p("나", "S7", 15));
+        assertThat(none.recommendations()).isEmpty();
+        assertThat(none.noCandidateWithinLimits()).isNotNull();
+        assertThat(none.noCandidateWithinLimits().blockingParticipants()).isNotEmpty();
+        assertThat(none.noCandidateWithinLimits().message()).contains("15분").contains("가장 가까운 곳");
+        assertThat(none.noCandidateWithinLimits().nearestMaxMinutes()).isGreaterThan(15);
+    }
+
+    @Test
+    void e5_travelNotInRank_butTieWithinFivePointsPrefersSmallerTmax() {
+        // S6 는 상권이 압도적이라 멀어도 1위 (Rank 차이 > 5)
+        RecommendationResult r = run(city(), Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 60), p("나", "S1", 60));
+        assertThat(r.recommendations().get(0).candidateAreaId()).isEqualTo("S6");
+
+        List<Passed> tie = List.of(
+                passed("S0", 80, 40), passed("S2", 77, 30), passed("S4", 60, 10));
+        List<RecommendationRules.Passed<Object>> ranked = RecommendationRules.rank(asPassed(tie));
+        assertThat(ranked).extracting(x -> x.area().id()).containsExactly("S2", "S0", "S4");
+    }
+
+    @Test
+    void e6_resultsAreAtLeastOneKilometerApart() {
+        List<Map<String, Double>> m = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            m.add(Fixtures.metrics(300 + i, 15, 12, 10, 4, 15));
+        }
+        StationData data = Fixtures.city(m);
+        RecommendationResult r = run(data, Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 60), p("나", "S7", 60));
+        List<Card> cards = r.recommendations();
+        for (int i = 0; i < cards.size(); i++) {
+            for (int j = i + 1; j < cards.size(); j++) {
+                assertThat(data.area(cards.get(i).candidateAreaId())
+                        .distanceMeters(data.area(cards.get(j).candidateAreaId()))).isGreaterThanOrEqualTo(1000);
+            }
+        }
+        assertThat(cards).hasSizeLessThanOrEqualTo(3);
+    }
+
+    @Test
+    void e7_spreadNoteOnlyWhenRangeOver25Minutes() {
+        RecommendationResult r = run(city(), Fixtures.routes(9, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 90), p("나", "S7", 90));
+        assertThat(r.recommendations()).isNotEmpty();
+        for (Card c : r.recommendations()) {
+            int spread = c.travel().spreadMinutes();
+            if (spread > 25) {
+                assertThat(c.travel().spreadNote()).isNotBlank();
+            } else {
+                assertThat(c.travel().spreadNote()).isNull();
+            }
+        }
+        assertThat(r.recommendations()).anySatisfy(c -> assertThat(c.travel().spreadMinutes()).isGreaterThan(25));
+    }
+
+    @Test
+    void routeCallsStayWithinBudget() {
+        RecommendationResult r = run(city(), Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 60), p("나", "S7", 60), p("다", "S3", 60), p("라", "S5", 60), p("마", "S1", 60));
+        assertThat(r.usage().routeCalls()).isLessThanOrEqualTo(40);
+    }
+
+    @Test
+    void estimateModeMarksTravelEstimated() {
+        RecommendationResult r = run(city(), null, Subpurpose.DINING_MEAL, p("가", "S0", 60), p("나", "S7", 60));
+        assertThat(r.warnings()).extracting(RecommendationResult.Warning::code).contains("TRAVEL_ESTIMATED");
+        assertThat(r.recommendations()).allSatisfy(c -> assertThat(c.travel().estimated()).isTrue());
+    }
+
+    // --- E5 보조
+
+    private record Passed(String id, double rank, int tmax) {
+    }
+
+    private static Passed passed(String id, double rank, int tmax) {
+        return new Passed(id, rank, tmax);
+    }
+
+    private List<RecommendationRules.Passed<Object>> asPassed(List<Passed> in) {
+        StationData data = city();
+        return in.stream().map(x -> new RecommendationRules.Passed<Object>(data.area(x.id()), x.rank(), x.tmax(),
+                null)).toList();
+    }
+}

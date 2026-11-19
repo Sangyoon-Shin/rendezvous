@@ -1,0 +1,32 @@
+package com.example.meetpoint.transit.client;
+
+/** 대중교통 실제 경로 조회 (명세서 12.2 어댑터). 1단계는 최단 경로(OPTIMAL)만 쓴다. */
+public interface TransitRouteClient {
+
+    RouteResult route(double fromLat, double fromLon, double toLat, double toLon);
+
+    /**
+     * @param minutes        총 소요 시간 (대기 포함, 분)
+     * @param transfers      환승 수
+     * @param walkingMinutes 응답에 있는 도보 시간 (카카오: 환승 도보만, 명세서 4.3)
+     */
+    record RouteResult(Status status, Integer minutes, Integer transfers, Integer walkingMinutes, String message) {
+
+        public static RouteResult ok(int minutes, int transfers, int walkingMinutes) {
+            return new RouteResult(Status.OK, minutes, transfers, walkingMinutes, null);
+        }
+
+        public static RouteResult fail(Status status, String message) {
+            return new RouteResult(status, null, null, null, message);
+        }
+
+        public boolean ok() {
+            return status == Status.OK;
+        }
+    }
+
+    /** 명세서 14.1 의 실패 사유 코드. */
+    enum Status {
+        OK, ROUTE_NOT_FOUND, API_TIMEOUT, QUOTA_EXCEEDED, API_ERROR
+    }
+}

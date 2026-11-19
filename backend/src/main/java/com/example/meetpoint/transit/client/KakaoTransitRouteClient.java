@@ -1,0 +1,70 @@
+package com.example.meetpoint.transit.client;
+
+import com.example.meetpoint.common.kakao.KakaoHttp;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * 카카오 대중교통 경로 (GET /v2/routing/publictraffic, Phase 0 확인).
+ * 응답 경로는 소요 시간순이 아니므로 직접 최단을 고른다 (명세서 4.4). 응답은 저장하지 않는다 (17.4).
+ */
+@Component
+public class KakaoTransitRouteClient implements TransitRouteClient {
+
+    private static final Logger log = LoggerFactory.getLogger(KakaoTransitRouteClient.class);
+
+    private final KakaoHttp http;
+
+    public KakaoTransitRouteClient(KakaoHttp http) {
+        this.http = http;
+    }
+
+    public boolean configured() {
+        return http.configured();
+    }
+
+    @Override
+    public RouteResult route(double fromLat, double fromLon, double toLat, double toLon) {
+        KakaoHttp.Response r;
+        try {
+            r = http.get("/v2/routing/publictraffic?start_x=" + fromLon + "&start_y=" + fromLat
+                    + "&end_x=" + toLon + "&end_y=" + toLat);
+        } catch (KakaoHttp.KakaoCallException e) {
+            boolean timeout = e.getCause() instanceof java.net.http.HttpTimeoutException;
+            log.warn("Kakao route call failed: {}", e.getMessage());
+            return RouteResult.fail(timeout ? Status.API_TIMEOUT : Status.API_ERROR, e.getMessage());
+        }
+        return parse(r.status(), r.body());
+    }
+
+    static RouteResult parse(int httpStatus, JsonNode body) {
+        if (httpStatus == 429 || (body != null && body.path("code").asInt(0) == -10)) {
+            return RouteResult.fail(Status.QUOTA_EXCEEDED, "카카오 호출 한도 초과");
+        }
+        if (httpStatus >= 400 || body == null) {
+            return RouteResult.fail(Status.API_ERROR, "카카오 응답 오류 HTTP " + httpStatus);
+        }
+        JsonNode best = null;
+        for (JsonNode route : body.path("routes")) {
+            JsonNode t = route.path("properties").path("totalTime");
+            if (t.isNumber() && (best == null || t.asDouble() < best.path("properties").path("totalTime").asDouble())) {
+                best = route;
+            }
+        }
+        if (best == null) {
+            return RouteResult.fail(Status.ROUTE_NOT_FOUND, "경로 없음");
+        }
+        double walkSeconds = 0;
+        for (JsonNode step : best.path("steps")) {
+            JsonNode p = step.path("properties");
+            if ("WALKING".equals(p.path("type").asString(""))) {
+                walkSeconds += p.path("time").asDouble(0);
+            }
+        }
+        JsonNode props = best.path("properties");
+        return RouteResult.ok((int) Math.round(props.path("totalTime").asDouble() / 60),
+                props.path("transfers").asInt(0), (int) Math.round(walkSeconds / 60));
+    }
+}

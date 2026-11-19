@@ -196,6 +196,25 @@ python -m pipeline.db.load_stage1           # station_group·transit_hub·subway
 - 적재는 한 트랜잭션이라 실패하면 이전 데이터가 그대로 남고, 여러 번 실행해도 결과가 같다. 기본은 DB 컨테이너 안의 psql 을 쓰며(`docker exec`), 다른 psql 은 `PSQL_CMD` 로 지정한다.
 - 품질 리포트: [docs/graph/subway-graph-report.md](docs/graph/subway-graph-report.md)
 
+## 1단계 추천 API (명세서 1단계 C6, 동기 프로토타입)
+
+```powershell
+curl.exe -s http://localhost:8080/api/prototype/stations       # 출발역 선택 목록 (서울 308역)
+curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL · DINING_MEAL · DRINKING_GENERAL · CAFE_TALK
+```
+
+`POST /api/prototype/recommendations` 예:
+
+```json
+{ "subpurposeCode": "DINING_MEAL",
+  "participants": [ { "nickname": "민수", "originStationId": "G0118", "maxTravelMinutes": 60 },
+                    { "nickname": "지은", "originStationId": "G0265", "maxTravelMinutes": 45, "maxTransfers": 1 } ] }
+```
+
+- 흐름: 다익스트라 추정으로 각자 제한 + 15분 안의 역 → 축소 최대 8곳 → **카카오 실제 경로**(추천 1회 ≤ 40회) → 모두 제한 통과한 곳을 목적 적합도 순으로 최대 3곳(1km 간격) → "이곳을 선택하면" 문구 + 카카오 방문 후보
+- `backend/.env` 의 `KAKAO_REST_API_KEY` 가 필요하다. 화면 개발 중에는 `TRANSIT_PROVIDER=estimate` 로 외부 경로 호출 없이 추정값을 쓸 수 있다(결과에 '추정' 경고).
+- 데이터는 처음 요청 때 DB 에서 읽어 메모리에 둔다. `load_stage1` 로 다시 적재하면 백엔드를 재시작한다.
+
 ## 다음 단계
 
 명세서 21.2 순서를 따른다.
