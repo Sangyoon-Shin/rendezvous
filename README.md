@@ -2,7 +2,7 @@
 
 여러 참여자의 출발 위치와 대중교통 선호도, 이동 공평성, 모임 목적을 종합적으로 분석하여 식사·술자리·문화생활·산책·취미활동 등 다양한 목적에 적합한 만남 지역과 실제 장소를 추천하는 서비스.
 
-- 개발 기준 문서: [docs/MeetPoint_spec_v2.3.md](docs/MeetPoint_spec_v2.3.md) (최상위 기준, v2.2 + Phase 0 검증 반영)
+- 개발 기준 문서: [docs/MeetPoint_spec_v2.4.md](docs/MeetPoint_spec_v2.4.md) (최상위 기준)
 - 골격 단계 결정 사항·확인 필요 항목: [docs/stage1-decisions.md](docs/stage1-decisions.md)
 - Phase 0 기술 검증 기록: [docs/phase0/README.md](docs/phase0/README.md) (검증 스크립트: `tools/phase0/`)
 - 이전 명세서: `docs/archive/`
@@ -37,7 +37,7 @@ agent project/
 ├── .env.example                 # docker-compose 용 (루트 .env 로 복사)
 ├── docker-compose.yml           # PostgreSQL + PostGIS
 ├── docs/
-│   ├── MeetPoint_spec_v2.3.md   # 개발 기준 명세서
+│   ├── MeetPoint_spec_v2.4.md   # 개발 기준 명세서
 │   ├── stage1-decisions.md      # 골격 단계 결정·확인 필요 항목·알려진 문제
 │   ├── phase0/                  # Phase 0 기술 검증 기록과 results/ (집계 결과만)
 │   └── archive/                 # 이전 명세서
