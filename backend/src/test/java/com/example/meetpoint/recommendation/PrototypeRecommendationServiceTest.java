@@ -158,6 +158,27 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
+    void d18_busyStationsRemainDistinguishableAboveTheOldCaps() {
+        var restaurant = Subpurpose.Metric.RESTAURANT;
+        var diversity = Subpurpose.Metric.DIVERSITY;
+        assertThat(restaurant.score(null)).isNull();
+        assertThat(restaurant.score(0.0)).isZero();
+        assertThat(restaurant.score(350.0)).isEqualTo(50.0);
+        assertThat(restaurant.score(700.0)).isGreaterThan(restaurant.score(450.0)).isLessThan(100);
+        assertThat(diversity.score(33.0)).isGreaterThan(diversity.score(30.0));
+
+        StationData data = Fixtures.city(List.of(
+                Fixtures.metrics(400, 20, 15, 30, 4, 15),
+                Fixtures.metrics(800, 20, 15, 33, 4, 15)));
+        double nearerScore = RecommendationRules.activityScore(data.area("S0"), Subpurpose.DINING_MEAL);
+        double fartherScore = RecommendationRules.activityScore(data.area("S1"), Subpurpose.DINING_MEAL);
+        var ranked = RecommendationRules.rank(List.of(
+                new RecommendationRules.Passed<>(data.area("S0"), nearerScore, 20, "nearer"),
+                new RecommendationRules.Passed<>(data.area("S1"), fartherScore, 35, "farther")));
+        assertThat(ranked.getFirst().payload()).isEqualTo("farther");
+    }
+
+    @Test
     void e6_resultsAreAtLeastOneKilometerApart() {
         List<Map<String, Double>> m = new ArrayList<>();
         for (int i = 0; i < 8; i++) {

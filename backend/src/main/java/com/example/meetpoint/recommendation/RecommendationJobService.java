@@ -193,6 +193,15 @@ public class RecommendationJobService {
         return job.view();
     }
 
+    /** 모임 결과는 공유권한과 경로 공개 범위를 확인하는 모임 조회로만 제공한다. */
+    public JobView getPrototype(String jobId) {
+        JobView job = get(jobId);
+        if (job.meetingId() != null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "추천 작업을 찾을 수 없어요.");
+        }
+        return job;
+    }
+
     public JobView get(String jobId) {
         sweep();
         Job job = jobs.get(jobId);

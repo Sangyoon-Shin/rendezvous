@@ -8,6 +8,7 @@ import com.example.meetpoint.common.security.Tokens;
 import com.example.meetpoint.recommendation.dto.RecommendationResult;
 import com.example.meetpoint.transit.client.TransitRouteClient;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** 토큰·요청 제한·경로 상세 가리기 (명세서 15장). */
@@ -36,6 +37,22 @@ class MeetingUnitTest {
                 "1.1.1.1")).isInstanceOf(BusinessException.class);
         limiter.check(com.example.meetpoint.common.security.RateLimiter.Action.CREATE_MEETING, "2.2.2.2");   // 다른 IP
         limiter.check(com.example.meetpoint.common.security.RateLimiter.Action.JOIN_MEETING, "1.1.1.1");     // 다른 동작
+    }
+
+    @Test
+    void privateRouteRequiresParticipantIdentityAndInputVersionFromTheJob() {
+        var versions = Map.of(7L, 1);
+        var original = participant(7, 10, 1);
+        assertThat(MeetingService.canViewSnapshotRoute(original, 10, versions)).isTrue();
+        assertThat(MeetingService.canViewSnapshotRoute(participant(42, 10, 1), 10, versions)).isFalse();
+        assertThat(MeetingService.canViewSnapshotRoute(participant(7, 10, 2), 10, versions)).isFalse();
+        assertThat(MeetingService.canViewSnapshotRoute(original, 11, versions)).isFalse();
+        assertThat(MeetingService.canViewSnapshotRoute(original, 10, null)).isFalse();
+    }
+
+    private static MeetingRepository.Participant participant(long id, long meetingId, int version) {
+        return new MeetingRepository.Participant(id, meetingId, "참여자", "역 근처", "OPTIMAL", 60,
+                null, null, version, true);
     }
 
     @Test

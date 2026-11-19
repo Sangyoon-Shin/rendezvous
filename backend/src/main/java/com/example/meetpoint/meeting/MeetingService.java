@@ -201,8 +201,14 @@ public class MeetingService {
         }
         String bearer = Tokens.bearer(authorization);
         String myNickname = bearer == null ? null : repo.participantByTokenHash(Tokens.hash(bearer))
-                .filter(p -> p.meetingId() == meetingId).map(Participant::nickname).orElse(null);
+                .filter(p -> canViewSnapshotRoute(p, meetingId, job.participantVersions()))
+                .map(Participant::nickname).orElse(null);
         return meetingView(job, meetingId, myNickname);
+    }
+
+    static boolean canViewSnapshotRoute(Participant participant, long meetingId, Map<Long, Integer> versions) {
+        return participant.meetingId() == meetingId && versions != null
+                && Objects.equals(versions.get(participant.id()), participant.version());
     }
 
     private JobView meetingView(JobView job, long meetingId, String myNickname) {

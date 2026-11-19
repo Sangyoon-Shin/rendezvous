@@ -83,7 +83,7 @@ public class PrototypeRecommendationController {
 
     @GetMapping("/recommendation-jobs/{jobId}")
     public ResponseEntity<RecommendationJobService.JobView> job(@PathVariable String jobId) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(jobs.get(jobId));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(jobs.getPrototype(jobId));
     }
 
     @PostMapping("/recommendations")

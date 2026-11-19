@@ -111,11 +111,23 @@ class RecommendationJobServiceTest {
 
         fake.release.countDown();
         await().atMost(Duration.ofSeconds(5)).until(() -> jobs.get(started.jobId()).finishedAt() != null);
-        JobView done = jobs.get(started.jobId());
+        JobView done = jobs.getPrototype(started.jobId());
         assertThat(done.status()).isEqualTo("DONE");
         assertThat(done.progress().stage()).isEqualTo(RecommendationProgress.Stage.DONE);
         assertThat(done.result()).isNotNull();
         assertThat(fake.lastMidpoint).isTrue();
+    }
+
+    @Test
+    void prototypeLookupExcludesMeetingJobs() {
+        fake.release.countDown();
+        var ref = new RecommendationJobService.MeetingRef(10L, List.of(7L, 8L), List.of(1, 1));
+        JobView started = jobs.start(REQUEST, Method.PURPOSE_FIT, ref);
+        await().atMost(Duration.ofSeconds(5)).until(() -> jobs.get(started.jobId()).finishedAt() != null);
+
+        assertThatThrownBy(() -> jobs.getPrototype(started.jobId()))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
     @Test

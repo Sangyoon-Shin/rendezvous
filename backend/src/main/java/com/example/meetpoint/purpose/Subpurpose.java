@@ -29,7 +29,7 @@ public enum Subpurpose {
             List.of(Visit.CAFE, Visit.CAFE, Visit.CAFE, Visit.CAFE, Visit.CAFE));
 
     public static final String POLICY_VERSION = "p1-stage1";
-    public static final String SCORING_VERSION = "s3";
+    public static final String SCORING_VERSION = "s4";
 
     private final String label;
     private final String requiredMetric;
@@ -76,13 +76,13 @@ public enum Subpurpose {
     public record Weighted(Metric metric, double weight) {
     }
 
-    /** A 지표와 정규화 (명세서 9.5). n_target 은 서울 역 분포의 약 75~90% 지점 [가설]. */
+    /** A 지표와 고정 정규화 기준 (명세서 9.5, D-18). 점포 수는 기준값에서 50점이다. */
     public enum Metric {
         RESTAURANT("facility.count.restaurant", "반경 500m 음식점", "곳", "restaurant_500m", 350),
         BAR("facility.count.bar", "반경 500m 주점", "곳", "bar_500m", 50),
         CAFE("facility.count.cafe", "반경 500m 카페", "곳", "cafe_500m", 80),
         FOOD_ALL("facility.count.food_all", "반경 500m 음식점·주점·카페", "곳", "food_all_500m", 480),
-        DIVERSITY("commercial.diversity", "반경 500m 음식점 업종 수", "가지", "restaurant_small_kinds_500m", 30),
+        DIVERSITY("commercial.diversity", "반경 500m 음식점 업종 수", "가지", "restaurant_small_kinds_500m", 40),
         ACTIVITY("commercial.activity_pct", "서울 역 중 상권 활성도 백분위", "%", "commercial_activity_pct", 0);
 
         private final String code;
@@ -121,10 +121,11 @@ public enum Subpurpose {
             if (raw == null) {
                 return null;
             }
+            double value = Math.max(0, raw);
             return switch (this) {
-                case ACTIVITY -> Math.max(0, Math.min(100, raw));
-                case DIVERSITY -> 100 * Math.min(1, raw / target);
-                default -> 100 * Math.min(1, Math.log1p(Math.max(0, raw)) / Math.log1p(target));
+                case ACTIVITY -> Math.min(100, value);
+                case DIVERSITY -> 100 * Math.min(1, value / target);
+                default -> 100 * (value / (value + target));
             };
         }
     }
