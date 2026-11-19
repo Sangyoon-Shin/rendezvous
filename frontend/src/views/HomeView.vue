@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useHealthStore } from '@/stores/health'
 import { env, integrations } from '@/config/env'
 
@@ -24,7 +25,8 @@ const components = computed(() => Object.entries(health.data?.components ?? {}))
       참여자의 출발 위치와 대중교통 선호, 이동 공평성, 모임 목적을 함께 분석해 식사·술자리·문화생활·산책·취미활동
       등 목적에 맞는 만남 지역과 실제 장소를 추천하는 서비스입니다.
     </p>
-    <p class="muted">모임 만들기와 추천 기능은 다음 개발 단계에서 제공됩니다.</p>
+    <p><RouterLink to="/prototype" class="cta">1단계 프로토타입으로 추천 받기 →</RouterLink></p>
+    <p class="muted">모임 링크·참여자 초대는 4단계에서 제공됩니다. 지금은 서울 지하철역 기준으로 시험할 수 있어요.</p>
   </section>
 
   <section class="card" aria-live="polite">
@@ -79,6 +81,9 @@ const components = computed(() => Object.entries(health.data?.components ?? {}))
 </template>
 
 <style scoped>
+.cta {
+  font-weight: 700;
+}
 .intro h1 {
   font-size: clamp(22px, 4vw, 30px);
   line-height: 1.3;

@@ -215,6 +215,8 @@ curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL 
 - `backend/.env` 의 `KAKAO_REST_API_KEY` 가 필요하다. 화면 개발 중에는 `TRANSIT_PROVIDER=estimate` 로 외부 경로 호출 없이 추정값을 쓸 수 있다(결과에 '추정' 경고).
 - 데이터는 처음 요청 때 DB 에서 읽어 메모리에 둔다. `load_stage1` 로 다시 적재하면 백엔드를 재시작한다.
 
+**결과 화면:** 프론트 개발 서버(`npm run dev`)에서 <http://localhost:5173/prototype>. 목적 4가지 중 하나와 참여자(이름·출발역·최대 이동시간·환승 제한)를 넣으면 카드 최대 3장을 보여준다 (명세서 3.5 순서: 지역 이름 → 이곳을 선택하면 → 가볼 만한 곳 → 각자 이동시간(참고) → 상세 보기). 입력 초안은 그 브라우저에만 저장된다.
+
 ## 다음 단계
 
 명세서 21.2 순서를 따른다.

@@ -7,7 +7,10 @@ import { RouterLink, RouterView } from 'vue-router'
     <header class="layout__header">
       <div class="container layout__bar">
         <RouterLink to="/" class="brand">MeetPoint</RouterLink>
-        <span class="tag">개발 골격 단계</span>
+        <nav class="nav">
+          <RouterLink to="/prototype">추천 받기</RouterLink>
+          <RouterLink to="/">상태</RouterLink>
+        </nav>
       </div>
     </header>
 
@@ -16,7 +19,7 @@ import { RouterLink, RouterView } from 'vue-router'
     </main>
 
     <footer class="layout__footer">
-      <div class="container">MeetPoint · 명세서 v2.2 기준 개발 중</div>
+      <div class="container">MeetPoint · 명세서 v2.5 1단계 프로토타입 (서울)</div>
     </footer>
   </div>
 </template>
@@ -44,9 +47,18 @@ import { RouterLink, RouterView } from 'vue-router'
   color: var(--color-text);
   text-decoration: none;
 }
-.tag {
-  font-size: 12px;
+.nav {
+  display: flex;
+  gap: 16px;
+  font-size: 14px;
+}
+.nav a {
   color: var(--color-text-muted);
+  text-decoration: none;
+}
+.nav a.router-link-exact-active {
+  color: var(--color-text);
+  font-weight: 600;
 }
 .layout__main {
   flex: 1;

@@ -14,6 +14,12 @@ const routes = [
         meta: { title: 'MeetPoint' },
       },
       {
+        path: 'prototype',
+        name: 'prototype',
+        component: () => import('@/views/PrototypeView.vue'),
+        meta: { title: '모임 장소 추천 (1단계 프로토타입)' },
+      },
+      {
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/views/NotFoundView.vue'),

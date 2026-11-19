@@ -12,6 +12,10 @@
   --color-bad-bg: #fde4e1;
   --color-neutral: #4b5563;
   --color-neutral-bg: #eceef1;
+  --color-accent: #2f5bd3;
+  --color-on-accent: #ffffff;
+  --color-accent-bg: #eaf0fd;
+  --color-accent-text: #2448ad;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -29,6 +33,10 @@
     --color-bad-bg: #3d1a17;
     --color-neutral: #c3c8cf;
     --color-neutral-bg: #2a2e34;
+    --color-accent: #7c9cf0;
+    --color-on-accent: #0f1420;
+    --color-accent-bg: #1d2640;
+    --color-accent-text: #a9bdf5;
   }
 }
 
@@ -46,6 +54,9 @@ body {
     system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   font-size: 15px;
   line-height: 1.6;
+  /* 한국어를 어절 단위로 줄바꿈 (긴 단어는 overflow-wrap 으로 끊음) */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 a {
@@ -58,4 +69,38 @@ a {
   margin: 0 auto;
   padding-left: 16px;
   padding-right: 16px;
+}
+
+/* 폼 기본 (프로토타입 화면) */
+input[type='text'],
+select {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  height: 38px;
+  min-width: 0;
+}
+input[type='text']:focus,
+select:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -1px;
+}
+button {
+  font: inherit;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+a {
+  color: var(--color-accent-text);
 }
