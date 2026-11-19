@@ -86,6 +86,14 @@ agent project/
 - JDK 21, Node.js 22.18+ 또는 24.12+, Docker Desktop
 - Maven·Gradle 설치는 필요 없다 (Gradle Wrapper 사용)
 
+### 0-1. 커밋 전 비밀값 검사 켜기 (저장소를 받은 뒤 1회)
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+`backend/.env` 등에 있는 실제 키 값이 커밋에 섞이면 커밋을 막는다(`tools/git/check_secrets.py`, Python 3.9+ 필요).
+
 ### 1. 환경 변수 파일 만들기
 
 ```powershell
@@ -102,7 +110,7 @@ Copy-Item frontend/.env.example frontend/.env.local
 docker compose up -d db
 ```
 
-`docker ps`에서 `meetpoint-db`가 `healthy`가 될 때까지 기다린다.
+`docker ps`에서 `meetpoint-db`가 `healthy`가 될 때까지 기다린다. DB 포트는 `127.0.0.1`에만 열려 이 PC에서만 접속할 수 있다.
 
 ### 3. 백엔드 실행 (http://localhost:8080)
 

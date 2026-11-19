@@ -30,6 +30,11 @@ CFG = {"kakao": "https://dapi.kakao.com", "tmap": "https://apis.openapi.sk.com",
 # ---------- 제공자별 호출과 공통 형식 변환 ----------
 # 공통 RouteOption: total_min, transfers, walk_min, bus_min, subway_min, segment_times(bool)
 
+def _min(seconds):
+    """초 → 분. 값이 없으면 0 으로 바꾸지 않고 None 을 유지한다 (누락을 0분으로 오판하지 않도록)."""
+    return seconds / 60 if isinstance(seconds, (int, float)) else None
+
+
 def call_kakao(key: str, o: Place, d: Place, depart: datetime | None):
     params = {"start_x": o.lon, "start_y": o.lat, "end_x": d.lon, "end_y": d.lat}
     url = f"{CFG['kakao']}/v2/routing/publictraffic?" + urllib.parse.urlencode(params)
@@ -52,7 +57,7 @@ def parse_kakao(body: dict) -> list[dict]:
                 continue
             minutes[sp.get("type", "OTHER")] = minutes.get(sp.get("type", "OTHER"), 0.0) + t / 60
         options.append({
-            "total_min": (p.get("totalTime") or 0) / 60,
+            "total_min": _min(p.get("totalTime")),
             "transfers": p.get("transfers"),
             # 카카오 steps 에는 환승 도보만 있고 처음·마지막 도보가 없다 (Phase 0 확인) → 총 도보 시간은 알 수 없음
             "walk_min": None,
@@ -86,9 +91,9 @@ def parse_tmap(body: dict) -> list[dict]:
                 continue
             minutes[leg.get("mode", "OTHER")] = minutes.get(leg.get("mode", "OTHER"), 0.0) + t / 60
         options.append({
-            "total_min": (it.get("totalTime") or 0) / 60,
+            "total_min": _min(it.get("totalTime")),
             "transfers": it.get("transferCount"),
-            "walk_min": (it.get("totalWalkTime") or 0) / 60,
+            "walk_min": _min(it.get("totalWalkTime")),
             "bus_min": minutes.get("BUS", 0.0),
             "subway_min": minutes.get("SUBWAY", 0.0),
             "segment_times": has_times and bool(it.get("legs")),
@@ -146,69 +151,120 @@ def next_weekday_19() -> datetime:
     return d.replace(hour=19, minute=0, second=0, microsecond=0)
 
 
-def probe(name: str, key: str, pairs) -> dict:
+def quota_exceeded(status: int, body) -> bool:
+    """제공자별 한도 초과 신호: HTTP 429(카카오 공지·TMAP), 카카오 본문 code -10(무료 제공량 소진),
+    ODsay 본문 error code 429 (HTTP 200 으로 옴)."""
+    if status == 429:
+        return True
+    if isinstance(body, dict):
+        if body.get("code") == -10:
+            return True
+        text = str(body.get("error") or body.get("message") or "")
+        if "'429'" in text or "quota" in text.lower():
+            return True
+    return False
+
+
+def classify(status: int, body, err, parse) -> tuple[str, str | None, list[dict]]:
+    """(결과, 사유, 사용 가능한 경로 목록). 결과 = SUCCESS | FAILED. 예외로 스크립트를 멈추지 않는다."""
+    if quota_exceeded(status, body):
+        return "FAILED", "QUOTA_EXCEEDED", []
+    if status == 200 and isinstance(body, dict) and "error" in body:
+        return "FAILED", "BODY_ERROR " + str(body["error"])[:200], []
+    if status != 200:
+        return "FAILED", err or f"HTTP {status}", []
+    try:
+        options = parse(body)
+    except Exception as e:  # 예상 밖 응답 구조
+        return "FAILED", f"PARSE_ERROR {type(e).__name__}", []
+    if not options:
+        return "FAILED", "NO_ROUTES", []
+    usable = [x for x in options if x.get("total_min") is not None]
+    if not usable:
+        return "FAILED", "MISSING_FIELDS total_min", []
+    return "SUCCESS", None, usable
+
+
+def probe(name: str, key: str, pairs, keep_details: bool = False) -> dict:
     _, call, parse, doc_time_param = PROVIDERS[name]
     per_pair, latencies, schema = [], [], None
+    stopped = False
     for o, d in pairs:
+        base = {"origin": o.name, "destination": d.name, "destKind": d.kind}
+        if stopped:
+            # 한도 초과 뒤에는 호출하지 않는다
+            per_pair.append({**base, "outcome": "SKIPPED", "reason": "QUOTA_EXCEEDED_EARLIER"})
+            continue
         status, body, ms, err = call(key, o, d, None)
         latencies.append(ms)
-        if status == 200 and isinstance(body, dict) and "error" in body:
-            # ODsay 는 HTTP 200 본문에 error 를 담아 보낸다 (예: 429 Daily quota exceeded)
-            err = "BODY_ERROR " + str(body["error"])[:200]
-            status = -1
-        options = parse(body) if status == 200 else []
-        if schema is None and status == 200 and body:
+        outcome, reason, options = classify(status, body, err, parse)
+        if reason == "QUOTA_EXCEEDED":
+            stopped = True
+            print(f"[{name}] 한도 초과 감지 → 남은 {len(pairs) - len(per_pair) - 1}쌍은 호출하지 않음")
+        if schema is None and outcome == "SUCCESS":
             schema = key_structure(body)
-        per_pair.append({
-            "origin": o.name, "destination": d.name, "destKind": d.kind,
-            "http": status, "error": err,
-            "errorBodyKeys": sorted(body.keys()) if (status != 200 and isinstance(body, dict)) else None,
-            "routeCount": len(options),
-            "minTotalMin": round(min(x["total_min"] for x in options if x["total_min"] is not None), 1)
-            if options else None,
-            "segmentTimes": all(x["segment_times"] for x in options) if options else None,
-            "hasTransfers": all(x["transfers"] is not None for x in options) if options else None,
-            "hasWalk": all(x["walk_min"] is not None for x in options) if options else None,
-            # 최단 경로의 [버스 탑승 분, 지하철 탑승 분]
-            "busSubwaySplit": (lambda b: [round(b["bus_min"] or 0), round(b["subway_min"] or 0)])(
-                min(options, key=lambda x: x["total_min"] or 1e9)) if options else None,
-        })
+        row = {**base, "outcome": outcome, "reason": reason, "http": status,
+               "errorBodyKeys": sorted(body.keys()) if (outcome == "FAILED" and isinstance(body, dict)) else None,
+               "routeCount": len(options)}
+        if options:
+            best = min(options, key=lambda x: x["total_min"])
+            row.update({
+                "segmentTimes": all(x["segment_times"] for x in options),
+                "hasTransfers": all(x["transfers"] is not None for x in options),
+                "hasWalk": all(x["walk_min"] is not None for x in options),
+                # 외부 제공자 값: 공개 결과에서 제외, --keep-details 일 때만 로컬 저장
+                "minTotalMin": round(best["total_min"], 1),
+                "busSubwaySplit": [round(best["bus_min"] or 0), round(best["subway_min"] or 0)],
+            })
+        per_pair.append(row)
         time.sleep(CALL_INTERVAL_SEC)
 
-    ok = [p for p in per_pair if p["routeCount"] > 0]
-    nature = [p for p in per_pair if p["destKind"] == "NATURE"]
-    nature_ok = [p for p in nature if p["routeCount"] > 0]
+    success = [p for p in per_pair if p["outcome"] == "SUCCESS"]
+    quota_failed = [p for p in per_pair if p.get("reason") == "QUOTA_EXCEEDED"]
+    failed = [p for p in per_pair if p["outcome"] == "FAILED" and p not in quota_failed]
+    skipped = [p for p in per_pair if p["outcome"] == "SKIPPED"]
+    answered = success + failed  # 한도 초과·미실행을 뺀, 실제로 응답을 판정한 쌍
+    nature = [p for p in answered if p["destKind"] == "NATURE"]
+    nature_ok = [p for p in nature if p["outcome"] == "SUCCESS"]
 
     time_check = None
-    if doc_time_param and pairs:
+    extra_calls = 0
+    if doc_time_param and pairs and not stopped:
         o, d = pairs[0]
-        s1, b1, _, _ = call(key, o, d, None)
-        s2, b2, _, _ = call(key, o, d, next_weekday_19())
-        t1 = [x["total_min"] for x in parse(b1)] if s1 == 200 else []
-        t2 = [x["total_min"] for x in parse(b2)] if s2 == 200 else []
-        time_check = {"pair": f"{o.name}→{d.name}", "noTimeMin": sorted(t1)[:3], "weekday19Min": sorted(t2)[:3],
-                      "http": [s1, s2]}
+        s1, b1, _, e1 = call(key, o, d, None)
+        s2, b2, _, e2 = call(key, o, d, next_weekday_19())
+        extra_calls = 2
+        r1, r2 = classify(s1, b1, e1, parse), classify(s2, b2, e2, parse)
+        if "QUOTA_EXCEEDED" in (r1[1], r2[1]):
+            stopped = True
+        t1 = sorted(x["total_min"] for x in r1[2])[:3]
+        t2 = sorted(x["total_min"] for x in r2[2])[:3]
+        time_check = {"pair": f"{o.name}→{d.name}", "http": [s1, s2], "outcomes": [r1[0], r2[0]],
+                      "noTimeMin": t1, "weekday19Min": t2,
+                      "totalsChanged": (t1 != t2) if (t1 and t2) else None}
 
     checklist = {
-        "multipleRoutes": all(p["routeCount"] >= 2 for p in ok) if ok else None,
-        "totalTransferWalk": all(p["hasTransfers"] and p["hasWalk"] for p in ok) if ok else None,
-        "segmentModeAndTime": all(p["segmentTimes"] for p in ok) if ok else None,
+        "counts": {"success": len(success), "failed": len(failed), "quotaExceeded": len(quota_failed),
+                   "skipped": len(skipped)},
+        "multipleRoutes": all(p["routeCount"] >= 2 for p in success) if success else None,
+        "totalTransferWalk": all(p["hasTransfers"] and p["hasWalk"] for p in success) if success else None,
+        "segmentModeAndTime": all(p["segmentTimes"] for p in success) if success else None,
         "departureTimeParam": "DOC_SUPPORTED" if doc_time_param else "NOT_IN_DOC",
-        "successRate": round(len(ok) / len(per_pair), 3) if per_pair else None,
-        "successRatePass(>=0.95)": (len(ok) / len(per_pair) >= 0.95) if per_pair else None,
+        # 성공률은 한도 초과·미실행을 빼고 실제로 판정한 쌍 기준
+        "successRate": round(len(success) / len(answered), 3) if answered else None,
+        "successRatePass(>=0.95)": (len(success) / len(answered) >= 0.95) if answered else None,
         "natureDestinationsOk": f"{len(nature_ok)}/{len(nature)}",
         "latencyMs": {"p50": round(percentile(latencies, 50) or 0), "p95": round(percentile(latencies, 95) or 0)},
         "storageTerms": "MANUAL_CHECK_REQUIRED",
     }
-    # 공개 결과에는 외부 제공자 값(이동시간·탑승 시간)을 빼고, 상세는 git 제외 폴더로 보낸다 (명세서 17.4)
     provider_values = ("minTotalMin", "busSubwaySplit")
     public_pairs = [{k: v for k, v in p.items() if k not in provider_values} for p in per_pair]
-    return {"status": "PROBED", "calls": len(pairs) + (2 if time_check else 0), "checklist": checklist,
-            "timeParamCheck": {"pair": time_check["pair"], "http": time_check["http"],
-                               "totalsChanged": time_check["noTimeMin"] != time_check["weekday19Min"]}
-            if time_check else None,
-            "pairs": public_pairs, "responseSchema": schema,
-            "_private": {"pairs": per_pair, "timeParamCheck": time_check}}
+    public_time = ({k: time_check[k] for k in ("pair", "http", "outcomes", "totalsChanged")}
+                   if time_check else None)
+    return {"status": "STOPPED_BY_QUOTA" if stopped else "PROBED",
+            "calls": len(latencies) + extra_calls, "checklist": checklist,
+            "timeParamCheck": public_time, "pairs": public_pairs, "responseSchema": schema,
+            "_private": {"pairs": per_pair, "timeParamCheck": time_check} if keep_details else None}
 
 
 def main() -> None:
@@ -217,6 +273,9 @@ def main() -> None:
     ap.add_argument("--exclude", choices=sorted(PROVIDERS), action="append", default=[],
                     help="제외할 제공자 (한도 소진 등). 여러 번 지정 가능")
     ap.add_argument("--limit", type=int, default=None, help="표본 쌍 개수 제한 (기본 30)")
+    ap.add_argument("--keep-details", action="store_true",
+                    help="쌍별 외부 제공자 값(이동·탑승 시간)을 data/private/phase0/ 에 저장. "
+                         "기본은 저장하지 않음 (약관 확인 전, 명세서 17.4)")
     args = ap.parse_args()
 
     env = load_env()
@@ -233,9 +292,11 @@ def main() -> None:
             continue
         else:
             print(f"[{name}] {len(pairs)}쌍 조회 중…")
-            result = probe(name, key, pairs)
+            result = probe(name, key, pairs, keep_details=args.keep_details)
             c = result["checklist"]
-            print(f"[{name}] 성공률 {c['successRate']}, 공원 도착 {c['natureDestinationsOk']}, "
+            n = c["counts"]
+            print(f"[{name}] 성공 {n['success']} / 실패 {n['failed']} / 한도초과 {n['quotaExceeded']} / "
+                  f"미실행 {n['skipped']} | 성공률(판정분) {c['successRate']}, 공원 도착 {c['natureDestinationsOk']}, "
                   f"복수 경로 {c['multipleRoutes']}, 구간 시간 {c['segmentModeAndTime']}, "
                   f"p50/p95 {c['latencyMs']['p50']}/{c['latencyMs']['p95']} ms")
         private = result.pop("_private", None)

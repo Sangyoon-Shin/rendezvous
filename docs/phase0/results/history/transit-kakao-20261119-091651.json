@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-11-19T09:16:51",
+  "provider": "kakao",
+  "status": "PROBED",
+  "calls": 1,
+  "checklist": {
+    "counts": {
+      "success": 1,
+      "failed": 0,
+      "quotaExceeded": 0,
+      "skipped": 0
+    },
+    "multipleRoutes": true,
+    "totalTransferWalk": false,
+    "segmentModeAndTime": true,
+    "departureTimeParam": "NOT_IN_DOC",
+    "successRate": 1.0,
+    "successRatePass(>=0.95)": true,
+    "natureDestinationsOk": "0/0",
+    "latencyMs": {
+      "p50": 250,
+      "p95": 250
+    },
+    "storageTerms": "MANUAL_CHECK_REQUIRED"
+  },
+  "timeParamCheck": null,
+  "pairs": [
+    {
+      "origin": "부평역",
+      "destination": "구월동 로데오거리",
+      "destKind": "COMMERCIAL",
+      "outcome": "SUCCESS",
+      "reason": null,
+      "http": 200,
+      "errorBodyKeys": null,
+      "routeCount": 15,
+      "segmentTimes": true,
+      "hasTransfers": true,
+      "hasWalk": false
+    }
+  ],
+  "responseSchema": {
+    "status": "str",
+    "properties": {
+      "total": "int",
+      "bus": "int",
+      "subway": "int",
+      "busAndSubway": "int",
+      "landingURL": "str"
+    },
+    "routes": [
+      {
+        "properties": {
+          "type": "str",
+          "totalDistance": "int",
+          "totalTime": "int",
+          "transfers": "int",
+          "fare": {
+            "value": "int"
+          }
+        },
+        "steps": [
+          {
+            "properties": {
+              "guidance": "…",
+              "type": "…",
+              "distance": "…",
+              "time": "…",
+              "stops": "…",
+              "vehicles": "…"
+            },
+            "path": {
+              "points": "…"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

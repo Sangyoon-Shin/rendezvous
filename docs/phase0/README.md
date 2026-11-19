@@ -28,6 +28,8 @@ Python 3 표준 라이브러리만 쓴다. 키는 `backend/.env` 또는 OS 환�
 python tools/phase0/transit_probe.py              # 키가 있는 제공자 모두
 python tools/phase0/transit_probe.py --provider kakao --limit 5
 python tools/phase0/transit_probe.py --exclude tmap --exclude odsay   # 한도 소진 제공자 제외
+python tools/phase0/transit_probe.py --provider kakao --keep-details  # 쌍별 값을 data/private/ 에 저장 (기본은 저장 안 함)
+python -m unittest discover -s tools/phase0 -p "test_*.py"         # 실패 처리 테스트 (API 호출 없음)
 python tools/phase0/station_match.py
 python tools/phase0/gms_probe.py
 python tools/phase0/store_probe.py
@@ -35,6 +37,12 @@ python tools/phase0/osm_probe.py
 ```
 
 **저장 원칙 (명세서 17.4):** 외부 제공자의 경로·장소 응답 원문은 저장하지 않는다. `results/`에는 집계 지표, 체크리스트 판정, 응답의 필드 구조(키 이름과 타입)만 남긴다.
+
+**실행 규칙 (2026-11-19 보완):**
+- 쌍마다 `outcome`을 `SUCCESS / FAILED / SKIPPED`로 기록한다. 성공률은 한도 초과·미실행을 뺀, 실제로 판정한 쌍 기준이다.
+- **한도 초과**(HTTP 429, 카카오 본문 `code -10`, ODsay 본문 `error 429`)를 받으면 그 제공자는 즉시 멈추고 남은 쌍은 `SKIPPED`로 둔다. 시각 비교 추가 호출도 하지 않는다.
+- 응답에 총 시간이 빠지면 0분으로 바꾸지 않고 `FAILED (MISSING_FIELDS)`로 기록한다. 예상 밖 구조는 `PARSE_ERROR`.
+- 쌍별 이동·탑승 시간은 **기본적으로 어디에도 저장하지 않는다.** `--keep-details`일 때만 `data/private/phase0/`(git 제외)에 저장한다. 기존 상세 파일은 약관 확인 전까지 보관한다(도보 추정 보정 표본 후보).
 
 ## 3. 조사 결과
 
@@ -67,10 +75,13 @@ python tools/phase0/osm_probe.py
 | **일일 한도** | **같은 날 약 30회 호출 후 소진.** 2차 자료의 "일 1,000건"과 크게 다름 → 키 상품·한도를 ODsay 콘솔에서 확인 필요 |
 | 응답 시간 | p50 205ms, p95 279ms |
 | 오류 응답 방식 | 한도 초과도 **HTTP 200**으로 오고 본문에 `error`가 담김 → 상태 코드만 보면 성공으로 오판함 (스크립트 수정 완료) |
-| 처음·마지막 도보 포함 여부 | 한도 소진으로 **미확인** |
-| 환승 횟수 필드 의미 | `busTransitCount`·`subwayTransitCount`가 탑승 수인지 환승 수인지 **미확인**. 스크립트는 "탑승 수 − 1"로 가정. ODsay를 제외했으므로 더 확인하지 않음 |
+| 처음·마지막 도보 포함 여부 | ✅ **포함** (2026-11-19 한도 초기화 후 1회 확인). 부평역→인천대공원: 도보 3 + 버스 28 + 도보 9 = 총 40분, 구간 합 = 총 시간 |
+| 환승 횟수 필드 의미 | ✅ **탑승 횟수.** 버스 1회 탑승·환승 0회 경로에서 `busTransitCount=1`, `subwayTransitCount=0` → 환승 = 탑승 수 − 1 (스크립트 가정과 일치) |
+| 한도 초기화 | 다음 날 정상 응답 → **일 단위 초기화** 확인 |
 
 **판단:** 한도가 이 수준이면 추천 1회(최대 40회 호출)도 감당하지 못한다. 유료 상품이 아니라면 **주 제공자 후보에서 제외**하는 것이 맞다.
+
+**추가 (2026-11-19):** 처음·마지막 도보를 모두 주므로 TMAP(약 10회/일)과 함께 **카카오 도보 추정식 보정 표본** 출처로 쓸 수 있다. 하루 약 30회라 TMAP보다 표본을 3배 빨리 모은다.
 
 ### 3.0c TMAP 대중교통 실제 호출 결과 (2026-11-18, 5쌍)
 
