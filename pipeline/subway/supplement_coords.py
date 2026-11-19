@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import urllib.parse
@@ -41,10 +42,14 @@ def main() -> None:
     if not key:
         raise SystemExit("KAKAO_REST_API_KEY 가 비어 있음")
     base = setting(env, "KAKAO_API_BASE_URL", "https://dapi.kakao.com")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ids", nargs="*", default=[],
+                    help="좌표 파일 값이 틀린 노드 id (예: L4:이촌). 다시 찾아 override 로 기록한다")
+    args = ap.parse_args()
     graph = json.loads(OUT_GRAPH.read_text(encoding="utf-8"))
     corr = json.loads(CORRECTIONS.read_text(encoding="utf-8"))
-    missing = [n for n in graph["nodes"] if n["coord_source"] == "MISSING"]
-    for n in missing:
+    targets = [n for n in graph["nodes"] if n["coord_source"] == "MISSING" or n["id"] in args.ids]
+    for n in targets:
         query = f"{n['key_name']}역 {n['line_name']}"
         docs = [d for d in search(base, key, query) if in_bbox(float(d["y"]), float(d["x"]))]
         exact = [d for d in docs if d["place_name"].startswith(n["key_name"] + "역")]
@@ -53,7 +58,8 @@ def main() -> None:
             corr["supplement_coords"][n["id"]] = {
                 "lat": round(float(d["y"]), 6), "lon": round(float(d["x"]), 6),
                 "source": f"Kakao Local 키워드 검색 SW8 ({date.today().isoformat()})",
-                "query": query, "place_name": d["place_name"]}
+                "query": query, "place_name": d["place_name"],
+                **({"override": True, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)"} if n["id"] in args.ids else {})}
             print(f"채움  {n['id']}: {d['place_name']} ({d['y']}, {d['x']})")
         else:
             print(f"확인 필요  {n['id']}: 후보 {[d['place_name'] for d in docs]}")

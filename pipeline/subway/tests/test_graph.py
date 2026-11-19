@@ -100,6 +100,23 @@ class SubwayGraphTest(unittest.TestCase):
         for e in self.g["edges"]:
             self.assertIn(e["time_source"], {"TIMETABLE", "DISTANCE_ESTIMATE", "ASSUMED", "PENDING"})
 
+    def test_g7b_ride_times_filled_when_timetables_cached(self):
+        from pipeline.subway import tago
+        if not (tago.SCHEDULE_DIR.exists() and any(tago.SCHEDULE_DIR.iterdir())):
+            self.skipTest("TAGO 시간표 캐시 없음")
+        ride = [e for e in self.g["edges"] if e["kind"] == "RIDE"]
+        self.assertFalse([e for e in ride if e["time_source"] == "PENDING"])
+        for e in ride:
+            self.assertIsNotNone(e["minutes"], f"{e['from']} → {e['to']}")
+            self.assertGreater(e["minutes"], 0)
+            self.assertEqual(e["estimated"], e["time_source"] != "TIMETABLE")
+        ratio = sum(e["estimated"] for e in ride) / len(ride)
+        self.assertLessEqual(ratio, 0.20)   # 명세서 v2.4 목표 [가설]
+        self.assertEqual(self.edges[("L1:서울", "L1:시청")]["time_source"], "TIMETABLE")
+
+    def test_g7c_no_adjacent_stations_with_same_coordinates(self):
+        self.assertEqual(self.g["issues"].get("short_ride_edges", []), [])
+
     def test_g8_no_isolated_nodes(self):
         self.assertEqual(self.g["issues"].get("isolated_nodes"), [])
 

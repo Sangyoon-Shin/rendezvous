@@ -172,9 +172,14 @@ cd frontend; npm install; npm run dev
 ## 지하철 그래프 (명세서 1단계 C1·C2)
 
 ```powershell
-python -m pipeline.subway.build_graph                      # data/build/subway_graph.json + docs/graph/subway-graph-report.md
+python -m pipeline.subway.build_graph                      # 1) 노드·간선 (처음 한 번은 시간 없이)
+python -m pipeline.subway.fetch_sources                    # 2) 경유역·TAGO 역 검색·시간표 수집 (이어받기, 한도 초과 시 다음 날 같은 명령)
+python -m pipeline.subway.build_graph                      # 3) 시간표로 역간 시간까지 채워 다시 빌드
 python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스트 G1~G10
 ```
+
+- TAGO 수집은 약 2,250회 호출이며, 2026-11-19에는 하루 안에 끝났다. 응답은 `data/raw/api/tago/`에 캐시된다.
+- 역간 시간은 열차 탑승 시간만이다(대기 시간 없음). 후보 축소용 추정치이며 화면에 보여주지 않는다(명세서 8.3).
 
 - 입력: `data/raw/api/route_stations_*.json`(경유역 API 캐시), `data/raw/*도시철도역사정보*.xlsx`, `pipeline/subway/corrections.json`(노선 대응·별칭·지선/순환·구간 연결·공유 선로·좌표 보충)
 - 좌표가 없는 역은 `python -m pipeline.subway.supplement_coords`로 Kakao 검색 결과를 보정표에 채운 뒤 다시 빌드한다.
