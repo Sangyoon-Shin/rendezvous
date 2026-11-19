@@ -42,6 +42,9 @@ agent project/
 │   ├── phase0/                  # Phase 0 기술 검증 기록과 results/ (집계 결과만)
 │   └── archive/                 # 이전 명세서
 ├── data/                        # 원천 데이터(raw/)·로컬 전용 결과(private/) — README 외 git 제외
+├── pipeline/                    # Python 오프라인 분석 (명세서 5.4)
+│   ├── common/                  # 공통 (XLSX 읽기 등)
+│   └── subway/                  # 지하철 그래프 구축: build_graph.py, corrections.json(보정표), tests/
 ├── tools/
 │   └── phase0/                  # 검증 스크립트 (Python 표준 라이브러리)
 ├── backend/                     # Spring Boot
@@ -165,6 +168,17 @@ cd frontend; npm install; npm run dev
 - 오류 응답: `ErrorResponse { code, message, status, path, requestId, timestamp, fieldErrors }`
 - 모든 응답에 `X-Request-Id` 헤더. 로그에는 메서드·경로·상태·소요 시간만 남기고 쿼리 문자열·본문은 남기지 않는다(명세서 15.2).
 - CORS: `/api/**`, 허용 헤더 `Authorization`, `Content-Type`, `X-Share-Token`, `X-Request-Id`
+
+## 지하철 그래프 (명세서 1단계 C1·C2)
+
+```powershell
+python -m pipeline.subway.build_graph                      # data/build/subway_graph.json + docs/graph/subway-graph-report.md
+python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스트 G1~G10
+```
+
+- 입력: `data/raw/api/route_stations_*.json`(경유역 API 캐시), `data/raw/*도시철도역사정보*.xlsx`, `pipeline/subway/corrections.json`(노선 대응·별칭·지선/순환·구간 연결·공유 선로·좌표 보충)
+- 좌표가 없는 역은 `python -m pipeline.subway.supplement_coords`로 Kakao 검색 결과를 보정표에 채운 뒤 다시 빌드한다.
+- 품질 리포트: [docs/graph/subway-graph-report.md](docs/graph/subway-graph-report.md)
 
 ## 다음 단계
 
