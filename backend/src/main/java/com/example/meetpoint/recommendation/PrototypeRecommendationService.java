@@ -52,7 +52,8 @@ import org.springframework.stereotype.Service;
  *   <li>이점 문구와 실제 방문 후보 (10.11)</li>
  * </ol>
  *
- * 로그에는 참여자 이름·출발역을 남기지 않는다.
+ * 출발지는 실제 출발 장소 좌표다 (D-25). 좌표는 이 메서드 안에서만 쓰고 저장·로그·응답에 넣지 않는다 (15.2).
+ * 로그에는 참여자 이름·출발지를 남기지 않는다.
  */
 @Service
 public class PrototypeRecommendationService {
@@ -104,15 +105,7 @@ public class PrototypeRecommendationService {
         List<Participant> ps = request.participants();
         int n = ps.size();
         int[] limits = ps.stream().mapToInt(Participant::travelLimit).toArray();
-        List<StationArea> origins = new ArrayList<>();
-        for (Participant p : ps) {
-            StationArea o = data.area(p.originStationId());
-            if (o == null || !data.inRegion(o)) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT,
-                        "출발역을 찾을 수 없습니다 (1단계 테스트 범위: " + data.region() + "): " + p.originStationId());
-            }
-            origins.add(o);
-        }
+        List<Origins.Origin> origins = ps.stream().map(p -> Origins.resolve(p, data)).toList();
         List<Warning> warnings = new ArrayList<>();
         if (estimated) {
             warnings.add(new Warning("TRAVEL_ESTIMATED",
@@ -120,27 +113,56 @@ public class PrototypeRecommendationService {
         }
 
         // 1~2. 추정과 축소
-        List<Map<String, SubwayGraph.Reach>> reaches = origins.stream()
-                .map(o -> data.graph().reachFrom(o.id())).toList();
+        Map<String, Map<String, SubwayGraph.Reach>> reachCache = new java.util.HashMap<>();
         List<Estimated> estimates = new ArrayList<>();
-        List<StationArea> candidates = midpoint ? List.of(midpointStation(data, origins)) : List.copyOf(data.all());
+        Map<String, int[]> estimatedTransfers = new java.util.HashMap<>();
+        RecommendationResult.Midpoint midpointInfo = null;
+        List<StationArea> candidates;
+        if (midpoint) {
+            StationArea m = midpointStation(data, origins);
+            midpointInfo = new RecommendationResult.Midpoint(m.id(), m.name(), midpointDistance(m, origins));
+            candidates = List.of(m);
+        } else {
+            candidates = List.copyOf(data.all());
+        }
         for (StationArea a : candidates) {
             if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose))) {
                 continue;
             }
             double[] est = new double[n];
+            int[] transfers = new int[n];
             boolean reachable = true;
             for (int i = 0; i < n; i++) {
-                SubwayGraph.Reach r = reaches.get(i).get(a.id());
-                if (r == null && (!midpoint || estimated)) {
+                double best = Double.POSITIVE_INFINITY;
+                for (Origins.Access ac : origins.get(i).access()) {
+                    double t;
+                    int tr;
+                    if (ac.station().id().equals(a.id())) {
+                        t = ac.walkMinutes();
+                        tr = 0;
+                    } else {
+                        SubwayGraph.Reach r = reachCache.computeIfAbsent(ac.station().id(),
+                                id -> data.graph().reachFrom(id)).get(a.id());
+                        if (r == null) {
+                            continue;
+                        }
+                        t = ac.walkMinutes() + RecommendationRules.WAIT_MINUTES + r.minutes();
+                        tr = r.transfers();
+                    }
+                    if (t < best) {
+                        best = t;
+                        transfers[i] = tr;
+                    }
+                }
+                if (Double.isInfinite(best) && (!midpoint || estimated)) {
                     reachable = false;
                     break;
                 }
-                est[i] = a.id().equals(origins.get(i).id()) ? 0
-                        : r == null ? Double.NaN : r.minutes() + RecommendationRules.WAIT_MINUTES;
+                est[i] = Double.isInfinite(best) ? Double.NaN : best;
             }
             if (reachable) {
                 estimates.add(new Estimated(a, est, RecommendationRules.activityScore(a, purpose)));
+                estimatedTransfers.put(a.id(), transfers);
             }
         }
         int size = RecommendationRules.shortlistSize(n, props.routeBudget());
@@ -148,21 +170,21 @@ public class PrototypeRecommendationService {
 
         // 3. 실제 경로
         AtomicInteger calls = new AtomicInteger();
-        Map<String, RouteResult[]> routes = estimated
-                ? estimateRoutes(shortlist, origins, reaches)
+        Map<String, Trip[]> routes = estimated
+                ? estimateRoutes(shortlist, origins, estimatedTransfers)
                 : fetchRoutes(shortlist, origins, routeClient, calls);
 
-        List<Passed<RouteResult[]>> passed = new ArrayList<>();
+        List<Passed<Trip[]>> passed = new ArrayList<>();
         List<Candidate> complete = new ArrayList<>();
         boolean[] anyRoute = new boolean[n];
         for (Estimated e : shortlist) {
-            RouteResult[] rs = routes.get(e.area().id());
+            Trip[] rs = routes.get(e.area().id());
             String failure = null;
             for (int i = 0; i < n; i++) {
-                if (rs[i].ok()) {
+                if (rs[i].route().ok()) {
                     anyRoute[i] = true;
                 } else if (failure == null) {
-                    failure = rs[i].status().name();
+                    failure = rs[i].route().status().name();
                 }
             }
             if (failure != null) {
@@ -180,19 +202,20 @@ public class PrototypeRecommendationService {
         for (int i = 0; i < n; i++) {
             if (!anyRoute[i] && !shortlist.isEmpty()) {
                 warnings.add(new Warning("ROUTE_NOT_FOUND", ps.get(i).nickname()
-                        + "님의 경로를 하나도 찾지 못했어요. 출발역을 확인해 주세요.", null));
-                return result("FAILED", purpose, data, List.of(), null, null, warnings, estimated, calls.get(), 0);
+                        + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
+                return result("FAILED", purpose, data, List.of(), null, null, warnings, estimated, calls.get(), 0,
+                        midpointInfo);
             }
         }
         boolean partial = warnings.stream().anyMatch(w -> w.candidateAreaId() != null);
 
         // 4. 순위
-        List<Passed<RouteResult[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
+        List<Passed<Trip[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
         if (ranked.isEmpty()) {
             return result(partial ? "PARTIAL" : "DONE", purpose, data, List.of(), null,
                     midpoint ? new RecommendationResult.NoCandidate(List.of(), null,
                             "후보 역의 이동 경로를 확인하지 못했어요.") : noCandidate(ps, complete),
-                    warnings, estimated, calls.get(), 0);
+                    warnings, estimated, calls.get(), 0, midpointInfo);
         }
 
         // 5. 방문 후보와 이점 문구
@@ -207,7 +230,7 @@ public class PrototypeRecommendationService {
             }
         }
         List<BenefitEvaluator.CardInput> inputs = new ArrayList<>();
-        for (Passed<RouteResult[]> p : ranked) {
+        for (Passed<Trip[]> p : ranked) {
             Map<Visit, List<Place>> found = new EnumMap<>(Visit.class);
             for (Visit k : kinds) {
                 placeCalls.incrementAndGet();
@@ -215,7 +238,7 @@ public class PrototypeRecommendationService {
             }
             int[] transfers = new int[n];
             for (int i = 0; i < n; i++) {
-                transfers[i] = p.payload()[i].transfers();
+                transfers[i] = p.payload()[i].route().transfers();
             }
             inputs.add(new BenefitEvaluator.CardInput(p.area(), transfers, estimated, found));
         }
@@ -223,7 +246,7 @@ public class PrototypeRecommendationService {
 
         List<Card> cards = new ArrayList<>();
         for (int c = 0; c < ranked.size(); c++) {
-            Passed<RouteResult[]> p = ranked.get(c);
+            Passed<Trip[]> p = ranked.get(c);
             List<RecommendationResult.VisitCandidate> visits = visits(benefits.get(c).evidence(),
                     inputs.get(c).places(), purpose);
             if (visits.isEmpty()) {
@@ -233,17 +256,18 @@ public class PrototypeRecommendationService {
             for (String missing : benefits.get(c).missing()) {
                 log.debug("Benefit {} dropped for {}: no evidence place", missing, p.area().id());
             }
-            cards.add(card(c + 1, p, ps, purpose, benefits.get(c).benefits(), visits, estimated));
+            cards.add(card(c + 1, p, ps, origins, purpose, benefits.get(c).benefits(), visits, estimated));
         }
         log.info("Prototype recommendation: purpose={}, participants={}, shortlist={}, routeCalls={}, results={}",
                 purpose, n, shortlist.size(), calls.get(), cards.size());
         return result(partial ? "PARTIAL" : "DONE", purpose, data, cards, BenefitEvaluator.commonSummary(benefits),
-                null, warnings, estimated, calls.get(), placeCalls.get());
+                null, warnings, estimated, calls.get(), placeCalls.get(), midpointInfo);
     }
 
-    static StationArea midpointStation(StationData data, List<StationArea> origins) {
-        double latitude = origins.stream().mapToDouble(StationArea::lat).average().orElseThrow();
-        double longitude = origins.stream().mapToDouble(StationArea::lon).average().orElseThrow();
+    /** 비교 버전 A: 실제 출발 좌표들의 평균(지리적 중심)에서 직선거리가 가장 가까운 테스트 범위 역 (명세서 22.7). */
+    static StationArea midpointStation(StationData data, List<Origins.Origin> origins) {
+        double latitude = origins.stream().mapToDouble(Origins.Origin::lat).average().orElseThrow();
+        double longitude = origins.stream().mapToDouble(Origins.Origin::lng).average().orElseThrow();
         return data.all().stream().filter(data::inRegion)
                 .min(Comparator.comparingDouble((StationArea area) ->
                         StationArea.distanceMeters(latitude, longitude, area.lat(), area.lon()))
@@ -251,7 +275,21 @@ public class PrototypeRecommendationService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "비교할 역 데이터가 없습니다."));
     }
 
+    private static int midpointDistance(StationArea station, List<Origins.Origin> origins) {
+        double latitude = origins.stream().mapToDouble(Origins.Origin::lat).average().orElseThrow();
+        double longitude = origins.stream().mapToDouble(Origins.Origin::lng).average().orElseThrow();
+        return (int) Math.round(StationArea.distanceMeters(latitude, longitude, station.lat(), station.lon()));
+    }
+
     // ------------------------------------------------------------ 경로
+
+    /**
+     * 참여자 한 명의 경로와 도보 판단.
+     *
+     * @param walkOnly 출발지에서 후보 역까지 걸어가는 경우 (경로 API 를 부르지 않았거나 경로 없음)
+     */
+    record Trip(RouteResult route, Origins.Walk walk, boolean walkOnly) {
+    }
 
     private TransitRouteClient routeClient() {
         if (props.estimateOnly()) {
@@ -265,28 +303,30 @@ public class PrototypeRecommendationService {
         return kakaoRoutes;
     }
 
-    /** 추정 모드: 그래프 시간 + 대기, 환승은 그래프 경로 기준. 도보는 알 수 없음. */
-    private static Map<String, RouteResult[]> estimateRoutes(List<Estimated> shortlist, List<StationArea> origins,
-                                                             List<Map<String, SubwayGraph.Reach>> reaches) {
-        Map<String, RouteResult[]> out = new LinkedHashMap<>();
+    /** 추정 모드: 도보 + 대기 + 그래프 시간, 환승은 그래프 경로 기준. 도보 제한은 판단하지 못함. */
+    private static Map<String, Trip[]> estimateRoutes(List<Estimated> shortlist, List<Origins.Origin> origins,
+                                                      Map<String, int[]> transfers) {
+        Map<String, Trip[]> out = new LinkedHashMap<>();
         for (Estimated e : shortlist) {
-            RouteResult[] rs = new RouteResult[origins.size()];
+            Trip[] rs = new Trip[origins.size()];
             for (int i = 0; i < rs.length; i++) {
-                SubwayGraph.Reach r = reaches.get(i).get(e.area().id());
-                boolean sameStation = origins.get(i).id().equals(e.area().id());
-                List<RouteLeg> legs = sameStation ? List.of() : List.of(new RouteLeg(Mode.SUBWAY, null, List.of()));
-                rs[i] = new RouteResult(TransitRouteClient.Status.OK, (int) Math.round(e.estimates()[i]),
-                        sameStation ? 0 : r.transfers(), null, null, legs);
+                boolean walkOnly = origins.get(i).walkTo(e.area()) <= Origins.WALK_ONLY_MINUTES;
+                List<RouteLeg> legs = walkOnly ? List.of() : List.of(new RouteLeg(Mode.SUBWAY, null, List.of()));
+                int minutes = (int) Math.round(walkOnly ? origins.get(i).walkTo(e.area()) : e.estimates()[i]);
+                RouteResult r = new RouteResult(TransitRouteClient.Status.OK, minutes,
+                        walkOnly ? 0 : transfers.get(e.area().id())[i], null, null, legs);
+                rs[i] = new Trip(r, walkOnly ? new Origins.Walk(minutes, Origins.WalkQuality.ESTIMATED)
+                        : new Origins.Walk(null, Origins.WalkQuality.MISSING), walkOnly);
             }
             out.put(e.area().id(), rs);
         }
         return out;
     }
 
-    private Map<String, RouteResult[]> fetchRoutes(List<Estimated> shortlist, List<StationArea> origins,
-                                                   TransitRouteClient client, AtomicInteger calls) {
+    private Map<String, Trip[]> fetchRoutes(List<Estimated> shortlist, List<Origins.Origin> origins,
+                                            TransitRouteClient client, AtomicInteger calls) {
         int n = origins.size();
-        Map<String, RouteResult[]> out = new LinkedHashMap<>();
+        Map<String, Trip[]> out = new LinkedHashMap<>();
         Map<String, Future<RouteResult>[]> futures = new LinkedHashMap<>();
         Semaphore limit = new Semaphore(props.routeConcurrency());
         try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -294,10 +334,10 @@ public class PrototypeRecommendationService {
                 @SuppressWarnings("unchecked")
                 Future<RouteResult>[] fs = new Future[n];
                 for (int i = 0; i < n; i++) {
-                    StationArea from = origins.get(i);
+                    Origins.Origin from = origins.get(i);
                     StationArea to = e.area();
-                    if (from.id().equals(to.id())) {
-                        fs[i] = java.util.concurrent.CompletableFuture.completedFuture(RouteResult.ok(0, 0, 0));
+                    if (from.walkTo(to) <= Origins.WALK_ONLY_MINUTES) {
+                        fs[i] = java.util.concurrent.CompletableFuture.completedFuture(walkingRoute(from, to));
                         continue;
                     }
                     if (calls.incrementAndGet() > props.routeBudget()) {
@@ -309,7 +349,7 @@ public class PrototypeRecommendationService {
                     fs[i] = pool.submit(() -> {
                         limit.acquire();
                         try {
-                            return client.route(from.lat(), from.lon(), to.lat(), to.lon());
+                            return client.route(from.lat(), from.lng(), to.lat(), to.lon());
                         } finally {
                             limit.release();
                         }
@@ -317,17 +357,31 @@ public class PrototypeRecommendationService {
                 }
                 futures.put(e.area().id(), fs);
             }
+            Map<String, StationArea> byId = new java.util.HashMap<>();
+            shortlist.forEach(e -> byId.put(e.area().id(), e.area()));
             for (Map.Entry<String, Future<RouteResult>[]> f : futures.entrySet()) {
-                RouteResult[] rs = new RouteResult[n];
+                StationArea to = byId.get(f.getKey());
+                Trip[] rs = new Trip[n];
                 for (int i = 0; i < n; i++) {
+                    RouteResult r;
                     try {
-                        rs[i] = f.getValue()[i].get();
+                        r = f.getValue()[i].get();
                     } catch (ExecutionException ex) {
-                        rs[i] = RouteResult.fail(TransitRouteClient.Status.API_ERROR, ex.getCause().getMessage());
+                        r = RouteResult.fail(TransitRouteClient.Status.API_ERROR, ex.getCause().getMessage());
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
-                        rs[i] = RouteResult.fail(TransitRouteClient.Status.API_ERROR, "중단됨");
+                        r = RouteResult.fail(TransitRouteClient.Status.API_ERROR, "중단됨");
                     }
+                    Origins.Origin from = origins.get(i);
+                    boolean walkOnly = from.walkTo(to) <= Origins.WALK_ONLY_MINUTES;
+                    // 가까운 곳은 카카오가 대중교통 경로를 주지 않는다 → 걸어갈 수 있는 거리면 도보로 본다
+                    if (r.status() == TransitRouteClient.Status.ROUTE_NOT_FOUND
+                            && from.walkTo(to) <= Origins.WALK_FALLBACK_MINUTES) {
+                        r = walkingRoute(from, to);
+                        walkOnly = true;
+                    }
+                    rs[i] = new Trip(r, r.ok() ? Origins.walk(from, to, r, walkOnly)
+                            : new Origins.Walk(null, Origins.WalkQuality.MISSING), walkOnly);
                 }
                 out.put(f.getKey(), rs);
             }
@@ -335,7 +389,14 @@ public class PrototypeRecommendationService {
         return out;
     }
 
-    private static List<String> blockedBy(List<Participant> ps, RouteResult[] rs) {
+    /** 걸어가는 경로 (직선거리 추정, 명세서 4.3). */
+    private static RouteResult walkingRoute(Origins.Origin from, StationArea to) {
+        int minutes = (int) Math.round(from.walkTo(to));
+        return new RouteResult(TransitRouteClient.Status.OK, minutes, 0, minutes, null,
+                List.of(new RouteLeg(Mode.WALKING, minutes * 60, List.of())));
+    }
+
+    private static List<String> blockedBy(List<Participant> ps, Trip[] rs) {
         List<String> blocked = new ArrayList<>();
         for (int i = 0; i < ps.size(); i++) {
             if (!within(ps.get(i), rs[i])) {
@@ -345,26 +406,38 @@ public class PrototypeRecommendationService {
         return blocked;
     }
 
-    /** 실측 값에는 여유를 주지 않는다 (명세서 10.5). 출발·도착이 역이라 처음·마지막 도보 추정 성분이 없다. */
-    static boolean within(Participant p, RouteResult r) {
+    /**
+     * 이동시간은 카카오 총시간(처음·마지막 도보 포함, 4.3)으로 여유 없이 판단한다.
+     * 도보는 처음·마지막 도보가 추정이라 10.5 표대로 판단한다 (제한 + 2분까지 경고와 함께 통과).
+     */
+    static boolean within(Participant p, Trip t) {
+        RouteResult r = t.route();
         if (r.minutes() > p.travelLimit()) {
             return false;
         }
         if (p.maxTransfers() != null && r.transfers() > p.maxTransfers()) {
             return false;
         }
-        return p.maxWalkingMinutes() == null || r.walkingMinutes() == null || r.walkingMinutes() <= p.maxWalkingMinutes();
+        return Origins.judge(t.walk(), p.maxWalkingMinutes()) != Origins.WalkVerdict.FAIL;
     }
 
-    private static int maxMinutes(RouteResult[] rs) {
+    private static String walkNote(Participant p, Trip t) {
+        return switch (Origins.judge(t.walk(), p.maxWalkingMinutes())) {
+            case PASS_NEAR_LIMIT -> "도보가 제한(" + p.maxWalkingMinutes() + "분)에 가까울 수 있어요 (추정)";
+            case PASS_UNKNOWN -> "도보 시간을 확인하지 못했어요";
+            default -> null;
+        };
+    }
+
+    private static int maxMinutes(Trip[] rs) {
         int m = 0;
-        for (RouteResult r : rs) {
-            m = Math.max(m, r.minutes());
+        for (Trip t : rs) {
+            m = Math.max(m, t.route().minutes());
         }
         return m;
     }
 
-    private record Candidate(StationArea area, RouteResult[] routes, List<String> blocked, int maxMinutes) {
+    private record Candidate(StationArea area, Trip[] routes, List<String> blocked, int maxMinutes) {
     }
 
     /** 통과 후보가 없을 때: 가장 덜 넘는 후보 기준으로 누구의 제한 때문인지와 그곳의 시간 (명세서 3.5). */
@@ -376,7 +449,7 @@ public class PrototypeRecommendationService {
         Candidate nearest = complete.stream().min(java.util.Comparator.comparingInt((Candidate c) -> {
             int worst = 0;
             for (int i = 0; i < ps.size(); i++) {
-                worst = Math.max(worst, c.routes()[i].minutes() - ps.get(i).travelLimit());
+                worst = Math.max(worst, c.routes()[i].route().minutes() - ps.get(i).travelLimit());
             }
             return worst;
         }).thenComparingInt(Candidate::maxMinutes)).orElseThrow();
@@ -392,7 +465,7 @@ public class PrototypeRecommendationService {
         List<String> times = new ArrayList<>();
         for (int i = 0; i < ps.size(); i++) {
             if (nearest.blocked().contains(ps.get(i).nickname())) {
-                times.add(ps.get(i).nickname() + "님 " + nearest.routes()[i].minutes() + "분");
+                times.add(ps.get(i).nickname() + "님 " + nearest.routes()[i].route().minutes() + "분");
             }
         }
         sb.append(String.join(", ", times)).append(" 걸려요.");
@@ -401,16 +474,20 @@ public class PrototypeRecommendationService {
 
     // ------------------------------------------------------------ 카드
 
-    private static Card card(int rank, Passed<RouteResult[]> p, List<Participant> ps, Subpurpose purpose,
+    private static Card card(int rank, Passed<Trip[]> p, List<Participant> ps, List<Origins.Origin> origins,
+                             Subpurpose purpose,
                              List<RecommendationResult.Benefit> benefits,
                              List<RecommendationResult.VisitCandidate> visits, boolean estimated) {
         List<ParticipantTravel> travels = new ArrayList<>();
         int min = Integer.MAX_VALUE;
         int max = 0;
         for (int i = 0; i < ps.size(); i++) {
-            RouteResult r = p.payload()[i];
-            travels.add(new ParticipantTravel(ps.get(i).nickname(), r.minutes(), r.transfers(), r.walkingMinutes(),
-                    ps.get(i).travelLimit(), within(ps.get(i), r), r.legs()));
+            Trip t = p.payload()[i];
+            RouteResult r = t.route();
+            travels.add(new ParticipantTravel(ps.get(i).nickname(), r.minutes(), r.transfers(), t.walk().minutes(),
+                    ps.get(i).travelLimit(), within(ps.get(i), t), r.legs(),
+                    t.walk().quality() == Origins.WalkQuality.ESTIMATED, walkNote(ps.get(i), t),
+                    origins.get(i).near()));
             min = Math.min(min, r.minutes());
             max = Math.max(max, r.minutes());
         }
@@ -458,11 +535,12 @@ public class PrototypeRecommendationService {
     private RecommendationResult result(String status, Subpurpose purpose, StationData data, List<Card> cards,
                                                String summary, RecommendationResult.NoCandidate none,
                                                List<Warning> warnings, boolean estimated, int routeCalls,
-                                               int placeCalls) {
+                                               int placeCalls, RecommendationResult.Midpoint midpoint) {
         return new RecommendationResult(status, purpose.name(),
                 new RecommendationResult.Versions(Subpurpose.POLICY_VERSION, Subpurpose.SCORING_VERSION,
                         data.graph().version(), data.analysisVersion(), data.dataAsOf()),
                 cards, summary, none, warnings,
-                new RecommendationResult.Usage(estimated ? "estimate" : "kakao", routeCalls, props.routeBudget(), placeCalls));
+                new RecommendationResult.Usage(estimated ? "estimate" : "kakao", routeCalls, props.routeBudget(), placeCalls),
+                midpoint);
     }
 }

@@ -1,14 +1,14 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { usePrototypeStore, MAX_PARTICIPANTS } from '@/stores/prototype'
-import StationInput from '@/components/prototype/StationInput.vue'
+import OriginInput from '@/components/prototype/OriginInput.vue'
 import ResultCard from '@/components/prototype/ResultCard.vue'
 import CandidateRouteMap from '@/components/prototype/CandidateRouteMap.vue'
 import ComparisonEvaluation from '@/components/prototype/ComparisonEvaluation.vue'
 
 /**
  * 1단계 선택 가능성 프로토타입 (명세서 v2.5 3.5, 21.2).
- * 모임 목적과 참여자(이름·출발역·최대 이동시간)를 받아 후보 최대 3곳을 카드로 보여 준다.
+ * 모임 목적과 참여자(이름·출발지·최대 이동시간)를 받아 후보 최대 3곳을 카드로 보여 준다.
  */
 const store = usePrototypeStore()
 const triedSubmit = ref(false)
@@ -55,7 +55,7 @@ async function submit(compare = false) {
   <section class="intro">
     <p class="eyebrow">1단계 프로토타입 · 서울</p>
     <h1>각자 갈 만한 거리 안에서, 이번 모임에 맞는 곳</h1>
-    <p class="muted">모임 목적과 참여자별 출발역, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 3곳 골라 드려요.</p>
+    <p class="muted">모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 3곳 골라 드려요.</p>
   </section>
 
   <div v-if="store.optionsError" class="banner bad" role="alert">
@@ -85,8 +85,8 @@ async function submit(compare = false) {
             <input :id="'name-' + i" v-model="p.nickname" type="text" maxlength="20" />
           </div>
           <div class="field origin">
-            <label :for="'station-' + i">출발역</label>
-            <StationInput v-model="p.stationId" :stations="store.stations" :input-id="'station-' + i" />
+            <label :for="'origin-' + i">출발지</label>
+            <OriginInput v-model="p.origin" :input-id="'origin-' + i" />
           </div>
           <div class="field limit">
             <label :for="'limit-' + i">최대 이동</label>
@@ -103,6 +103,15 @@ async function submit(compare = false) {
               <option :value="2">2회까지</option>
             </select>
           </div>
+          <div class="field walking">
+            <label :for="'walk-' + i">도보</label>
+            <select :id="'walk-' + i" v-model="p.maxWalkingMinutes">
+              <option :value="null">상관없음</option>
+              <option :value="10">10분까지</option>
+              <option :value="15">15분까지</option>
+              <option :value="20">20분까지</option>
+            </select>
+          </div>
           <button
             type="button"
             class="remove"
@@ -115,6 +124,9 @@ async function submit(compare = false) {
         </li>
       </ol>
       <button type="button" class="ghost" :disabled="!store.canAdd" @click="store.addParticipant()">+ 참여자 추가</button>
+      <p class="muted small privacy">
+        출발지는 역으로 고르는 걸 권해요. 장소·주소 좌표는 추천 계산에만 쓰고 저장하지 않아요. 다른 사람에게는 "○○역 근처"로만 보여요.
+      </p>
     </fieldset>
 
     <ul v-if="showProblems" class="problems" role="alert">
@@ -282,7 +294,7 @@ legend {
 }
 .person {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) repeat(3, minmax(0, 0.9fr)) 36px;
   gap: 8px;
   align-items: end;
 }
@@ -295,6 +307,9 @@ legend {
 .field label {
   font-size: 12px;
   color: var(--color-text-muted);
+}
+.privacy {
+  margin: 8px 0 0;
 }
 .remove {
   height: 38px;
@@ -401,7 +416,7 @@ legend {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .person {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 36px;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--color-border);
   }
@@ -410,10 +425,10 @@ legend {
     grid-row: 2;
   }
   .person .name {
-    grid-column: 1 / 3;
+    grid-column: 1 / 4;
   }
   .person .remove {
-    grid-column: 3;
+    grid-column: 4;
     grid-row: 1;
   }
   .person .limit {
@@ -422,7 +437,11 @@ legend {
   }
   .person .transfers {
     grid-row: 3;
-    grid-column: 2 / -1;
+    grid-column: 2;
+  }
+  .person .walking {
+    grid-row: 3;
+    grid-column: 3 / -1;
   }
 }
 </style>

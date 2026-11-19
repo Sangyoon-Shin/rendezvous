@@ -70,7 +70,8 @@ class PrototypeRecommendationServiceTest {
                 origin.lat(), origin.lon(), origin.address(), Map.of());
         var data = new StationData(city.graph(), Map.of(origin.id(), origin, other.id(), other),
                 city.region(), city.dataAsOf(), city.analysisVersion());
-        assertThat(PrototypeRecommendationService.midpointStation(data, List.of(origin, other)).id()).isEqualTo("A");
+        var o = new Origins.Origin(origin.lat(), origin.lon(), "역0역 근처", List.of());
+        assertThat(PrototypeRecommendationService.midpointStation(data, List.of(o, o)).id()).isEqualTo("A");
     }
 
     @Test

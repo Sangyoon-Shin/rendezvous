@@ -2,6 +2,8 @@ package com.example.meetpoint.recommendation.dto;
 
 import com.example.meetpoint.purpose.Subpurpose;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -11,29 +13,46 @@ import java.util.List;
 
 /**
  * 1단계 프로토타입 추천 요청 (동기). 모임·토큰은 4단계에서 붙인다 (stage1-decisions D-17).
- * 출발지는 역 단위로 받는다 (22.9 테스트 방법: "출발지(역 단위)"). 좌표를 받지 않으므로 저장·로그 대상 좌표가 없다.
+ *
+ * <p>출발지는 실제 출발 장소 좌표({@code origin})로 받는다 (명세서 3.4, D-25). 역 id({@code originStationId})도
+ * 받는다 (기준 결과 재현용). 좌표는 이 요청을 계산하는 동안만 쓰고 저장·로그·응답에 넣지 않는다 (15.2).
  */
 public record PrototypeRecommendationRequest(
         @NotNull Subpurpose subpurposeCode,
         @NotNull @Size(min = 2, max = 8) List<@Valid @NotNull Participant> participants) {
 
     /**
-     * @param originStationId   출발 역 (GET /api/prototype/stations 의 id)
+     * @param origin            실제 출발 장소 (GET /api/locations/search 결과). origin 과 originStationId 중 하나
+     * @param originStationId   출발 역 id (GET /api/prototype/stations)
      * @param maxTravelMinutes  최대 이동시간. 비우면 60분 [가설] (명세서 4.1)
      * @param maxTransfers      최대 환승 (선택)
-     * @param maxWalkingMinutes 최대 도보 (선택)
+     * @param maxWalkingMinutes 최대 도보 (선택, 명세서 10.5)
      */
     public record Participant(
             @NotBlank @Size(max = 20) String nickname,
-            @NotBlank @Size(max = 16) String originStationId,
+            @Valid Origin origin,
+            @Size(max = 16) String originStationId,
             @Min(10) @Max(180) Integer maxTravelMinutes,
             @Min(0) @Max(5) Integer maxTransfers,
             @Min(0) @Max(60) Integer maxWalkingMinutes) {
 
         public static final int DEFAULT_MAX_TRAVEL_MINUTES = 60;
 
+        /** 역 id 로 받는 짧은 형식 (기준 결과 도구·테스트용). */
+        public Participant(String nickname, String originStationId, Integer maxTravelMinutes, Integer maxTransfers,
+                           Integer maxWalkingMinutes) {
+            this(nickname, null, originStationId, maxTravelMinutes, maxTransfers, maxWalkingMinutes);
+        }
+
         public int travelLimit() {
             return maxTravelMinutes == null ? DEFAULT_MAX_TRAVEL_MINUTES : maxTravelMinutes;
         }
+    }
+
+    /** @param label 화면에 보인 이름 (응답·로그에는 쓰지 않음) */
+    public record Origin(
+            @Size(max = 100) String label,
+            @NotNull @DecimalMin("33.0") @DecimalMax("39.0") Double lat,
+            @NotNull @DecimalMin("124.0") @DecimalMax("132.0") Double lng) {
     }
 }

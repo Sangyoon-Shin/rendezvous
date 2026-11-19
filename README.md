@@ -199,7 +199,8 @@ python -m pipeline.db.load_stage1           # station_group·transit_hub·subway
 ## 1단계 추천 API (명세서 1단계 C6, 동기 프로토타입)
 
 ```powershell
-curl.exe -s http://localhost:8080/api/prototype/stations       # 출발역 선택 목록 (서울 308역)
+curl.exe -s "http://localhost:8080/api/locations/search?query=서울시청"   # 출발지 검색 (역 → 장소 → 주소, 서울만)
+curl.exe -s http://localhost:8080/api/prototype/stations       # 서울 308역 목록
 curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL · DINING_MEAL · DRINKING_GENERAL · CAFE_TALK
 ```
 
@@ -207,15 +208,17 @@ curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL 
 
 ```json
 { "subpurposeCode": "DINING_MEAL",
-  "participants": [ { "nickname": "민수", "originStationId": "G0118", "maxTravelMinutes": 60 },
+  "participants": [ { "nickname": "민수", "origin": { "label": "서울특별시청", "lat": 37.5664, "lng": 126.9779 },
+                      "maxTravelMinutes": 60, "maxWalkingMinutes": 15 },
                     { "nickname": "지은", "originStationId": "G0265", "maxTravelMinutes": 45, "maxTransfers": 1 } ] }
 ```
 
-- 흐름: 다익스트라 추정으로 각자 제한 + 15분 안의 역 → 축소 최대 8곳 → **카카오 실제 경로**(추천 1회 ≤ 40회) → 모두 제한 통과한 곳을 목적 적합도 순으로 최대 3곳(1km 간격) → "이곳을 선택하면" 문구 + 카카오 방문 후보
+- 출발지는 실제 출발 장소(`origin`, 검색 결과의 좌표)다. 역 id(`originStationId`)도 받는다. 좌표는 계산에만 쓰고 저장·로그·응답에 넣지 않으며, 결과에는 "○○역 근처"로만 나온다.
+- 흐름: 출발지에서 도보 15분 안의 역(최대 3) → 다익스트라 추정으로 각자 제한 + 15분 안의 역 → 축소 최대 8곳 → **카카오 실제 경로**(추천 1회 ≤ 40회) → 모두 제한 통과한 곳을 목적 적합도 순으로 최대 3곳(1km 간격) → "이곳을 선택하면" 문구 + 카카오 방문 후보
 - `backend/.env` 의 `KAKAO_REST_API_KEY` 가 필요하다. 화면 개발 중에는 `TRANSIT_PROVIDER=estimate` 로 외부 경로 호출 없이 추정값을 쓸 수 있다(결과에 '추정' 경고).
 - 데이터는 처음 요청 때 DB 에서 읽어 메모리에 둔다. `load_stage1` 로 다시 적재하면 백엔드를 재시작한다.
 
-**결과 화면:** 프론트 개발 서버(`npm run dev`)에서 <http://localhost:5173/prototype>. 목적 4가지 중 하나와 참여자(이름·출발역·최대 이동시간·환승 제한)를 넣으면 카드 최대 3장을 보여준다 (명세서 3.5 순서: 지역 이름 → 이곳을 선택하면 → 가볼 만한 곳 → 각자 이동시간(참고) → 상세 보기). 입력 초안은 그 브라우저에만 저장된다.
+**결과 화면:** 프론트 개발 서버(`npm run dev`)에서 <http://localhost:5173/prototype>. 목적 4가지 중 하나와 참여자(이름·출발지 검색·최대 이동시간·환승·도보 제한)를 넣으면 카드 최대 3장을 보여준다 (명세서 3.5 순서: 지역 이름 → 이곳을 선택하면 → 가볼 만한 곳 → 각자 이동시간(참고) → 상세 보기). 입력 초안은 그 브라우저에만 저장되며, 장소·주소 출발지는 저장하지 않는다(역 출발지만).
 
 ## 다음 단계
 

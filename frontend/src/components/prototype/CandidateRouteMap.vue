@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
     <p v-if="mapState === 'ready'" class="muted route-note">
-      실선은 카카오에서 받은 경로 구간, 점선은 출발역과 도착역을 잇는 위치 표시예요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
+      실선은 카카오에서 받은 경로 구간, 점선은 출발지와 도착역을 잇는 위치 표시예요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
     </p>
     <ul class="route-list">
       <li v-for="route in routes" :key="route.nickname">
@@ -232,9 +232,9 @@ onBeforeUnmount(() => {
           :disabled="mapState !== 'ready' || route.sameStation || (!route.hasLine && !validPoint(route.origin))"
           @click="toggleRoute(route.nickname)"
         >
-          <span class="route-person">{{ route.nickname }} · {{ route.origin?.name ?? '출발역 미확인' }}</span>
+          <span class="route-person">{{ route.nickname }} · {{ route.origin?.name ?? '출발지 미확인' }}</span>
           <strong>{{ card.travel.estimated ? '약 ' : '' }}{{ route.durationMinutes }}분</strong>
-          <span v-if="route.sameStation" class="muted">출발역과 도착역이 같아요.</span>
+          <span v-if="route.sameStation" class="muted">출발지가 도착역이에요.</span>
           <span v-else-if="route.legs.length" class="muted">
             {{ route.legs.map((leg) => labels[leg.mode] ?? labels.UNKNOWN).join(' → ') }}
             · 환승 {{ route.transferCount }}회

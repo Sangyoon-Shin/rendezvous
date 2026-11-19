@@ -12,6 +12,15 @@ export async function fetchStations() {
   return data
 }
 
+/**
+ * 출발지 검색 (역 → 장소 → 주소, 서울만). 검색어는 서버 로그에 남지 않는다.
+ * [{ kind, label, detail, lat, lng, stationId, nearStation }]
+ */
+export async function searchLocations(query) {
+  const { data } = await http.get('/api/locations/search', { params: { query } })
+  return data
+}
+
 /** 세부 목적. [{ code, label }] */
 export async function fetchPurposes() {
   const { data } = await http.get('/api/prototype/purposes')
@@ -19,7 +28,7 @@ export async function fetchPurposes() {
 }
 
 /**
- * @param {{ subpurposeCode: string, participants: Array<{nickname, originStationId, maxTravelMinutes, maxTransfers?}> }} request
+ * @param {{ subpurposeCode: string, participants: Array<{nickname, origin: {label, lat, lng}, maxTravelMinutes, maxTransfers?, maxWalkingMinutes?}> }} request
  */
 export async function requestRecommendation(request, midpoint = false) {
   const path = midpoint ? '/api/prototype/recommendations/midpoint' : '/api/prototype/recommendations'

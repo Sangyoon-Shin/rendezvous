@@ -215,10 +215,10 @@
           "allWithinLimits": true
         },
         {
-          "stationId": "G0544",
-          "station": "종각",
-          "activityScore": 100.0,
-          "maxEstimatedMinutes": 23,
+          "stationId": "G0376",
+          "station": "신당",
+          "activityScore": 98.7,
+          "maxEstimatedMinutes": 22,
           "allWithinLimits": true
         }
       ]
@@ -359,7 +359,7 @@
           "stationId": "G0395",
           "station": "신촌(지하)",
           "activityScore": 99.3,
-          "maxEstimatedMinutes": 15,
+          "maxEstimatedMinutes": 12,
           "allWithinLimits": true
         }
       ],
@@ -375,7 +375,7 @@
           "stationId": "G0395",
           "station": "신촌(지하)",
           "activityScore": 99.3,
-          "maxEstimatedMinutes": 15,
+          "maxEstimatedMinutes": 12,
           "allWithinLimits": true
         },
         {

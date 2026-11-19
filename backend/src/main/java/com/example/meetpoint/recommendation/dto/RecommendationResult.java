@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
- * 추천 결과 (명세서 18.3). 참여자 출발역 정보는 별도로 반환하지 않는다.
+ * 추천 결과 (명세서 18.3). 참여자 출발 좌표는 어떤 필드에도 넣지 않는다 (15.2). 출발지는 "○○역 근처"로만 표시한다.
  *
  * @param status DONE | PARTIAL | FAILED (명세서 14장)
  */
@@ -18,7 +18,12 @@ public record RecommendationResult(
         String commonSummary,
         NoCandidate noCandidateWithinLimits,
         List<Warning> warnings,
-        Usage usage) {
+        Usage usage,
+        Midpoint midpoint) {
+
+    /** 비교 버전(지도상 중간 역)일 때만: 고른 역과, 출발지들의 지리적 중심에서 그 역까지의 직선거리. 중심 좌표는 내보내지 않는다. */
+    public record Midpoint(String stationId, String stationName, int distanceMeters) {
+    }
 
     public record Versions(String policyVersion, String scoringVersion, String graphVersion, String analysisVersion,
                            String dataAsOf) {
@@ -75,10 +80,17 @@ public record RecommendationResult(
                          String status, String quality) {
     }
 
-    /** @param walkingMinutes 응답에 있는 도보 (출발·도착이 역이라 환승 도보만, 명세서 4.3) */
+    /**
+     * @param walkingMinutes   총 도보 = 환승 도보(응답) + 처음·마지막 도보(직선거리 추정). 알 수 없으면 null (명세서 4.3)
+     * @param walkingEstimated 처음·마지막 도보 추정이 들어갔으면 true (문구에 '약')
+     * @param walkNote         도보 제한 판단 경고 (WALK_LIMIT_NEAR, WALK_UNKNOWN 문장, 명세서 10.5)
+     * @param originNear       공유용 출발지 표시 ("홍대입구역 근처")
+     * @param legs             구간 (1단계는 요청한 사람에게만 보이므로 포함. 4단계에서는 본인 토큰에만, 15.2)
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
-                                    int limitMinutes, boolean withinLimit, List<RouteLeg> legs) {
+                                    int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
+                                    boolean walkingEstimated, String walkNote, String originNear) {
     }
 
     public record NoCandidate(List<String> blockingParticipants, Integer nearestMaxMinutes, String message) {

@@ -67,10 +67,16 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       </h4>
       <ul>
         <li v-for="p in card.participants" :key="p.nickname" :class="{ far: p.durationMinutes === maxMinutes }">
-          <span class="who">{{ p.nickname }}</span>
+          <span class="who">
+            {{ p.nickname }}
+            <span v-if="p.originNear" class="from">{{ p.originNear }}</span>
+          </span>
           <span class="time">{{ card.travel.estimated ? '약 ' : '' }}{{ p.durationMinutes }}분</span>
-          <span class="meta">환승 {{ p.transferCount }}회</span>
-          <span v-if="!p.withinLimit" class="badge warn">설정한 이동 조건 초과</span>
+          <span class="meta">
+            환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template>
+          </span>
+          <span v-if="!p.withinLimit" class="badge warn row-note">설정한 이동 조건 초과</span>
+          <span v-if="p.walkNote" class="walk-note row-note">{{ p.walkNote }}</span>
         </li>
       </ul>
       <p v-if="card.travel.spreadNote" class="spread">{{ card.travel.spreadNote }}</p>
@@ -209,6 +215,19 @@ ul {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.from {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.row-note {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.walk-note {
+  font-size: 12px;
+  color: var(--color-warn);
 }
 .time {
   font-variant-numeric: tabular-nums;
