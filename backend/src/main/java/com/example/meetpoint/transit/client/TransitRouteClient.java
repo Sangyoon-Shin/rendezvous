@@ -1,23 +1,41 @@
 package com.example.meetpoint.transit.client;
 
+import java.util.List;
+
 /** 대중교통 실제 경로 조회 (명세서 12.2 어댑터). 1단계는 최단 경로(OPTIMAL)만 쓴다. */
 public interface TransitRouteClient {
 
     RouteResult route(double fromLat, double fromLon, double toLat, double toLon);
+
+    enum Mode { BUS, SUBWAY, WALKING, BUS_AND_SUBWAY, UNKNOWN }
+
+    record RoutePoint(double lat, double lng) {
+    }
+
+    record RouteLeg(Mode mode, Integer durationSeconds, List<RoutePoint> points) {
+        public RouteLeg {
+            points = List.copyOf(points);
+        }
+    }
 
     /**
      * @param minutes        총 소요 시간 (대기 포함, 분)
      * @param transfers      환승 수
      * @param walkingMinutes 응답에 있는 도보 시간 (카카오: 환승 도보만, 명세서 4.3)
      */
-    record RouteResult(Status status, Integer minutes, Integer transfers, Integer walkingMinutes, String message) {
+    record RouteResult(Status status, Integer minutes, Integer transfers, Integer walkingMinutes, String message,
+                       List<RouteLeg> legs) {
+
+        public RouteResult {
+            legs = List.copyOf(legs);
+        }
 
         public static RouteResult ok(int minutes, int transfers, int walkingMinutes) {
-            return new RouteResult(Status.OK, minutes, transfers, walkingMinutes, null);
+            return new RouteResult(Status.OK, minutes, transfers, walkingMinutes, null, List.of());
         }
 
         public static RouteResult fail(Status status, String message) {
-            return new RouteResult(status, null, null, null, message);
+            return new RouteResult(status, null, null, null, message, List.of());
         }
 
         public boolean ok() {

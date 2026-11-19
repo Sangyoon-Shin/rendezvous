@@ -62,7 +62,7 @@ const components = computed(() => Object.entries(health.data?.components ?? {}))
             <span class="badge" :data-status="integrations.kakaoMap === 'CONFIGURED' ? 'UP' : 'NOT_CONFIGURED'">
               {{ integrations.kakaoMap === 'CONFIGURED' ? '키 설정됨' : '미연결' }}
             </span>
-            <span class="muted">지도 화면 단계에서 연결</span>
+            <span class="muted">추천 화면에서 출발역과 후보 역을 지도에 표시</span>
           </dd>
         </div>
       </dl>

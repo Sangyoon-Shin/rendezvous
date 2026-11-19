@@ -19,9 +19,12 @@ import com.example.meetpoint.recommendation.dto.RecommendationResult.Participant
 import com.example.meetpoint.recommendation.dto.RecommendationResult.Warning;
 import com.example.meetpoint.transit.client.KakaoTransitRouteClient;
 import com.example.meetpoint.transit.client.TransitRouteClient;
+import com.example.meetpoint.transit.client.TransitRouteClient.Mode;
+import com.example.meetpoint.transit.client.TransitRouteClient.RouteLeg;
 import com.example.meetpoint.transit.client.TransitRouteClient.RouteResult;
 import com.example.meetpoint.transit.graph.SubwayGraph;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -84,9 +87,18 @@ public class PrototypeRecommendationService {
         return recommend(request, data, routeClient());
     }
 
+    public RecommendationResult recommendMidpoint(PrototypeRecommendationRequest request) {
+        return recommend(request, repository.get(), routeClient(), true);
+    }
+
     /** @param routeClient null 이면 추정 모드 (지하철 그래프 시간, 외부 호출 없음) */
     RecommendationResult recommend(PrototypeRecommendationRequest request, StationData data,
                                    TransitRouteClient routeClient) {
+        return recommend(request, data, routeClient, false);
+    }
+
+    RecommendationResult recommend(PrototypeRecommendationRequest request, StationData data,
+                                   TransitRouteClient routeClient, boolean midpoint) {
         boolean estimated = routeClient == null;
         Subpurpose purpose = request.subpurposeCode();
         List<Participant> ps = request.participants();
@@ -111,26 +123,28 @@ public class PrototypeRecommendationService {
         List<Map<String, SubwayGraph.Reach>> reaches = origins.stream()
                 .map(o -> data.graph().reachFrom(o.id())).toList();
         List<Estimated> estimates = new ArrayList<>();
-        for (StationArea a : data.all()) {
-            if (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose)) {
+        List<StationArea> candidates = midpoint ? List.of(midpointStation(data, origins)) : List.copyOf(data.all());
+        for (StationArea a : candidates) {
+            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose))) {
                 continue;
             }
             double[] est = new double[n];
             boolean reachable = true;
             for (int i = 0; i < n; i++) {
                 SubwayGraph.Reach r = reaches.get(i).get(a.id());
-                if (r == null) {
+                if (r == null && (!midpoint || estimated)) {
                     reachable = false;
                     break;
                 }
-                est[i] = a.id().equals(origins.get(i).id()) ? 0 : r.minutes() + RecommendationRules.WAIT_MINUTES;
+                est[i] = a.id().equals(origins.get(i).id()) ? 0
+                        : r == null ? Double.NaN : r.minutes() + RecommendationRules.WAIT_MINUTES;
             }
             if (reachable) {
                 estimates.add(new Estimated(a, est, RecommendationRules.activityScore(a, purpose)));
             }
         }
         int size = RecommendationRules.shortlistSize(n, props.routeBudget());
-        List<Estimated> shortlist = RecommendationRules.shortlist(estimates, limits, size);
+        List<Estimated> shortlist = midpoint ? estimates : RecommendationRules.shortlist(estimates, limits, size);
 
         // 3. 실제 경로
         AtomicInteger calls = new AtomicInteger();
@@ -159,7 +173,7 @@ public class PrototypeRecommendationService {
             List<String> blocked = blockedBy(ps, rs);
             int max = maxMinutes(rs);
             complete.add(new Candidate(e.area(), rs, blocked, max));
-            if (blocked.isEmpty()) {
+            if (midpoint || blocked.isEmpty()) {
                 passed.add(new Passed<>(e.area(), e.activity(), max, rs));
             }
         }
@@ -173,10 +187,12 @@ public class PrototypeRecommendationService {
         boolean partial = warnings.stream().anyMatch(w -> w.candidateAreaId() != null);
 
         // 4. 순위
-        List<Passed<RouteResult[]>> ranked = RecommendationRules.rank(passed);
+        List<Passed<RouteResult[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
         if (ranked.isEmpty()) {
             return result(partial ? "PARTIAL" : "DONE", purpose, data, List.of(), null,
-                    noCandidate(ps, complete), warnings, estimated, calls.get(), 0);
+                    midpoint ? new RecommendationResult.NoCandidate(List.of(), null,
+                            "후보 역의 이동 경로를 확인하지 못했어요.") : noCandidate(ps, complete),
+                    warnings, estimated, calls.get(), 0);
         }
 
         // 5. 방문 후보와 이점 문구
@@ -225,6 +241,16 @@ public class PrototypeRecommendationService {
                 null, warnings, estimated, calls.get(), placeCalls.get());
     }
 
+    static StationArea midpointStation(StationData data, List<StationArea> origins) {
+        double latitude = origins.stream().mapToDouble(StationArea::lat).average().orElseThrow();
+        double longitude = origins.stream().mapToDouble(StationArea::lon).average().orElseThrow();
+        return data.all().stream().filter(data::inRegion)
+                .min(Comparator.comparingDouble((StationArea area) ->
+                        StationArea.distanceMeters(latitude, longitude, area.lat(), area.lon()))
+                        .thenComparing(StationArea::id))
+                .orElseThrow(() -> new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "비교할 역 데이터가 없습니다."));
+    }
+
     // ------------------------------------------------------------ 경로
 
     private TransitRouteClient routeClient() {
@@ -247,8 +273,10 @@ public class PrototypeRecommendationService {
             RouteResult[] rs = new RouteResult[origins.size()];
             for (int i = 0; i < rs.length; i++) {
                 SubwayGraph.Reach r = reaches.get(i).get(e.area().id());
+                boolean sameStation = origins.get(i).id().equals(e.area().id());
+                List<RouteLeg> legs = sameStation ? List.of() : List.of(new RouteLeg(Mode.SUBWAY, null, List.of()));
                 rs[i] = new RouteResult(TransitRouteClient.Status.OK, (int) Math.round(e.estimates()[i]),
-                        origins.get(i).id().equals(e.area().id()) ? 0 : r.transfers(), null, null);
+                        sameStation ? 0 : r.transfers(), null, null, legs);
             }
             out.put(e.area().id(), rs);
         }
@@ -382,17 +410,18 @@ public class PrototypeRecommendationService {
         for (int i = 0; i < ps.size(); i++) {
             RouteResult r = p.payload()[i];
             travels.add(new ParticipantTravel(ps.get(i).nickname(), r.minutes(), r.transfers(), r.walkingMinutes(),
-                    ps.get(i).travelLimit(), true));
+                    ps.get(i).travelLimit(), within(ps.get(i), r), r.legs()));
             min = Math.min(min, r.minutes());
             max = Math.max(max, r.minutes());
         }
         int spread = max - min;
         String note = spread > RecommendationRules.SPREAD_NOTE_MINUTES
                 ? "이동시간 차이가 커요 (가장 긴 사람 " + max + "분, 가장 짧은 사람 " + min + "분)" : null;
+        List<String> blocked = blockedBy(ps, p.payload());
         StationArea a = p.area();
         return new Card(a.id(), a.name(), a.lines(),
                 new RecommendationResult.ArrivalPoint(a.lat(), a.lon(), "STATION", false), rank, benefits,
-                new RecommendationResult.Travel(max, spread, note, true, List.of(), estimated),
+                new RecommendationResult.Travel(max, spread, note, blocked.isEmpty(), blocked, estimated),
                 visits, p.rank(), new RecommendationResult.Scores(p.rank()),
                 RecommendationRules.metrics(a, purpose), travels);
     }

@@ -1,10 +1,11 @@
 package com.example.meetpoint.recommendation.dto;
 
+import com.example.meetpoint.transit.client.TransitRouteClient.RouteLeg;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 /**
- * 추천 결과 (명세서 18.3 중 1단계에서 채우는 필드). 출발지 좌표·역은 어떤 응답에도 넣지 않는다.
+ * 추천 결과 (명세서 18.3). 참여자 출발역 정보는 별도로 반환하지 않는다.
  *
  * @param status DONE | PARTIAL | FAILED (명세서 14장)
  */
@@ -77,7 +78,7 @@ public record RecommendationResult(
     /** @param walkingMinutes 응답에 있는 도보 (출발·도착이 역이라 환승 도보만, 명세서 4.3) */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
-                                    int limitMinutes, boolean withinLimit) {
+                                    int limitMinutes, boolean withinLimit, List<RouteLeg> legs) {
     }
 
     public record NoCandidate(List<String> blockingParticipants, Integer nearestMaxMinutes, String message) {

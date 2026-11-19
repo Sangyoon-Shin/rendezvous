@@ -1,0 +1,657 @@
+{
+  "specVersion": "2.5",
+  "scope": "SEOUL",
+  "scenarioType": "SYNTHETIC",
+  "travelSource": "SUBWAY_GRAPH_ESTIMATE",
+  "versions": {
+    "policyVersion": "p1-stage1",
+    "scoringVersion": "s3",
+    "graphVersion": "20261119-101253",
+    "analysisVersion": "20261119-102133",
+    "dataAsOf": "2026-09"
+  },
+  "cases": [
+    {
+      "id": "SEOUL-01",
+      "subpurposeCode": "DINING_MEAL",
+      "origins": [
+        {
+          "stationId": "G0379",
+          "station": "신도림",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0017",
+          "station": "강남",
+          "maxTravelMinutes": 45
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0637",
+          "station": "흑석(중앙대입구)",
+          "activityScore": 84.6,
+          "maxEstimatedMinutes": 29,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0306",
+          "station": "서울대입구(관악구청)",
+          "activityScore": 98.9,
+          "maxEstimatedMinutes": 14,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0381",
+          "station": "신림",
+          "activityScore": 99.2,
+          "maxEstimatedMinutes": 16,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0265",
+          "station": "사당",
+          "activityScore": 98.6,
+          "maxEstimatedMinutes": 17,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-02",
+      "subpurposeCode": "DINING_MEAL",
+      "origins": [
+        {
+          "stationId": "G0625",
+          "station": "홍대입구",
+          "maxTravelMinutes": 40
+        },
+        {
+          "stationId": "G0467",
+          "station": "왕십리",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0265",
+          "station": "사당",
+          "maxTravelMinutes": 50
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0120",
+          "station": "녹사평(용산구청)",
+          "activityScore": 76.3,
+          "maxEstimatedMinutes": 20,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0587",
+          "station": "충무로",
+          "activityScore": 99.1,
+          "maxEstimatedMinutes": 20,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0620",
+          "station": "합정",
+          "activityScore": 99.3,
+          "maxEstimatedMinutes": 24,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0544",
+          "station": "종각",
+          "activityScore": 100.0,
+          "maxEstimatedMinutes": 25,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-03",
+      "subpurposeCode": "DINING_MEAL",
+      "origins": [
+        {
+          "stationId": "G0118",
+          "station": "노원",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0263",
+          "station": "불암산",
+          "maxTravelMinutes": 50
+        },
+        {
+          "stationId": "G0443",
+          "station": "연신내",
+          "maxTravelMinutes": 55
+        },
+        {
+          "stationId": "G0004",
+          "station": "가산디지털단지",
+          "maxTravelMinutes": 60
+        },
+        {
+          "stationId": "G0353",
+          "station": "수서",
+          "maxTravelMinutes": 60
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0569",
+          "station": "창신",
+          "activityScore": 52.0,
+          "maxEstimatedMinutes": 40,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0587",
+          "station": "충무로",
+          "activityScore": 99.1,
+          "maxEstimatedMinutes": 32,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0545",
+          "station": "종로3가",
+          "activityScore": 99.7,
+          "maxEstimatedMinutes": 33,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0031",
+          "station": "건대입구",
+          "activityScore": 97.0,
+          "maxEstimatedMinutes": 34,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-04",
+      "subpurposeCode": "DRINKING_GENERAL",
+      "origins": [
+        {
+          "stationId": "G0396",
+          "station": "신촌",
+          "maxTravelMinutes": 40
+        },
+        {
+          "stationId": "G0329",
+          "station": "성수",
+          "maxTravelMinutes": 45
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0234",
+          "station": "버티고개",
+          "activityScore": 38.4,
+          "maxEstimatedMinutes": 26,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0587",
+          "station": "충무로",
+          "activityScore": 99.1,
+          "maxEstimatedMinutes": 18,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0395",
+          "station": "신촌(지하)",
+          "activityScore": 99.5,
+          "maxEstimatedMinutes": 21,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0544",
+          "station": "종각",
+          "activityScore": 100.0,
+          "maxEstimatedMinutes": 23,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-05",
+      "subpurposeCode": "DRINKING_GENERAL",
+      "origins": [
+        {
+          "stationId": "G0057",
+          "station": "공덕",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0031",
+          "station": "건대입구",
+          "maxTravelMinutes": 50
+        },
+        {
+          "stationId": "G0017",
+          "station": "강남",
+          "maxTravelMinutes": 50
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0614",
+          "station": "한남",
+          "activityScore": 64.9,
+          "maxEstimatedMinutes": 23,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0587",
+          "station": "충무로",
+          "activityScore": 99.1,
+          "maxEstimatedMinutes": 20,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0265",
+          "station": "사당",
+          "activityScore": 98.6,
+          "maxEstimatedMinutes": 24,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0376",
+          "station": "신당",
+          "activityScore": 98.7,
+          "maxEstimatedMinutes": 25,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-06",
+      "subpurposeCode": "DRINKING_GENERAL",
+      "origins": [
+        {
+          "stationId": "G0623",
+          "station": "혜화",
+          "maxTravelMinutes": 50
+        },
+        {
+          "stationId": "G0467",
+          "station": "왕십리",
+          "maxTravelMinutes": 55
+        },
+        {
+          "stationId": "G0353",
+          "station": "수서",
+          "maxTravelMinutes": 55
+        },
+        {
+          "stationId": "G0265",
+          "station": "사당",
+          "maxTravelMinutes": 60
+        },
+        {
+          "stationId": "G0446",
+          "station": "영등포",
+          "maxTravelMinutes": 65
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0614",
+          "station": "한남",
+          "activityScore": 64.9,
+          "maxEstimatedMinutes": 33,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0265",
+          "station": "사당",
+          "activityScore": 98.6,
+          "maxEstimatedMinutes": 27,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0585",
+          "station": "총신대입구(이수)",
+          "activityScore": 96.9,
+          "maxEstimatedMinutes": 28,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0376",
+          "station": "신당",
+          "activityScore": 98.7,
+          "maxEstimatedMinutes": 29,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-07",
+      "subpurposeCode": "CAFE_TALK",
+      "origins": [
+        {
+          "stationId": "G0396",
+          "station": "신촌",
+          "maxTravelMinutes": 30
+        },
+        {
+          "stationId": "G0625",
+          "station": "홍대입구",
+          "maxTravelMinutes": 35
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0395",
+          "station": "신촌(지하)",
+          "activityScore": 99.3,
+          "maxEstimatedMinutes": 15,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0625",
+          "station": "홍대입구",
+          "activityScore": 99.9,
+          "maxEstimatedMinutes": 8,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0395",
+          "station": "신촌(지하)",
+          "activityScore": 99.3,
+          "maxEstimatedMinutes": 15,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0620",
+          "station": "합정",
+          "activityScore": 99.0,
+          "maxEstimatedMinutes": 15,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-08",
+      "subpurposeCode": "CAFE_TALK",
+      "origins": [
+        {
+          "stationId": "G0263",
+          "station": "불암산",
+          "maxTravelMinutes": 30
+        },
+        {
+          "stationId": "G0031",
+          "station": "건대입구",
+          "maxTravelMinutes": 30
+        },
+        {
+          "stationId": "G0004",
+          "station": "가산디지털단지",
+          "maxTravelMinutes": 30
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0163",
+          "station": "동대문역사문화공원(DDP)",
+          "activityScore": 92.7,
+          "maxEstimatedMinutes": 34,
+          "allWithinLimits": false
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0634",
+          "station": "회현(남대문시장)",
+          "activityScore": 96.4,
+          "maxEstimatedMinutes": 30,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-09",
+      "subpurposeCode": "CAFE_TALK",
+      "origins": [
+        {
+          "stationId": "G0057",
+          "station": "공덕",
+          "maxTravelMinutes": 40
+        },
+        {
+          "stationId": "G0437",
+          "station": "여의도",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0379",
+          "station": "신도림",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0017",
+          "station": "강남",
+          "maxTravelMinutes": 50
+        },
+        {
+          "stationId": "G0329",
+          "station": "성수",
+          "maxTravelMinutes": 55
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0506",
+          "station": "이촌",
+          "activityScore": 51.1,
+          "maxEstimatedMinutes": 23,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0587",
+          "station": "충무로",
+          "activityScore": 98.6,
+          "maxEstimatedMinutes": 26,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0376",
+          "station": "신당",
+          "activityScore": 98.0,
+          "maxEstimatedMinutes": 26,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0265",
+          "station": "사당",
+          "activityScore": 97.9,
+          "maxEstimatedMinutes": 27,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-10",
+      "subpurposeCode": "SOCIAL_GENERAL",
+      "origins": [
+        {
+          "stationId": "G0443",
+          "station": "연신내",
+          "maxTravelMinutes": 30
+        },
+        {
+          "stationId": "G0118",
+          "station": "노원",
+          "maxTravelMinutes": 30
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0006",
+          "station": "가오리",
+          "activityScore": 72.2,
+          "maxEstimatedMinutes": 41,
+          "allWithinLimits": false
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0623",
+          "station": "혜화",
+          "activityScore": 95.5,
+          "maxEstimatedMinutes": 23,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0376",
+          "station": "신당",
+          "activityScore": 98.3,
+          "maxEstimatedMinutes": 26,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0330",
+          "station": "성신여대입구(돈암)",
+          "activityScore": 97.8,
+          "maxEstimatedMinutes": 26,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-11",
+      "subpurposeCode": "SOCIAL_GENERAL",
+      "origins": [
+        {
+          "stationId": "G0507",
+          "station": "이태원",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0467",
+          "station": "왕십리",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0304",
+          "station": "서울",
+          "maxTravelMinutes": 45
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0234",
+          "station": "버티고개",
+          "activityScore": 41.9,
+          "maxEstimatedMinutes": 17,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0587",
+          "station": "충무로",
+          "activityScore": 98.8,
+          "maxEstimatedMinutes": 15,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0625",
+          "station": "홍대입구",
+          "activityScore": 99.0,
+          "maxEstimatedMinutes": 19,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0620",
+          "station": "합정",
+          "activityScore": 99.2,
+          "maxEstimatedMinutes": 20,
+          "allWithinLimits": true
+        }
+      ]
+    },
+    {
+      "id": "SEOUL-12",
+      "subpurposeCode": "SOCIAL_GENERAL",
+      "origins": [
+        {
+          "stationId": "G0004",
+          "station": "가산디지털단지",
+          "maxTravelMinutes": 45
+        },
+        {
+          "stationId": "G0437",
+          "station": "여의도",
+          "maxTravelMinutes": 55
+        },
+        {
+          "stationId": "G0625",
+          "station": "홍대입구",
+          "maxTravelMinutes": 50
+        },
+        {
+          "stationId": "G0118",
+          "station": "노원",
+          "maxTravelMinutes": 60
+        },
+        {
+          "stationId": "G0031",
+          "station": "건대입구",
+          "maxTravelMinutes": 60
+        }
+      ],
+      "midpoint": [
+        {
+          "stationId": "G0304",
+          "station": "서울",
+          "activityScore": 89.8,
+          "maxEstimatedMinutes": 28,
+          "allWithinLimits": true
+        }
+      ],
+      "purposeFit": [
+        {
+          "stationId": "G0545",
+          "station": "종로3가",
+          "activityScore": 99.6,
+          "maxEstimatedMinutes": 29,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0634",
+          "station": "회현(남대문시장)",
+          "activityScore": 95.4,
+          "maxEstimatedMinutes": 30,
+          "allWithinLimits": true
+        },
+        {
+          "stationId": "G0070",
+          "station": "광화문(세종문화회관)",
+          "activityScore": 99.5,
+          "maxEstimatedMinutes": 32,
+          "allWithinLimits": true
+        }
+      ]
+    }
+  ]
+}

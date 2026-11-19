@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { usePrototypeStore, MAX_PARTICIPANTS } from '@/stores/prototype'
 import StationInput from '@/components/prototype/StationInput.vue'
 import ResultCard from '@/components/prototype/ResultCard.vue'
+import CandidateRouteMap from '@/components/prototype/CandidateRouteMap.vue'
+import ComparisonEvaluation from '@/components/prototype/ComparisonEvaluation.vue'
 
 /**
  * 1단계 선택 가능성 프로토타입 (명세서 v2.5 3.5, 21.2).
@@ -11,6 +13,9 @@ import ResultCard from '@/components/prototype/ResultCard.vue'
 const store = usePrototypeStore()
 const triedSubmit = ref(false)
 const resultsEl = ref(null)
+const selectedGroup = ref(0)
+const revealComparison = ref(false)
+const selectedCandidate = ref(null)
 
 onMounted(() => store.loadOptions())
 
@@ -23,18 +28,24 @@ const PURPOSE_HINT = {
 }
 
 const showProblems = computed(() => triedSubmit.value && store.problems.length > 0)
-const result = computed(() => store.result)
+const comparisonGroup = computed(() => store.comparison[selectedGroup.value])
+const result = computed(() => comparisonGroup.value?.value ?? store.result)
+const error = computed(() => comparisonGroup.value?.reason ?? store.error)
 const cards = computed(() => result.value?.recommendations ?? [])
+const mapCard = computed(() => cards.value.find((card) => card.candidateAreaId === selectedCandidate.value) ?? cards.value[0])
 const estimatedWarning = computed(() => result.value?.warnings?.find((w) => w.code === 'TRAVEL_ESTIMATED'))
 const otherWarnings = computed(() => (result.value?.warnings ?? []).filter((w) => w.code !== 'TRAVEL_ESTIMATED'))
 const purposeLabel = computed(
   () => store.purposes.find((p) => p.code === (result.value?.subpurposeCode ?? store.purpose))?.label ?? '',
 )
 
-async function submit() {
+async function submit(compare = false) {
   triedSubmit.value = true
   if (store.problems.length) return
-  await store.recommend()
+  selectedGroup.value = 0
+  selectedCandidate.value = null
+  revealComparison.value = false
+  await store.recommend(compare)
   await nextTick()
   resultsEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
@@ -53,7 +64,7 @@ async function submit() {
     <button type="button" class="link" @click="store.loadOptions()">다시 시도</button>
   </div>
 
-  <form class="panel" novalidate @submit.prevent="submit">
+  <form class="panel" novalidate @submit.prevent="submit()">
     <fieldset class="purposes">
       <legend>모임 목적</legend>
       <div class="purpose-grid">
@@ -113,13 +124,30 @@ async function submit() {
     <button type="submit" class="primary" :disabled="store.loading || store.optionsLoading">
       {{ store.loading ? '실제 경로를 확인하는 중…' : '추천 받기' }}
     </button>
+    <button type="button" class="ghost" :disabled="store.loading || store.optionsLoading" @click="submit(true)">
+      평가용 후보 비교
+    </button>
     <p v-if="store.loading" class="muted small">후보 역마다 참여자별 대중교통 경로를 조회해요. 10~30초 정도 걸려요.</p>
   </form>
 
   <section ref="resultsEl" class="results" aria-live="polite">
-    <div v-if="store.error" class="banner bad" role="alert">
-      <strong>추천을 받지 못했어요.</strong> {{ store.error.message }}
-      <span class="muted">({{ store.error.code }})</span>
+    <div v-if="store.comparison.length" role="group" aria-label="비교 결과">
+      <button
+        v-for="(_, i) in store.comparison"
+        :key="i"
+        type="button"
+        class="ghost"
+        :aria-pressed="selectedGroup === i"
+        @click="selectedGroup = i; selectedCandidate = null"
+      >
+        결과 {{ i + 1 }}
+        <template v-if="revealComparison"> · {{ i === store.midpointGroup ? '지도상 중간 역' : '목적에 맞는 추천' }}</template>
+      </button>
+
+    </div>
+    <div v-if="error" class="banner bad" role="alert">
+      <strong>추천을 받지 못했어요.</strong> {{ error.message }}
+      <span class="muted">({{ error.code }})</span>
     </div>
 
     <template v-if="result">
@@ -127,15 +155,22 @@ async function submit() {
 
       <div v-if="result.noCandidateWithinLimits" class="banner bad">
         <strong>{{ result.noCandidateWithinLimits.message }}</strong>
-        <span class="muted">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
+        <span v-if="!store.comparison.length" class="muted">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
       </div>
 
       <template v-if="cards.length">
         <div class="results__head">
           <h2>{{ purposeLabel }} 모임 후보 {{ cards.length }}곳</h2>
-          <p class="muted">모두 각자의 최대 이동시간 안에 있어요. 목적에 맞는 순서예요.</p>
+          <p v-if="!store.comparison.length" class="muted">모두 각자의 최대 이동시간 안에 있어요. 목적에 맞는 순서예요.</p>
         </div>
         <p v-if="result.commonSummary" class="summary">{{ result.commonSummary }}</p>
+        <CandidateRouteMap
+          :key="selectedGroup"
+          :card="mapCard"
+          :cards="cards"
+          :origins="store.submittedOrigins"
+          @select="selectedCandidate = $event"
+        />
         <div class="cards">
           <ResultCard v-for="c in cards" :key="c.candidateAreaId" :card="c" :data-as-of="result.versions.dataAsOf" />
         </div>
@@ -153,6 +188,14 @@ async function submit() {
         정책 {{ result.versions.policyVersion }} · 그래프 {{ result.versions.graphVersion }}
       </p>
     </template>
+    <ComparisonEvaluation
+      v-if="store.comparison.length && store.evaluationContext"
+      :groups="store.comparison"
+      :active-index="selectedGroup"
+      :midpoint-index="store.midpointGroup"
+      :context="store.evaluationContext"
+      @reveal="revealComparison = true"
+    />
   </section>
 </template>
 

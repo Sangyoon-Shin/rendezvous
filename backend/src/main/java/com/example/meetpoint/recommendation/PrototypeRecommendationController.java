@@ -7,6 +7,8 @@ import com.example.meetpoint.recommendation.dto.RecommendationResult;
 import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,7 +29,7 @@ public class PrototypeRecommendationController {
         this.service = service;
     }
 
-    public record StationOption(String id, String name, List<String> lines) {
+    public record StationOption(String id, String name, List<String> lines, double lat, double lng) {
     }
 
     public record PurposeOption(String code, String label) {
@@ -36,7 +38,7 @@ public class PrototypeRecommendationController {
     /** 출발역 선택 목록 (1단계 테스트 범위 역). */
     @GetMapping("/stations")
     public List<StationOption> stations() {
-        return service.stations().stream().map(a -> new StationOption(a.id(), a.name(), a.lines())).toList();
+        return service.stations().stream().map(a -> new StationOption(a.id(), a.name(), a.lines(), a.lat(), a.lon())).toList();
     }
 
     /** 1단계에서 공개하는 세부 목적 (상권 기반 4개). */
@@ -45,8 +47,13 @@ public class PrototypeRecommendationController {
         return Arrays.stream(Subpurpose.values()).map(p -> new PurposeOption(p.name(), p.label())).toList();
     }
 
+    @PostMapping("/recommendations/midpoint")
+    public ResponseEntity<RecommendationResult> midpoint(@Valid @RequestBody PrototypeRecommendationRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.recommendMidpoint(request));
+    }
+
     @PostMapping("/recommendations")
-    public RecommendationResult recommend(@Valid @RequestBody PrototypeRecommendationRequest request) {
-        return service.recommend(request);
+    public ResponseEntity<RecommendationResult> recommend(@Valid @RequestBody PrototypeRecommendationRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.recommend(request));
     }
 }

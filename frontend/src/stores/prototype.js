@@ -42,6 +42,10 @@ export const usePrototypeStore = defineStore('prototype', {
       purpose: draft?.purpose ?? 'DINING_MEAL',
       participants: draft?.participants ?? [emptyParticipant(0), emptyParticipant(1)],
       result: null,
+      comparison: [],
+      midpointGroup: null,
+      submittedOrigins: {},
+      evaluationContext: null,
       error: null,
       loading: false,
     }
@@ -93,13 +97,16 @@ export const usePrototypeStore = defineStore('prototype', {
     persist() {
       saveDraft({ purpose: this.purpose, participants: this.participants })
     },
-    async recommend() {
+    async recommend(compare = false) {
       this.persist()
       this.loading = true
       this.error = null
       this.result = null
+      this.comparison = []
+      this.midpointGroup = null
+      this.evaluationContext = null
       try {
-        this.result = await requestRecommendation({
+        const request = {
           subpurposeCode: this.purpose,
           participants: this.participants.map((p) => ({
             nickname: p.nickname.trim(),
@@ -107,7 +114,28 @@ export const usePrototypeStore = defineStore('prototype', {
             maxTravelMinutes: Number(p.maxTravelMinutes) || DEFAULT_LIMIT,
             maxTransfers: p.maxTransfers === null || p.maxTransfers === '' ? null : Number(p.maxTransfers),
           })),
-        })
+        }
+        this.submittedOrigins = Object.fromEntries(
+          request.participants.map((p) => [p.nickname, this.stationById[p.originStationId]]),
+        )
+        if (compare) {
+          this.evaluationContext = {
+            subpurposeCode: request.subpurposeCode,
+            participants: request.participants.map((p, index) => ({
+              participantNumber: index + 1,
+              originStation: this.submittedOrigins[p.nickname]?.name ?? null,
+              maxTravelMinutes: p.maxTravelMinutes,
+              maxTransfers: p.maxTransfers,
+            })),
+          }
+          const firstIsMidpoint = Math.random() < 0.5
+          this.midpointGroup = firstIsMidpoint ? 0 : 1
+          this.comparison = await Promise.allSettled(
+            [firstIsMidpoint, !firstIsMidpoint].map((midpoint) => requestRecommendation(request, midpoint)),
+          )
+        } else {
+          this.result = await requestRecommendation(request)
+        }
       } catch (e) {
         this.error = e
       } finally {

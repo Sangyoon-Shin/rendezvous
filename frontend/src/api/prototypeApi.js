@@ -21,7 +21,8 @@ export async function fetchPurposes() {
 /**
  * @param {{ subpurposeCode: string, participants: Array<{nickname, originStationId, maxTravelMinutes, maxTransfers?}> }} request
  */
-export async function requestRecommendation(request) {
-  const { data } = await http.post('/api/prototype/recommendations', request, { timeout: RECOMMEND_TIMEOUT_MS })
+export async function requestRecommendation(request, midpoint = false) {
+  const path = midpoint ? '/api/prototype/recommendations/midpoint' : '/api/prototype/recommendations'
+  const { data } = await http.post(path, request, { timeout: RECOMMEND_TIMEOUT_MS })
   return data
 }

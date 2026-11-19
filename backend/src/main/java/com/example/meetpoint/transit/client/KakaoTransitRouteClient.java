@@ -1,6 +1,8 @@
 package com.example.meetpoint.transit.client;
 
 import com.example.meetpoint.common.kakao.KakaoHttp;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -57,14 +59,52 @@ public class KakaoTransitRouteClient implements TransitRouteClient {
             return RouteResult.fail(Status.ROUTE_NOT_FOUND, "경로 없음");
         }
         double walkSeconds = 0;
+        List<RouteLeg> legs = new ArrayList<>();
         for (JsonNode step : best.path("steps")) {
             JsonNode p = step.path("properties");
-            if ("WALKING".equals(p.path("type").asString(""))) {
-                walkSeconds += p.path("time").asDouble(0);
+            Mode mode = mode(p.path("type"));
+            JsonNode time = p.path("time");
+            if (mode == Mode.WALKING) {
+                walkSeconds += time.asDouble(0);
             }
+            legs.add(new RouteLeg(mode, time.isIntegralNumber() && time.asInt() >= 0 ? time.asInt() : null,
+                    routePoints(step.path("path").path("points"))));
         }
         JsonNode props = best.path("properties");
-        return RouteResult.ok((int) Math.round(props.path("totalTime").asDouble() / 60),
-                props.path("transfers").asInt(0), (int) Math.round(walkSeconds / 60));
+        Mode routeMode = mode(props.path("type"));
+        if (legs.stream().noneMatch(leg -> leg.mode() != Mode.UNKNOWN) && routeMode != Mode.UNKNOWN) {
+            legs.addFirst(new RouteLeg(routeMode, null, List.of()));
+        }
+        return new RouteResult(Status.OK, (int) Math.round(props.path("totalTime").asDouble() / 60),
+                props.path("transfers").asInt(0), (int) Math.round(walkSeconds / 60), null, legs);
+    }
+
+    private static Mode mode(JsonNode field) {
+        return switch (field.asString("")) {
+            case "BUS" -> Mode.BUS;
+            case "SUBWAY" -> Mode.SUBWAY;
+            case "WALKING" -> Mode.WALKING;
+            case "BUS_AND_SUBWAY" -> Mode.BUS_AND_SUBWAY;
+            default -> Mode.UNKNOWN;
+        };
+    }
+
+    private static List<RoutePoint> routePoints(JsonNode points) {
+        if (!points.isArray()) {
+            return List.of();
+        }
+        List<RoutePoint> path = new ArrayList<>();
+        for (JsonNode pair : points) {
+            if (!pair.isArray() || pair.size() < 2 || !pair.get(0).isNumber() || !pair.get(1).isNumber()) {
+                return List.of();
+            }
+            double lng = pair.get(0).asDouble();
+            double lat = pair.get(1).asDouble();
+            if (!Double.isFinite(lat) || !Double.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+                return List.of();
+            }
+            path.add(new RoutePoint(lat, lng));
+        }
+        return path.size() >= 2 ? path : List.of();
     }
 }

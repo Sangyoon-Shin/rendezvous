@@ -70,6 +70,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
           <span class="who">{{ p.nickname }}</span>
           <span class="time">{{ card.travel.estimated ? '약 ' : '' }}{{ p.durationMinutes }}분</span>
           <span class="meta">환승 {{ p.transferCount }}회</span>
+          <span v-if="!p.withinLimit" class="badge warn">설정한 이동 조건 초과</span>
         </li>
       </ul>
       <p v-if="card.travel.spreadNote" class="spread">{{ card.travel.spreadNote }}</p>

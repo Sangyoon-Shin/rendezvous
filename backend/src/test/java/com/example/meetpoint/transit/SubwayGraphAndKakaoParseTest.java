@@ -46,15 +46,23 @@ class SubwayGraphAndKakaoParseTest {
                 {"routes":[
                   {"properties":{"totalTime":3000,"transfers":2},"steps":[]},
                   {"properties":{"totalTime":2400,"transfers":1},"steps":[
-                     {"properties":{"type":"SUBWAY","time":900}},
+                     {"properties":{"type":"SUBWAY","time":900},
+                      "path":{"points":[[126.9,37.5],[126.95,37.55]]}},
                      {"properties":{"type":"WALKING","time":240}},
-                     {"properties":{"type":"SUBWAY","time":900}}]}
+                     {"properties":{"type":"BUS","time":900},
+                      "path":{"points":[[126.95,37.55],["invalid",37.56]]}}]}
                 ]}""");
         TransitRouteClient.RouteResult r = parseRoute(200, body);
         assertThat(r.ok()).isTrue();
         assertThat(r.minutes()).isEqualTo(40);
         assertThat(r.transfers()).isEqualTo(1);
         assertThat(r.walkingMinutes()).isEqualTo(4);
+        assertThat(r.legs()).extracting(TransitRouteClient.RouteLeg::mode)
+                .containsExactly(TransitRouteClient.Mode.SUBWAY, TransitRouteClient.Mode.WALKING, TransitRouteClient.Mode.BUS);
+        assertThat(r.legs().getFirst().points()).containsExactly(
+                new TransitRouteClient.RoutePoint(37.5, 126.9), new TransitRouteClient.RoutePoint(37.55, 126.95));
+        assertThat(r.legs().get(1).durationSeconds()).isEqualTo(240);
+        assertThat(r.legs().get(2).points()).isEmpty();
     }
 
     @Test

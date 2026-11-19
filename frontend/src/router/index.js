@@ -20,6 +20,12 @@ const routes = [
         meta: { title: '모임 장소 추천 (1단계 프로토타입)' },
       },
       {
+        path: 'evaluation',
+        name: 'evaluation',
+        component: () => import('@/views/EvaluationSummaryView.vue'),
+        meta: { title: '모임 평가 집계' },
+      },
+      {
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/views/NotFoundView.vue'),

@@ -9,6 +9,7 @@ import { RouterLink, RouterView } from 'vue-router'
         <RouterLink to="/" class="brand">MeetPoint</RouterLink>
         <nav class="nav">
           <RouterLink to="/prototype">추천 받기</RouterLink>
+          <RouterLink to="/evaluation">평가 집계</RouterLink>
           <RouterLink to="/">상태</RouterLink>
         </nav>
       </div>

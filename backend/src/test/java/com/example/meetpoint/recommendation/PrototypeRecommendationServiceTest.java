@@ -43,6 +43,37 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
+    void midpointPicksNearestStationEvenWithNoPurposeMetricsAndExceededLimits() {
+        List<Map<String, Double>> metrics = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            metrics.add(i == 3 ? Map.of() : Fixtures.metrics(300, 20, 10, 15, 3, 20));
+        }
+        StationData data = Fixtures.city(metrics);
+        var participants = List.of(p("가", "S0", 15), p("나", "S2", 15), p("다", "S7", 15));
+        var request = new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL, participants);
+        var result = service.recommend(request, data, Fixtures.routes(10, Map.of(), Map.of()), true);
+
+        assertThat(result.recommendations()).singleElement().satisfies(card -> {
+            assertThat(card.candidateAreaId()).isEqualTo("S3");
+            assertThat(card.travel().allWithinLimits()).isFalse();
+            assertThat(card.travel().blockedBy()).contains("가", "다");
+            assertThat(card.participants().getFirst().withinLimit()).isFalse();
+        });
+        assertThat(result.usage().routeCalls()).isEqualTo(3);
+    }
+
+    @Test
+    void midpointUsesStableStationIdForIdenticalCoordinates() {
+        StationData city = city();
+        var origin = city.area("S0");
+        var other = new com.example.meetpoint.area.StationArea("A", "동일 좌표", origin.lines(),
+                origin.lat(), origin.lon(), origin.address(), Map.of());
+        var data = new StationData(city.graph(), Map.of(origin.id(), origin, other.id(), other),
+                city.region(), city.dataAsOf(), city.analysisVersion());
+        assertThat(PrototypeRecommendationService.midpointStation(data, List.of(origin, other)).id()).isEqualTo("A");
+    }
+
+    @Test
     void e1_everyBenefitHasBasisAndEvidenceInsideVisitCandidates() {
         List<Map<String, Double>> m = new ArrayList<>();
         m.add(Fixtures.metrics(400, 24, 30, 40, 1.5, 30));   // 뚜렷하게 좋은 곳
