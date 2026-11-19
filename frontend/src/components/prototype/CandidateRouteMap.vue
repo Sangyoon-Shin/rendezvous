@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
+import TravelFlow from './TravelFlow.vue'
 
 const props = defineProps({
   card: { type: Object, required: true },
@@ -223,7 +224,7 @@ onBeforeUnmount(() => {
       실선은 카카오에서 받은 경로 구간, 점선은 출발지와 도착역을 잇는 위치 표시예요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
     </p>
     <ul class="route-list">
-      <li v-for="route in routes" :key="route.nickname">
+      <li v-for="(route, idx) in routes" :key="route.nickname">
         <button
           type="button"
           class="route-item"
@@ -242,8 +243,17 @@ onBeforeUnmount(() => {
           <span v-else class="muted">교통수단 미확인 · 환승 {{ route.transferCount }}회</span>
           <span v-if="!route.withinLimit" class="muted">설정한 이동 조건 초과</span>
         </button>
+        <TravelFlow
+          v-if="!route.sameStation"
+          :participant="route"
+          :estimated-mode="card.travel.estimated"
+          :uid="'flow-' + card.candidateAreaId + '-' + idx"
+        />
       </li>
     </ul>
+    <p v-if="!card.travel.estimated" class="muted route-note">
+      빗금 칸은 추정값이에요. 처음·끝 도보는 출발지·도착역과 승하차 지점의 직선거리로, 대기·기타는 총시간에서 나머지를 뺀 값이에요.
+    </p>
   </section>
 </template>
 
@@ -290,8 +300,8 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 14px 12px;
 }
 button {
   font: inherit;
