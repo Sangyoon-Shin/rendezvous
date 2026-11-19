@@ -5,6 +5,7 @@ import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.area.StationDataRepository;
 import com.example.meetpoint.common.exception.BusinessException;
 import com.example.meetpoint.common.exception.ErrorCode;
+import com.example.meetpoint.common.kakao.KakaoQuota;
 import com.example.meetpoint.location.PlaceSearchClient;
 import com.example.meetpoint.location.PlaceSearchClient.Place;
 import com.example.meetpoint.purpose.Subpurpose;
@@ -68,13 +69,25 @@ public class PrototypeRecommendationService {
     private final PlaceSearchClient places;
     private final RecommendationProperties props;
 
+    private final KakaoQuota quota;   // null 이면 일일 한도를 보지 않음 (단위 테스트)
+
+    @org.springframework.beans.factory.annotation.Autowired
     public PrototypeRecommendationService(StationDataRepository repository, KakaoTransitRouteClient kakaoRoutes,
-                                          PlaceSearchClient places, RecommendationProperties props) {
+                                          PlaceSearchClient places, RecommendationProperties props, KakaoQuota quota) {
         this.repository = repository;
         this.kakaoRoutes = kakaoRoutes;
         this.places = places;
         this.props = props;
+        this.quota = quota;
     }
+
+    PrototypeRecommendationService(StationDataRepository repository, KakaoTransitRouteClient kakaoRoutes,
+                                   PlaceSearchClient places, RecommendationProperties props) {
+        this(repository, kakaoRoutes, places, props, null);
+    }
+
+    /** 결과 카드 3장 × 장소 분류 최대 3가지 */
+    static final int PLACE_CALLS_PER_JOB = 9;
 
     /** 출발·후보로 고를 수 있는 역 (테스트 범위). */
     public List<StationArea> stations() {
@@ -104,8 +117,34 @@ public class PrototypeRecommendationService {
      */
     public List<String> preflight(PrototypeRecommendationRequest request) {
         StationData data = repository.get();
-        routeClient();
-        return request.participants().stream().map(p -> Origins.resolve(p, data).near()).toList();
+        TransitRouteClient client = routeClient();
+        List<String> near = request.participants().stream().map(p -> Origins.resolve(p, data).near()).toList();
+        if (client != null) {
+            checkDailyQuota(request.participants().size());
+        }
+        return near;
+    }
+
+    /**
+     * 시작 전에 이번 작업이 쓸 최대 호출 수를 계산해, 오늘 남은 한도가 모자라면 시작하지 않는다 (명세서 16.3).
+     * 경로: 참여자 수 × 축소 후보 수 (≤ 첫 조회 상한) + 재시도 여유, 장소: 카드 3장 × 분류 3가지.
+     */
+    void checkDailyQuota(int participants) {
+        if (quota == null) {
+            return;
+        }
+        int routes = Math.min(props.jobCallBudget(),
+                participants * RecommendationRules.shortlistSize(participants, props.routeBudget()));
+        KakaoQuota.Usage r = quota.usage(KakaoQuota.Api.ROUTE);
+        KakaoQuota.Usage l = quota.usage(KakaoQuota.Api.LOCAL);
+        if (r.remaining() < routes) {
+            throw new BusinessException(ErrorCode.QUOTA_EXCEEDED, "오늘 쓸 수 있는 경로 조회가 " + r.remaining()
+                    + "회 남아 이번 추천(최대 " + routes + "회)을 시작할 수 없어요. 내일 다시 시도해 주세요.");
+        }
+        if (l.remaining() < PLACE_CALLS_PER_JOB) {
+            throw new BusinessException(ErrorCode.QUOTA_EXCEEDED,
+                    "오늘 쓸 수 있는 장소 검색 한도에 닿아 추천을 시작할 수 없어요. 내일 다시 시도해 주세요.");
+        }
     }
 
     /** @param routeClient null 이면 추정 모드 (지하철 그래프 시간, 외부 호출 없음) */
@@ -228,8 +267,22 @@ public class PrototypeRecommendationService {
         }
         for (int i = 0; i < n; i++) {
             if (!anyRoute[i] && !shortlist.isEmpty()) {
-                warnings.add(new Warning("ROUTE_NOT_FOUND", ps.get(i).nickname()
-                        + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
+                // 실패 원인이 한도·장애면 출발지 탓으로 안내하지 않는다
+                int idx = i;
+                boolean quotaHit = shortlist.stream().anyMatch(e ->
+                        routes.get(e.area().id())[idx].route().status() == TransitRouteClient.Status.QUOTA_EXCEEDED);
+                boolean outage = shortlist.stream().allMatch(e ->
+                        routes.get(e.area().id())[idx].route().status().retryable());
+                if (quotaHit) {
+                    warnings.add(new Warning("QUOTA_EXCEEDED",
+                            "오늘 쓸 수 있는 경로 조회를 다 써서 추천을 마치지 못했어요. 내일 다시 시도해 주세요.", null));
+                } else if (outage) {
+                    warnings.add(new Warning("API_UNAVAILABLE",
+                            "경로 조회 서비스가 응답하지 않아 추천을 마치지 못했어요. 잠시 후 다시 시도해 주세요.", null));
+                } else {
+                    warnings.add(new Warning("ROUTE_NOT_FOUND", ps.get(i).nickname()
+                            + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
+                }
                 progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
                 return result("FAILED", purpose, data, List.of(), null, null, warnings, estimated, calls.get(), 0,
                         midpointInfo);
@@ -241,10 +294,15 @@ public class PrototypeRecommendationService {
         List<Passed<Trip[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
         if (ranked.isEmpty()) {
             progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
-            return result(partial ? "PARTIAL" : "DONE", purpose, data, List.of(), null,
-                    midpoint ? new RecommendationResult.NoCandidate(List.of(), null,
-                            "후보 역의 이동 경로를 확인하지 못했어요.") : noCandidate(ps, complete),
-                    warnings, estimated, calls.get(), 0, midpointInfo);
+            // 명세서 14장: 완전한 후보(모든 참여자 경로 확인)가 0개면 FAILED. 제한 때문에 없는 것은 DONE + 안내
+            boolean noComplete = complete.isEmpty() && !shortlist.isEmpty();
+            String status = noComplete ? "FAILED" : partial ? "PARTIAL" : "DONE";
+            RecommendationResult.NoCandidate none = noComplete
+                    ? new RecommendationResult.NoCandidate(List.of(), null, routeFailureMessage(excluded))
+                    : midpoint ? new RecommendationResult.NoCandidate(List.of(), null, "후보 역의 이동 경로를 확인하지 못했어요.")
+                    : noCandidate(ps, complete);
+            return result(status, purpose, data, List.of(), null, none, warnings, estimated, calls.get(), 0,
+                    midpointInfo);
         }
 
         // 5. 방문 후보와 이점 문구
@@ -304,6 +362,20 @@ public class PrototypeRecommendationService {
                         StationArea.distanceMeters(latitude, longitude, area.lat(), area.lon()))
                         .thenComparing(StationArea::id))
                 .orElseThrow(() -> new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "비교할 역 데이터가 없습니다."));
+    }
+
+    /** 모든 후보가 경로 조회 실패로 빠졌을 때, 원인에 맞는 안내. */
+    private static String routeFailureMessage(Map<String, String> excluded) {
+        if (excluded.containsValue(TransitRouteClient.Status.QUOTA_EXCEEDED.name())) {
+            return "오늘 쓸 수 있는 경로 조회를 다 써서 추천을 마치지 못했어요. 내일 다시 시도해 주세요.";
+        }
+        boolean outage = !excluded.isEmpty() && excluded.values().stream().allMatch(code ->
+                code.equals(TransitRouteClient.Status.API_UNAVAILABLE.name())
+                        || code.equals(TransitRouteClient.Status.API_TIMEOUT.name()));
+        if (outage) {
+            return "경로 조회 서비스가 응답하지 않아 추천을 마치지 못했어요. 잠시 후 다시 시도해 주세요.";
+        }
+        return "후보 역의 경로를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.";
     }
 
     /** 기록용 후보 결과 (우리가 계산한 값만). */
@@ -393,6 +465,10 @@ public class PrototypeRecommendationService {
         }
         int total = Math.min(needed, props.routeBudget());
         AtomicInteger done = new AtomicInteger();
+        AtomicInteger initial = new AtomicInteger();   // 첫 조회 수 (≤ routeBudget, 8.4). calls 는 재시도 포함 전체
+        // 재시도는 첫 조회 몫(total)을 미리 떼어 둔 나머지 안에서만 (첫 조회와 동시에 돌아도 합이 예산을 넘지 않게)
+        int retryAllowance = Math.max(0, props.jobCallBudget() - total);
+        AtomicInteger retries = new AtomicInteger();
         progress.routes(0, total);
         Map<String, Future<RouteResult>[]> futures = new LinkedHashMap<>();
         Semaphore limit = new Semaphore(props.routeConcurrency());
@@ -407,16 +483,23 @@ public class PrototypeRecommendationService {
                         fs[i] = java.util.concurrent.CompletableFuture.completedFuture(walkingRoute(from, to));
                         continue;
                     }
-                    if (calls.incrementAndGet() > props.routeBudget()) {
-                        calls.decrementAndGet();
+                    if (initial.incrementAndGet() > props.routeBudget()) {
+                        initial.decrementAndGet();
                         fs[i] = java.util.concurrent.CompletableFuture.completedFuture(
                                 RouteResult.fail(TransitRouteClient.Status.QUOTA_EXCEEDED, "추천 1회 호출 예산 초과"));
                         continue;
                     }
+                    calls.incrementAndGet();
                     fs[i] = pool.submit(() -> {
                         limit.acquire();
                         try {
-                            return client.route(from.lat(), from.lng(), to.lat(), to.lon());
+                            RouteResult r = client.route(from.lat(), from.lng(), to.lat(), to.lon());
+                            // 일시적 장애는 작업 예산(재시도 포함 50회, 16.3) 안에서 한 번만 다시 시도한다
+                            if (r.status().retryable() && retries.incrementAndGet() <= retryAllowance) {
+                                calls.incrementAndGet();
+                                r = client.route(from.lat(), from.lng(), to.lat(), to.lon());
+                            }
+                            return r;
                         } finally {
                             limit.release();
                             progress.routes(done.incrementAndGet(), total);

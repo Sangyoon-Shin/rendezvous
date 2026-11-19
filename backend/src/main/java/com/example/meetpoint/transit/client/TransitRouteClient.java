@@ -45,6 +45,12 @@ public interface TransitRouteClient {
 
     /** 명세서 14.1 의 실패 사유 코드. */
     enum Status {
-        OK, ROUTE_NOT_FOUND, API_TIMEOUT, QUOTA_EXCEEDED, API_ERROR
+        OK, ROUTE_NOT_FOUND, API_TIMEOUT, QUOTA_EXCEEDED, API_ERROR,
+        /** 일시적 장애 (네트워크, HTTP 5xx). 작업 예산 안에서 한 번 다시 시도한다 (명세서 16.3). */
+        API_UNAVAILABLE;
+
+        public boolean retryable() {
+            return this == API_TIMEOUT || this == API_UNAVAILABLE;
+        }
     }
 }

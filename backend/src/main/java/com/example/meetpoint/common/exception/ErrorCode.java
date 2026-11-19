@@ -16,7 +16,9 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 HTTP 메서드입니다."),
     CONFLICT(HttpStatus.CONFLICT, "현재 상태와 충돌하는 요청입니다."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다."),
-    SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "필요한 외부 자원에 연결할 수 없습니다.");
+    SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "필요한 외부 자원에 연결할 수 없습니다."),
+    /** 외부 API 일일 호출 한도에 닿아 새 작업을 받지 않음 (명세서 16.3) */
+    QUOTA_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "오늘 사용할 수 있는 외부 조회 한도에 닿았습니다.");
 
     private final HttpStatus status;
     private final String defaultMessage;

@@ -34,6 +34,10 @@ app:
     rest-api-key: ${KAKAO_REST_API_KEY:}
     base-url: ${KAKAO_API_BASE_URL:https://dapi.kakao.com}
     timeout-ms: ${EXTERNAL_API_TIMEOUT_MS:5000}
+    # 일일 무료 호출 수와 쓸 비율 (명세서 16.3: 90%). 대중교통 경로는 무료 한도를 넘으면 건당 과금 (Phase 0)
+    route-daily-free: ${KAKAO_ROUTE_DAILY_FREE:1000}
+    local-daily-free: ${KAKAO_LOCAL_DAILY_FREE:10000}
+    daily-usage-ratio: 0.9
   recommendation:
     # 1단계 테스트 범위 (역 주소 앞부분, 명세서 22.9)
     region: 서울
@@ -41,7 +45,9 @@ app:
     transit-provider: ${TRANSIT_PROVIDER:kakao}
     # 추천 1회 경로 조회 상한 (명세서 8.4, 21.2)
     route-budget: 40
-    route-concurrency: 4
+    # 작업당 총 경로 호출 예산 (재시도 포함, 명세서 16.3)
+    job-call-budget: 50
+    route-concurrency: 5
 
 springdoc:
   # 배포 환경에서는 SWAGGER_ENABLED=false 로 API 문서 화면을 끈다.

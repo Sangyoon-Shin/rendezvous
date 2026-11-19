@@ -71,7 +71,12 @@ class SubwayGraphAndKakaoParseTest {
                 .isEqualTo(TransitRouteClient.Status.QUOTA_EXCEEDED);
         assertThat(parseRoute(200, mapper.readTree("{\"routes\":[]}")).status())
                 .isEqualTo(TransitRouteClient.Status.ROUTE_NOT_FOUND);
-        assertThat(parseRoute(500, null).status()).isEqualTo(TransitRouteClient.Status.API_ERROR);
+        // 5xx 는 일시적 장애라 다시 시도할 만하고, 4xx 는 아니다 (16.3 재시도)
+        assertThat(parseRoute(500, null).status()).isEqualTo(TransitRouteClient.Status.API_UNAVAILABLE);
+        assertThat(parseRoute(500, null).status().retryable()).isTrue();
+        assertThat(parseRoute(400, mapper.readTree("{}")).status()).isEqualTo(TransitRouteClient.Status.API_ERROR);
+        assertThat(parseRoute(400, mapper.readTree("{}")).status().retryable()).isFalse();
+        assertThat(parseRoute(429, null).status()).isEqualTo(TransitRouteClient.Status.QUOTA_EXCEEDED);
     }
 
     @Test

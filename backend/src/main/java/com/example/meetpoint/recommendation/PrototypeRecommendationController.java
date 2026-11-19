@@ -5,6 +5,7 @@ import com.example.meetpoint.purpose.Subpurpose;
 import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest;
 import com.example.meetpoint.recommendation.dto.RecommendationResult;
 import jakarta.validation.Valid;
+import com.example.meetpoint.common.kakao.KakaoQuota;
 import java.util.Arrays;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -30,10 +31,19 @@ public class PrototypeRecommendationController {
 
     private final PrototypeRecommendationService service;
     private final RecommendationJobService jobs;
+    private final KakaoQuota quota;
 
-    public PrototypeRecommendationController(PrototypeRecommendationService service, RecommendationJobService jobs) {
+    public PrototypeRecommendationController(PrototypeRecommendationService service, RecommendationJobService jobs,
+                                             KakaoQuota quota) {
         this.service = service;
         this.jobs = jobs;
+        this.quota = quota;
+    }
+
+    /** 오늘 외부 API 사용량 (명세서 16.3). limit 은 무료 한도의 90%. 호출 수만 있고 외부 응답 내용은 없다. */
+    @GetMapping("/quota")
+    public List<KakaoQuota.Usage> quota() {
+        return List.of(quota.usage(KakaoQuota.Api.ROUTE), quota.usage(KakaoQuota.Api.LOCAL));
     }
 
     public record StationOption(String id, String name, List<String> lines, double lat, double lng) {

@@ -33,10 +33,12 @@ public class KakaoTransitRouteClient implements TransitRouteClient {
         try {
             r = http.get("/v2/routing/publictraffic?start_x=" + fromLon + "&start_y=" + fromLat
                     + "&end_x=" + toLon + "&end_y=" + toLat);
+        } catch (KakaoHttp.QuotaExceededException e) {
+            return RouteResult.fail(Status.QUOTA_EXCEEDED, e.getMessage());
         } catch (KakaoHttp.KakaoCallException e) {
             boolean timeout = e.getCause() instanceof java.net.http.HttpTimeoutException;
             log.warn("Kakao route call failed: {}", e.getMessage());
-            return RouteResult.fail(timeout ? Status.API_TIMEOUT : Status.API_ERROR, e.getMessage());
+            return RouteResult.fail(timeout ? Status.API_TIMEOUT : Status.API_UNAVAILABLE, e.getMessage());
         }
         return parse(r.status(), r.body());
     }
@@ -45,7 +47,10 @@ public class KakaoTransitRouteClient implements TransitRouteClient {
         if (httpStatus == 429 || (body != null && body.path("code").asInt(0) == -10)) {
             return RouteResult.fail(Status.QUOTA_EXCEEDED, "카카오 호출 한도 초과");
         }
-        if (httpStatus >= 400 || body == null) {
+        if (httpStatus >= 500 || body == null) {
+            return RouteResult.fail(Status.API_UNAVAILABLE, "카카오 응답 오류 HTTP " + httpStatus);   // 다시 시도할 만함
+        }
+        if (httpStatus >= 400) {
             return RouteResult.fail(Status.API_ERROR, "카카오 응답 오류 HTTP " + httpStatus);
         }
         JsonNode best = null;
