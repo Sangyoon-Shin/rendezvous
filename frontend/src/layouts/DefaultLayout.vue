@@ -28,6 +28,18 @@ import { RouterLink, RouterView } from 'vue-router'
 
 <style scoped>
 .layout {
+  --font-editorial: Georgia, 'Batang', '바탕', serif;
+  --color-bg: #f8f1e6;
+  --color-surface: #fffaf2;
+  --color-text: #322719;
+  --color-text-muted: #665346;
+  --color-border: #ded0c1;
+  --color-accent: #8b3b27;
+  --color-on-accent: #fffaf2;
+  --color-accent-bg: #f0e0d2;
+  --color-accent-text: #7d321f;
+  color: var(--color-text);
+  background: var(--color-bg);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -41,7 +53,8 @@ import { RouterLink, RouterView } from 'vue-router'
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 56px;
+  min-height: 62px;
+  padding-block: 9px;
 }
 .brand {
   font-weight: 700;
@@ -51,7 +64,8 @@ import { RouterLink, RouterView } from 'vue-router'
 }
 .nav {
   display: flex;
-  gap: 16px;
+  gap: 6px 16px;
+  flex-wrap: wrap;
   font-size: 14px;
 }
 .nav a {
@@ -59,8 +73,10 @@ import { RouterLink, RouterView } from 'vue-router'
   text-decoration: none;
 }
 .nav a.router-link-exact-active {
-  color: var(--color-text);
-  font-weight: 600;
+  color: var(--color-accent-text);
+  font-weight: 700;
+  text-underline-offset: 4px;
+  text-decoration: underline;
 }
 .layout__main {
   flex: 1;
@@ -72,5 +88,24 @@ import { RouterLink, RouterView } from 'vue-router'
   font-size: 12px;
   color: var(--color-text-muted);
   padding: 16px 0;
+}
+@media (max-width: 600px) {
+  .layout__bar { flex-wrap: wrap; gap: 4px; }
+  .nav { width: 100%; gap: 4px 14px; }
+  .nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .layout__main { padding-top: 21px; }
+}
+@media (prefers-color-scheme: dark) {
+  .layout {
+    --color-bg: #241c18;
+    --color-surface: #2d241e;
+    --color-text: #faecdd;
+    --color-text-muted: #d1bca9;
+    --color-border: #554437;
+    --color-accent: #efab90;
+    --color-on-accent: #332119;
+    --color-accent-bg: #422e25;
+    --color-accent-text: #f7bc9f;
+  }
 }
 </style>

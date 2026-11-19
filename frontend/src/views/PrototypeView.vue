@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { usePrototypeStore, MAX_PARTICIPANTS } from '@/stores/prototype'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -11,8 +11,7 @@ import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
-import ResultCard from '@/components/prototype/ResultCard.vue'
-import CandidateRouteMap from '@/components/prototype/CandidateRouteMap.vue'
+import RecommendationResults from '@/components/prototype/RecommendationResults.vue'
 import ComparisonEvaluation from '@/components/prototype/ComparisonEvaluation.vue'
 import RecommendationProgress from '@/components/prototype/RecommendationProgress.vue'
 
@@ -25,10 +24,8 @@ const triedSubmit = ref(false)
 const resultsEl = ref(null)
 const selectedGroup = ref(0)
 const revealComparison = ref(false)
-const selectedCandidate = ref(null)
 
 onMounted(() => store.loadOptions())
-watch(selectedGroup, () => (selectedCandidate.value = null))
 
 const LIMIT_OPTIONS = [30, 40, 45, 50, 60, 75, 90, 120].map((m) => ({ value: m, label: `${m}분` }))
 const TRANSFER_OPTIONS = [
@@ -71,7 +68,6 @@ const comparisonGroup = computed(() => store.comparison[selectedGroup.value])
 const result = computed(() => comparisonGroup.value?.value ?? store.result)
 const error = computed(() => comparisonGroup.value?.reason ?? store.error)
 const cards = computed(() => result.value?.recommendations ?? [])
-const mapCard = computed(() => cards.value.find((card) => card.candidateAreaId === selectedCandidate.value) ?? cards.value[0])
 const estimatedWarning = computed(() => result.value?.warnings?.find((w) => w.code === 'TRAVEL_ESTIMATED'))
 const otherWarnings = computed(() => (result.value?.warnings ?? []).filter((w) => w.code !== 'TRAVEL_ESTIMATED'))
 const purposeLabel = computed(
@@ -82,7 +78,6 @@ async function submit(compare = false) {
   triedSubmit.value = true
   if (store.problems.length) return
   selectedGroup.value = 0
-  selectedCandidate.value = null
   revealComparison.value = false
   const run = store.recommend(compare)
   await nextTick()
@@ -179,23 +174,9 @@ async function submit(compare = false) {
         <span v-if="!store.comparison.length" class="soft">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
       </BaseAlert>
 
-      <template v-if="cards.length">
-        <div class="results__head">
-          <h2>{{ purposeLabel }} 모임 후보 {{ cards.length }}곳</h2>
-          <p v-if="!store.comparison.length" class="muted">모두 각자의 최대 이동시간 안에 있어요. 목적에 맞는 순서예요.</p>
-        </div>
-        <BaseAlert v-if="result.commonSummary" tone="neutral">{{ result.commonSummary }}</BaseAlert>
-        <CandidateRouteMap
-          :key="selectedGroup"
-          :card="mapCard"
-          :cards="cards"
-          :origins="store.submittedOrigins"
-          @select="selectedCandidate = $event"
-        />
-        <div class="cards">
-          <ResultCard v-for="c in cards" :key="c.candidateAreaId" :card="c" :data-as-of="result.versions.dataAsOf" />
-        </div>
-      </template>
+      <RecommendationResults v-if="cards.length" :key="selectedGroup" :cards="cards"
+        :purpose="purposeLabel" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
+        :origins="store.submittedOrigins" />
 
       <BaseDisclosure v-if="otherWarnings.length" :summary="`확인하지 못한 후보 ${otherWarnings.length}건`">
         <ul class="warnings">
@@ -267,20 +248,6 @@ legend {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.results__head h2 {
-  margin: 0;
-  font-size: 20px;
-}
-.results__head p {
-  margin: 2px 0 0;
-  font-size: 14px;
-}
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
-  align-items: start;
 }
 .warnings {
   margin: 0;

@@ -1,0 +1,150 @@
+<script setup>
+import { computed, nextTick, ref, useId } from 'vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import CandidateRouteMap from './CandidateRouteMap.vue'
+import ResultCard from './ResultCard.vue'
+
+const props = defineProps({
+  cards: { type: Array, required: true },
+  purpose: { type: String, default: '' },
+  dataAsOf: { type: String, default: '' },
+  origins: { type: Object, default: () => ({}) },
+  sharedMeeting: { type: Boolean, default: false },
+  viewerNickname: { type: String, default: null },
+  commonSummary: { type: String, default: '' },
+})
+
+const id = useId()
+const view = ref(null)
+const heading = ref(null)
+const selected = ref(null)
+const mapCard = computed(() => props.cards.find((card) => card.candidateAreaId === selected.value) ?? props.cards[0])
+const shortestMax = computed(() => Math.min(...props.cards.map((card) => card.travel.maxMinutes)))
+const sections = [
+  { key: 'benefit', label: '이곳을 선택하면' },
+  { key: 'evidence', label: '추천 근거' },
+  { key: 'caveat', label: '고려할 점' },
+  { key: 'travel', label: '각자 이동시간' },
+]
+
+function metricEvidence(card) {
+  const metric = card.metrics.find((item) => item.status !== 'MISSING' && item.rawValue != null)
+  return metric ? `${metric.label} ${metric.rawValue}${metric.unit}` : '확인된 목적 지표가 없어요.'
+}
+
+function caveats(card) {
+  const notes = []
+  if (!card.travel.allWithinLimits) {
+    const names = card.travel.blockedBy
+    notes.push(names?.length ? `${names.join(', ')}의 이동 조건을 넘어요.` : '일부 참여자의 이동 조건을 넘어요.')
+  }
+  if (card.travel.spreadNote) notes.push(card.travel.spreadNote)
+  const extra = card.travel.maxMinutes - shortestMax.value
+  if (extra > 0) notes.push(`최장 이동시간이 가장 짧은 후보보다 ${extra}분 길어요.`)
+  if (card.travel.estimated) notes.push('이동시간은 그래프 추정값이에요.')
+  if (!card.visitCandidates.length) notes.push('방문 후보 정보를 확인하지 못했어요.')
+  return notes
+}
+
+async function openPanel(next, candidateId) {
+  if (candidateId) selected.value = candidateId
+  view.value = next
+  await nextTick()
+  heading.value?.focus()
+}
+</script>
+
+<template>
+  <section class="result-guide" :aria-labelledby="id + '-title'">
+    <header class="guide-header">
+      <div>
+        <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ cards.length }}곳</p>
+        <h2 :id="id + '-title'">이번 모임, 어디에서 만날까요?</h2>
+        <p>{{ commonSummary || '장소마다 모임에 좋은 점을 보고, 각자의 이동도 확인해 보세요.' }}</p>
+      </div>
+      <div class="guide-actions">
+        <BaseButton v-if="cards.length > 1" :pressed="view === 'compare'"
+          @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
+        <BaseButton v-if="mapCard?.arrivalPoint" :pressed="view === 'map'"
+          @click="openPanel(view === 'map' ? null : 'map')">지도·경로 보기</BaseButton>
+      </div>
+    </header>
+
+    <section v-if="view" class="guide-panel" :aria-labelledby="id + '-panel'">
+      <h3 :id="id + '-panel'" ref="heading" tabindex="-1">{{ view === 'compare' ? '후보별 차이' : '지도에서 이동 경로 보기' }}</h3>
+      <template v-if="view === 'compare'">
+        <section v-for="section in sections" :key="section.key" class="comparison-group">
+          <h4>{{ section.label }}</h4>
+          <ul class="comparison-items" :style="{ '--candidate-count': cards.length }">
+            <li v-for="card in cards" :key="card.candidateAreaId">
+              <h5>{{ card.displayName }}</h5>
+              <template v-if="section.key === 'benefit'">
+                <p v-for="item in card.selectionBenefits" :key="item.code">{{ item.text }}</p>
+                <p v-if="!card.selectionBenefits.length">다른 후보와 구분되는 장점이 확인되지 않았어요.</p>
+              </template>
+              <template v-else-if="section.key === 'evidence'">
+                <p v-for="item in card.selectionBenefits" :key="item.code">{{ item.detail }}</p>
+                <p v-if="!card.selectionBenefits.length">{{ metricEvidence(card) }}</p>
+              </template>
+              <template v-else-if="section.key === 'caveat'">
+                <p v-for="note in caveats(card)" :key="note">{{ note }}</p>
+                <p v-if="!caveats(card).length">모두 설정한 이동 조건 안에 있어요.</p>
+              </template>
+              <dl v-else class="comparison-times">
+                <div v-for="participant in card.participants" :key="participant.nickname">
+                  <dt>{{ participant.nickname }}</dt>
+                  <dd>{{ card.travel.estimated ? '약 ' : '' }}{{ participant.durationMinutes }}분 · 환승 {{ participant.transferCount }}회</dd>
+                </div>
+              </dl>
+            </li>
+          </ul>
+        </section>
+      </template>
+      <CandidateRouteMap v-else-if="mapCard?.arrivalPoint" :card="mapCard" :cards="cards.filter((card) => card.arrivalPoint)"
+        :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname"
+        @select="selected = $event" />
+    </section>
+
+    <div class="guide-cards">
+      <ResultCard v-for="card in cards" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
+        @route="openPanel('map', card.candidateAreaId)" />
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.result-guide { display: grid; gap: var(--space-4); }
+.guide-header {
+  display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap;
+  gap: 16px; padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  background: var(--color-accent-bg);
+}
+.guide-header h2 { margin: 3px 0 8px; font: 700 clamp(24px, 4vw, 38px)/1.2 var(--font-editorial); letter-spacing: -.06em; }
+.guide-header p { margin: 0; color: var(--color-text-muted); }
+.guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
+.guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.guide-actions :deep(button) { min-height: 44px; }
+.guide-actions :deep([aria-pressed='true']) { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; align-items: start; }
+.guide-panel { background: var(--color-surface); border: 1px solid var(--color-border); padding: clamp(12px, 2.5vw, 20px); border-radius: var(--radius-lg); }
+.guide-panel > h3 { margin: 0 0 12px; font: 700 23px/1.3 var(--font-editorial); scroll-margin-top: 16px; }
+.comparison-group + .comparison-group { margin-top: 14px; }
+.comparison-group h4 { margin: 0 0 6px; color: var(--color-accent-text); }
+.comparison-items {
+  list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(var(--candidate-count), minmax(0, 1fr)); gap: 8px;
+}
+.comparison-items > li { min-width: 0; padding: 9px 10px; background: var(--color-bg); border-radius: var(--radius-sm); }
+.comparison-items h5 { margin: 0; font-size: var(--font-sm); }
+.comparison-items p { margin: 4px 0 0; color: var(--color-text-muted); font-size: var(--font-sm); }
+.comparison-times { margin: 4px 0 0; font-size: var(--font-sm); }
+.comparison-times dd { margin: 0; color: var(--color-text-muted); }
+.comparison-times > div + div { margin-top: 4px; }
+@media (max-width: 600px) {
+  .comparison-items { grid-template-columns: 1fr; }
+  .comparison-items > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 2px 8px; }
+  .comparison-items > li > :not(h5) { grid-column: 2; }
+  .comparison-items p, .comparison-times { margin-top: 0; }
+}
+</style>

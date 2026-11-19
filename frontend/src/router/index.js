@@ -47,6 +47,16 @@ const routes = [
   },
 ]
 
+// 콘셉트 비교는 Vite 개발 서버에서만 제공한다.
+if (import.meta.env.DEV) {
+  routes.unshift({
+    path: '/design-preview',
+    name: 'design-preview',
+    component: () => import('@/design-preview/DesignPreview.vue'),
+    meta: { title: 'MeetPoint 디자인 시안' },
+  })
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,

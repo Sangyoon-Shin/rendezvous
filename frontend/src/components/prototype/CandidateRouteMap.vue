@@ -11,6 +11,8 @@ const props = defineProps({
   card: { type: Object, required: true },
   cards: { type: Array, required: true },
   origins: { type: Object, required: true },
+  sharedMeeting: { type: Boolean, default: false },
+  viewerNickname: { type: String, default: null },
 })
 defineEmits(['select'])
 
@@ -30,16 +32,18 @@ let disposed = false
 const validPoint = (point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lng)
 const pointKey = ({ lat, lng }) => lat + ',' + lng
 const routes = computed(() => props.card.participants.map((participant, index) => {
-  const origin = props.origins[participant.nickname]
-  const legs = participant.legs ?? []
+  const privateRoute = props.sharedMeeting && participant.nickname !== props.viewerNickname
+  const origin = props.sharedMeeting ? null : props.origins[participant.nickname]
+  const legs = privateRoute ? [] : (participant.legs ?? [])
   const sameStation = origin?.id === props.card.candidateAreaId
   return {
     ...participant,
     origin,
     legs,
+    privateRoute,
     color: colors[index],
     sameStation,
-    hasLine: legs.some((leg) => leg.points?.length >= 2),
+    hasLine: legs.some((leg) => (leg.points?.filter(validPoint).length ?? 0) >= 2),
   }
 }))
 
@@ -179,7 +183,7 @@ function toggleRoute(nickname) {
   activeRoute.value = activeRoute.value === nickname ? null : nickname
 }
 
-watch(() => props.card, () => {
+watch([() => props.card, routes], () => {
   activeRoute.value = null
   renderMap()
 })
@@ -217,8 +221,12 @@ onBeforeUnmount(() => {
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
+    <p v-if="sharedMeeting" class="muted route-note">
+      공유 모임에서는 본인의 상세 경로만 볼 수 있어요. 다른 참여자는 이동시간과 환승 횟수를 확인할 수 있어요.
+    </p>
     <p v-if="mapState === 'ready'" class="muted route-note">
-      실선은 카카오에서 받은 경로 구간, 점선은 출발지와 도착역을 잇는 위치 표시예요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
+      실선은 카카오에서 받은 경로 구간이에요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
+      <template v-if="!sharedMeeting">점선은 출발지와 도착역을 잇는 위치 표시예요.</template>
     </p>
     <ul class="route-list">
       <li v-for="(route, idx) in routes" :key="route.nickname">
@@ -227,12 +235,13 @@ onBeforeUnmount(() => {
           class="route-item"
           :style="{ '--route-color': route.color }"
           :aria-pressed="activeRoute === route.nickname"
-          :disabled="mapState !== 'ready' || route.sameStation || (!route.hasLine && !validPoint(route.origin))"
+          :disabled="mapState !== 'ready' || route.privateRoute || route.sameStation || (!route.hasLine && !validPoint(route.origin))"
           @click="toggleRoute(route.nickname)"
         >
-          <span class="route-person">{{ route.nickname }} · {{ route.origin?.name ?? '출발지 미확인' }}</span>
+          <span class="route-person">{{ route.nickname }}<template v-if="route.origin?.name || route.originNear"> · {{ route.origin?.name || route.originNear }}</template></span>
           <strong>{{ card.travel.estimated ? '약 ' : '' }}{{ route.durationMinutes }}분</strong>
           <span v-if="route.sameStation" class="muted">출발지가 도착역이에요.</span>
+          <span v-else-if="route.privateRoute" class="muted">환승 {{ route.transferCount }}회 · 상세 경로 비공개</span>
           <span v-else-if="route.legs.length" class="muted">
             {{ route.legs.map((leg) => labels[leg.mode] ?? labels.UNKNOWN).join(' → ') }}
             · 환승 {{ route.transferCount }}회
@@ -241,14 +250,14 @@ onBeforeUnmount(() => {
           <span v-if="!route.withinLimit" class="muted">설정한 이동 조건 초과</span>
         </button>
         <TravelFlow
-          v-if="!route.sameStation"
+          v-if="!route.sameStation && !route.privateRoute && (!sharedMeeting || route.legs.length)"
           :participant="route"
           :estimated-mode="card.travel.estimated"
           :uid="'flow-' + card.candidateAreaId + '-' + idx"
         />
       </li>
     </ul>
-    <p v-if="!card.travel.estimated" class="muted route-note">
+    <p v-if="!card.travel.estimated && (!sharedMeeting || routes.some((route) => route.legs.length))" class="muted route-note">
       빗금 칸은 추정값이에요. 처음·끝 도보는 출발지·도착역과 승하차 지점의 직선거리로, 대기·기타는 총시간에서 나머지를 뺀 값이에요.
     </p>
   </BasePanel>

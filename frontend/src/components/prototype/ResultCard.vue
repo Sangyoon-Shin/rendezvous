@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 
@@ -13,6 +14,8 @@ const props = defineProps({
   card: { type: Object, required: true },
   dataAsOf: { type: String, default: '' },
 })
+
+defineEmits(['route'])
 
 const UNVERIFIED_LABEL = { openingHours: '영업시간', reservation: '예약' }
 const PREFERENCE_LABEL = { SUBWAY_FIRST: '지하철 우선', BUS_FIRST: '버스 우선', MIN_TRANSFER: '최소 환승' }
@@ -33,11 +36,11 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 <template>
   <BasePanel as="article" padding="lg" class="card">
     <header class="card__head">
-      <span class="rank">{{ card.rank }}</span>
       <div>
-        <h3>{{ card.displayName }}</h3>
         <p class="lines">{{ card.lines.join(' · ') }}</p>
+        <h3>{{ card.displayName }}</h3>
       </div>
+      <span class="card-max">최대 {{ card.travel.estimated ? '약 ' : '' }}{{ card.travel.maxMinutes }}분</span>
     </header>
 
     <section v-if="card.selectionBenefits.length" class="benefits" aria-label="이곳을 선택하면">
@@ -87,6 +90,9 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       <BaseAlert v-if="card.travel.spreadNote" tone="warning" class="spread">{{ card.travel.spreadNote }}</BaseAlert>
     </section>
 
+    <BaseButton v-if="card.arrivalPoint" class="route-button" :aria-label="card.displayName + ' 경로 보기'"
+      @click="$emit('route')">경로 보기 <span aria-hidden="true">↗</span></BaseButton>
+
     <BaseDisclosure summary="상세 보기" class="more">
       <dl>
         <div>
@@ -113,28 +119,15 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 <style scoped>
 .card {
   gap: var(--space-4);
+  border-top: 3px solid var(--color-accent);
 }
-.card__head {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.rank {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 14px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
+.card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; }
+.card-max { color: var(--color-text-muted); font-size: var(--font-sm); }
+.route-button { align-self: flex-start; min-height: 44px; color: var(--color-accent-text); }
 h3 {
   margin: 0;
-  font-size: 20px;
-  line-height: 1.3;
+  font: 700 clamp(24px, 3vw, 34px)/1.2 var(--font-editorial);
+  letter-spacing: -.055em;
 }
 h4 {
   margin: 0 0 6px;
@@ -202,17 +195,13 @@ ul {
 }
 .travel li {
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
   padding: 3px 0;
   align-items: baseline;
 }
-.who {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.travel li > .meta { grid-column: 1 / -1; }
+.who { min-width: 0; }
 .from {
   margin-left: 4px;
   font-size: 12px;

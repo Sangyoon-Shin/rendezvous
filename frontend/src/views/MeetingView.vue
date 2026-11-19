@@ -20,7 +20,7 @@ import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
 import RecommendationProgress from '@/components/prototype/RecommendationProgress.vue'
-import ResultCard from '@/components/prototype/ResultCard.vue'
+import RecommendationResults from '@/components/prototype/RecommendationResults.vue'
 
 /**
  * 모임 페이지 (명세서 3.1): 참여 → 각자 출발지·제한 입력 → 주최자가 추천 실행 → 모두 결과 확인.
@@ -36,6 +36,7 @@ const busy = ref(false)
 const job = ref(null)
 const startedAt = ref(null)
 let pollTimer = null
+let jobRequest = 0
 
 const LIMIT_OPTIONS = [30, 40, 45, 50, 60, 75, 90, 120].map((m) => ({ value: m, label: `${m}분` }))
 const TRANSFER_OPTIONS = [null, 0, 1, 2].map((v) => ({ value: v, label: v === null ? '상관없음' : v === 0 ? '없이' : `${v}회까지` }))
@@ -64,6 +65,7 @@ async function load() {
     if (tokens.value.participantToken && !meeting.value.myParticipantId) {
       // 다른 사람이 나를 뺐거나 모임이 바뀜: 이 브라우저의 참여자 토큰은 더 이상 쓸 수 없다
       tokens.value = saveTokens(share, { participantToken: null, participantId: null })
+      clearJob()
     }
     if (meeting.value.latestRecommendationId && job.value?.jobId !== meeting.value.latestRecommendationId) {
       await refreshJob(meeting.value.latestRecommendationId)
@@ -74,12 +76,21 @@ async function load() {
 }
 
 async function refreshJob(id) {
+  const request = ++jobRequest
   try {
-    job.value = await fetchMeetingRecommendation(id, share, tokens.value.participantToken)
+    const result = await fetchMeetingRecommendation(id, share, tokens.value.participantToken)
+    if (request !== jobRequest) return
+    job.value = result
     if (!job.value.finishedAt) schedulePoll(id)
   } catch (e) {
-    error.value = e
+    if (request === jobRequest) error.value = e
   }
+}
+
+function clearJob() {
+  clearTimeout(pollTimer)
+  jobRequest++
+  job.value = null
 }
 
 function schedulePoll(id) {
@@ -120,6 +131,7 @@ const join = () =>
     if (!form.value.nickname.trim() || !form.value.origin) throw new Error('이름과 출발지를 적어 주세요.')
     const r = await joinMeeting(share, payload(form.value, false))
     tokens.value = saveTokens(share, { participantToken: r.participantToken, participantId: r.participant.id })
+    clearJob()
     form.value = emptyForm()
     await load()
   })
@@ -134,6 +146,7 @@ function startEdit() {
 const saveEdit = () =>
   act(async () => {
     await updateParticipant(me.value.id, tokens.value.participantToken, payload(form.value, true))
+    clearJob()
     editing.value = false
     form.value = emptyForm()
     await load()
@@ -142,6 +155,7 @@ const saveEdit = () =>
 const leave = () =>
   act(async () => {
     await removeParticipant(me.value.id, tokens.value.participantToken)
+    clearJob()
     tokens.value = saveTokens(share, { participantToken: null, participantId: null })
     await load()
   })
@@ -180,7 +194,7 @@ onMounted(() => {
   if (takeHostTokenFromHash(share)) tokens.value = loadTokens(share)
   load()
 })
-onBeforeUnmount(() => clearTimeout(pollTimer))
+onBeforeUnmount(clearJob)
 </script>
 
 <template>
@@ -250,10 +264,9 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
       <BaseAlert v-if="job?.error" tone="error" :title="job.error.message" />
       <BaseAlert v-if="job?.notice" tone="neutral">{{ job.notice }}</BaseAlert>
       <BaseAlert v-if="job?.result?.noCandidateWithinLimits" tone="error" :title="job.result.noCandidateWithinLimits.message" />
-      <BaseAlert v-if="job?.result?.commonSummary" tone="neutral">{{ job.result.commonSummary }}</BaseAlert>
-      <div v-if="cards.length" class="cards">
-        <ResultCard v-for="c in cards" :key="c.candidateAreaId" :card="c" :data-as-of="job.result.versions?.dataAsOf" />
-      </div>
+      <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
+        :purpose="meeting.purposeLabel" :data-as-of="job.result.versions?.dataAsOf"
+        :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null" />
       <ul v-else-if="job?.history?.candidates?.length" class="history">
         <li v-for="c in job.history.candidates.filter((x) => x.rank)" :key="c.stationGroupId">{{ c.rank }}. {{ c.name }}</li>
       </ul>
@@ -304,12 +317,6 @@ onBeforeUnmount(() => clearTimeout(pollTimer))
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
-  align-items: start;
 }
 @media (max-width: 720px) {
   .form-grid {
