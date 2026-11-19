@@ -2,7 +2,7 @@ import { http } from './http'
 
 /**
  * 1단계 프로토타입 추천 API (명세서 v2.5 21.2, stage1-decisions D-17).
- * 추천은 실제 경로 조회를 기다리는 동기 요청이라 기본 타임아웃보다 길게 둔다.
+ * 화면은 비동기 작업(시작 → 1초마다 진행 조회)을 쓴다. 동기 추천은 실제 경로를 기다리므로 타임아웃을 길게 둔다.
  */
 const RECOMMEND_TIMEOUT_MS = 90_000
 
@@ -28,10 +28,28 @@ export async function fetchPurposes() {
 }
 
 /**
+ * 동기 추천 (기준 결과 도구·디버깅용). 화면은 아래 비동기 작업을 쓴다.
  * @param {{ subpurposeCode: string, participants: Array<{nickname, origin: {label, lat, lng}, maxTravelMinutes, maxTransfers?, maxWalkingMinutes?}> }} request
  */
 export async function requestRecommendation(request, midpoint = false) {
   const path = midpoint ? '/api/prototype/recommendations/midpoint' : '/api/prototype/recommendations'
   const { data } = await http.post(path, request, { timeout: RECOMMEND_TIMEOUT_MS })
+  return data
+}
+
+/**
+ * 비동기 추천 시작 (명세서 14장). 바로 { jobId, status: 'PENDING' } 을 받는다.
+ * 입력 오류(출발지가 범위 밖 등)는 여기서 ApiError 로 난다.
+ */
+export async function startRecommendationJob(request, midpoint = false) {
+  const { data } = await http.post('/api/prototype/recommendation-jobs', request, {
+    params: { method: midpoint ? 'MIDPOINT' : 'PURPOSE_FIT' },
+  })
+  return data
+}
+
+/** { jobId, status, progress: { stage, routesDone, routesTotal }, result?, error? } */
+export async function fetchRecommendationJob(jobId) {
+  const { data } = await http.get('/api/prototype/recommendation-jobs/' + encodeURIComponent(jobId))
   return data
 }

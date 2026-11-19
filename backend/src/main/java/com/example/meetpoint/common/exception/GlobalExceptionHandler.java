@@ -12,9 +12,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -50,6 +52,15 @@ public class GlobalExceptionHandler {
                                 r.getMethodParameter().getParameterName(), err.getDefaultMessage())))
                 .toList();
         return build(ErrorCode.INVALID_INPUT, ErrorCode.INVALID_INPUT.defaultMessage(), request, fieldErrors);
+    }
+
+    /** 쿼리 파라미터 형식 오류·누락 (예: method=WRONG, query 없음) → 400 */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ErrorResponse> handleBadParameter(Exception e, HttpServletRequest request) {
+        String name = e instanceof MethodArgumentTypeMismatchException m ? m.getName()
+                : ((MissingServletRequestParameterException) e).getParameterName();
+        return build(ErrorCode.INVALID_INPUT, ErrorCode.INVALID_INPUT.defaultMessage(), request,
+                List.of(new ErrorResponse.FieldError(name, "값이 없거나 올바르지 않습니다.")));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

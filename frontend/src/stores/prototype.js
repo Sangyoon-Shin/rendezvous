@@ -1,5 +1,14 @@
 import { defineStore } from 'pinia'
-import { fetchPurposes, fetchStations, requestRecommendation } from '@/api/prototypeApi'
+import {
+  fetchPurposes,
+  fetchRecommendationJob,
+  fetchStations,
+  startRecommendationJob,
+} from '@/api/prototypeApi'
+import { runRecommendationJob } from '@/api/recommendationJob'
+
+// 진행 중인 조회를 멈추기 위한 표시 (새 요청이 오면 이전 조회를 그만둔다)
+let currentToken = { cancelled: false }
 
 const DRAFT_KEY = 'meetpoint.prototype.draft'
 export const MIN_PARTICIPANTS = 2
@@ -66,6 +75,9 @@ export const usePrototypeStore = defineStore('prototype', {
       midpointGroup: null,
       submittedOrigins: {},
       evaluationContext: null,
+      // 비동기 작업 진행 (명세서 14장): [{ label, status, stage, routesDone, routesTotal }]
+      progress: [],
+      startedAt: null,
       error: null,
       loading: false,
     }
@@ -73,6 +85,24 @@ export const usePrototypeStore = defineStore('prototype', {
   getters: {
     stationById: (state) => Object.fromEntries(state.stations.map((s) => [s.id, s])),
     canAdd: (state) => state.participants.length < MAX_PARTICIPANTS,
+    /**
+     * 화면에 보여 줄 진행. 비교 모드에서는 두 작업을 하나로 합친다:
+     * 중간 역 버전은 후보가 1곳이라 금방 끝나서, 따로 보여 주면 어느 결과가 중간 역인지 드러난다 (C7 블라인드 비교).
+     */
+    progressView: (state) => {
+      if (state.progress.length < 2) return state.progress
+      const order = ['QUEUED', 'ESTIMATING', 'ROUTING', 'PLACES', 'DONE']
+      const slowest = state.progress.reduce((a, b) =>
+        order.indexOf(a.stage ?? 'QUEUED') <= order.indexOf(b.stage ?? 'QUEUED') ? a : b)
+      const sum = (key) => state.progress.reduce((n, item) => n + (item[key] ?? 0), 0)
+      return [{
+        label: '결과 1·2',
+        status: slowest.status,
+        stage: slowest.stage,
+        routesDone: sum('routesDone'),
+        routesTotal: sum('routesTotal'),
+      }]
+    },
     canRemove: (state) => state.participants.length > MIN_PARTICIPANTS,
     /** 화면에서 바로 알려 줄 입력 문제. 비어 있으면 요청할 수 있다. */
     problems(state) {
@@ -125,14 +155,37 @@ export const usePrototypeStore = defineStore('prototype', {
         participants: this.participants.map((p) => ({ ...p, origin: draftOrigin(p.origin) })),
       })
     },
+    /** 작업 하나를 돌리며 progress[index] 를 갱신한다. */
+    runJob(request, midpoint, index, token) {
+      return runRecommendationJob(
+        () => startRecommendationJob(request, midpoint),
+        fetchRecommendationJob,
+        {
+          token,
+          onUpdate: (job) => {
+            this.progress[index] = {
+              ...this.progress[index],
+              status: job.status,
+              stage: job.progress?.stage ?? 'QUEUED',
+              routesDone: job.progress?.routesDone ?? 0,
+              routesTotal: job.progress?.routesTotal ?? 0,
+            }
+          },
+        },
+      )
+    },
     async recommend(compare = false) {
       this.persist()
+      currentToken.cancelled = true
+      const token = (currentToken = { cancelled: false })
+      this.startedAt = Date.now()
       this.loading = true
       this.error = null
       this.result = null
       this.comparison = []
       this.midpointGroup = null
       this.evaluationContext = null
+      this.progress = []
       try {
         const request = {
           subpurposeCode: this.purpose,
@@ -168,16 +221,26 @@ export const usePrototypeStore = defineStore('prototype', {
           }
           const firstIsMidpoint = Math.random() < 0.5
           this.midpointGroup = firstIsMidpoint ? 0 : 1
-          this.comparison = await Promise.allSettled(
-            [firstIsMidpoint, !firstIsMidpoint].map((midpoint) => requestRecommendation(request, midpoint)),
+          // 어느 쪽이 중간 역인지 드러나지 않게 진행 표시도 '결과 1·2'로만 부른다
+          this.progress = [0, 1].map((i) => ({ label: `결과 ${i + 1}`, status: 'PENDING', stage: 'QUEUED' }))
+          const settled = await Promise.allSettled(
+            [firstIsMidpoint, !firstIsMidpoint].map((midpoint, i) => this.runJob(request, midpoint, i, token)),
           )
+          if (token.cancelled) return
+          this.comparison = settled
         } else {
-          this.result = await requestRecommendation(request)
+          this.progress = [{ label: '추천', status: 'PENDING', stage: 'QUEUED' }]
+          const result = await this.runJob(request, false, 0, token)
+          if (token.cancelled) return
+          this.result = result
         }
       } catch (e) {
-        this.error = e
+        if (e?.code !== 'CANCELLED') this.error = e
       } finally {
-        this.loading = false
+        if (!token.cancelled) {
+          this.loading = false
+          this.progress = []
+        }
       }
     },
   },

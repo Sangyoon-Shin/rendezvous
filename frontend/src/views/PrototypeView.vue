@@ -14,6 +14,7 @@ import OriginInput from '@/components/prototype/OriginInput.vue'
 import ResultCard from '@/components/prototype/ResultCard.vue'
 import CandidateRouteMap from '@/components/prototype/CandidateRouteMap.vue'
 import ComparisonEvaluation from '@/components/prototype/ComparisonEvaluation.vue'
+import RecommendationProgress from '@/components/prototype/RecommendationProgress.vue'
 
 /**
  * 1단계 선택 가능성 프로토타입 (명세서 v2.5 3.5, 21.2).
@@ -77,7 +78,10 @@ async function submit(compare = false) {
   selectedGroup.value = 0
   selectedCandidate.value = null
   revealComparison.value = false
-  await store.recommend(compare)
+  const run = store.recommend(compare)
+  await nextTick()
+  resultsEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })   // 진행 화면으로
+  await run
   await nextTick()
   resultsEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
@@ -144,15 +148,15 @@ async function submit(compare = false) {
     </BaseAlert>
 
     <BaseButton type="submit" variant="primary" block :disabled="store.loading || store.optionsLoading">
-      {{ store.loading ? '실제 경로를 확인하는 중…' : '추천 받기' }}
+      {{ store.loading ? '추천을 준비하는 중…' : '추천 받기' }}
     </BaseButton>
     <BaseButton variant="ghost" class="compare" :disabled="store.loading || store.optionsLoading" @click="submit(true)">
       평가용 후보 비교
     </BaseButton>
-    <p v-if="store.loading" class="muted small">후보 역마다 참여자별 대중교통 경로를 조회해요. 10~30초 정도 걸려요.</p>
   </BasePanel>
 
   <section ref="resultsEl" class="results" aria-live="polite">
+    <RecommendationProgress v-if="store.loading && store.progress.length" :items="store.progressView" :started-at="store.startedAt" />
     <ToggleGroup v-if="store.comparison.length" v-model="selectedGroup" label="비교 결과" :options="groupOptions" />
 
     <BaseAlert v-if="error" tone="error" title="추천을 받지 못했어요.">

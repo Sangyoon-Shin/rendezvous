@@ -6,6 +6,11 @@ import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest;
 import com.example.meetpoint.recommendation.dto.RecommendationResult;
 import jakarta.validation.Valid;
 import java.util.Arrays;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class PrototypeRecommendationController {
 
     private final PrototypeRecommendationService service;
+    private final RecommendationJobService jobs;
 
-    public PrototypeRecommendationController(PrototypeRecommendationService service) {
+    public PrototypeRecommendationController(PrototypeRecommendationService service, RecommendationJobService jobs) {
         this.service = service;
+        this.jobs = jobs;
     }
 
     public record StationOption(String id, String name, List<String> lines, double lat, double lng) {
@@ -50,6 +57,23 @@ public class PrototypeRecommendationController {
     @PostMapping("/recommendations/midpoint")
     public ResponseEntity<RecommendationResult> midpoint(@Valid @RequestBody PrototypeRecommendationRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.recommendMidpoint(request));
+    }
+
+    /**
+     * 비동기 추천 시작 (명세서 14장). 202 와 작업 id 를 돌려주고, 진행·결과는 GET 으로 1초 간격 조회한다.
+     * method: PURPOSE_FIT(목적 맞춤, 기본) | MIDPOINT(지도상 중간 역 비교 버전)
+     */
+    @PostMapping("/recommendation-jobs")
+    public ResponseEntity<RecommendationJobService.JobView> startJob(
+            @Valid @RequestBody PrototypeRecommendationRequest request,
+            @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
+                .body(jobs.start(request, method));
+    }
+
+    @GetMapping("/recommendation-jobs/{jobId}")
+    public ResponseEntity<RecommendationJobService.JobView> job(@PathVariable String jobId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(jobs.get(jobId));
     }
 
     @PostMapping("/recommendations")

@@ -204,6 +204,8 @@ curl.exe -s http://localhost:8080/api/prototype/stations       # 서울 308역 �
 curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL · DINING_MEAL · DRINKING_GENERAL · CAFE_TALK
 ```
 
+화면은 **비동기 작업**을 쓴다: `POST /api/prototype/recommendation-jobs?method=PURPOSE_FIT` (또는 `MIDPOINT`) → `202 {jobId}` → `GET /api/prototype/recommendation-jobs/{jobId}` 를 1초마다 조회해 `progress { stage, routesDone, routesTotal }` 와 끝나면 `result` 를 받는다 (작업은 메모리에만, 30분 뒤 삭제). 아래 동기 API 는 기준 결과 도구·디버깅용으로 남겨 둔다.
+
 `POST /api/prototype/recommendations` 예:
 
 ```json

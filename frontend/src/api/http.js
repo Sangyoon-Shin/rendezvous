@@ -1,23 +1,14 @@
 import axios from 'axios'
 import { env } from '@/config/env'
+import { ApiError } from './apiError'
+
+export { ApiError }
 
 /**
  * 공통 HTTP 클라이언트.
  * 백엔드 오류 응답(ErrorResponse: code, message, status, path, requestId, fieldErrors)을
  * ApiError 하나로 정규화해서 화면이 같은 방식으로 처리할 수 있게 한다.
  */
-export class ApiError extends Error {
-  constructor({ code, message, status, requestId, fieldErrors = [], body = null }) {
-    super(message)
-    this.name = 'ApiError'
-    this.code = code
-    this.status = status
-    this.requestId = requestId
-    this.fieldErrors = fieldErrors
-    this.body = body // 오류 응답 본문 (예: Health DOWN 503 응답)
-  }
-}
-
 export const http = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: env.apiTimeoutMs,

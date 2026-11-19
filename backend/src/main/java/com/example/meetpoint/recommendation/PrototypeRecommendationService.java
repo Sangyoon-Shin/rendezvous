@@ -92,6 +92,22 @@ public class PrototypeRecommendationService {
         return recommend(request, repository.get(), routeClient(), true);
     }
 
+    /** 비동기 작업용: 진행 상황을 알리며 계산한다 (명세서 14장). */
+    public RecommendationResult recommend(PrototypeRecommendationRequest request, boolean midpoint,
+                                          RecommendationProgress progress) {
+        return recommend(request, repository.get(), routeClient(), midpoint, progress);
+    }
+
+    /**
+     * 작업을 만들기 전에 바로 알 수 있는 오류를 낸다: 데이터 미적재, 카카오 키 없음, 출발지가 범위 밖.
+     * 이 검사를 통과하면 작업 안에서 생기는 오류는 경로·장소 조회 실패뿐이다.
+     */
+    public void preflight(PrototypeRecommendationRequest request) {
+        StationData data = repository.get();
+        routeClient();
+        request.participants().forEach(p -> Origins.resolve(p, data));
+    }
+
     /** @param routeClient null 이면 추정 모드 (지하철 그래프 시간, 외부 호출 없음) */
     RecommendationResult recommend(PrototypeRecommendationRequest request, StationData data,
                                    TransitRouteClient routeClient) {
@@ -100,6 +116,12 @@ public class PrototypeRecommendationService {
 
     RecommendationResult recommend(PrototypeRecommendationRequest request, StationData data,
                                    TransitRouteClient routeClient, boolean midpoint) {
+        return recommend(request, data, routeClient, midpoint, RecommendationProgress.NONE);
+    }
+
+    RecommendationResult recommend(PrototypeRecommendationRequest request, StationData data,
+                                   TransitRouteClient routeClient, boolean midpoint, RecommendationProgress progress) {
+        progress.stage(RecommendationProgress.Stage.ESTIMATING);
         boolean estimated = routeClient == null;
         Subpurpose purpose = request.subpurposeCode();
         List<Participant> ps = request.participants();
@@ -170,9 +192,10 @@ public class PrototypeRecommendationService {
 
         // 3. 실제 경로
         AtomicInteger calls = new AtomicInteger();
+        progress.stage(RecommendationProgress.Stage.ROUTING);
         Map<String, Trip[]> routes = estimated
                 ? estimateRoutes(shortlist, origins, estimatedTransfers)
-                : fetchRoutes(shortlist, origins, routeClient, calls);
+                : fetchRoutes(shortlist, origins, routeClient, calls, progress);
 
         List<Passed<Trip[]>> passed = new ArrayList<>();
         List<Candidate> complete = new ArrayList<>();
@@ -219,6 +242,7 @@ public class PrototypeRecommendationService {
         }
 
         // 5. 방문 후보와 이점 문구
+        progress.stage(RecommendationProgress.Stage.PLACES);
         AtomicInteger placeCalls = new AtomicInteger();
         Set<Visit> kinds = EnumSet.copyOf(purpose.visitMix());
         for (Subpurpose.Benefit b : purpose.benefits()) {
@@ -324,9 +348,21 @@ public class PrototypeRecommendationService {
     }
 
     private Map<String, Trip[]> fetchRoutes(List<Estimated> shortlist, List<Origins.Origin> origins,
-                                            TransitRouteClient client, AtomicInteger calls) {
+                                            TransitRouteClient client, AtomicInteger calls,
+                                            RecommendationProgress progress) {
         int n = origins.size();
         Map<String, Trip[]> out = new LinkedHashMap<>();
+        int needed = 0;
+        for (Estimated e : shortlist) {
+            for (Origins.Origin o : origins) {
+                if (o.walkTo(e.area()) > Origins.WALK_ONLY_MINUTES) {
+                    needed++;
+                }
+            }
+        }
+        int total = Math.min(needed, props.routeBudget());
+        AtomicInteger done = new AtomicInteger();
+        progress.routes(0, total);
         Map<String, Future<RouteResult>[]> futures = new LinkedHashMap<>();
         Semaphore limit = new Semaphore(props.routeConcurrency());
         try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -352,6 +388,7 @@ public class PrototypeRecommendationService {
                             return client.route(from.lat(), from.lng(), to.lat(), to.lon());
                         } finally {
                             limit.release();
+                            progress.routes(done.incrementAndGet(), total);
                         }
                     });
                 }
