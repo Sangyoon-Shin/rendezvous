@@ -86,11 +86,14 @@ public record RecommendationResult(
      * @param walkNote         도보 제한 판단 경고 (WALK_LIMIT_NEAR, WALK_UNKNOWN 문장, 명세서 10.5)
      * @param originNear       공유용 출발지 표시 ("홍대입구역 근처")
      * @param legs             구간 (1단계는 요청한 사람에게만 보이므로 포함. 4단계에서는 본인 토큰에만, 15.2)
+     * @param preference       대중교통 선호 (명세서 4.2)
+     * @param preferenceScore  선호 충족도 0~100 (10.3 S_pref, 순위에 쓰지 않는 참고값). 판단 못 하면 null
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
                                     int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
-                                    boolean walkingEstimated, String walkNote, String originNear) {
+                                    boolean walkingEstimated, String walkNote, String originNear,
+                                    String preference, Double preferenceScore) {
     }
 
     public record NoCandidate(List<String> blockingParticipants, Integer nearestMaxMinutes, String message) {

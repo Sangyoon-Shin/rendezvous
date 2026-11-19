@@ -24,6 +24,8 @@ import com.example.meetpoint.transit.client.TransitRouteClient.Mode;
 import com.example.meetpoint.transit.client.TransitRouteClient.RouteLeg;
 import com.example.meetpoint.transit.client.TransitRouteClient.RouteResult;
 import com.example.meetpoint.transit.graph.SubwayGraph;
+import com.example.meetpoint.transit.preference.RoutePreference;
+import com.example.meetpoint.transit.preference.TransitPreference;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -234,7 +236,17 @@ public class PrototypeRecommendationService {
         progress.stage(RecommendationProgress.Stage.ROUTING);
         Map<String, Trip[]> routes = estimated
                 ? estimateRoutes(shortlist, origins, estimatedTransfers)
-                : fetchRoutes(shortlist, origins, routeClient, calls, progress);
+                : fetchRoutes(shortlist, origins, ps, routeClient, calls, progress);
+
+        // 선호를 적용하지 못한 참여자 안내 (구간 시간 없음 → 최적으로 대체, 4.4-4)
+        for (int i = 0; i < n; i++) {
+            int idx = i;
+            TransitPreference pref = ps.get(i).preferenceOrDefault();
+            if (pref != TransitPreference.OPTIMAL && routes.values().stream().anyMatch(t -> t[idx].preferenceFallback())) {
+                warnings.add(new Warning("PREFERENCE_UNAVAILABLE", ps.get(i).nickname() + "님의 '" + pref.label()
+                        + "' 선호는 일부 후보에서 구간 정보가 없어 최단 경로로 계산했어요.", null));
+            }
+        }
 
         List<Passed<Trip[]>> passed = new ArrayList<>();
         List<Candidate> complete = new ArrayList<>();
@@ -415,7 +427,12 @@ public class PrototypeRecommendationService {
      *
      * @param walkOnly 출발지에서 후보 역까지 걸어가는 경우 (경로 API 를 부르지 않았거나 경로 없음)
      */
-    record Trip(RouteResult route, Origins.Walk walk, boolean walkOnly) {
+    record Trip(RouteResult route, Origins.Walk walk, boolean walkOnly, Double preferenceScore,
+                boolean preferenceFallback) {
+
+        Trip(RouteResult route, Origins.Walk walk, boolean walkOnly) {
+            this(route, walk, walkOnly, null, false);
+        }
     }
 
     private TransitRouteClient routeClient() {
@@ -451,18 +468,22 @@ public class PrototypeRecommendationService {
     }
 
     private Map<String, Trip[]> fetchRoutes(List<Estimated> shortlist, List<Origins.Origin> origins,
-                                            TransitRouteClient client, AtomicInteger calls,
+                                            List<Participant> ps, TransitRouteClient client, AtomicInteger calls,
                                             RecommendationProgress progress) {
         int n = origins.size();
         Map<String, Trip[]> out = new LinkedHashMap<>();
-        int needed = 0;
+        // 같은 출발 좌표·같은 후보는 한 번만 부른다 (카카오는 경로 후보 전부를 한 응답에 준다, 16.1).
+        // 요청 처리 중 메모리에서만 공유하고 저장하지 않는다 (17.4)
+        java.util.Set<String> distinctPairs = new java.util.HashSet<>();
         for (Estimated e : shortlist) {
             for (Origins.Origin o : origins) {
                 if (o.walkTo(e.area()) > Origins.WALK_ONLY_MINUTES) {
-                    needed++;
+                    distinctPairs.add(pairKey(o, e.area()));
                 }
             }
         }
+        int needed = distinctPairs.size();
+        Map<String, Future<List<RouteResult>>> shared = new java.util.HashMap<>();
         int total = Math.min(needed, props.routeBudget());
         AtomicInteger done = new AtomicInteger();
         AtomicInteger initial = new AtomicInteger();   // 첫 조회 수 (≤ routeBudget, 8.4). calls 는 재시도 포함 전체
@@ -470,34 +491,40 @@ public class PrototypeRecommendationService {
         int retryAllowance = Math.max(0, props.jobCallBudget() - total);
         AtomicInteger retries = new AtomicInteger();
         progress.routes(0, total);
-        Map<String, Future<RouteResult>[]> futures = new LinkedHashMap<>();
+        Map<String, Future<List<RouteResult>>[]> futures = new LinkedHashMap<>();
         Semaphore limit = new Semaphore(props.routeConcurrency());
         try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
             for (Estimated e : shortlist) {
                 @SuppressWarnings("unchecked")
-                Future<RouteResult>[] fs = new Future[n];
+                Future<List<RouteResult>>[] fs = new Future[n];
                 for (int i = 0; i < n; i++) {
                     Origins.Origin from = origins.get(i);
                     StationArea to = e.area();
                     if (from.walkTo(to) <= Origins.WALK_ONLY_MINUTES) {
-                        fs[i] = java.util.concurrent.CompletableFuture.completedFuture(walkingRoute(from, to));
+                        fs[i] = java.util.concurrent.CompletableFuture.completedFuture(List.of(walkingRoute(from, to)));
+                        continue;
+                    }
+                    Future<List<RouteResult>> same = shared.get(pairKey(from, to));
+                    if (same != null) {
+                        fs[i] = same;
                         continue;
                     }
                     if (initial.incrementAndGet() > props.routeBudget()) {
                         initial.decrementAndGet();
-                        fs[i] = java.util.concurrent.CompletableFuture.completedFuture(
-                                RouteResult.fail(TransitRouteClient.Status.QUOTA_EXCEEDED, "추천 1회 호출 예산 초과"));
+                        fs[i] = java.util.concurrent.CompletableFuture.completedFuture(List.of(
+                                RouteResult.fail(TransitRouteClient.Status.QUOTA_EXCEEDED, "추천 1회 호출 예산 초과")));
                         continue;
                     }
                     calls.incrementAndGet();
                     fs[i] = pool.submit(() -> {
                         limit.acquire();
                         try {
-                            RouteResult r = client.route(from.lat(), from.lng(), to.lat(), to.lon());
+                            // 후보 경로 전부를 받아 참여자 선호로 고른다 (4.4). 호출은 1회
+                            List<RouteResult> r = client.routes(from.lat(), from.lng(), to.lat(), to.lon());
                             // 일시적 장애는 작업 예산(재시도 포함 50회, 16.3) 안에서 한 번만 다시 시도한다
-                            if (r.status().retryable() && retries.incrementAndGet() <= retryAllowance) {
+                            if (r.get(0).status().retryable() && retries.incrementAndGet() <= retryAllowance) {
                                 calls.incrementAndGet();
-                                r = client.route(from.lat(), from.lng(), to.lat(), to.lon());
+                                r = client.routes(from.lat(), from.lng(), to.lat(), to.lon());
                             }
                             return r;
                         } finally {
@@ -505,24 +532,27 @@ public class PrototypeRecommendationService {
                             progress.routes(done.incrementAndGet(), total);
                         }
                     });
+                    shared.put(pairKey(from, to), fs[i]);
                 }
                 futures.put(e.area().id(), fs);
             }
             Map<String, StationArea> byId = new java.util.HashMap<>();
             shortlist.forEach(e -> byId.put(e.area().id(), e.area()));
-            for (Map.Entry<String, Future<RouteResult>[]> f : futures.entrySet()) {
+            for (Map.Entry<String, Future<List<RouteResult>>[]> f : futures.entrySet()) {
                 StationArea to = byId.get(f.getKey());
                 Trip[] rs = new Trip[n];
                 for (int i = 0; i < n; i++) {
-                    RouteResult r;
+                    List<RouteResult> options;
                     try {
-                        r = f.getValue()[i].get();
+                        options = f.getValue()[i].get();
                     } catch (ExecutionException ex) {
-                        r = RouteResult.fail(TransitRouteClient.Status.API_ERROR, ex.getCause().getMessage());
+                        options = List.of(RouteResult.fail(TransitRouteClient.Status.API_ERROR, ex.getCause().getMessage()));
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
-                        r = RouteResult.fail(TransitRouteClient.Status.API_ERROR, "중단됨");
+                        options = List.of(RouteResult.fail(TransitRouteClient.Status.API_ERROR, "중단됨"));
                     }
+                    RoutePreference.Choice choice = RoutePreference.choose(options, ps.get(i).preferenceOrDefault());
+                    RouteResult r = choice.route();
                     Origins.Origin from = origins.get(i);
                     boolean walkOnly = from.walkTo(to) <= Origins.WALK_ONLY_MINUTES;
                     // 가까운 곳은 카카오가 대중교통 경로를 주지 않는다 → 걸어갈 수 있는 거리면 도보로 본다
@@ -532,12 +562,17 @@ public class PrototypeRecommendationService {
                         walkOnly = true;
                     }
                     rs[i] = new Trip(r, r.ok() ? Origins.walk(from, to, r, walkOnly)
-                            : new Origins.Walk(null, Origins.WalkQuality.MISSING), walkOnly);
+                            : new Origins.Walk(null, Origins.WalkQuality.MISSING), walkOnly,
+                            walkOnly ? null : choice.preferenceScore(), !walkOnly && choice.fallback());
                 }
                 out.put(f.getKey(), rs);
             }
         }
         return out;
+    }
+
+    private static String pairKey(Origins.Origin from, StationArea to) {
+        return from.lat() + "," + from.lng() + ">" + to.id();
     }
 
     /** 걸어가는 경로 (직선거리 추정, 명세서 4.3). */
@@ -638,7 +673,7 @@ public class PrototypeRecommendationService {
             travels.add(new ParticipantTravel(ps.get(i).nickname(), r.minutes(), r.transfers(), t.walk().minutes(),
                     ps.get(i).travelLimit(), within(ps.get(i), t), r.legs(),
                     t.walk().quality() == Origins.WalkQuality.ESTIMATED, walkNote(ps.get(i), t),
-                    origins.get(i).near()));
+                    origins.get(i).near(), ps.get(i).preferenceOrDefault().name(), t.preferenceScore()));
             min = Math.min(min, r.minutes());
             max = Math.max(max, r.minutes());
         }

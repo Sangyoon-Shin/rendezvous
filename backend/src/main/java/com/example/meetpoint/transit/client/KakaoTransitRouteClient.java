@@ -29,40 +29,56 @@ public class KakaoTransitRouteClient implements TransitRouteClient {
 
     @Override
     public RouteResult route(double fromLat, double fromLon, double toLat, double toLon) {
+        return routes(fromLat, fromLon, toLat, toLon).get(0);
+    }
+
+    /** 카카오가 준 경로 전부 (소요 시간순). 실패면 실패 결과 하나. 호출은 1회 (명세서 4.4). */
+    @Override
+    public List<RouteResult> routes(double fromLat, double fromLon, double toLat, double toLon) {
         KakaoHttp.Response r;
         try {
             r = http.get("/v2/routing/publictraffic?start_x=" + fromLon + "&start_y=" + fromLat
                     + "&end_x=" + toLon + "&end_y=" + toLat);
         } catch (KakaoHttp.QuotaExceededException e) {
-            return RouteResult.fail(Status.QUOTA_EXCEEDED, e.getMessage());
+            return List.of(RouteResult.fail(Status.QUOTA_EXCEEDED, e.getMessage()));
         } catch (KakaoHttp.KakaoCallException e) {
             boolean timeout = e.getCause() instanceof java.net.http.HttpTimeoutException;
             log.warn("Kakao route call failed: {}", e.getMessage());
-            return RouteResult.fail(timeout ? Status.API_TIMEOUT : Status.API_UNAVAILABLE, e.getMessage());
+            return List.of(RouteResult.fail(timeout ? Status.API_TIMEOUT : Status.API_UNAVAILABLE, e.getMessage()));
         }
-        return parse(r.status(), r.body());
+        return parseAll(r.status(), r.body());
     }
 
+    /** 가장 빠른 경로 하나 (이전 형식, 테스트용). */
     static RouteResult parse(int httpStatus, JsonNode body) {
+        return parseAll(httpStatus, body).get(0);
+    }
+
+    /** 응답의 경로 전부를 소요 시간순으로. 실패면 실패 결과 하나만. */
+    static List<RouteResult> parseAll(int httpStatus, JsonNode body) {
         if (httpStatus == 429 || (body != null && body.path("code").asInt(0) == -10)) {
-            return RouteResult.fail(Status.QUOTA_EXCEEDED, "카카오 호출 한도 초과");
+            return List.of(RouteResult.fail(Status.QUOTA_EXCEEDED, "카카오 호출 한도 초과"));
         }
         if (httpStatus >= 500 || body == null) {
-            return RouteResult.fail(Status.API_UNAVAILABLE, "카카오 응답 오류 HTTP " + httpStatus);   // 다시 시도할 만함
+            return List.of(RouteResult.fail(Status.API_UNAVAILABLE, "카카오 응답 오류 HTTP " + httpStatus));
         }
         if (httpStatus >= 400) {
-            return RouteResult.fail(Status.API_ERROR, "카카오 응답 오류 HTTP " + httpStatus);
+            return List.of(RouteResult.fail(Status.API_ERROR, "카카오 응답 오류 HTTP " + httpStatus));
         }
-        JsonNode best = null;
+        List<RouteResult> out = new ArrayList<>();
         for (JsonNode route : body.path("routes")) {
-            JsonNode t = route.path("properties").path("totalTime");
-            if (t.isNumber() && (best == null || t.asDouble() < best.path("properties").path("totalTime").asDouble())) {
-                best = route;
+            if (route.path("properties").path("totalTime").isNumber()) {
+                out.add(option(route));
             }
         }
-        if (best == null) {
-            return RouteResult.fail(Status.ROUTE_NOT_FOUND, "경로 없음");
+        if (out.isEmpty()) {
+            return List.of(RouteResult.fail(Status.ROUTE_NOT_FOUND, "경로 없음"));
         }
+        out.sort(java.util.Comparator.comparingInt(RouteResult::minutes));   // 제공자는 시간순이 아니다 (4.4-5)
+        return out;
+    }
+
+    private static RouteResult option(JsonNode best) {
         double walkSeconds = 0;
         List<RouteLeg> legs = new ArrayList<>();
         for (JsonNode step : best.path("steps")) {

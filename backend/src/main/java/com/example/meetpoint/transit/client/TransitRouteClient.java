@@ -7,6 +7,14 @@ public interface TransitRouteClient {
 
     RouteResult route(double fromLat, double fromLon, double toLat, double toLon);
 
+    /**
+     * 같은 출발·도착의 경로 후보 전부 (교통 선호로 고르기 위함, 명세서 4.4). 호출 1회.
+     * 후보를 하나만 주는 제공자는 기본 구현대로 route() 결과 하나.
+     */
+    default List<RouteResult> routes(double fromLat, double fromLon, double toLat, double toLon) {
+        return List.of(route(fromLat, fromLon, toLat, toLon));
+    }
+
     enum Mode { BUS, SUBWAY, WALKING, BUS_AND_SUBWAY, UNKNOWN }
 
     record RoutePoint(double lat, double lng) {

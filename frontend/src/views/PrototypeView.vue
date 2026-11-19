@@ -43,6 +43,12 @@ const WALK_OPTIONS = [
   { value: 15, label: '15분까지' },
   { value: 20, label: '20분까지' },
 ]
+const PREFERENCE_OPTIONS = [
+  { value: 'OPTIMAL', label: '최적' },
+  { value: 'SUBWAY_FIRST', label: '지하철 우선' },
+  { value: 'BUS_FIRST', label: '버스 우선' },
+  { value: 'MIN_TRANSFER', label: '최소 환승' },
+]
 const PURPOSE_HINT = {
   SOCIAL_GENERAL: '밥·술·카페 두루',
   DINING_MEAL: '식사가 중심',
@@ -123,6 +129,9 @@ async function submit(compare = false) {
           </FormField>
           <FormField class="walking" label="도보" :for="'walk-' + i">
             <BaseSelect :id="'walk-' + i" v-model="p.maxWalkingMinutes" :options="WALK_OPTIONS" />
+          </FormField>
+          <FormField class="preference" label="선호" :for="'pref-' + i">
+            <BaseSelect :id="'pref-' + i" v-model="p.preference" :options="PREFERENCE_OPTIONS" />
           </FormField>
           <BaseButton
             variant="icon"
@@ -235,7 +244,7 @@ legend {
 }
 .person {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) repeat(3, minmax(0, 0.9fr)) var(--control-height);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) repeat(4, minmax(0, 0.85fr)) var(--control-height);
   gap: var(--space-2);
   align-items: end;
 }
@@ -309,6 +318,10 @@ legend {
   .person .walking {
     grid-row: 3;
     grid-column: 3 / -1;
+  }
+  .person .preference {
+    grid-row: 4;
+    grid-column: 1 / 3;
   }
 }
 </style>

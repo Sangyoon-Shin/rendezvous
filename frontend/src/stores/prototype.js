@@ -22,6 +22,7 @@ function emptyParticipant(index) {
     maxTravelMinutes: DEFAULT_LIMIT,
     maxTransfers: null,
     maxWalkingMinutes: null,
+    preference: 'OPTIMAL',
   }
 }
 
@@ -196,6 +197,7 @@ export const usePrototypeStore = defineStore('prototype', {
             maxTransfers: p.maxTransfers === null || p.maxTransfers === '' ? null : Number(p.maxTransfers),
             maxWalkingMinutes:
               p.maxWalkingMinutes === null || p.maxWalkingMinutes === '' ? null : Number(p.maxWalkingMinutes),
+            preference: p.preference || 'OPTIMAL',
           })),
         }
         // 지도 표시용 출발점: 이 브라우저 메모리에만 둔다 (저장·전송하지 않음)

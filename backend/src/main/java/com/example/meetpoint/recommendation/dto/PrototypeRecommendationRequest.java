@@ -1,6 +1,7 @@
 package com.example.meetpoint.recommendation.dto;
 
 import com.example.meetpoint.purpose.Subpurpose;
+import com.example.meetpoint.transit.preference.TransitPreference;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -27,6 +28,7 @@ public record PrototypeRecommendationRequest(
      * @param maxTravelMinutes  최대 이동시간. 비우면 60분 [가설] (명세서 4.1)
      * @param maxTransfers      최대 환승 (선택)
      * @param maxWalkingMinutes 최대 도보 (선택, 명세서 10.5)
+     * @param preference        대중교통 선호 (선택, 비우면 OPTIMAL — 명세서 4.2)
      */
     public record Participant(
             @NotBlank @Size(max = 20) String nickname,
@@ -34,14 +36,25 @@ public record PrototypeRecommendationRequest(
             @Size(max = 16) String originStationId,
             @Min(10) @Max(180) Integer maxTravelMinutes,
             @Min(0) @Max(5) Integer maxTransfers,
-            @Min(0) @Max(60) Integer maxWalkingMinutes) {
+            @Min(0) @Max(60) Integer maxWalkingMinutes,
+            TransitPreference preference) {
 
         public static final int DEFAULT_MAX_TRAVEL_MINUTES = 60;
+
+        /** 선호 없는 형식 (OPTIMAL). */
+        public Participant(String nickname, Origin origin, String originStationId, Integer maxTravelMinutes,
+                           Integer maxTransfers, Integer maxWalkingMinutes) {
+            this(nickname, origin, originStationId, maxTravelMinutes, maxTransfers, maxWalkingMinutes, null);
+        }
 
         /** 역 id 로 받는 짧은 형식 (기준 결과 도구·테스트용). */
         public Participant(String nickname, String originStationId, Integer maxTravelMinutes, Integer maxTransfers,
                            Integer maxWalkingMinutes) {
-            this(nickname, null, originStationId, maxTravelMinutes, maxTransfers, maxWalkingMinutes);
+            this(nickname, null, originStationId, maxTravelMinutes, maxTransfers, maxWalkingMinutes, null);
+        }
+
+        public TransitPreference preferenceOrDefault() {
+            return preference == null ? TransitPreference.OPTIMAL : preference;
         }
 
         public int travelLimit() {

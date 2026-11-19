@@ -248,6 +248,7 @@ public class RecommendationJobService {
             m.put("maxTravelMinutes", p.travelLimit());
             m.put("maxTransfers", p.maxTransfers());
             m.put("maxWalkingMinutes", p.maxWalkingMinutes());
+            m.put("preference", p.preferenceOrDefault().name());
             participants.add(m);
         }
         Map<String, Object> s = new java.util.LinkedHashMap<>();

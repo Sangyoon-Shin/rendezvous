@@ -15,6 +15,7 @@ const props = defineProps({
 })
 
 const UNVERIFIED_LABEL = { openingHours: '영업시간', reservation: '예약' }
+const PREFERENCE_LABEL = { SUBWAY_FIRST: '지하철 우선', BUS_FIRST: '버스 우선', MIN_TRANSFER: '최소 환승' }
 const BENEFIT_LABEL = {
   MENU_CHOICE: '메뉴 선택',
   CAFE_AFTER: '식사 후 카페',
@@ -77,7 +78,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
           </span>
           <span class="time">{{ card.travel.estimated ? '약 ' : '' }}{{ p.durationMinutes }}분</span>
           <span class="meta">
-            환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template>
+            환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template><template v-if="PREFERENCE_LABEL[p.preference]"> · {{ PREFERENCE_LABEL[p.preference] }}</template>
           </span>
           <BaseBadge v-if="!p.withinLimit" tone="warning" class="row-note">설정한 이동 조건 초과</BaseBadge>
           <span v-if="p.walkNote" class="walk-note row-note">{{ p.walkNote }}</span>
