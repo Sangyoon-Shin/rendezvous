@@ -66,16 +66,24 @@ public class RecommendationHistoryRepository {
                                        String errorMessage, String subpurposeCode, Map<String, Object> inputSnapshot,
                                        String policyVersion, String scoringVersion, String graphVersion,
                                        int routeCalls, int placeCalls, Instant createdAt, Instant finishedAt,
-                                       List<StoredCandidate> candidates) {
+                                       List<StoredCandidate> candidates,
+                                       @com.fasterxml.jackson.annotation.JsonIgnore Long meetingId) {
     }
 
     // ------------------------------------------------------------ 쓰기
 
     public void create(String id, String method, String subpurposeCode, Map<String, Object> snapshot, Instant createdAt) {
+        create(id, method, subpurposeCode, snapshot, createdAt, null);
+    }
+
+    /** @param meetingId 모임 추천이면 모임 id (모임당 활성 작업 1개는 DB 부분 유일 인덱스로도 보장) */
+    public void create(String id, String method, String subpurposeCode, Map<String, Object> snapshot, Instant createdAt,
+                       Long meetingId) {
         run("create", () -> jdbc.update("""
-                INSERT INTO recommendation (id, method, status, stage, subpurpose_code, input_snapshot, created_at)
-                VALUES (?, ?, 'PENDING', 'QUEUED', ?, ?::jsonb, ?)""",
-                id, method, subpurposeCode, mapper.writeValueAsString(snapshot), Timestamp.from(createdAt)));
+                INSERT INTO recommendation (id, method, status, stage, subpurpose_code, input_snapshot, created_at,
+                    meeting_id)
+                VALUES (?, ?, 'PENDING', 'QUEUED', ?, ?::jsonb, ?, ?)""",
+                id, method, subpurposeCode, mapper.writeValueAsString(snapshot), Timestamp.from(createdAt), meetingId));
     }
 
     public void markRunning(String id, Instant startedAt) {
@@ -178,15 +186,19 @@ public class RecommendationHistoryRepository {
         }
         List<StoredRecommendation> rows = jdbc.query("""
                 SELECT id, method, status, stage, error_code, error_message, subpurpose_code, input_snapshot::text,
-                       policy_version, scoring_version, graph_version, route_calls, place_calls, created_at, finished_at
+                       policy_version, scoring_version, graph_version, route_calls, place_calls, created_at, finished_at,
+                       meeting_id
                 FROM recommendation WHERE id = ?""", (rs, i) -> {
             Timestamp finished = rs.getTimestamp(15);
+            long meeting = rs.getLong(16);
+            Long meetingId = rs.wasNull() ? null : meeting;
             @SuppressWarnings("unchecked")
             Map<String, Object> snapshot = mapper.readValue(rs.getString(8), Map.class);
             return new StoredRecommendation(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
                     rs.getString(5), rs.getString(6), rs.getString(7), snapshot, rs.getString(9),
                     rs.getString(10), rs.getString(11), rs.getInt(12), rs.getInt(13),
-                    rs.getTimestamp(14).toInstant(), finished == null ? null : finished.toInstant(), List.of());
+                    rs.getTimestamp(14).toInstant(), finished == null ? null : finished.toInstant(), List.of(),
+                    meetingId);
         }, id);
         if (rows.isEmpty()) {
             return Optional.empty();
@@ -207,7 +219,8 @@ public class RecommendationHistoryRepository {
         StoredRecommendation r = rows.get(0);
         return Optional.of(new StoredRecommendation(r.id(), r.method(), r.status(), r.stage(), r.errorCode(),
                 r.errorMessage(), r.subpurposeCode(), r.inputSnapshot(), r.policyVersion(), r.scoringVersion(),
-                r.graphVersion(), r.routeCalls(), r.placeCalls(), r.createdAt(), r.finishedAt(), candidates));
+                r.graphVersion(), r.routeCalls(), r.placeCalls(), r.createdAt(), r.finishedAt(), candidates,
+                r.meetingId()));
     }
 
     // ------------------------------------------------------------ 공통

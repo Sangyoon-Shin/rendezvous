@@ -1,0 +1,247 @@
+package com.example.meetpoint.meeting;
+
+import com.example.meetpoint.common.exception.BusinessException;
+import com.example.meetpoint.common.exception.ErrorCode;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * meeting / participant / participant_location (Flyway V5). 원본 좌표는 {@link #locations} 로만 읽히고
+ * 추천 계산에만 넘어간다 (명세서 15.2). 토큰은 해시로만 다룬다.
+ */
+@Repository
+public class MeetingRepository {
+
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
+
+    public MeetingRepository(ObjectProvider<DataSource> dataSource, ObjectProvider<PlatformTransactionManager> txManager) {
+        DataSource ds = dataSource.getIfAvailable();
+        this.jdbc = ds == null ? null : new JdbcTemplate(ds);
+        PlatformTransactionManager tm = txManager.getIfAvailable();
+        this.tx = tm == null ? null : new TransactionTemplate(tm);
+    }
+
+    public record Meeting(long id, String title, String subpurposeCode, Instant createdAt, Instant expiresAt) {
+    }
+
+    public record Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
+                              int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
+                              boolean hasLocation) {
+    }
+
+    /** 서버 전용 원본 좌표. */
+    public record Location(double lat, double lng, int version) {
+    }
+
+    private JdbcTemplate jdbc() {
+        if (jdbc == null) {
+            throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "DB 가 구성되지 않아 모임 기능을 쓸 수 없습니다 (nodb 프로필).");
+        }
+        return jdbc;
+    }
+
+    // ------------------------------------------------------------ 모임
+
+    public long createMeeting(String shareHash, String hostHash, String title, String subpurposeCode, Instant expiresAt) {
+        GeneratedKeyHolder key = new GeneratedKeyHolder();
+        jdbc().update(con -> {
+            var ps = con.prepareStatement("""
+                    INSERT INTO meeting (share_token_hash, host_token_hash, title, subpurpose_code, expires_at)
+                    VALUES (?, ?, ?, ?, ?)""", new String[] {"id"});
+            ps.setString(1, shareHash);
+            ps.setString(2, hostHash);
+            ps.setString(3, title);
+            ps.setString(4, subpurposeCode);
+            ps.setTimestamp(5, Timestamp.from(expiresAt));
+            return ps;
+        }, key);
+        return key.getKey().longValue();
+    }
+
+    public Optional<Meeting> meetingByShareHash(String shareHash) {
+        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at FROM meeting WHERE share_token_hash = ?",
+                (rs, i) -> meeting(rs), shareHash).stream().findFirst();
+    }
+
+    public Optional<Meeting> meetingById(long id) {
+        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at FROM meeting WHERE id = ?",
+                (rs, i) -> meeting(rs), id).stream().findFirst();
+    }
+
+    public boolean isHost(long meetingId, String hostHash) {
+        Integer n = jdbc().queryForObject("SELECT count(*) FROM meeting WHERE id = ? AND host_token_hash = ?",
+                Integer.class, meetingId, hostHash);
+        return n != null && n > 0;
+    }
+
+    public boolean shareMatches(long meetingId, String shareHash) {
+        Integer n = jdbc().queryForObject("SELECT count(*) FROM meeting WHERE id = ? AND share_token_hash = ?",
+                Integer.class, meetingId, shareHash);
+        return n != null && n > 0;
+    }
+
+    public void updateMeeting(long id, String title, String subpurposeCode) {
+        jdbc().update("""
+                UPDATE meeting SET title = COALESCE(?, title), subpurpose_code = COALESCE(?, subpurpose_code),
+                    updated_at = now() WHERE id = ?""", title, subpurposeCode, id);
+    }
+
+    /** 모임 삭제: 참여자·원본 좌표·추천 기록까지 함께 (ON DELETE CASCADE). */
+    public void deleteMeeting(long id) {
+        jdbc().update("DELETE FROM meeting WHERE id = ?", id);
+    }
+
+    private static Meeting meeting(ResultSet rs) throws SQLException {
+        return new Meeting(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getTimestamp(4).toInstant(),
+                rs.getTimestamp(5).toInstant());
+    }
+
+    // ------------------------------------------------------------ 참여자
+
+    private static final String PARTICIPANT_COLUMNS = """
+            p.id, p.meeting_id, p.nickname, p.display_location, p.preference, p.max_travel_minutes, p.max_transfers,
+            p.max_walking_minutes, p.version, (l.participant_id IS NOT NULL)""";
+
+    public List<Participant> participants(long meetingId) {
+        return jdbc().query("SELECT " + PARTICIPANT_COLUMNS + """
+                 FROM participant p LEFT JOIN participant_location l ON l.participant_id = p.id
+                WHERE p.meeting_id = ? ORDER BY p.created_at, p.id""", (rs, i) -> participant(rs), meetingId);
+    }
+
+    public Optional<Participant> participantByTokenHash(String tokenHash) {
+        return jdbc().query("SELECT " + PARTICIPANT_COLUMNS + """
+                 FROM participant p LEFT JOIN participant_location l ON l.participant_id = p.id
+                WHERE p.token_hash = ?""", (rs, i) -> participant(rs), tokenHash).stream().findFirst();
+    }
+
+    public Optional<Participant> participantById(long id) {
+        return jdbc().query("SELECT " + PARTICIPANT_COLUMNS + """
+                 FROM participant p LEFT JOIN participant_location l ON l.participant_id = p.id
+                WHERE p.id = ?""", (rs, i) -> participant(rs), id).stream().findFirst();
+    }
+
+    private static Participant participant(ResultSet rs) throws SQLException {
+        return new Participant(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getString(5),
+                rs.getInt(6), (Integer) rs.getObject(7), (Integer) rs.getObject(8), rs.getInt(9), rs.getBoolean(10));
+    }
+
+    public int countParticipants(long meetingId) {
+        Integer n = jdbc().queryForObject("SELECT count(*) FROM participant WHERE meeting_id = ?", Integer.class, meetingId);
+        return n == null ? 0 : n;
+    }
+
+    public boolean nicknameTaken(long meetingId, String nickname, Long exceptParticipantId) {
+        Integer n = jdbc().queryForObject("""
+                SELECT count(*) FROM participant WHERE meeting_id = ? AND nickname = ? AND id <> COALESCE(?, -1)""",
+                Integer.class, meetingId, nickname, exceptParticipantId);
+        return n != null && n > 0;
+    }
+
+    /** 참여자와 원본 좌표를 한 트랜잭션으로. */
+    public long addParticipant(long meetingId, String tokenHash, String nickname, String displayLocation,
+                               String preference, int maxTravel, Integer maxTransfers, Integer maxWalking,
+                               double lat, double lng, Instant deleteAfter) {
+        return tx.execute(s -> {
+            GeneratedKeyHolder key = new GeneratedKeyHolder();
+            jdbc().update(con -> {
+                var ps = con.prepareStatement("""
+                        INSERT INTO participant (meeting_id, token_hash, nickname, display_location, preference,
+                            max_travel_minutes, max_transfers, max_walking_minutes)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
+                ps.setLong(1, meetingId);
+                ps.setString(2, tokenHash);
+                ps.setString(3, nickname);
+                ps.setString(4, displayLocation);
+                ps.setString(5, preference);
+                ps.setInt(6, maxTravel);
+                ps.setObject(7, maxTransfers);
+                ps.setObject(8, maxWalking);
+                return ps;
+            }, key);
+            long id = key.getKey().longValue();
+            jdbc().update("""
+                    INSERT INTO participant_location (participant_id, point, delete_after)
+                    VALUES (?, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?)""", id, lng, lat, Timestamp.from(deleteAfter));
+            return id;
+        });
+    }
+
+    /**
+     * 참여자 정보 수정. null 인 값은 그대로 둔다. 제한값을 지우려면 clear* 로 명시.
+     * 위치가 오면 좌표를 바꾸고 location_version 을 올린다. 어떤 변경이든 version 을 올린다 (stale 판정).
+     */
+    public void updateParticipant(long id, String nickname, String displayLocation, String preference,
+                                  Integer maxTravel, Integer maxTransfers, boolean clearTransfers,
+                                  Integer maxWalking, boolean clearWalking, Double lat, Double lng, Instant deleteAfter) {
+        tx.executeWithoutResult(s -> {
+            jdbc().update("""
+                    UPDATE participant SET nickname = COALESCE(?, nickname),
+                        display_location = COALESCE(?, display_location), preference = COALESCE(?, preference),
+                        max_travel_minutes = COALESCE(?, max_travel_minutes),
+                        max_transfers = CASE WHEN ? THEN NULL ELSE COALESCE(?, max_transfers) END,
+                        max_walking_minutes = CASE WHEN ? THEN NULL ELSE COALESCE(?, max_walking_minutes) END,
+                        version = version + 1, updated_at = now()
+                    WHERE id = ?""", nickname, displayLocation, preference, maxTravel, clearTransfers, maxTransfers,
+                    clearWalking, maxWalking, id);
+            if (lat != null && lng != null) {
+                jdbc().update("""
+                        INSERT INTO participant_location (participant_id, point, delete_after)
+                        VALUES (?, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?)
+                        ON CONFLICT (participant_id) DO UPDATE SET point = EXCLUDED.point,
+                            location_version = participant_location.location_version + 1,
+                            delete_after = EXCLUDED.delete_after""", id, lng, lat, Timestamp.from(deleteAfter));
+            }
+        });
+    }
+
+    /** 참여자 삭제: 원본 좌표도 즉시 (명세서 15.2). */
+    public void deleteParticipant(long id) {
+        jdbc().update("DELETE FROM participant WHERE id = ?", id);
+    }
+
+    /** 추천 계산용 원본 좌표 (서버 전용). participant id → 좌표 */
+    public Map<Long, Location> locations(long meetingId) {
+        Map<Long, Location> out = new HashMap<>();
+        jdbc().query("""
+                SELECT l.participant_id, ST_Y(l.point), ST_X(l.point), l.location_version
+                FROM participant_location l JOIN participant p ON p.id = l.participant_id WHERE p.meeting_id = ?""",
+                rs -> {
+                    out.put(rs.getLong(1), new Location(rs.getDouble(2), rs.getDouble(3), rs.getInt(4)));
+                }, meetingId);
+        return out;
+    }
+
+    /** 보관 기간이 지난 원본 좌표 삭제 (명세서 15.2 "14일 뒤 배치로 삭제"). 지운 개수. */
+    public int purgeExpiredLocations(Instant now) {
+        return jdbc == null ? 0 : jdbc.update("DELETE FROM participant_location WHERE delete_after < ?", Timestamp.from(now));
+    }
+
+    // ------------------------------------------------------------ 추천
+
+    /** 모임의 가장 최근 추천 작업 id (DB 기록 기준). */
+    public Optional<String> latestRecommendationId(long meetingId) {
+        return jdbc().queryForList("""
+                SELECT id FROM recommendation WHERE meeting_id = ? ORDER BY created_at DESC LIMIT 1""",
+                String.class, meetingId).stream().findFirst();
+    }
+
+    /** 추천 작업이 속한 모임 (없으면 빈 값 — 프로토타입 작업). */
+    public Optional<Long> meetingOfRecommendation(String recommendationId) {
+        return jdbc().queryForList("SELECT meeting_id FROM recommendation WHERE id = ? AND meeting_id IS NOT NULL",
+                Long.class, recommendationId).stream().findFirst();
+    }
+}

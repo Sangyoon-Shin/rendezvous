@@ -26,6 +26,18 @@ const routes = [
         meta: { title: '모임 평가 집계' },
       },
       {
+        path: 'meetings/new',
+        name: 'meeting-create',
+        component: () => import('@/views/MeetingCreateView.vue'),
+        meta: { title: '모임 만들기' },
+      },
+      {
+        path: 'm/:shareToken',
+        name: 'meeting',
+        component: () => import('@/views/MeetingView.vue'),
+        meta: { title: '모임' },
+      },
+      {
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/views/NotFoundView.vue'),

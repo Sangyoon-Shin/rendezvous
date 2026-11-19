@@ -1,0 +1,52 @@
+import { http } from './http'
+
+/**
+ * 모임 API (명세서 15·18장). 공유 토큰은 주소에, 주최자·참여자 토큰은 Authorization 헤더로만 보낸다 (URL 에 넣지 않음).
+ */
+const auth = (token) => (token ? { Authorization: 'Bearer ' + token } : {})
+const path = (shareToken) => '/api/meetings/' + encodeURIComponent(shareToken)
+
+/** { shareToken, hostToken, meeting } */
+export async function createMeeting({ subpurposeCode, title }) {
+  const { data } = await http.post('/api/meetings', { subpurposeCode, title })
+  return data
+}
+
+export async function fetchMeeting(shareToken, token) {
+  const { data } = await http.get(path(shareToken), { headers: auth(token) })
+  return data
+}
+
+export async function deleteMeeting(shareToken, hostToken) {
+  await http.delete(path(shareToken), { headers: auth(hostToken) })
+}
+
+/** { participantToken, participant } */
+export async function joinMeeting(shareToken, body) {
+  const { data } = await http.post(path(shareToken) + '/participants', body)
+  return data
+}
+
+export async function updateParticipant(id, participantToken, body) {
+  const { data } = await http.patch('/api/participants/' + id, body, { headers: auth(participantToken) })
+  return data
+}
+
+/** 본인(참여자 토큰) 또는 주최자(주최자 토큰)가 삭제 */
+export async function removeParticipant(id, token) {
+  await http.delete('/api/participants/' + id, { headers: auth(token) })
+}
+
+/** 주최자: 추천 실행 → { jobId, status } (실행 중이면 그 작업) */
+export async function startMeetingRecommendation(shareToken, hostToken) {
+  const { data } = await http.post(path(shareToken) + '/recommendations', null, { headers: auth(hostToken) })
+  return data
+}
+
+/** 추천 상태·결과. 참여자 토큰이 있으면 본인 경로 상세가 포함된다 */
+export async function fetchMeetingRecommendation(id, shareToken, participantToken) {
+  const { data } = await http.get('/api/recommendations/' + encodeURIComponent(id), {
+    headers: { 'X-Share-Token': shareToken, ...auth(participantToken) },
+  })
+  return data
+}

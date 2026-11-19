@@ -1,0 +1,65 @@
+package com.example.meetpoint.meeting;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.meetpoint.common.exception.BusinessException;
+import com.example.meetpoint.common.security.Tokens;
+import com.example.meetpoint.recommendation.dto.RecommendationResult;
+import com.example.meetpoint.transit.client.TransitRouteClient;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** 토큰·요청 제한·경로 상세 가리기 (명세서 15장). */
+class MeetingUnitTest {
+
+    @Test
+    void tokensAreLongRandomAndStoredAsHash() {
+        String a = Tokens.newToken();
+        String b = Tokens.newToken();
+        assertThat(a).isNotEqualTo(b).hasSize(43).matches("[A-Za-z0-9_-]+");   // 256비트, 로그에서 가려지는 길이
+        assertThat(Tokens.hash(a)).hasSize(64).isNotEqualTo(a).isEqualTo(Tokens.hash(a));
+        assertThat(Tokens.bearer("Bearer " + a)).isEqualTo(a);
+        assertThat(Tokens.bearer("bearer " + a)).isEqualTo(a);
+        assertThat(Tokens.bearer("Basic xyz")).isNull();
+        assertThat(Tokens.bearer(null)).isNull();
+        assertThat(Tokens.bearer("Bearer ")).isNull();
+    }
+
+    @Test
+    void rateLimiterBlocksAfterLimitPerIpAndAction() {
+        var limiter = new com.example.meetpoint.common.security.RateLimiter();
+        for (int i = 0; i < 20; i++) {
+            limiter.check(com.example.meetpoint.common.security.RateLimiter.Action.CREATE_MEETING, "1.1.1.1");
+        }
+        assertThatThrownBy(() -> limiter.check(com.example.meetpoint.common.security.RateLimiter.Action.CREATE_MEETING,
+                "1.1.1.1")).isInstanceOf(BusinessException.class);
+        limiter.check(com.example.meetpoint.common.security.RateLimiter.Action.CREATE_MEETING, "2.2.2.2");   // 다른 IP
+        limiter.check(com.example.meetpoint.common.security.RateLimiter.Action.JOIN_MEETING, "1.1.1.1");     // 다른 동작
+    }
+
+    @Test
+    void othersRouteDetailsAreHidden() {
+        var leg = new TransitRouteClient.RouteLeg(TransitRouteClient.Mode.BUS, 600,
+                List.of(new TransitRouteClient.RoutePoint(37.5, 127.0), new TransitRouteClient.RoutePoint(37.6, 127.1)));
+        var mine = new RecommendationResult.ParticipantTravel("나", 30, 1, 7, 60, true, List.of(leg), true, null,
+                "시청역 근처", "BUS_FIRST", 100.0);
+        var other = new RecommendationResult.ParticipantTravel("너", 35, 0, 9, 60, true, List.of(leg), true, "도보 주의",
+                "강남역 근처", "OPTIMAL", 100.0);
+        var card = new RecommendationResult.Card("G1", "역", List.of(), null, 1, List.of(), null, List.of(), 90, null,
+                List.of(), List.of(mine, other));
+        var r = new RecommendationResult("DONE", "DINING_MEAL", null, List.of(card), null, null, List.of(), null, null);
+
+        var asMe = MeetingService.hideOthersRoutes(r, "나").recommendations().get(0).participants();
+        assertThat(asMe.get(0).legs()).isNotEmpty();
+        assertThat(asMe.get(0).walkingMinutes()).isEqualTo(7);
+        assertThat(asMe.get(1).legs()).isNull();
+        assertThat(asMe.get(1).walkingMinutes()).isNull();
+        assertThat(asMe.get(1).walkNote()).isNull();
+        assertThat(asMe.get(1).durationMinutes()).isEqualTo(35);   // 이동시간·환승 수는 보인다
+        assertThat(asMe.get(1).originNear()).isEqualTo("강남역 근처");
+
+        var asGuest = MeetingService.hideOthersRoutes(r, null).recommendations().get(0).participants();
+        assertThat(asGuest).allSatisfy(t -> assertThat(t.legs()).isNull());
+    }
+}

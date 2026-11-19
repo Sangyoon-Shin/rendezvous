@@ -57,7 +57,11 @@ public class LocationSearchService {
         data.all().stream()
                 .filter(a -> data.inRegion(a) && a.hasMetrics())
                 .filter(a -> normalize(a.name()).startsWith(q) || normalize(a.name()).startsWith(stripStation(q)))
-                .sorted(Comparator.comparing((StationArea a) -> a.name().length()).thenComparing(StationArea::name))
+                // "잠실"을 치면 잠실(송파구청)이 잠실나루보다 먼저: 괄호 앞 이름이 검색어와 같은 역 → 짧은 이름 순
+                .sorted(Comparator.comparing((StationArea a) -> !baseName(a.name()).equals(q)
+                                && !baseName(a.name()).equals(stripStation(q)))
+                        .thenComparing(a -> baseName(a.name()).length())
+                        .thenComparing(StationArea::name))
                 .limit(MAX_STATIONS)
                 .forEach(a -> out.put("station:" + a.id(), new LocationOption("STATION", a.name(),
                         String.join(" · ", a.lines()), a.lat(), a.lon(), a.id(), a.name())));
@@ -127,7 +131,12 @@ public class LocationSearchService {
         return s.replaceAll("\\s", "").toLowerCase();
     }
 
-    private static String stripStation(String q) {
+    /** "잠실(송파구청)" → "잠실" (정규화된 형태) */
+    private static String baseName(String name) {
+        return normalize(name.replaceFirst("\\(.*\\)$", ""));
+    }
+
+        private static String stripStation(String q) {
         return q.endsWith("역") && q.length() > 1 ? q.substring(0, q.length() - 1) : q;
     }
 }

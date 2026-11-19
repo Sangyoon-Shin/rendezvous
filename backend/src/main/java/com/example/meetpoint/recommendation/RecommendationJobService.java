@@ -57,7 +57,33 @@ public class RecommendationJobService {
      */
     public record JobView(String jobId, String status, Method method, Progress progress, RecommendationResult result,
                           JobError error, Instant createdAt, Instant finishedAt,
-                          RecommendationHistoryRepository.StoredRecommendation history, String notice) {
+                          RecommendationHistoryRepository.StoredRecommendation history, String notice,
+                          Boolean stale,
+                          @com.fasterxml.jackson.annotation.JsonIgnore Long meetingId,
+                          @com.fasterxml.jackson.annotation.JsonIgnore Map<Long, Integer> participantVersions) {
+
+        /** 모임 화면용: 입력이 바뀌었는지 (명세서 14.3 stale) 와 다른 사람 경로 상세를 가린 결과로 바꾼다. */
+        public JobView withMeetingView(Boolean stale, RecommendationResult filtered) {
+            return new JobView(jobId, status, method, progress, filtered, error, createdAt, finishedAt, history, notice,
+                    stale, meetingId, participantVersions);
+        }
+    }
+
+    /**
+     * 모임 추천 작업의 출처 (명세서 14.2 입력 스냅샷: 참여자 id·버전).
+     *
+     * @param participantIds 요청 참여자 순서대로
+     * @param versions       같은 순서의 참여자 정보 버전 (좌표·제한·선호가 바뀌면 올라감)
+     */
+    public record MeetingRef(long meetingId, List<Long> participantIds, List<Integer> versions) {
+
+        Map<Long, Integer> versionMap() {
+            Map<Long, Integer> m = new java.util.LinkedHashMap<>();
+            for (int i = 0; i < participantIds.size(); i++) {
+                m.put(participantIds.get(i), versions.get(i));
+            }
+            return m;
+        }
     }
 
     static final String EXPIRED_NOTICE = "경로와 가게 정보는 외부 서비스 약관 확인 전이라 저장하지 않아요. "
@@ -67,6 +93,7 @@ public class RecommendationJobService {
         final String id;
         final Method method;
         final Instant createdAt;
+        final MeetingRef meeting;   // null 이면 프로토타입 작업
         volatile String status = "PENDING";
         volatile RecommendationProgress.Stage stage = RecommendationProgress.Stage.QUEUED;
         volatile int routesDone;
@@ -76,10 +103,11 @@ public class RecommendationJobService {
         volatile RecommendationResult result;
         volatile JobError error;
 
-        Job(String id, Method method, Instant createdAt) {
+        Job(String id, Method method, Instant createdAt, MeetingRef meeting) {
             this.id = id;
             this.method = method;
             this.createdAt = createdAt;
+            this.meeting = meeting;
         }
 
         boolean finished() {
@@ -88,7 +116,8 @@ public class RecommendationJobService {
 
         JobView view() {
             return new JobView(id, status, method, new Progress(stage, routesDone, routesTotal), result, error,
-                    createdAt, finishedAt, null, null);
+                    createdAt, finishedAt, null, null, null, meeting == null ? null : meeting.meetingId(),
+                    meeting == null ? null : meeting.versionMap());
         }
     }
 
@@ -119,16 +148,41 @@ public class RecommendationJobService {
 
     /** 바로 알 수 있는 입력 오류는 여기서 400/503 으로 낸다. 통과하면 작업 id 를 돌려준다. */
     public JobView start(PrototypeRecommendationRequest request, Method method) {
+        return start(request, method, null);
+    }
+
+    private final Object meetingLock = new Object();
+
+    /**
+     * 모임 추천: 같은 모임에 대기·실행 중인 작업이 있으면 새로 만들지 않고 그 작업을 돌려준다 (명세서 14.3).
+     * DB 의 부분 유일 인덱스(모임당 활성 작업 1개)가 마지막 안전장치다.
+     */
+    public JobView start(PrototypeRecommendationRequest request, Method method, MeetingRef meeting) {
+        if (meeting == null) {
+            return create(request, method, null);
+        }
+        synchronized (meetingLock) {
+            sweep();
+            for (Job j : jobs.values()) {
+                if (j.meeting != null && j.meeting.meetingId() == meeting.meetingId() && !j.finished()) {
+                    return j.view();
+                }
+            }
+            return create(request, method, meeting);
+        }
+    }
+
+    private JobView create(PrototypeRecommendationRequest request, Method method, MeetingRef meeting) {
         List<String> near = service.preflight(request);
         sweep();
         if (jobs.size() >= MAX_JOBS) {
             throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "추천 요청이 많아요. 잠시 후 다시 시도해 주세요.");
         }
-        Job job = new Job(newId(), method, clock.instant());
+        Job job = new Job(newId(), method, clock.instant(), meeting);
         jobs.put(job.id, job);
         if (history != null) {
-            history.create(job.id, method.name(), request.subpurposeCode().name(), snapshot(request, near),
-                    job.createdAt);
+            history.create(job.id, method.name(), request.subpurposeCode().name(), snapshot(request, near, meeting),
+                    job.createdAt, meeting == null ? null : meeting.meetingId());
         }
         try {
             executor.execute(() -> run(job, request));
@@ -150,7 +204,8 @@ public class RecommendationJobService {
                 .map(h -> new JobView(h.id(), h.status(), Method.valueOf(h.method()),
                         new Progress(RecommendationProgress.Stage.valueOf(h.stage()), 0, 0), null,
                         h.errorCode() == null ? null : new JobError(h.errorCode(), h.errorMessage()),
-                        h.createdAt(), h.finishedAt(), h, h.finishedAt() == null ? null : EXPIRED_NOTICE))
+                        h.createdAt(), h.finishedAt(), h, h.finishedAt() == null ? null : EXPIRED_NOTICE, null,
+                        h.meetingId(), versionsFromSnapshot(h.inputSnapshot())))
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "추천 작업을 찾을 수 없어요."));
     }
 
@@ -238,11 +293,36 @@ public class RecommendationJobService {
      * 출발 좌표·이름·장소 이름은 넣지 않는다 (15.2). 1단계는 참여자 id·location_version 이 없어 번호로 대신한다.
      */
     static Map<String, Object> snapshot(PrototypeRecommendationRequest request, List<String> near) {
+        return snapshot(request, near, null);
+    }
+
+    /** 스냅샷의 참여자 id → 버전 (모임 작업만). */
+    @SuppressWarnings("unchecked")
+    static Map<Long, Integer> versionsFromSnapshot(Map<String, Object> snapshot) {
+        Object ps = snapshot == null ? null : snapshot.get("participants");
+        if (!(ps instanceof List<?> list)) {
+            return null;
+        }
+        Map<Long, Integer> m = new java.util.LinkedHashMap<>();
+        for (Object o : list) {
+            if (o instanceof Map<?, ?> p && p.get("participantId") instanceof Number id
+                    && p.get("version") instanceof Number v) {
+                m.put(id.longValue(), v.intValue());
+            }
+        }
+        return m.isEmpty() ? null : m;
+    }
+
+    static Map<String, Object> snapshot(PrototypeRecommendationRequest request, List<String> near, MeetingRef meeting) {
         List<Map<String, Object>> participants = new java.util.ArrayList<>();
         for (int i = 0; i < request.participants().size(); i++) {
             var p = request.participants().get(i);
             Map<String, Object> m = new java.util.LinkedHashMap<>();
             m.put("participantNumber", i + 1);
+            if (meeting != null) {
+                m.put("participantId", meeting.participantIds().get(i));   // 이름·좌표 대신 id 와 버전 (14.2)
+                m.put("version", meeting.versions().get(i));
+            }
             m.put("originNear", near.get(i));
             m.put("originKind", p.origin() != null ? "PLACE_OR_STATION" : "STATION_ID");
             m.put("maxTravelMinutes", p.travelLimit());
