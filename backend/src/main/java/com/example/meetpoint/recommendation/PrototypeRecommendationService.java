@@ -102,10 +102,10 @@ public class PrototypeRecommendationService {
      * 작업을 만들기 전에 바로 알 수 있는 오류를 낸다: 데이터 미적재, 카카오 키 없음, 출발지가 범위 밖.
      * 이 검사를 통과하면 작업 안에서 생기는 오류는 경로·장소 조회 실패뿐이다.
      */
-    public void preflight(PrototypeRecommendationRequest request) {
+    public List<String> preflight(PrototypeRecommendationRequest request) {
         StationData data = repository.get();
         routeClient();
-        request.participants().forEach(p -> Origins.resolve(p, data));
+        return request.participants().stream().map(p -> Origins.resolve(p, data).near()).toList();
     }
 
     /** @param routeClient null 이면 추정 모드 (지하철 그래프 시간, 외부 호출 없음) */
@@ -199,6 +199,7 @@ public class PrototypeRecommendationService {
 
         List<Passed<Trip[]>> passed = new ArrayList<>();
         List<Candidate> complete = new ArrayList<>();
+        Map<String, String> excluded = new java.util.HashMap<>();
         boolean[] anyRoute = new boolean[n];
         for (Estimated e : shortlist) {
             Trip[] rs = routes.get(e.area().id());
@@ -213,6 +214,7 @@ public class PrototypeRecommendationService {
             if (failure != null) {
                 warnings.add(new Warning(failure, e.area().name() + ": 일부 참여자의 경로를 확인하지 못해 제외했어요.",
                         e.area().id()));
+                excluded.put(e.area().id(), failure);
                 continue;
             }
             List<String> blocked = blockedBy(ps, rs);
@@ -220,12 +222,15 @@ public class PrototypeRecommendationService {
             complete.add(new Candidate(e.area(), rs, blocked, max));
             if (midpoint || blocked.isEmpty()) {
                 passed.add(new Passed<>(e.area(), e.activity(), max, rs));
+            } else {
+                excluded.put(e.area().id(), "BLOCKED_BY_LIMIT");
             }
         }
         for (int i = 0; i < n; i++) {
             if (!anyRoute[i] && !shortlist.isEmpty()) {
                 warnings.add(new Warning("ROUTE_NOT_FOUND", ps.get(i).nickname()
                         + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
+                progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
                 return result("FAILED", purpose, data, List.of(), null, null, warnings, estimated, calls.get(), 0,
                         midpointInfo);
             }
@@ -235,6 +240,7 @@ public class PrototypeRecommendationService {
         // 4. 순위
         List<Passed<Trip[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
         if (ranked.isEmpty()) {
+            progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
             return result(partial ? "PARTIAL" : "DONE", purpose, data, List.of(), null,
                     midpoint ? new RecommendationResult.NoCandidate(List.of(), null,
                             "후보 역의 이동 경로를 확인하지 못했어요.") : noCandidate(ps, complete),
@@ -282,6 +288,7 @@ public class PrototypeRecommendationService {
             }
             cards.add(card(c + 1, p, ps, origins, purpose, benefits.get(c).benefits(), visits, estimated));
         }
+        progress.candidates(outcomes(shortlist, excluded, ranked, benefits));
         log.info("Prototype recommendation: purpose={}, participants={}, shortlist={}, routeCalls={}, results={}",
                 purpose, n, shortlist.size(), calls.get(), cards.size());
         return result(partial ? "PARTIAL" : "DONE", purpose, data, cards, BenefitEvaluator.commonSummary(benefits),
@@ -297,6 +304,30 @@ public class PrototypeRecommendationService {
                         StationArea.distanceMeters(latitude, longitude, area.lat(), area.lon()))
                         .thenComparing(StationArea::id))
                 .orElseThrow(() -> new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "비교할 역 데이터가 없습니다."));
+    }
+
+    /** 기록용 후보 결과 (우리가 계산한 값만). */
+    private static List<RecommendationProgress.CandidateOutcome> outcomes(List<Estimated> shortlist,
+                                                                          Map<String, String> excluded,
+                                                                          List<Passed<Trip[]>> ranked,
+                                                                          List<BenefitEvaluator.Result> benefits) {
+        Map<String, Integer> rankOf = new java.util.HashMap<>();
+        Map<String, List<String>> codesOf = new java.util.HashMap<>();
+        for (int c = 0; c < ranked.size(); c++) {
+            String id = ranked.get(c).area().id();
+            rankOf.put(id, c + 1);
+            codesOf.put(id, c < benefits.size() ? benefits.get(c).benefits().stream()
+                    .map(RecommendationResult.Benefit::code)
+                    .filter(code -> !code.equals(Subpurpose.Benefit.ONE_RIDE_FOR_ALL.name()))
+                    .toList() : List.of());
+        }
+        return shortlist.stream().map(e -> {
+            String id = e.area().id();
+            Integer rank = rankOf.get(id);
+            String reason = rank != null ? null : excluded.getOrDefault(id, "NOT_SELECTED");
+            return new RecommendationProgress.CandidateOutcome(id, e.estimates().clone(), e.activity(), rank, reason,
+                    codesOf.getOrDefault(id, List.of()));
+        }).toList();
     }
 
     private static int midpointDistance(StationArea station, List<Origins.Origin> origins) {

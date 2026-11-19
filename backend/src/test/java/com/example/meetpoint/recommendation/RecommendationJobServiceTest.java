@@ -61,10 +61,11 @@ class RecommendationJobServiceTest {
         }
 
         @Override
-        public void preflight(PrototypeRecommendationRequest request) {
+        public List<String> preflight(PrototypeRecommendationRequest request) {
             if (preflightError != null) {
                 throw preflightError;
             }
+            return List.of("역0역 근처", "역1역 근처");
         }
 
         @Override
@@ -92,7 +93,7 @@ class RecommendationJobServiceTest {
 
     private final TestClock clock = new TestClock();
     private final FakeService fake = new FakeService();
-    private final RecommendationJobService jobs = new RecommendationJobService(fake, clock, 1, 1);
+    private final RecommendationJobService jobs = new RecommendationJobService(fake, null, clock, 1, 1);
 
     @Test
     void jobReportsProgressThenResult() throws Exception {
@@ -115,6 +116,19 @@ class RecommendationJobServiceTest {
         assertThat(done.progress().stage()).isEqualTo(RecommendationProgress.Stage.DONE);
         assertThat(done.result()).isNotNull();
         assertThat(fake.lastMidpoint).isTrue();
+    }
+
+    @Test
+    void snapshotKeepsLimitsAndSharedLabelsButNoCoordinatesOrNames() {
+        var req = new PrototypeRecommendationRequest(Subpurpose.CAFE_TALK, List.of(
+                new Participant("민수", new PrototypeRecommendationRequest.Origin("우리집 아파트 101동", 37.5512, 126.9881),
+                        null, 45, 1, 10),
+                new Participant("지은", "G0001", 60, null, null)));
+        var snap = RecommendationJobService.snapshot(req, List.of("시청역 근처", "강남역 근처"));
+        String text = snap.toString();
+        assertThat(text).contains("CAFE_TALK", "시청역 근처", "강남역 근처", "maxTravelMinutes=45", "maxWalkingMinutes=10");
+        assertThat(text).doesNotContain("민수", "지은", "우리집", "37.5512", "126.9881", "G0001");
+        assertThat(snap.get("coordinatesStored")).isEqualTo(false);
     }
 
     @Test

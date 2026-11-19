@@ -50,7 +50,7 @@ public class StationDataRepository {
      * 원천 좌표 파일은 한국철도공사 노선 역에 "역"을 붙이고(신도림역) 다른 운영사는 붙이지 않는다(강남).
      * 화면에는 붙이지 않은 이름으로 통일한다. "서울역"은 그대로 둔다.
      */
-    static String displayName(String raw) {
+    public static String displayName(String raw) {
         if (raw == null || raw.length() <= 2 || !raw.endsWith("역") || raw.equals("서울역")) {
             return raw;
         }

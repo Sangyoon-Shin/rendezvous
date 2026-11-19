@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,7 +26,9 @@ import org.springframework.stereotype.Service;
  * 추천 비동기 작업 (명세서 14장, 1단계 프로토타입 범위).
  *
  * <ul>
- *   <li>작업은 메모리에만 둔다. DB 의 recommendation 테이블과 입력 스냅샷은 2단계(14.2)에서 붙인다.</li>
+ *   <li>진행·전체 결과는 메모리에, 우리가 계산한 값(상태·버전·입력 스냅샷·후보·지표)은 DB 에 남긴다 (14.2, D-28).
+ *       카카오에서 받은 경로·시간·가게는 약관 확인 전이라 메모리에만 있다 (17.4).</li>
+ *   <li>메모리 결과가 지워진 뒤(30분, 서버 재시작)에는 DB 요약과 안내를 돌려준다.</li>
  *   <li>작업 id 는 추측할 수 없는 난수 (1단계에는 토큰이 없어서 id 가 곧 조회 권한).</li>
  *   <li>입력(출발 좌표 포함)은 계산이 끝나면 놓아 준다. 결과에는 좌표가 없다 (15.2).</li>
  *   <li>RUNNING 이 5분을 넘으면 FAILED(TIMEOUT), 끝난 작업은 30분 뒤 지운다 (14.3).</li>
@@ -48,10 +51,17 @@ public class RecommendationJobService {
     public record JobError(String code, String message) {
     }
 
-    /** GET 응답. result·error 는 끝났을 때만. */
+    /**
+     * GET 응답. result·error 는 끝났을 때만.
+     * history 는 메모리 결과가 없어 DB 기록만 돌려줄 때 (그때 result 는 null, notice 에 이유).
+     */
     public record JobView(String jobId, String status, Method method, Progress progress, RecommendationResult result,
-                          JobError error, Instant createdAt, Instant finishedAt) {
+                          JobError error, Instant createdAt, Instant finishedAt,
+                          RecommendationHistoryRepository.StoredRecommendation history, String notice) {
     }
+
+    static final String EXPIRED_NOTICE = "경로와 가게 정보는 외부 서비스 약관 확인 전이라 저장하지 않아요. "
+            + "후보 역과 점수만 남아 있어요. 같은 조건으로 다시 추천받아 주세요.";
 
     private static final class Job {
         final String id;
@@ -78,23 +88,26 @@ public class RecommendationJobService {
 
         JobView view() {
             return new JobView(id, status, method, new Progress(stage, routesDone, routesTotal), result, error,
-                    createdAt, finishedAt);
+                    createdAt, finishedAt, null, null);
         }
     }
 
     private final PrototypeRecommendationService service;
+    private final RecommendationHistoryRepository history;   // null 이면 기록하지 않음 (단위 테스트)
     private final Map<String, Job> jobs = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor executor;
     private final SecureRandom random = new SecureRandom();
     private final Clock clock;
 
     @Autowired
-    public RecommendationJobService(PrototypeRecommendationService service) {
-        this(service, Clock.systemUTC(), 2, 20);
+    public RecommendationJobService(PrototypeRecommendationService service, RecommendationHistoryRepository history) {
+        this(service, history, Clock.systemUTC(), 2, 20);
     }
 
-    RecommendationJobService(PrototypeRecommendationService service, Clock clock, int threads, int queue) {
+    RecommendationJobService(PrototypeRecommendationService service, RecommendationHistoryRepository history,
+                             Clock clock, int threads, int queue) {
         this.service = service;
+        this.history = history;
         this.clock = clock;
         this.executor = new ThreadPoolExecutor(threads, threads, 30, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(queue), r -> {
@@ -106,13 +119,17 @@ public class RecommendationJobService {
 
     /** 바로 알 수 있는 입력 오류는 여기서 400/503 으로 낸다. 통과하면 작업 id 를 돌려준다. */
     public JobView start(PrototypeRecommendationRequest request, Method method) {
-        service.preflight(request);
+        List<String> near = service.preflight(request);
         sweep();
         if (jobs.size() >= MAX_JOBS) {
             throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "추천 요청이 많아요. 잠시 후 다시 시도해 주세요.");
         }
         Job job = new Job(newId(), method, clock.instant());
         jobs.put(job.id, job);
+        if (history != null) {
+            history.create(job.id, method.name(), request.subpurposeCode().name(), snapshot(request, near),
+                    job.createdAt);
+        }
         try {
             executor.execute(() -> run(job, request));
         } catch (RejectedExecutionException e) {
@@ -125,10 +142,16 @@ public class RecommendationJobService {
     public JobView get(String jobId) {
         sweep();
         Job job = jobs.get(jobId);
-        if (job == null) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "추천 작업을 찾을 수 없어요. 시간이 지나 지워졌을 수 있어요.");
+        if (job != null) {
+            return job.view();
         }
-        return job.view();
+        return (history == null ? java.util.Optional.<RecommendationHistoryRepository.StoredRecommendation>empty()
+                : history.find(jobId))
+                .map(h -> new JobView(h.id(), h.status(), Method.valueOf(h.method()),
+                        new Progress(RecommendationProgress.Stage.valueOf(h.stage()), 0, 0), null,
+                        h.errorCode() == null ? null : new JobError(h.errorCode(), h.errorMessage()),
+                        h.createdAt(), h.finishedAt(), h, h.finishedAt() == null ? null : EXPIRED_NOTICE))
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "추천 작업을 찾을 수 없어요."));
     }
 
     private void run(Job job, PrototypeRecommendationRequest request) {
@@ -137,10 +160,22 @@ public class RecommendationJobService {
         }
         job.startedAt = clock.instant();
         job.status = "RUNNING";
+        if (history != null) {
+            history.markRunning(job.id, job.startedAt);
+        }
+        List<RecommendationProgress.CandidateOutcome> outcomes = new java.util.concurrent.CopyOnWriteArrayList<>();
         RecommendationProgress progress = new RecommendationProgress() {
             @Override
             public void stage(Stage stage) {
+                if (job.stage != stage && history != null) {
+                    history.updateStage(job.id, stage.name());
+                }
                 job.stage = stage;
+            }
+
+            @Override
+            public void candidates(List<CandidateOutcome> list) {
+                outcomes.addAll(list);
             }
 
             @Override
@@ -169,6 +204,10 @@ public class RecommendationJobService {
             job.stage = RecommendationProgress.Stage.DONE;
             job.finishedAt = clock.instant();
         }
+        if (history != null) {
+            history.finish(job.id, job.status, error == null ? null : error.code(), error == null ? null : error.message(),
+                    result, outcomes, job.finishedAt);
+        }
         log.info("Recommendation job finished: method={}, status={}", job.method, job.status);
     }
 
@@ -183,12 +222,39 @@ public class RecommendationJobService {
                     job.error = new JobError("TIMEOUT", "추천 계산이 5분 안에 끝나지 않았어요. 다시 시도해 주세요.");
                     job.stage = RecommendationProgress.Stage.DONE;
                     job.finishedAt = now;
+                    if (history != null) {
+                        history.markTimedOut(job.id, job.error.message(), now);
+                    }
                 }
             }
             if (job.finished() && job.finishedAt.plus(RETENTION).isBefore(now)) {
                 jobs.remove(job.id);
             }
         }
+    }
+
+    /**
+     * 입력 스냅샷 (명세서 14.2): 목적, 참여자 번호, 공유용 위치 표시("○○역 근처"), 출발지 종류, 제한 조건.
+     * 출발 좌표·이름·장소 이름은 넣지 않는다 (15.2). 1단계는 참여자 id·location_version 이 없어 번호로 대신한다.
+     */
+    static Map<String, Object> snapshot(PrototypeRecommendationRequest request, List<String> near) {
+        List<Map<String, Object>> participants = new java.util.ArrayList<>();
+        for (int i = 0; i < request.participants().size(); i++) {
+            var p = request.participants().get(i);
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("participantNumber", i + 1);
+            m.put("originNear", near.get(i));
+            m.put("originKind", p.origin() != null ? "PLACE_OR_STATION" : "STATION_ID");
+            m.put("maxTravelMinutes", p.travelLimit());
+            m.put("maxTransfers", p.maxTransfers());
+            m.put("maxWalkingMinutes", p.maxWalkingMinutes());
+            participants.add(m);
+        }
+        Map<String, Object> s = new java.util.LinkedHashMap<>();
+        s.put("subpurposeCode", request.subpurposeCode().name());
+        s.put("participants", participants);
+        s.put("coordinatesStored", false);
+        return s;
     }
 
     private String newId() {
