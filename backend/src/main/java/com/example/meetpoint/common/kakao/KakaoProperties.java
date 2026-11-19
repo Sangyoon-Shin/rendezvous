@@ -11,11 +11,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param routeDailyFree  대중교통 경로 API 일일 무료 호출 수 (카카오 공지 1,000건, 초과 시 건당 과금 — Phase 0)
  * @param localDailyFree  장소·주소 검색 API 일일 무료 호출 수 [가설: 콘솔에서 확인 필요]
  * @param dailyUsageRatio 무료 한도 중 실제로 쓸 비율 (명세서 16.3: 90%)
+ * @param routeDailyCap   테스트 단계 추가 상한 (0 이면 없음). 실제 상한 = min(무료 × 비율, 이 값)
+ * @param localDailyCap   장소·주소 검색 테스트 단계 추가 상한 (0 이면 없음)
  */
 @ConfigurationProperties(prefix = "app.kakao")
 public record KakaoProperties(String restApiKey, String baseUrl, int timeoutMs, int routeDailyFree,
-                              int localDailyFree, double dailyUsageRatio) {
+                              int localDailyFree, double dailyUsageRatio, int routeDailyCap, int localDailyCap) {
 
+    @org.springframework.boot.context.properties.bind.ConstructorBinding
     public KakaoProperties {
         if (baseUrl == null || baseUrl.isBlank()) {
             baseUrl = "https://dapi.kakao.com";
@@ -32,6 +35,14 @@ public record KakaoProperties(String restApiKey, String baseUrl, int timeoutMs, 
         if (dailyUsageRatio <= 0 || dailyUsageRatio > 1) {
             dailyUsageRatio = 0.9;
         }
+        routeDailyCap = Math.max(0, routeDailyCap);
+        localDailyCap = Math.max(0, localDailyCap);
+    }
+
+    /** 테스트 상한 없는 형식 (단위 테스트용). */
+    public KakaoProperties(String restApiKey, String baseUrl, int timeoutMs, int routeDailyFree, int localDailyFree,
+                           double dailyUsageRatio) {
+        this(restApiKey, baseUrl, timeoutMs, routeDailyFree, localDailyFree, dailyUsageRatio, 0, 0);
     }
 
     public boolean configured() {

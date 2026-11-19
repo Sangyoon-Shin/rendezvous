@@ -60,9 +60,12 @@ public class KakaoQuota {
         this.clock = clock;
     }
 
+    /** 오늘 쓸 수 있는 최대 호출 수 = min(무료 한도 × 90%, 테스트 단계 상한). */
     public int limit(Api api) {
         int free = api == Api.ROUTE ? props.routeDailyFree() : props.localDailyFree();
-        return (int) Math.floor(free * props.dailyUsageRatio());
+        int cap = api == Api.ROUTE ? props.routeDailyCap() : props.localDailyCap();
+        int byFree = (int) Math.floor(free * props.dailyUsageRatio());
+        return cap > 0 ? Math.min(byFree, cap) : byFree;
     }
 
     private LocalDate today() {

@@ -38,6 +38,9 @@ app:
     route-daily-free: ${KAKAO_ROUTE_DAILY_FREE:1000}
     local-daily-free: ${KAKAO_LOCAL_DAILY_FREE:10000}
     daily-usage-ratio: 0.9
+    # 테스트 단계 추가 상한 (0 = 없음). 실제 상한 = min(무료 × 0.9, 이 값). 실서비스 전에 올리거나 0 으로
+    route-daily-cap: ${KAKAO_ROUTE_DAILY_CAP:300}
+    local-daily-cap: ${KAKAO_LOCAL_DAILY_CAP:1000}
   recommendation:
     # 1단계 테스트 범위 (역 주소 앞부분, 명세서 22.9)
     region: 서울

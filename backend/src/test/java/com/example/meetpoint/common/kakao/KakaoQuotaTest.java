@@ -44,6 +44,18 @@ class KakaoQuotaTest {
     }
 
     @Test
+    void testStageCapIsLowerBound() {
+        KakaoQuota capped = new KakaoQuota(null, new KakaoProperties("k", null, 0, 1000, 10000, 0.9, 300, 1000),
+                at("2026-11-19T03:00:00Z"));
+        assertThat(capped.limit(KakaoQuota.Api.ROUTE)).isEqualTo(300);     // min(900, 300)
+        assertThat(capped.limit(KakaoQuota.Api.LOCAL)).isEqualTo(1000);    // min(9000, 1000)
+        KakaoQuota loose = new KakaoQuota(null, new KakaoProperties("k", null, 0, 100, 10000, 0.9, 300, 0),
+                at("2026-11-19T03:00:00Z"));
+        assertThat(loose.limit(KakaoQuota.Api.ROUTE)).isEqualTo(90);       // 무료 90% 가 더 작으면 그쪽
+        assertThat(loose.limit(KakaoQuota.Api.LOCAL)).isEqualTo(9000);     // 0 = 상한 없음
+    }
+
+    @Test
     void providerQuotaResponseBlocksRestOfTheDay_andNewDayResets() {
         KakaoQuota day1 = new KakaoQuota(null, props(1000, 100), at("2026-11-19T03:00:00Z"));
         assertThat(day1.tryAcquire(KakaoQuota.Api.ROUTE, 1)).isTrue();
