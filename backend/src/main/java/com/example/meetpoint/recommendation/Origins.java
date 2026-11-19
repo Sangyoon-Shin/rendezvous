@@ -16,7 +16,9 @@ import java.util.List;
  * 실제 출발 장소 처리 (명세서 3.4, 4.3, 8.1, 10.5, stage1-decisions D-25).
  *
  * <ul>
- *   <li>출발 좌표에서 도보 15분 안의 역을 최대 3개 잡아 그래프 추정의 출발점으로 쓴다 (8.1). 없으면 가장 가까운 역 1개.</li>
+ *   <li>출발 좌표에서 도보 15분 안의 역을 최대 3개 잡아 그래프 추정의 출발점으로 쓴다 (8.1).</li>
+ *   <li>도보 15분 안에 역이 없으면 가까운 역 3개까지 버스로 가는 것으로 근사한다 (8.1, 8.3):
+ *       직선거리 × 1.4 ÷ 시속 18km + 대기 8분 [가설]. 걷는 편이 빠르면 걷기. 축소용 추정에만 쓴다 (실제 판정은 카카오 경로).</li>
  *   <li>도보 = 직선거리 × 1.3 ÷ 시속 4.5km [가설] (4.3).</li>
  *   <li>처음·마지막 도보는 카카오 응답의 첫 승차·마지막 하차 좌표로 추정하고, 도보 제한은 10.5 표로 판단한다.</li>
  * </ul>
@@ -35,6 +37,12 @@ public final class Origins {
     static final double WALK_FALLBACK_MINUTES = 20;
     /** 추정 도보의 오차 여유 M (명세서 10.5). */
     static final double WALK_MARGIN_MINUTES = 2;
+    /** 버스 근사 (명세서 8.3) [가설]: 직선거리 × 1.4 ÷ 시속 18km + 대기 8분 */
+    static final double BUS_FACTOR = 1.4;
+    static final double BUS_M_PER_MIN = 18_000 / 60.0;
+    static final double BUS_WAIT_MINUTES = 8;
+    /** 버스로 갈 역을 찾는 범위 [가설] */
+    static final double BUS_ACCESS_MAX_METERS = 5_000;
 
     private Origins() {
     }
@@ -43,15 +51,26 @@ public final class Origins {
         return meters * WALK_FACTOR / WALK_M_PER_MIN;
     }
 
-    /** 출발 장소에서 걸어서 갈 수 있는 역. */
-    public record Access(StationArea station, double walkMinutes) {
+    public static double busMinutes(double meters) {
+        return meters * BUS_FACTOR / BUS_M_PER_MIN + BUS_WAIT_MINUTES;
+    }
+
+    public enum AccessMode { WALK, BUS }
+
+    /** 출발 장소에서 역까지 (걷기 또는 버스 근사)의 추정 시간. */
+    public record Access(StationArea station, double minutes, AccessMode mode) {
     }
 
     /**
      * @param near   공유용 표시 ("홍대입구역 근처")
-     * @param access 도보 15분 안의 역 (가까운 순, 최대 3)
+     * @param access 도보 15분 안의 역 (가까운 순, 최대 3). 없으면 버스로 갈 가까운 역
      */
     public record Origin(double lat, double lng, String near, List<Access> access) {
+
+        /** 걸어서 갈 역이 없어 버스 근사를 쓴 출발지. */
+        public boolean busAccess() {
+            return access.stream().anyMatch(a -> a.mode() == AccessMode.BUS);
+        }
 
         Access accessTo(String stationId) {
             return access.stream().filter(a -> a.station().id().equals(stationId)).findFirst().orElse(null);
@@ -90,13 +109,29 @@ public final class Origins {
                     p.nickname() + "님의 출발지가 1단계 테스트 범위(" + data.region() + ") 밖이에요.");
         }
         List<Access> access = byDistance.stream()
-                .map(s -> new Access(s, walkMinutes(StationArea.distanceMeters(lat, lng, s.lat(), s.lon()))))
-                .filter(a -> a.walkMinutes() <= ACCESS_WALK_MINUTES)
+                .map(s -> new Access(s, walkMinutes(StationArea.distanceMeters(lat, lng, s.lat(), s.lon())),
+                        AccessMode.WALK))
+                .filter(a -> a.minutes() <= ACCESS_WALK_MINUTES)
                 .limit(MAX_ACCESS)
                 .toList();
         if (access.isEmpty()) {
-            StationArea s = byDistance.get(0);
-            access = List.of(new Access(s, walkMinutes(StationArea.distanceMeters(lat, lng, s.lat(), s.lon()))));
+            // 걸어서 갈 역이 없다: 가까운 역 3개까지 버스로 (걷는 게 빠르면 걷기)
+            access = byDistance.stream()
+                    .filter(s -> StationArea.distanceMeters(lat, lng, s.lat(), s.lon()) <= BUS_ACCESS_MAX_METERS)
+                    .limit(MAX_ACCESS)
+                    .map(s -> {
+                        double d = StationArea.distanceMeters(lat, lng, s.lat(), s.lon());
+                        double walk = walkMinutes(d);
+                        double bus = busMinutes(d);
+                        return bus < walk ? new Access(s, bus, AccessMode.BUS) : new Access(s, walk, AccessMode.WALK);
+                    })
+                    .toList();
+            if (access.isEmpty()) {
+                StationArea s = byDistance.get(0);
+                double d = StationArea.distanceMeters(lat, lng, s.lat(), s.lon());
+                access = List.of(new Access(s, Math.min(walkMinutes(d), busMinutes(d)),
+                        busMinutes(d) < walkMinutes(d) ? AccessMode.BUS : AccessMode.WALK));
+            }
         }
         return new Origin(lat, lng, displayStation(nearestInRegion.name()) + " 근처", access);
     }

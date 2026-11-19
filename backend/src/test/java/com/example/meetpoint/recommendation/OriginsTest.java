@@ -48,7 +48,9 @@ class OriginsTest {
         // S2 에서 동쪽 600m: S2 까지 약 10.4분, S3 까지 900m 약 15.6분 → S2 만
         Origins.Origin o = Origins.resolve(person("가", near(2, 600), 60, null), city());
         assertThat(o.access()).extracting(a -> a.station().id()).containsExactly("S2");
-        assertThat(o.access().get(0).walkMinutes()).isBetween(10.0, 11.0);
+        assertThat(o.access().get(0).minutes()).isBetween(10.0, 11.0);
+        assertThat(o.access().get(0).mode()).isEqualTo(Origins.AccessMode.WALK);
+        assertThat(o.busAccess()).isFalse();
         assertThat(o.near()).isEqualTo("역2역 근처");
         // 역 한가운데(750m)는 양쪽 다 13분 → 두 역 모두
         Origins.Origin mid = Origins.resolve(person("나", near(2, 750), 60, null), city());
@@ -59,10 +61,37 @@ class OriginsTest {
     void farFromAnyStationStillGetsNearestStation_butOutsideRegionIsRejected() {
         Origins.Origin far = Origins.resolve(person("가", new Origin("외곽", Fixtures.LAT + 0.015, Fixtures.LON0), 60,
                 null), city());   // 북쪽 약 1.7km
-        assertThat(far.access()).hasSize(1);
-        assertThat(far.access().get(0).walkMinutes()).isGreaterThan(15);
+        // 걸어서 15분 안에 역이 없다 → 버스 근사 (명세서 8.3): 1.7km × 1.4 ÷ 300m/분 + 8분 ≈ 15.9분 (걸으면 약 29분)
+        assertThat(far.busAccess()).isTrue();
+        assertThat(far.access().get(0).mode()).isEqualTo(Origins.AccessMode.BUS);
+        assertThat(far.access().get(0).minutes()).isBetween(15.5, 16.5);
+        assertThat(far.access()).hasSizeBetween(1, 3);
         assertThatThrownBy(() -> Origins.resolve(person("나", new Origin("먼 곳", Fixtures.LAT + 0.2, Fixtures.LON0), 60,
                 null), city())).isInstanceOf(BusinessException.class).hasMessageContaining("테스트 범위");
+    }
+
+    @Test
+    void busFormulaAndChoiceBetweenWalkingAndBus() {
+        assertThat(Origins.busMinutes(3000)).isEqualTo(3000 * 1.4 / 300 + 8);   // 22분
+        assertThat(Origins.walkMinutes(3000)).isEqualTo(3000 * 1.3 / 75);       // 52분
+        // 버스 근사는 대기 8분이 있어 짧은 거리에서는 걷기가 빠르다 (약 520m 이하)
+        assertThat(Origins.busMinutes(400)).isGreaterThan(Origins.walkMinutes(400));
+    }
+
+    @Test
+    void busAccessShortensEstimatesForFarOrigins() {
+        // 북쪽 2km 떨어진 출발지: 걸어서 역까지 약 35분, 버스면 약 17분 → 추정이 줄어 축소 후보에 들어가기 쉬워진다
+        Origin north = new Origin("외곽", Fixtures.LAT + 0.018, Fixtures.LON0 + 3 * Fixtures.STEP_LON);
+        Origins.Origin o = Origins.resolve(person("가", north, 60, null), city());
+        assertThat(o.busAccess()).isTrue();
+        PrototypeRecommendationService service = new PrototypeRecommendationService(null, null, Fixtures.places(),
+                new RecommendationProperties("서울", "estimate", 40, 4));
+        RecommendationResult r = service.recommend(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(person("가", north, 30, null), person("나", near(3, 0), 30, null))), city(), null);
+        assertThat(r.warnings()).anyMatch(w -> w.code().equals("ORIGIN_BUS_ESTIMATE") && w.message().contains("가님"));
+        // 버스 근사가 없었다면(걸어서 35분) 30분 제한 안의 후보가 없었을 것
+        assertThat(r.recommendations()).isNotEmpty();
+        assertThat(r.recommendations().get(0).participants().get(0).durationMinutes()).isLessThanOrEqualTo(30);
     }
 
     @Test

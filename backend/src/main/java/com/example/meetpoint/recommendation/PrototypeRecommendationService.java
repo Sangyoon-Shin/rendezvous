@@ -171,6 +171,12 @@ public class PrototypeRecommendationService {
         List<Origins.Origin> origins = ps.stream().map(p -> Origins.resolve(p, data)).toList();
         List<Warning> warnings = new ArrayList<>();
         if (estimated) {
+            for (int i = 0; i < n; i++) {
+                if (origins.get(i).busAccess()) {
+                    warnings.add(new Warning("ORIGIN_BUS_ESTIMATE", ps.get(i).nickname()
+                            + "님 출발지는 걸어서 15분 안에 역이 없어, 가까운 역까지 버스로 가는 것으로 추정했어요.", null));
+                }
+            }
             warnings.add(new Warning("TRAVEL_ESTIMATED",
                     "이동시간은 지하철 그래프 추정값입니다 (TRANSIT_PROVIDER=estimate). 실제와 다를 수 있어요.", null));
         }
@@ -201,7 +207,7 @@ public class PrototypeRecommendationService {
                     double t;
                     int tr;
                     if (ac.station().id().equals(a.id())) {
-                        t = ac.walkMinutes();
+                        t = ac.minutes();
                         tr = 0;
                     } else {
                         SubwayGraph.Reach r = reachCache.computeIfAbsent(ac.station().id(),
@@ -209,7 +215,7 @@ public class PrototypeRecommendationService {
                         if (r == null) {
                             continue;
                         }
-                        t = ac.walkMinutes() + RecommendationRules.WAIT_MINUTES + r.minutes();
+                        t = ac.minutes() + RecommendationRules.WAIT_MINUTES + r.minutes();
                         tr = r.transfers();
                     }
                     if (t < best) {
