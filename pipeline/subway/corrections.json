@@ -107,11 +107,11 @@
 
   "_supplement_doc": "좌표 파일에 없는 역의 좌표. 채운 출처를 함께 적는다.",
   "supplement_coords": {
-    "GJ:양원": {"lat": 37.606606, "lon": 127.107946, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "양원역 경의중앙선", "place_name": "양원역 경의중앙선"},
-    "GTXA:동탄": {"lat": 37.199756, "lon": 127.095494, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "동탄역 GTX-A", "place_name": "동탄역 GTX-A"},
-    "GTXA:운정중앙": {"lat": 37.716127, "lon": 126.728145, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "운정중앙역 GTX-A", "place_name": "운정중앙역 GTX-A"},
-    "GTXA:킨텍스": {"lat": 37.665243, "lon": 126.748257, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "킨텍스역 GTX-A", "place_name": "킨텍스역 GTX-A"},
+    "GJ:양원": {"lat": 37.606606, "lon": 127.107946, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "양원역 경의중앙선", "place_name": "양원역 경의중앙선", "address": "서울특별시 중랑구 (Kakao 검색 결과 기준)"},
+    "GTXA:동탄": {"lat": 37.199756, "lon": 127.095494, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "동탄역 GTX-A", "place_name": "동탄역 GTX-A", "address": "경기도 화성시 (Kakao 검색 결과 기준)"},
+    "GTXA:운정중앙": {"lat": 37.716127, "lon": 126.728145, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "운정중앙역 GTX-A", "place_name": "운정중앙역 GTX-A", "address": "경기도 파주시 (Kakao 검색 결과 기준)"},
+    "GTXA:킨텍스": {"lat": 37.665243, "lon": 126.748257, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "킨텍스역 GTX-A", "place_name": "킨텍스역 GTX-A", "address": "경기도 고양시 (Kakao 검색 결과 기준)"},
     "L4:이촌": {"lat": 37.522373, "lon": 126.97452, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "이촌역 4호선", "place_name": "이촌역 4호선", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)"},
-    "L5:마곡": {"lat": 37.560229, "lon": 126.824697, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "마곡역 5호선", "place_name": "마곡역 5호선", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)"}
+    "L5:마곡": {"lat": 37.560229, "lon": 126.824697, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "마곡역 5호선", "place_name": "마곡역 5호선", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)", "address": "서울특별시 강서구 (Kakao 검색 결과 기준)"}
   }
 }

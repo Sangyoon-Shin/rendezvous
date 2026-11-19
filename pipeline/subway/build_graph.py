@@ -145,7 +145,8 @@ def build() -> dict:
         if supplement and supplement.get("override"):
             # 좌표 파일 값이 틀린 것으로 확인된 역 (예: 이웃 역과 같은 좌표)
             node.update(lat=supplement["lat"], lon=supplement["lon"], coord_source="SUPPLEMENTED",
-                        file_transfer=any("환승" in (c.get("환승역구분") or "") for c in same_line))
+                        file_transfer=any("환승" in (c.get("환승역구분") or "") for c in same_line),
+                        address=supplement.get("address") or (same_line[0].get("역사도로명주소") if same_line else None))
         elif same_line:
             first = same_line[0]
             far = [c for c in same_line[1:] if haversine_m((first["_lat"], first["_lon"]),
@@ -154,12 +155,15 @@ def build() -> dict:
                 issues["ambiguous_same_line_coords"].append(node["id"])
             node.update(lat=first["_lat"], lon=first["_lon"], coord_source="FILE",
                         file_station_id=first["역번호"], name=first["역사명"],
-                        file_transfer="환승" in (first.get("환승역구분") or ""))
+                        file_transfer="환승" in (first.get("환승역구분") or ""),
+                        address=first.get("역사도로명주소") or None)
         elif supplement:
-            node.update(lat=supplement["lat"], lon=supplement["lon"], coord_source="SUPPLEMENTED")
+            node.update(lat=supplement["lat"], lon=supplement["lon"], coord_source="SUPPLEMENTED",
+                        address=supplement.get("address"))
         elif cands:
             # 같은 노선 행은 없지만 같은 이름의 다른 노선 역이 있다 → 같은 역사로 보고 좌표를 빌린다 (추정)
             c = cands[0]
+            node["address"] = c.get("역사도로명주소") or None
             if len({(round(x["_lat"], 3), round(x["_lon"], 3)) for x in cands}) > 1 and any(
                     haversine_m((c["_lat"], c["_lon"]), (x["_lat"], x["_lon"])) > GROUP_RADIUS_M for x in cands):
                 issues["other_line_coord_ambiguous"].append(node["id"])
@@ -178,7 +182,7 @@ def build() -> dict:
             if not via:
                 issues["shared_path_via_missing"].append(f"{sp['line']} via {via_id}")
                 continue
-            nodes[nid] = {**{k: via[k] for k in ("lat", "lon", "name", "file_station_id", "file_transfer")
+            nodes[nid] = {**{k: via[k] for k in ("lat", "lon", "name", "file_station_id", "file_transfer", "address")
                              if k in via},
                           "id": nid, "line": sp["line"], "line_name": corr["line_names"][sp["line"]],
                           "key_name": name, "route_station_ids": [], "route_groups": [],
