@@ -183,6 +183,17 @@ python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스�
 
 - 입력: `data/raw/api/route_stations_*.json`(경유역 API 캐시), `data/raw/*도시철도역사정보*.xlsx`, `pipeline/subway/corrections.json`(노선 대응·별칭·지선/순환·구간 연결·공유 선로·좌표 보충)
 - 좌표가 없는 역은 `python -m pipeline.subway.supplement_coords`로 Kakao 검색 결과를 보정표에 채운 뒤 다시 빌드한다.
+
+## 역 주변 상가 지표와 DB 적재 (명세서 1단계 C4·C5, 테스트 범위 서울)
+
+```powershell
+python -m pipeline.places.station_metrics   # 서울 역 308곳의 음식점·주점·카페 지표 → data/build/station_metrics.json, docs/graph/station-metrics-report.md
+python -m pipeline.db.load_stage1           # station_group·transit_hub·subway_edge·station_area_metric 전체 교체 적재
+```
+
+- 입력: `data/raw/소상공인시장진흥공단_상가(상권)정보_서울_*.csv` (공공데이터포털에서 받아 넣는다)
+- 적재 전에 백엔드를 `local` 프로필로 한 번 실행해 Flyway V2 로 테이블을 만든다.
+- 적재는 한 트랜잭션이라 실패하면 이전 데이터가 그대로 남고, 여러 번 실행해도 결과가 같다. 기본은 DB 컨테이너 안의 psql 을 쓰며(`docker exec`), 다른 psql 은 `PSQL_CMD` 로 지정한다.
 - 품질 리포트: [docs/graph/subway-graph-report.md](docs/graph/subway-graph-report.md)
 
 ## 다음 단계

@@ -193,6 +193,7 @@ def build() -> dict:
     for st in stations:
         st["commercialActivityPct"] = percentile_rank(food_all, st["area500"]["foodAll"])
     return {"generatedAt": datetime.now().isoformat(timespec="seconds"), "region": TEST_REGION,
+            "graphVersion": graph["graphVersion"],
             "storeSource": src, "storeCount": len(stores),
             "params": {"areaM": AREA_M, "fiveMinM": round(FIVE_MIN_M), "walkFactor": WALK_FACTOR,
                        "walkMPerMin": WALK_M_PER_MIN, "excludedSmall": sorted(EXCLUDED_SMALL)},
