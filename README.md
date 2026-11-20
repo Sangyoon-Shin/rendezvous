@@ -194,6 +194,7 @@ python -m pipeline.db.load_stage1           # station_group·transit_hub·subway
 - 입력: `data/raw/소상공인시장진흥공단_상가(상권)정보_서울_*.csv` (공공데이터포털에서 받아 넣는다)
 - 적재 전에 백엔드를 `local` 프로필로 한 번 실행해 Flyway V2 로 테이블을 만든다.
 - 적재는 한 트랜잭션이라 실패하면 이전 데이터가 그대로 남고, 여러 번 실행해도 결과가 같다. 기본은 DB 컨테이너 안의 psql 을 쓰며(`docker exec`), 다른 psql 은 `PSQL_CMD` 로 지정한다.
+- 추천 후보 기록(`recommendation_candidate`)이 역 데이터를 참조하므로, 기록이 1건이라도 있으면 아무것도 지우지 않고 멈춘다. 기록을 지우고 다시 적재하려면 `--reset-history` 를 붙인다 (후보·지표 기록만 지우고 `recommendation` 작업 행은 남긴다).
 - 품질 리포트: [docs/graph/subway-graph-report.md](docs/graph/subway-graph-report.md)
 
 ## 1단계 추천 API (명세서 1단계 C6, 동기 프로토타입)

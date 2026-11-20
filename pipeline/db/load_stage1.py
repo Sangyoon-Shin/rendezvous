@@ -6,6 +6,9 @@ station_group / transit_hub / subway_edge / station_area_metric 테이블에 넣
 - 테이블은 Flyway V2 가 만든다 (백엔드를 local 프로필로 한 번 실행).
 - 한 트랜잭션 안에서 네 테이블을 비우고 다시 채운다. 여러 번 실행해도 결과가 같다.
   중간에 실패하면 전부 되돌아가 이전 데이터가 남는다.
+- 추천 기록(recommendation_candidate, Flyway V3)이 station_group 을 참조하므로 함께 비워야 TRUNCATE 가 된다.
+  분석용 기록(명세서 22장)을 몰래 지우지 않도록, 기록이 1건이라도 있으면 아무것도 지우지 않고 멈춘다.
+  기록을 지우고 적재하려면 --reset-history (후보·지표 기록만 지우고 recommendation 작업 행은 남긴다).
 - 추가 라이브러리 없이 SQL 을 만들어 psql 로 실행한다. 기본은 DB 컨테이너 안의 psql
   (docker exec -i meetpoint-db psql ...). 다른 psql 을 쓰려면 PSQL_CMD 환경 변수로 바꾼다.
   비밀번호는 다루지 않는다 (컨테이너 안 로컬 접속).
@@ -13,6 +16,7 @@ station_group / transit_hub / subway_edge / station_area_metric 테이블에 넣
 실행 (프로젝트 루트):
   python -m pipeline.db.load_stage1            # 적재
   python -m pipeline.db.load_stage1 --sql-only # data/build/load_stage1.sql 만 만든다
+  python -m pipeline.db.load_stage1 --reset-history # 추천 후보 기록을 지우고 적재
 """
 from __future__ import annotations
 
@@ -32,6 +36,9 @@ GRAPH = ROOT / "data" / "build" / "subway_graph.json"
 METRICS = ROOT / "data" / "build" / "station_metrics.json"
 SQL_OUT = ROOT / "data" / "build" / "load_stage1.sql"
 TABLES = ["station_area_metric", "subway_edge", "transit_hub", "station_group"]
+# station_group 을 참조하는 추천 기록 (V3). 비어 있어도 TRUNCATE 목록에 있어야 PostgreSQL 이 허용한다.
+HISTORY_TABLES = ["recommendation_metric", "recommendation_candidate"]
+HISTORY_GUARD_MESSAGE = "추천 기록(recommendation_candidate)이 있어 적재를 멈춤"
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -100,7 +107,7 @@ def data_as_of(store_source: str) -> str:
     return f"{m.group(1)}-{m.group(2)}"
 
 
-def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
+def build_sql(graph: dict, metrics: dict, reset_history: bool = False) -> tuple[str, dict]:
     version = graph["graphVersion"]
     if metrics.get("graphVersion") != version:
         raise SystemExit(f"지표({metrics.get('graphVersion')})와 그래프({version}) 버전이 다름: "
@@ -140,7 +147,11 @@ def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
 
     counts = {"station_group": len(group_rows), "transit_hub": len(hub_rows), "subway_edge": len(edge_rows),
               "station_area_metric": len(metric_rows)}
-    sql = ["\\set ON_ERROR_STOP on", "BEGIN;", f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY;"]
+    sql = ["\\set ON_ERROR_STOP on", "BEGIN;"]
+    if not reset_history:
+        sql.append("DO $$ BEGIN IF EXISTS (SELECT 1 FROM recommendation_candidate) THEN "
+                   f"RAISE EXCEPTION '{HISTORY_GUARD_MESSAGE}'; END IF; END $$;")
+    sql.append(f"TRUNCATE {', '.join(TABLES + HISTORY_TABLES)} RESTART IDENTITY;")
     sql += insert("station_group", ["id", "name", "point", "address", "graph_version"], group_rows)
     sql += insert("transit_hub", ["id", "type", "line_code", "line_name", "name", "station_group_id", "point",
                                   "coord_source", "address", "source_ids", "graph_version"], hub_rows)
@@ -185,6 +196,9 @@ def run_psql(sql: str) -> str:
     if r.returncode != 0:
         if "does not exist" in err and "relation" in err:
             err += "\n→ 테이블이 없음: 백엔드를 local 프로필로 한 번 실행해 Flyway V2 를 적용하세요."
+        if HISTORY_GUARD_MESSAGE in err:
+            err += ("\n→ 아무것도 지우지 않았습니다. 추천 후보 기록을 지우고 적재하려면 --reset-history 를 붙이세요"
+                    " (recommendation 작업 행은 남고, 후보·지표 기록만 지워집니다).")
         raise SystemExit(f"psql 실패 (exit {r.returncode}):\n{err.strip()}")
     return out
 
@@ -192,13 +206,15 @@ def run_psql(sql: str) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sql-only", action="store_true", help="SQL 파일만 만들고 실행하지 않음")
+    ap.add_argument("--reset-history", action="store_true",
+                    help="추천 후보·지표 기록(recommendation_candidate·recommendation_metric)을 지우고 적재")
     args = ap.parse_args()
     for f in (GRAPH, METRICS):
         if not f.exists():
             raise SystemExit(f"{f.relative_to(ROOT)} 없음: build_graph → station_metrics 순서로 먼저 실행")
     graph = json.loads(GRAPH.read_text(encoding="utf-8"))
     metrics = json.loads(METRICS.read_text(encoding="utf-8"))
-    sql, counts = build_sql(graph, metrics)
+    sql, counts = build_sql(graph, metrics, reset_history=args.reset_history)
     SQL_OUT.write_text(sql, encoding="utf-8")
     print(f"SQL {SQL_OUT.relative_to(ROOT)} ({counts})")
     if args.sql_only:
