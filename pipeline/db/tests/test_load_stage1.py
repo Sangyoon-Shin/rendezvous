@@ -27,7 +27,11 @@ METRICS = {"graphVersion": "v1", "region": "서울", "generatedAt": "2026-11-19T
            "stations": [{"groupId": "G1", "area500": {"restaurant": 5, "bar": 1, "cafe": 2, "dessert": 0, "foodAll": 8},
                          "restaurantSmallKinds500": 3, "restaurantMidEntropy500": 0.5, "commercialActivityPct": 50.0,
                          "benefitInputs": {"menuSmallKinds5min": 2, "cafesNearFoodCluster5min": 1, "barsNearFoodCluster5min": 0,
-                                           "walkToFoodClusterMin": None, "cafes5min": 1, "estimated": True}}]}
+                                           "walkToFoodClusterMin": None, "cafes5min": 1, "estimated": True},
+                         # D-41 여가 업소
+                         "leisure500": {"karaoke": 3, "pcGame": 1, "study": 2, "sports": 4, "sportsKinds": 2,
+                                        "bowling": 0, "billiards": 3, "boardgame": 1},
+                         "leisure5min": {"karaoke": 1, "study": 1, "sports": 2, "boardgame": 0}}]}
 
 
 class BuildSqlTest(unittest.TestCase):

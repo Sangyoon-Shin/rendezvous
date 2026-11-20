@@ -94,10 +94,24 @@ METRIC_PATHS = {
     "bars_near_food_cluster_5min": ("benefitInputs", "barsNearFoodCluster5min"),
     "walk_to_food_cluster_min": ("benefitInputs", "walkToFoodClusterMin"),
     "cafes_5min": ("benefitInputs", "cafes5min"),
+    # 여가 업소 (D-41)
+    "karaoke_500m": ("leisure500", "karaoke"),
+    "pc_game_500m": ("leisure500", "pcGame"),
+    "study_500m": ("leisure500", "study"),
+    "sports_500m": ("leisure500", "sports"),
+    "sports_kinds_500m": ("leisure500", "sportsKinds"),
+    "bowling_500m": ("leisure500", "bowling"),
+    "billiards_500m": ("leisure500", "billiards"),
+    "boardgame_500m": ("leisure500", "boardgame"),
+    "karaoke_5min": ("leisure5min", "karaoke"),
+    "study_5min": ("leisure5min", "study"),
+    "sports_5min": ("leisure5min", "sports"),
+    "boardgame_5min": ("leisure5min", "boardgame"),
 }
 # 직선거리 도보 추정이 들어간 지표 (문구에 '약')
 ESTIMATED_METRICS = {"menu_small_kinds_5min", "cafes_near_food_cluster_5min", "bars_near_food_cluster_5min",
-                     "walk_to_food_cluster_min", "cafes_5min"}
+                     "walk_to_food_cluster_min", "cafes_5min",
+                     "karaoke_5min", "study_5min", "sports_5min", "boardgame_5min"}
 
 
 def data_as_of(store_source: str) -> str:
