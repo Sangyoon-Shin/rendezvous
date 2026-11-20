@@ -343,6 +343,9 @@ public class RecommendationJobService {
         Map<String, Object> s = new java.util.LinkedHashMap<>();
         s.put("subpurposeCode", request.subpurposeCode().name());
         s.put("participants", participants);
+        if (!request.excluded().isEmpty()) {
+            s.put("excludeStationIds", request.excluded());   // D-40: 재현용 (역 id 만, 개인정보 아님)
+        }
         s.put("coordinatesStored", false);
         return s;
     }

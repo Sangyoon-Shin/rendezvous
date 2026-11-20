@@ -194,8 +194,10 @@ public class PrototypeRecommendationService {
         } else {
             candidates = List.copyOf(data.all());
         }
+        Set<String> excludedIds = Set.copyOf(request.excluded());
         for (StationArea a : candidates) {
-            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose))) {
+            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose)
+                    || excludedIds.contains(a.id()))) {   // D-40: 사용자가 뺀 후보
                 continue;
             }
             double[] est = new double[n];

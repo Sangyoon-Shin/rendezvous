@@ -13,6 +13,7 @@ import com.example.meetpoint.recommendation.RecommendationJobService;
 import com.example.meetpoint.recommendation.RecommendationJobService.JobView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -136,9 +137,11 @@ public class MeetingController {
     public ResponseEntity<JobView> recommend(
             @PathVariable String shareToken,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
-            @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method) {
+            @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method,
+            @Valid @RequestBody(required = false) MeetingDtos.RecommendRequest body) {
         return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
-                .body(service.recommend(shareToken, auth, method));
+                .body(service.recommend(shareToken, auth, method,
+                        body == null || body.excludeStationIds() == null ? List.of() : body.excludeStationIds()));
     }
 
     /** 추천 상태·결과 (X-Share-Token 필수, 참여자 토큰이 있으면 본인 경로 상세 포함). */

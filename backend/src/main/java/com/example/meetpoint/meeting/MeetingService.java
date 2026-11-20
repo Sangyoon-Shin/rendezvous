@@ -202,6 +202,12 @@ public class MeetingService {
 
     /** 주최자가 추천 실행. 실행 중인 작업이 있으면 그것을 돌려준다 (14.3). */
     public JobView recommend(String shareToken, String authorization, RecommendationJobService.Method method) {
+        return recommend(shareToken, authorization, method, List.of());
+    }
+
+    /** @param excludeStationIds 후보에서 뺄 역 (D-40 "이 후보 빼고 다시"). 빈 목록이면 제외 없음 */
+    public JobView recommend(String shareToken, String authorization, RecommendationJobService.Method method,
+                             List<String> excludeStationIds) {
         Meeting m = meeting(shareToken);
         requireHost(m, authorization);
         List<Participant> ps = repo.participants(m.id());
@@ -222,7 +228,8 @@ public class MeetingService {
                     p.maxTravelMinutes(), p.maxTransfers(), p.maxWalkingMinutes(),
                     TransitPreference.valueOf(p.preference())));
         }
-        var request = new PrototypeRecommendationRequest(Subpurpose.valueOf(m.subpurposeCode()), input);
+        var request = new PrototypeRecommendationRequest(Subpurpose.valueOf(m.subpurposeCode()), input,
+                excludeStationIds == null || excludeStationIds.isEmpty() ? null : List.copyOf(excludeStationIds));
         var ref = new RecommendationJobService.MeetingRef(m.id(), ps.stream().map(Participant::id).toList(),
                 ps.stream().map(Participant::version).toList());
         JobView job = jobs.start(request, method, ref);

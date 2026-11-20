@@ -248,6 +248,36 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
+    void d40_excludedStationsNeverComeBack() {
+        RecommendationResult first = run(city(), Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 60), p("나", "S1", 60));
+        String top = first.recommendations().get(0).candidateAreaId();
+
+        // "이 후보 빼고 다시"
+        RecommendationResult again = service.recommend(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60)), List.of(top)), city(), Fixtures.routes(4, Map.of(), Map.of()));
+        assertThat(again.recommendations()).isNotEmpty()
+                .noneSatisfy(c -> assertThat(c.candidateAreaId()).isEqualTo(top));
+
+        // "다른 후보 보기": 보여 준 곳을 모두 빼면 겹치지 않는 후보만
+        List<String> shown = first.recommendations().stream().map(Card::candidateAreaId).toList();
+        RecommendationResult others = service.recommend(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60)), shown), city(), Fixtures.routes(4, Map.of(), Map.of()));
+        assertThat(others.recommendations()).extracting(Card::candidateAreaId).doesNotContainAnyElementsOf(shown);
+    }
+
+    @Test
+    void d40_snapshotRecordsExclusions() {
+        var request = new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60)), List.of("S6"));
+        var snap = RecommendationJobService.snapshot(request, List.of("S0역 근처", "S1역 근처"), null);
+        assertThat(snap.get("excludeStationIds")).isEqualTo(List.of("S6"));
+        var none = RecommendationJobService.snapshot(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60))), List.of("a", "b"), null);
+        assertThat(none).doesNotContainKey("excludeStationIds");
+    }
+
+    @Test
     void routeCallsStayWithinBudget() {
         RecommendationResult r = run(city(), Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
                 p("가", "S0", 60), p("나", "S7", 60), p("다", "S3", 60), p("라", "S5", 60), p("마", "S1", 60));

@@ -74,6 +74,10 @@ public final class MeetingDtos {
                               boolean host, Long myParticipantId, Decision decision) {
     }
 
+    /** 추천 실행 옵션 (본문 없이 보내도 된다). excludeStationIds: 후보에서 뺄 역 묶음 id (D-40) */
+    public record RecommendRequest(@Size(max = 30) List<@NotBlank @Size(max = 16) String> excludeStationIds) {
+    }
+
     // ------------------------------------------------------------ 투표·확정 (D-37)
 
     /** 참여자 투표 또는 주최자 확정. 대상은 가장 최근 추천의 결과 카드에 나온 후보만. */
