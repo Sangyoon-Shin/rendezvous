@@ -71,8 +71,9 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
             } catch (NumberFormatException e) {
                 distance = 0;
             }
+            String phone = d.path("phone").asString("");
             out.add(new Place("kakao:" + d.path("id").asString(""), d.path("place_name").asString(""), category,
-                    detail, address, distance, d.path("place_url").asString(null)));
+                    detail, address, distance, d.path("place_url").asString(null), phone.isBlank() ? null : phone));
         }
         return out;
     }

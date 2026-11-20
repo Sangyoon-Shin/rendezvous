@@ -111,7 +111,7 @@ class MeetingDbTest {
         repo = new MeetingRepository(beans.getBeanProvider(DataSource.class),
                 beans.getBeanProvider(PlatformTransactionManager.class));
         stations = new StationDataRepository(beans.getBeanProvider(DataSource.class),
-                new RecommendationProperties("서울", "kakao", 40, 4));
+                new RecommendationProperties("서울,경기,인천", "kakao", 40, 4));
     }
 
     @AfterEach
@@ -156,7 +156,8 @@ class MeetingDbTest {
                 "10.0.0.2");
         var b = s.join(m.shareToken(), new JoinRequest("지은", null, station("강남"), null, 1, null, null), "10.0.0.3");
         assertThat(a.participant().displayLocation()).endsWith("역 근처");
-        assertThat(b.participant().maxTravelMinutes()).isEqualTo(60);
+        assertThat(b.participant().maxTravelMinutes())
+                .isEqualTo(PrototypeRecommendationRequest.Participant.DEFAULT_MAX_TRAVEL_MINUTES).isEqualTo(45);
 
         // 이름 중복
         assertThatThrownBy(() -> s.join(m.shareToken(), new JoinRequest("민수", home, null, 40, null, null, null), "x"))
@@ -229,6 +230,154 @@ class MeetingDbTest {
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
+    /** 모임에 끝난 추천 기록을 직접 넣는다 (가짜 계산은 DB 에 기록하지 않으므로). 결과 카드: shown 순서대로 1·2…위. */
+    private static String insertRecommendation(String shareToken, Instant createdAt, List<String> shown, String hidden) {
+        String id = "test" + Tokens.newToken().substring(0, 20);
+        jdbc.update("""
+                INSERT INTO recommendation (id, method, status, stage, subpurpose_code, input_snapshot, created_at,
+                    meeting_id)
+                SELECT ?, 'PURPOSE_FIT', 'DONE', 'DONE', 'DINING_MEAL', '{}'::jsonb, ?, id FROM meeting
+                WHERE share_token_hash = ?""", id, java.sql.Timestamp.from(createdAt), Tokens.hash(shareToken));
+        for (int i = 0; i < shown.size(); i++) {
+            jdbc.update("""
+                    INSERT INTO recommendation_candidate (recommendation_id, station_group_id, display_rank, score_a,
+                        final_score, estimated_minutes) VALUES (?, ?, ?, 80, 80, '[20, 20]'::jsonb)""",
+                    id, shown.get(i), i + 1);
+        }
+        jdbc.update("""
+                INSERT INTO recommendation_candidate (recommendation_id, station_group_id, score_a, final_score,
+                    estimated_minutes, excluded_reason) VALUES (?, ?, 70, 70, '[20, 20]'::jsonb, 'NOT_SELECTED')""",
+                id, hidden);
+        return id;
+    }
+
+    private static ErrorCode code(Throwable e) {
+        return ((BusinessException) e).errorCode();
+    }
+
+    @Test
+    void d37_votesAndHostConfirmationFollowTheLatestRecommendation() {
+        assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass('meeting_vote') IS NOT NULL",
+                Boolean.class)), "V6 미적용");
+        MeetingService s = service();
+        var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, null), "10.0.1.1");
+        created.add(m.shareToken());
+        var a = s.join(m.shareToken(), new JoinRequest("민수", null, station("홍대입구"), null, null, null, null), "a");
+        var b = s.join(m.shareToken(), new JoinRequest("지은", null, station("강남"), null, null, null, null), "b");
+        String gangnam = station("강남");
+        String hongdae = station("홍대입구");
+        String sinchon = station("신촌");
+
+        // 추천 전에는 고를 것이 없다
+        assertThatThrownBy(() -> s.vote(m.shareToken(), bearer(a.participantToken()),
+                new MeetingDtos.PickRequest("none", gangnam))).satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.CONFLICT));
+
+        String rec1 = insertRecommendation(m.shareToken(), Instant.now().minusSeconds(60), List.of(gangnam, hongdae), sinchon);
+
+        // 참여자 투표, 바꾸기
+        s.vote(m.shareToken(), bearer(a.participantToken()), new MeetingDtos.PickRequest(rec1, gangnam));
+        s.vote(m.shareToken(), bearer(b.participantToken()), new MeetingDtos.PickRequest(rec1, gangnam));
+        var view = s.vote(m.shareToken(), bearer(b.participantToken()), new MeetingDtos.PickRequest(rec1, hongdae));
+        assertThat(view.decision().recommendationId()).isEqualTo(rec1);
+        assertThat(view.decision().myVote()).isEqualTo(hongdae);
+        assertThat(view.decision().tallies()).extracting(MeetingDtos.Tally::stationGroupId, MeetingDtos.Tally::count)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(gangnam, 1),
+                        org.assertj.core.groups.Tuple.tuple(hongdae, 1));
+        assertThat(s.get(m.shareToken(), bearer(a.participantToken())).decision().myVote()).isEqualTo(gangnam);
+
+        // 결과 카드에 없던 후보, 지난 추천, 참여하지 않은 사람(주최자 토큰)은 투표할 수 없다
+        assertThatThrownBy(() -> s.vote(m.shareToken(), bearer(a.participantToken()),
+                new MeetingDtos.PickRequest(rec1, sinchon))).satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.INVALID_INPUT));
+        assertThatThrownBy(() -> s.vote(m.shareToken(), bearer(m.hostToken()),
+                new MeetingDtos.PickRequest(rec1, gangnam))).satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.FORBIDDEN));
+
+        // 확정은 주최자만. 역 이름을 함께 남긴다
+        assertThatThrownBy(() -> s.confirm(m.shareToken(), bearer(a.participantToken()),
+                new MeetingDtos.PickRequest(rec1, gangnam))).satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.FORBIDDEN));
+        var confirmed = s.confirm(m.shareToken(), bearer(m.hostToken()), new MeetingDtos.PickRequest(rec1, gangnam));
+        assertThat(confirmed.decision().confirmed().stationGroupId()).isEqualTo(gangnam);
+        assertThat(confirmed.decision().confirmed().stationName()).startsWith("강남");
+        assertThat(confirmed.decision().confirmed().fromLatestRecommendation()).isTrue();
+        // 참여자 화면에도 보인다
+        assertThat(s.get(m.shareToken(), null).decision().confirmed()).isNotNull();
+
+        // 다시 추천받으면: 표는 새 추천 기준(비어 있음), 확정은 남되 "이전 추천"으로 표시. 지난 추천에는 못 고른다
+        String rec2 = insertRecommendation(m.shareToken(), Instant.now(), List.of(sinchon), gangnam);
+        var after = s.get(m.shareToken(), bearer(a.participantToken())).decision();
+        assertThat(after.recommendationId()).isEqualTo(rec2);
+        assertThat(after.tallies()).isEmpty();
+        assertThat(after.myVote()).isNull();
+        assertThat(after.confirmed().fromLatestRecommendation()).isFalse();
+        assertThatThrownBy(() -> s.vote(m.shareToken(), bearer(a.participantToken()),
+                new MeetingDtos.PickRequest(rec1, gangnam))).satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.CONFLICT));
+
+        // 표 거두기, 나간 참여자의 표는 사라짐, 확정 취소
+        s.vote(m.shareToken(), bearer(a.participantToken()), new MeetingDtos.PickRequest(rec2, sinchon));
+        s.vote(m.shareToken(), bearer(b.participantToken()), new MeetingDtos.PickRequest(rec2, sinchon));
+        assertThat(s.unvote(m.shareToken(), bearer(a.participantToken())).decision().tallies())
+                .singleElement().satisfies(t -> assertThat(t.voters()).containsExactly("지은"));
+        s.deleteParticipant(b.participant().id(), bearer(b.participantToken()));
+        assertThat(s.get(m.shareToken(), null).decision().tallies()).isEmpty();
+        assertThat(s.unconfirm(m.shareToken(), bearer(m.hostToken())).decision().confirmed()).isNull();
+    }
+
+    @Test
+    void d39_hostAddsParticipantsDirectlyAndLinkJoinStaysOptional() {
+        assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT count(*) > 0 FROM information_schema.columns
+                WHERE table_name = 'participant' AND column_name = 'added_by_host'""", Boolean.class)), "V7 미적용");
+        MeetingService s = service();
+        var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, null), "10.0.2.1");
+        created.add(m.shareToken());
+        String host = bearer(m.hostToken());
+
+        // 주최자가 직접 추가: 토큰을 돌려주지 않고, 주최자가 추가했다고 표시
+        var minsu = s.addByHost(m.shareToken(), host,
+                new JoinRequest("민수", null, station("홍대입구"), 40, null, null, null), "h1");
+        var jieun = s.addByHost(m.shareToken(), host,
+                new JoinRequest("지은", new PrototypeRecommendationRequest.Origin("회사", 37.4979, 127.0276), null,
+                        null, 1, null, TransitPreference.SUBWAY_FIRST), "h2");
+        assertThat(minsu.addedByHost()).isTrue();
+        assertThat(minsu.me()).isFalse();
+        assertThat(jieun.displayLocation()).endsWith("역 근처");
+        assertThat(jieun.maxTravelMinutes()).isEqualTo(45);
+
+        // 주최자만 추가할 수 있다, 이름 중복 불가
+        assertThatThrownBy(() -> s.addByHost(m.shareToken(), null,
+                new JoinRequest("하늘", null, station("강남"), null, null, null, null), "h3"))
+                .satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.UNAUTHORIZED));
+        assertThatThrownBy(() -> s.addByHost(m.shareToken(), host,
+                new JoinRequest("민수", null, station("강남"), null, null, null, null), "h4"))
+                .satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.CONFLICT));
+
+        // 원하는 사람은 링크로 직접 참여 (본인 토큰을 받음)
+        var self = s.join(m.shareToken(), new JoinRequest("하늘", null, station("강남"), null, null, null, null), "h5");
+        assertThat(self.participant().addedByHost()).isFalse();
+        assertThat(s.get(m.shareToken(), host).participants())
+                .extracting(MeetingDtos.ParticipantView::nickname, MeetingDtos.ParticipantView::addedByHost)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("민수", true),
+                        org.assertj.core.groups.Tuple.tuple("지은", true),
+                        org.assertj.core.groups.Tuple.tuple("하늘", false));
+
+        // 주최자는 자기가 추가한 사람을 고칠 수 있지만, 링크로 들어온 사람은 본인만 고친다
+        var edited = s.updateParticipant(minsu.id(), host,
+                new UpdateParticipantRequest(null, null, station("신촌"), 50, null, null, null, null, null));
+        assertThat(edited.maxTravelMinutes()).isEqualTo(50);
+        assertThat(edited.displayLocation()).startsWith("신촌");
+        assertThatThrownBy(() -> s.updateParticipant(self.participant().id(), host,
+                new UpdateParticipantRequest(null, null, null, 30, null, null, null, null, null)))
+                .satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.FORBIDDEN));
+        // 링크로 들어온 사람은 남이 추가한 사람을 못 고친다
+        assertThatThrownBy(() -> s.updateParticipant(minsu.id(), bearer(self.participantToken()),
+                new UpdateParticipantRequest(null, null, null, 30, null, null, null, null, null)))
+                .satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.FORBIDDEN));
+
+        // 주최자가 뺄 수 있고, 좌표도 함께 지워진다
+        s.deleteParticipant(jieun.id(), host);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM participant_location WHERE participant_id = ?",
+                Integer.class, jieun.id())).isZero();
+    }
+
     @Test
     void outsideRegionAndMissingTokensAreRejected() {
         MeetingService s = service();
@@ -236,7 +385,15 @@ class MeetingDbTest {
         created.add(m.shareToken());
         assertThatThrownBy(() -> s.join(m.shareToken(), new JoinRequest("부산", new PrototypeRecommendationRequest.Origin(
                 "해운대", 35.1587, 129.1604), null, null, null, null, null), "z"))
-                .satisfies(e -> assertThat(e.getMessage()).contains("테스트 범위"));
+                .satisfies(e -> assertThat(e.getMessage()).contains("추천 범위").contains("서울·경기·인천"));
+        // D-38: 경기·인천 출발지도 받는다 (수원역 근처 좌표, 부평역 id)
+        assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT count(*) > 0 FROM station_area_metric WHERE region LIKE '%경기%'", Boolean.class)), "수도권 지표 미적재");
+        var suwon = s.join(m.shareToken(), new JoinRequest("수원", new PrototypeRecommendationRequest.Origin(
+                "수원역 앞", 37.2662, 127.0002), null, null, null, null, null), "z1");
+        assertThat(suwon.participant().displayLocation()).startsWith("수원").endsWith("역 근처");
+        var bupyeong = s.join(m.shareToken(), new JoinRequest("부평", null, station("부평"), null, null, null, null), "z2");
+        assertThat(bupyeong.participant().displayLocation()).startsWith("부평");
         assertThatThrownBy(() -> s.delete(m.shareToken(), null))
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
         assertThatThrownBy(() -> s.get("nope", null))

@@ -138,7 +138,8 @@ public class RecommendationHistoryRepository {
             ps.setString(2, o.stationGroupId());
             ps.setObject(3, o.rank());
             ps.setDouble(4, o.scoreA());
-            ps.setDouble(5, o.scoreA());   // 1단계 Rank = A (wA = 100)
+            // Rank = A − 이동시간 차이 감점 (D-34). 순위에 들지 못한 후보는 감점을 매기지 않아 A 그대로
+            ps.setDouble(5, o.finalScore() != null ? o.finalScore() : o.scoreA());
             ps.setString(6, estimates);
             ps.setString(7, String.join(",", o.benefitCodes()));
             ps.setString(8, o.excludedReason());

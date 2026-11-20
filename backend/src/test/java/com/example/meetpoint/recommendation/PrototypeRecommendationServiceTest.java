@@ -214,6 +214,40 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
+    void d34_fairRankDeductsOnePointPerMinuteOfSpreadOverTen() {
+        assertThat(RecommendationRules.fairRank(80.0, 0)).isEqualTo(80.0);
+        assertThat(RecommendationRules.fairRank(80.0, 10)).isEqualTo(80.0);
+        assertThat(RecommendationRules.fairRank(80.0, 11)).isEqualTo(79.0);
+        assertThat(RecommendationRules.fairRank(78.1, 24)).isEqualTo(64.1);
+    }
+
+    @Test
+    void d34_someonesHomeStationNoLongerWinsTheTieBreak() {
+        // 시뮬레이션 SEOUL-01 (신도림·강남): 강남은 한 사람 0분·다른 사람 24분, 종각은 22·28분
+        StationData data = city();
+        var home = new RecommendationRules.Passed<Object>(data.area("S0"), 78.1, 24, "home");
+        var fair = new RecommendationRules.Passed<Object>(data.area("S4"), 81.4, 28, "fair");
+        // 감점 없이는 5점 이내 동점 → 최장 시간이 짧은 "누군가의 동네"가 1위였다
+        assertThat(RecommendationRules.rank(List.of(home, fair)).getFirst().payload()).isEqualTo("home");
+
+        var homeFair = new RecommendationRules.Passed<Object>(data.area("S0"),
+                RecommendationRules.fairRank(78.1, 24), 24, "home");
+        var fairFair = new RecommendationRules.Passed<Object>(data.area("S4"),
+                RecommendationRules.fairRank(81.4, 6), 28, "fair");
+        assertThat(RecommendationRules.rank(List.of(homeFair, fairFair))).extracting(p -> p.payload())
+                .containsExactly("fair", "home");
+    }
+
+    @Test
+    void d34_cardsShowPureActivityButRankByFairScore() {
+        RecommendationResult r = run(city(), Fixtures.routes(9, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 90), p("나", "S7", 90));
+        assertThat(r.versions().scoringVersion()).isEqualTo("s5");
+        assertThat(r.recommendations()).isNotEmpty().allSatisfy(c -> assertThat(c.finalScore())
+                .isEqualTo(RecommendationRules.fairRank(c.scores().activity(), c.travel().spreadMinutes())));
+    }
+
+    @Test
     void routeCallsStayWithinBudget() {
         RecommendationResult r = run(city(), Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
                 p("가", "S0", 60), p("나", "S7", 60), p("다", "S3", 60), p("라", "S5", 60), p("마", "S1", 60));

@@ -29,7 +29,7 @@ public enum Subpurpose {
             List.of(Visit.CAFE, Visit.CAFE, Visit.CAFE, Visit.CAFE, Visit.CAFE));
 
     public static final String POLICY_VERSION = "p1-stage1";
-    public static final String SCORING_VERSION = "s4";
+    public static final String SCORING_VERSION = "s5";
 
     private final String label;
     private final String requiredMetric;
@@ -83,7 +83,7 @@ public enum Subpurpose {
         CAFE("facility.count.cafe", "반경 500m 카페", "곳", "cafe_500m", 80),
         FOOD_ALL("facility.count.food_all", "반경 500m 음식점·주점·카페", "곳", "food_all_500m", 480),
         DIVERSITY("commercial.diversity", "반경 500m 음식점 업종 수", "가지", "restaurant_small_kinds_500m", 40),
-        ACTIVITY("commercial.activity_pct", "서울 역 중 상권 활성도 백분위", "%", "commercial_activity_pct", 0);
+        ACTIVITY("commercial.activity_pct", "수도권(서울·경기·인천) 역 중 상권 활성도 백분위", "%", "commercial_activity_pct", 0);
 
         private final String code;
         private final String label;

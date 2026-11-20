@@ -106,7 +106,7 @@ public final class Origins {
                 || StationArea.distanceMeters(lat, lng, nearestInRegion.lat(), nearestInRegion.lon()) > REGION_MAX_METERS
                 || !data.inRegion(byDistance.get(0))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    p.nickname() + "님의 출발지가 1단계 테스트 범위(" + data.region() + ") 밖이에요.");
+                    p.nickname() + "님의 출발지가 추천 범위(" + data.regionLabel() + ") 밖이에요.");
         }
         List<Access> access = byDistance.stream()
                 .map(s -> new Access(s, walkMinutes(StationArea.distanceMeters(lat, lng, s.lat(), s.lon())),

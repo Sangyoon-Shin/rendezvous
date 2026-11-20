@@ -11,8 +11,14 @@ public interface PlaceSearchClient {
 
     /**
      * @param distanceMeters 검색 기준점(역)에서의 직선거리
+     * @param phone          카카오 장소 전화번호 (없으면 null). 예약·영업시간을 직접 확인할 수 있게 그대로 넘긴다
      */
     record Place(String id, String name, String category, String detailCategory, String address,
-                 double distanceMeters, String placeUrl) {
+                 double distanceMeters, String placeUrl, String phone) {
+
+        public Place(String id, String name, String category, String detailCategory, String address,
+                     double distanceMeters, String placeUrl) {
+            this(id, name, category, detailCategory, address, distanceMeters, placeUrl, null);
+        }
     }
 }

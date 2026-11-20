@@ -68,8 +68,13 @@ public record RecommendationResult(
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
+    /**
+     * @param detailCategory 카카오 분류의 마지막 단계 (예: 냉면, 이탈리안). category 와 같으면 null
+     * @param phone          카카오 장소 전화번호 (없으면 null). 영업시간·예약은 제공되지 않아 전화로 확인하도록 안내
+     */
     public record VisitCandidate(String placeId, String name, String category, String address, int walkMinutes,
-                                 boolean walkEstimated, String placeUrl, List<String> unverified) {
+                                 boolean walkEstimated, String placeUrl, List<String> unverified,
+                                 String detailCategory, String phone) {
     }
 
     public record Scores(double activity) {

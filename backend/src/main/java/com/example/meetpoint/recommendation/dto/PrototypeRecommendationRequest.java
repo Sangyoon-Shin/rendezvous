@@ -39,7 +39,7 @@ public record PrototypeRecommendationRequest(
             @Min(0) @Max(60) Integer maxWalkingMinutes,
             TransitPreference preference) {
 
-        public static final int DEFAULT_MAX_TRAVEL_MINUTES = 60;
+        public static final int DEFAULT_MAX_TRAVEL_MINUTES = 45;   // D-35 (기존 60)
 
         /** 선호 없는 형식 (OPTIMAL). */
         public Participant(String nickname, Origin origin, String originStationId, Integer maxTravelMinutes,
