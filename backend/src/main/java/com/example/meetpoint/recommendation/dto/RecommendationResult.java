@@ -98,7 +98,24 @@ public record RecommendationResult(
     public record ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
                                     int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
                                     boolean walkingEstimated, String walkNote, String originNear,
-                                    String preference, Double preferenceScore) {
+                                    String preference, Double preferenceScore,
+                                    NearPoint nearPoint, String routeScope) {
+
+        /** 근처 역 좌표·경로 범위 없이 (기존 호출 형식). */
+        public ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
+                                 int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
+                                 boolean walkingEstimated, String walkNote, String originNear,
+                                 String preference, Double preferenceScore) {
+            this(nickname, durationMinutes, transferCount, walkingMinutes, limitMinutes, withinLimit, legs,
+                    walkingEstimated, walkNote, originNear, preference, preferenceScore, null, null);
+        }
+    }
+
+    /**
+     * 지도에 출발 표시를 찍는 점: 공유용 "○○역 근처"의 역 좌표 (실제 출발 좌표가 아님, D-42).
+     * routeScope (모임 결과에서만): FULL = 전체 구간, TRANSIT_ONLY = 처음·마지막 도보를 뺀 탑승 구간만
+     */
+    public record NearPoint(double lat, double lng) {
     }
 
     public record NoCandidate(List<String> blockingParticipants, Integer nearestMaxMinutes, String message) {

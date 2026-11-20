@@ -1,6 +1,5 @@
 <script setup>
 import { computed } from 'vue'
-import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
@@ -8,8 +7,9 @@ import BasePanel from '@/components/base/BasePanel.vue'
 import { directionsUrl, stationLabel } from '@/config/kakaoLinks'
 
 /**
- * 추천 카드 (명세서 3.5): 지역 이름 → 이곳을 선택하면 → 실제 방문 후보 → 각자 이동시간(참고) → 상세 보기(접힘).
- * 점수·백분위 같은 내부 수치는 상세 보기에만 둔다.
+ * 추천 카드 (명세서 3.5): 지역 이름 → 이동 요약(한 줄) → 장소 특징(이곳을 선택하면·가볼 만한 곳) → 투표·길찾기 → 상세 보기(접힘).
+ * D-43: 사람별 이동 수단·경로는 결과 맨 위 지도 패널이 맡고, 카드는 장소 특징 위주로 둔다.
+ * 사람별 환승·도보 같은 세부 이동 정보와 점수는 상세 보기에만 둔다.
  */
 const props = defineProps({
   card: { type: Object, required: true },
@@ -62,20 +62,32 @@ const glance = computed(() => {
     { key: 'min', label: '가장 짧은 사람', minutes: minMinutes.value, far: false },
   ]
 })
+/** 카드에서 바로 보여야 하는 이동 주의점 (조건 초과·도보·시간 차이). 나머지 이동 정보는 지도 패널에. */
+const tripWarnings = computed(() => {
+  const out = []
+  const over = props.card.participants.filter((p) => !p.withinLimit).map((p) => p.nickname)
+  if (over.length) out.push(`${over.join(', ')}: 설정한 이동 조건 초과`)
+  for (const p of props.card.participants) if (p.walkNote) out.push(`${p.nickname}: ${p.walkNote}`)
+  if (props.card.travel.spreadNote) out.push(props.card.travel.spreadNote)
+  return out
+})
 const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) ? v : v.toFixed(1))
 </script>
 
 <template>
   <BasePanel as="article" padding="lg" class="card">
     <header class="card__head">
-      <div>
+      <span class="rank" :aria-label="card.rank + '순위'">{{ card.rank }}</span>
+      <div class="card__title">
         <p class="lines">{{ card.lines.join(' · ') }}</p>
         <h3>{{ card.displayName }}</h3>
       </div>
       <BaseBadge v-if="pick?.confirmed" tone="good">만날 곳으로 확정</BaseBadge>
     </header>
 
+    <div class="trip">
     <p class="glance" :aria-label="`각자 이동시간 요약${card.travel.estimated ? ' (추정)' : ''}`">
+      <span class="trip__label" aria-hidden="true">이동</span>
       <span v-for="g in glance" :key="g.key" class="glance__item" :class="{ 'glance__item--far': g.far }">
         <span class="glance__who">{{ g.label }}</span>
         <strong>{{ approx }}{{ g.minutes }}분</strong>
@@ -85,10 +97,18 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         <span class="glance__who">차이</span>
         <strong>{{ card.travel.spreadMinutes }}분</strong>
       </span>
+      <BaseBadge v-if="card.travel.estimated" tone="warning">추정</BaseBadge>
     </p>
+    <ul v-if="tripWarnings.length" class="trip__warn">
+      <li v-for="w in tripWarnings" :key="w">{{ w }}</li>
+    </ul>
+    </div>
+
+    <div class="place">
+    <h4 class="place__title">장소 특징</h4>
 
     <section v-if="card.selectionBenefits.length" class="benefits" aria-label="이곳을 선택하면">
-      <h4>이곳을 선택하면</h4>
+      <h5>이곳을 선택하면</h5>
       <ul>
         <li v-for="b in card.selectionBenefits" :key="b.code">
           <strong>{{ b.text }}</strong>
@@ -98,7 +118,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
     </section>
 
     <section class="visits" aria-label="가볼 만한 곳">
-      <h4>가볼 만한 곳</h4>
+      <h5>가볼 만한 곳</h5>
       <ul v-if="card.visitCandidates.length">
         <li v-for="v in card.visitCandidates" :key="v.placeId">
           <a v-if="v.placeUrl" :href="v.placeUrl" target="_blank" rel="noopener noreferrer"
@@ -121,27 +141,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       </p>
     </section>
 
-    <section class="travel" aria-label="각자 이동시간">
-      <h4>
-        각자 이동시간 <span class="muted">(참고)</span>
-        <BaseBadge v-if="card.travel.estimated" tone="warning">추정</BaseBadge>
-      </h4>
-      <ul>
-        <li v-for="p in card.participants" :key="p.nickname" :class="{ far: p.durationMinutes === maxMinutes }">
-          <span class="who">
-            {{ p.nickname }}
-            <span v-if="p.originNear" class="from">{{ p.originNear }}</span>
-          </span>
-          <span class="time">{{ card.travel.estimated ? '약 ' : '' }}{{ p.durationMinutes }}분</span>
-          <span class="meta">
-            환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template><template v-if="PREFERENCE_LABEL[p.preference]"> · {{ PREFERENCE_LABEL[p.preference] }}</template>
-          </span>
-          <BaseBadge v-if="!p.withinLimit" tone="warning" class="row-note">설정한 이동 조건 초과</BaseBadge>
-          <span v-if="p.walkNote" class="walk-note row-note">{{ p.walkNote }}</span>
-        </li>
-      </ul>
-      <BaseAlert v-if="card.travel.spreadNote" tone="warning" class="spread">{{ card.travel.spreadNote }}</BaseAlert>
-    </section>
+    </div>
 
     <section v-if="pick" class="pick" :aria-label="card.displayName + ' 투표'">
       <p class="pick__count" role="status">
@@ -175,6 +175,17 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
     </div>
 
     <BaseDisclosure summary="상세 보기" class="more">
+      <h5>각자 이동 <span class="muted">(참고)</span></h5>
+      <ul class="travel">
+        <li v-for="p in card.participants" :key="p.nickname">
+          <span class="who">{{ p.nickname }}<span v-if="p.originNear" class="from">{{ p.originNear }}</span></span>
+          <span class="time">{{ approx }}{{ p.durationMinutes }}분</span>
+          <span class="meta">
+            환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template><template v-if="PREFERENCE_LABEL[p.preference]"> · {{ PREFERENCE_LABEL[p.preference] }}</template>
+          </span>
+        </li>
+      </ul>
+      <h5>점수·근거</h5>
       <dl>
         <div>
           <dt>목적 적합도</dt>
@@ -202,7 +213,22 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
   gap: var(--space-4);
   border-top: 3px solid var(--color-accent);
 }
-.card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; }
+.card__head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
+.card__title { flex: 1; min-width: 0; }
+/* 순위 배지 (9355b1f 에 있던 것) */
+.rank {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
 .pick {
   display: flex;
   flex-wrap: wrap;
@@ -215,8 +241,22 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 .pick__count { margin: 0; font-size: var(--font-sm); }
 .pick__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .pick__actions :deep(.btn) { min-height: 44px; }
+.trip { display: grid; gap: 6px; margin-top: calc(-1 * var(--space-2)); }
+.trip__label { align-self: center; font-size: 12px; font-weight: 700; color: var(--color-text-muted); margin-right: 2px; }
+.trip__warn { display: grid; gap: 2px; font-size: 12px; color: var(--color-warn); }
+.trip__warn li::before { content: '! '; font-weight: 700; }
+.place {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.place__title { margin: 0; font-size: 14px; color: var(--color-text); }
+h5 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
+.more h5 { margin: var(--space-2) 0 4px; }
 .glance {
-  margin: calc(-1 * var(--space-2)) 0 0;
+  margin: 0;
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -280,7 +320,7 @@ ul {
   border-radius: 10px;
   padding: 12px 14px;
 }
-.benefits h4 {
+.benefits h5 {
   color: var(--color-accent-text);
 }
 .benefits li + li {
@@ -346,25 +386,9 @@ ul {
   font-size: 12px;
   color: var(--color-text-muted);
 }
-.row-note {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-.walk-note {
-  font-size: 12px;
-  color: var(--color-warn);
-}
 .time {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-.travel li.far .time {
-  color: var(--color-text);
-}
-.spread {
-  margin-top: 6px;
-  padding: 6px 10px;
-  font-size: var(--font-sm);
 }
 .more dl {
   margin: 0;

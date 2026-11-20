@@ -39,9 +39,13 @@ function pickFor(card) {
 }
 
 const id = useId()
+// 후보 비교만 펼치는 패널. 지도·경로·이동수단 그래프는 결과 맨 위에 항상 보인다
+// (385253d 개편 때 접힌 패널로 들어갔던 것을 9355b1f 처럼 되돌림)
 const view = ref(null)
 const heading = ref(null)
+const mapPanel = ref(null)
 const selected = ref(null)
+const allWithin = computed(() => props.cards.every((card) => card.travel.allWithinLimits))
 const mapCard = computed(() => props.cards.find((card) => card.candidateAreaId === selected.value) ?? props.cards[0])
 const shortestMax = computed(() => Math.min(...props.cards.map((card) => card.travel.maxMinutes)))
 const sections = [
@@ -70,11 +74,17 @@ function caveats(card) {
   return notes
 }
 
-async function openPanel(next, candidateId) {
-  if (candidateId) selected.value = candidateId
+async function openPanel(next) {
   view.value = next
   await nextTick()
   heading.value?.focus()
+}
+
+/** 카드의 "경로 보기": 위 지도를 그 후보로 바꾸고 지도로 스크롤 */
+async function showRoute(candidateId) {
+  selected.value = candidateId
+  await nextTick()
+  mapPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 </script>
 
@@ -85,18 +95,25 @@ async function openPanel(next, candidateId) {
         <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ cards.length }}곳</p>
         <h2 :id="id + '-title'">이번 모임, 어디에서 만날까요?</h2>
         <p>{{ commonSummary || '장소마다 모임에 좋은 점을 보고, 각자의 이동도 확인해 보세요.' }}</p>
+        <p v-if="allWithin" class="guide-note">모두 각자의 최대 이동시간 안에 있어요. 목적에 맞는 순서예요.</p>
       </div>
       <div class="guide-actions">
         <BaseButton v-if="cards.length > 1" :pressed="view === 'compare'"
           @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
-        <BaseButton v-if="mapCard?.arrivalPoint" :pressed="view === 'map'"
-          @click="openPanel(view === 'map' ? null : 'map')">지도·경로 보기</BaseButton>
         <BaseButton v-if="canExclude" variant="ghost" @click="emit('others')">다른 후보 보기</BaseButton>
       </div>
     </header>
 
-    <section v-if="view" class="guide-panel" :aria-labelledby="id + '-panel'">
-      <h3 :id="id + '-panel'" ref="heading" tabindex="-1">{{ view === 'compare' ? '후보별 차이' : '지도에서 이동 경로 보기' }}</h3>
+    <!-- 지도·참여자별 경로·이동수단 비율 그래프: 결과 맨 위에 항상 -->
+    <section v-if="mapCard?.arrivalPoint" ref="mapPanel" class="guide-panel map-panel" :aria-labelledby="id + '-map'">
+      <h3 :id="id + '-map'">이동 경로와 이동 수단</h3>
+      <CandidateRouteMap :card="mapCard" :cards="cards.filter((card) => card.arrivalPoint)"
+        :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname"
+        @select="selected = $event" />
+    </section>
+
+    <section v-if="view === 'compare'" class="guide-panel" :aria-labelledby="id + '-panel'">
+      <h3 :id="id + '-panel'" ref="heading" tabindex="-1">후보별 차이</h3>
       <template v-if="view === 'compare'">
         <section v-for="section in sections" :key="section.key" class="comparison-group">
           <h4>{{ section.label }}</h4>
@@ -125,15 +142,16 @@ async function openPanel(next, candidateId) {
           </ul>
         </section>
       </template>
-      <CandidateRouteMap v-else-if="mapCard?.arrivalPoint" :card="mapCard" :cards="cards.filter((card) => card.arrivalPoint)"
-        :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname"
-        @select="selected = $event" />
     </section>
 
+    <header class="cards-head">
+      <h3 :id="id + '-cards'">장소별 특징</h3>
+      <p>후보마다 모임에 좋은 점과 가볼 만한 곳이에요. 각자의 이동 수단·경로는 위 지도에서 볼 수 있어요.</p>
+    </header>
     <div class="guide-cards">
       <ResultCard v-for="card in cards" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
         :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
-        @route="openPanel('map', card.candidateAreaId)"
+        @route="showRoute(card.candidateAreaId)"
         @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
         @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
     </div>
@@ -151,6 +169,11 @@ async function openPanel(next, candidateId) {
 .guide-header h2 { margin: 3px 0 8px; font: 700 clamp(24px, 4vw, 38px)/1.2 var(--font-editorial); letter-spacing: -.06em; }
 .guide-header p { margin: 0; color: var(--color-text-muted); }
 .guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
+.guide-header .guide-note { margin-top: 4px; font-size: var(--font-sm); }
+.map-panel { scroll-margin-top: 16px; }
+.cards-head { margin-top: var(--space-2); }
+.cards-head h3 { margin: 0; font: 700 23px/1.3 var(--font-editorial); }
+.cards-head p { margin: 4px 0 0; color: var(--color-text-muted); font-size: var(--font-sm); }
 .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .guide-actions :deep(button) { min-height: 44px; }
 .guide-actions :deep([aria-pressed='true']) { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }

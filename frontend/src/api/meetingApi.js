@@ -51,9 +51,10 @@ export async function startMeetingRecommendation(shareToken, hostToken, excludeS
 }
 
 /** 추천 상태·결과. 참여자 토큰이 있으면 본인 경로 상세가 포함된다 */
-export async function fetchMeetingRecommendation(id, shareToken, participantToken) {
+export async function fetchMeetingRecommendation(id, shareToken, participantToken, hostToken) {
   const { data } = await http.get('/api/recommendations/' + encodeURIComponent(id), {
-    headers: { 'X-Share-Token': shareToken, ...auth(participantToken) },
+    // 주최자 토큰(선택): 주최자가 직접 넣은 참여자의 경로를 전체로 받는다 (D-42)
+    headers: { 'X-Share-Token': shareToken, ...auth(participantToken), ...(hostToken ? { 'X-Host-Token': hostToken } : {}) },
   })
   return data
 }

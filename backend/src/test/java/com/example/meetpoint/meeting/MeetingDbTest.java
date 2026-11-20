@@ -199,7 +199,10 @@ class MeetingDbTest {
         var travels = asMinsu.result().recommendations().get(0).participants();
         assertThat(travels.get(0).nickname()).isEqualTo("민수");
         assertThat(travels.get(0).legs()).isNotEmpty();
-        assertThat(travels.get(1).legs()).isNull();
+        // 다른 사람은 탑승 구간만 (가짜 계산은 지하철 구간 하나라 그대로 남는다, D-42)
+        assertThat(travels.get(1).routeScope()).isEqualTo("TRANSIT_ONLY");
+        assertThat(travels.get(1).legs()).allSatisfy(l -> assertThat(l.mode()).isNotEqualTo(TransitRouteClient.Mode.WALKING));
+        assertThat(travels.get(1).walkingMinutes()).isNull();
         assertThat(asMinsu.stale()).isFalse();
 
         // 입력이 바뀌면 stale

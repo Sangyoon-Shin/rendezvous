@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   cancelConfirmation,
@@ -100,7 +100,7 @@ async function load() {
 async function refreshJob(id) {
   const request = ++jobRequest
   try {
-    const result = await fetchMeetingRecommendation(id, share, tokens.value.participantToken)
+    const result = await fetchMeetingRecommendation(id, share, tokens.value.participantToken, tokens.value.hostToken)
     if (request !== jobRequest) return
     job.value = result
     if (!job.value.finishedAt) schedulePoll(id)
@@ -222,8 +222,24 @@ const kick = (p) =>
 // D-40: 주최자가 뺀 후보 [{ id, name }] (이 화면에서만 기억, "추천 받기"로 새로 시작하면 비움)
 const excluded = ref([])
 
+// 추천 시작 오류(한도 초과 등)는 페이지 맨 위가 아니라 "추천 받기" 버튼 옆에 보여 준다.
+// 맨 위에만 띄우면 버튼을 눌러도 아무 반응이 없는 것처럼 보였음 (2026-11-20)
+const recommendError = ref(null)
+const recommendAlert = ref(null)
+
 const recommend = (keepExcluded = false) =>
   act(async () => {
+    recommendError.value = null
+    try {
+      await startRecommendation(keepExcluded)
+    } catch (e) {
+      recommendError.value = e
+      await nextTick()
+      recommendAlert.value?.$el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    }
+  })
+
+async function startRecommendation(keepExcluded) {
     if (keepExcluded !== true) excluded.value = []
     if (decision.value?.tallies?.length
         && !confirm('다시 추천받으면 지금 후보의 표는 새 후보 기준으로 처음부터 다시 모아요. 계속할까요?')) return
@@ -231,7 +247,7 @@ const recommend = (keepExcluded = false) =>
     const started = await startMeetingRecommendation(share, tokens.value.hostToken, excluded.value.map((x) => x.id))
     await refreshJob(started.jobId)
     await load()
-  })
+}
 
 const removeMeeting = () =>
   act(async () => {
@@ -451,6 +467,8 @@ onBeforeUnmount(() => {
         <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
+      <BaseAlert v-if="recommendError" ref="recommendAlert" tone="error"
+        title="추천을 시작하지 못했어요." class="recommend-error">{{ recommendError.message }}</BaseAlert>
     </BasePanel>
 
     <section class="results">
@@ -536,6 +554,7 @@ onBeforeUnmount(() => {
 .form-grid .wide {
   grid-column: span 3;
 }
+.recommend-error { margin-top: var(--space-3); }
 .row {
   display: flex;
   flex-wrap: wrap;

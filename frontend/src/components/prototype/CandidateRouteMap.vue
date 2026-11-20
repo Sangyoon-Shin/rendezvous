@@ -31,16 +31,31 @@ let disposed = false
 
 const validPoint = (point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lng)
 const pointKey = ({ lat, lng }) => lat + ',' + lng
+/**
+ * 참여자별 출발 표시와 경로 (D-42).
+ * - 빠른 추천: 이 브라우저에서 넣은 실제 출발지 + 전체 구간
+ * - 모임 FULL(본인, 주최자가 볼 때 주최자가 넣은 참여자): 첫 구간 시작점에 출발 표시 + 전체 구간
+ * - 모임 TRANSIT_ONLY(그 밖): "○○역 근처"의 역 좌표에 출발 표시 + 탑승 구간. 집 근처 도보는 서버가 빼서 보낸다
+ */
 const routes = computed(() => props.card.participants.map((participant, index) => {
-  const privateRoute = props.sharedMeeting && participant.nickname !== props.viewerNickname
-  const origin = props.sharedMeeting ? null : props.origins[participant.nickname]
-  const legs = privateRoute ? [] : (participant.legs ?? [])
-  const sameStation = origin?.id === props.card.candidateAreaId
+  const legs = participant.legs ?? []
+  const partial = props.sharedMeeting && participant.routeScope !== 'FULL'
+  const firstPoint = legs.flatMap((leg) => leg.points ?? []).find(validPoint)
+  const near = validPoint(participant.nearPoint)
+    ? { id: null, name: participant.originNear, lat: participant.nearPoint.lat, lng: participant.nearPoint.lng }
+    : null
+  const origin = !props.sharedMeeting
+    ? props.origins[participant.nickname]
+    : partial
+      ? near
+      : (firstPoint ? { id: null, name: participant.originNear, lat: firstPoint.lat, lng: firstPoint.lng } : near)
+  const sameStation = (origin?.id && origin.id === props.card.candidateAreaId)
+    || (props.sharedMeeting && participant.durationMinutes === 0)
   return {
     ...participant,
     origin,
     legs,
-    privateRoute,
+    partial,
     color: colors[index],
     sameStation,
     hasLine: legs.some((leg) => (leg.points?.filter(validPoint).length ?? 0) >= 2),
@@ -137,6 +152,12 @@ function renderMap() {
         points.forEach((point) => locations.set(pointKey(point), point))
         addLine(points, route, false)
       }
+      if (route.partial) {
+        // 집 근처 도보는 빠져 있다: 역 근처 표시 → 첫 탑승 지점, 마지막 하차 지점 → 도착역을 점선으로 잇는다
+        const all = route.legs.flatMap((leg) => leg.points?.filter(validPoint) ?? [])
+        if (validPoint(route.origin)) addLine([route.origin, all[0]], route, true)
+        addLine([all[all.length - 1], destination], route, true)
+      }
     } else if (validPoint(route.origin) && pointKey(route.origin) !== pointKey(destination)) {
       addLine([route.origin, destination], route, true)
     }
@@ -222,11 +243,10 @@ onBeforeUnmount(() => {
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
     <p v-if="sharedMeeting" class="muted route-note">
-      공유 모임에서는 본인의 상세 경로만 볼 수 있어요. 다른 참여자는 이동시간과 환승 횟수를 확인할 수 있어요.
+      다른 참여자는 집 위치가 드러나지 않게 "○○역 근처"에 표시하고, 지하철·버스를 탄 구간만 그려요.
     </p>
     <p v-if="mapState === 'ready'" class="muted route-note">
-      실선은 카카오에서 받은 경로 구간이에요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
-      <template v-if="!sharedMeeting">점선은 출발지와 도착역을 잇는 위치 표시예요.</template>
+      실선은 카카오에서 받은 경로 구간, 점선은 출발 표시·도착역과 이어 주는 위치 표시예요. 첫·마지막 도보 등이 빠질 수 있어요.
     </p>
     <ul class="route-list">
       <li v-for="(route, idx) in routes" :key="route.nickname">
@@ -235,29 +255,28 @@ onBeforeUnmount(() => {
           class="route-item"
           :style="{ '--route-color': route.color }"
           :aria-pressed="activeRoute === route.nickname"
-          :disabled="mapState !== 'ready' || route.privateRoute || route.sameStation || (!route.hasLine && !validPoint(route.origin))"
+          :disabled="mapState !== 'ready' || route.sameStation || (!route.hasLine && !validPoint(route.origin))"
           @click="toggleRoute(route.nickname)"
         >
           <span class="route-person">{{ route.nickname }}<template v-if="route.origin?.name || route.originNear"> · {{ route.origin?.name || route.originNear }}</template></span>
           <strong>{{ card.travel.estimated ? '약 ' : '' }}{{ route.durationMinutes }}분</strong>
           <span v-if="route.sameStation" class="muted">출발지가 도착역이에요.</span>
-          <span v-else-if="route.privateRoute" class="muted">환승 {{ route.transferCount }}회 · 상세 경로 비공개</span>
           <span v-else-if="route.legs.length" class="muted">
             {{ route.legs.map((leg) => labels[leg.mode] ?? labels.UNKNOWN).join(' → ') }}
-            · 환승 {{ route.transferCount }}회
+            · 환승 {{ route.transferCount }}회<template v-if="route.partial"> · 집 근처 도보는 비공개</template>
           </span>
           <span v-else class="muted">교통수단 미확인 · 환승 {{ route.transferCount }}회</span>
           <span v-if="!route.withinLimit" class="muted">설정한 이동 조건 초과</span>
         </button>
         <TravelFlow
-          v-if="!route.sameStation && !route.privateRoute && (!sharedMeeting || route.legs.length)"
+          v-if="!route.sameStation && !route.partial && route.legs.length"
           :participant="route"
           :estimated-mode="card.travel.estimated"
           :uid="'flow-' + card.candidateAreaId + '-' + idx"
         />
       </li>
     </ul>
-    <p v-if="!card.travel.estimated && (!sharedMeeting || routes.some((route) => route.legs.length))" class="muted route-note">
+    <p v-if="!card.travel.estimated && routes.some((route) => !route.partial && route.legs.length)" class="muted route-note">
       빗금 칸은 추정값이에요. 처음·끝 도보는 출발지·도착역과 승하차 지점의 직선거리로, 대기·기타는 총시간에서 나머지를 뺀 값이에요.
     </p>
   </BasePanel>

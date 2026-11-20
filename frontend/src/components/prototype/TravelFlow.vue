@@ -69,9 +69,29 @@ const RIGHT_X = 156
 const ROW_MIN = 30
 const GAP = 6
 
+/**
+ * 수단별 비율(%). 반올림 합이 100 이 되도록 나머지가 큰 칸부터 1%씩 더한다 (최대 나머지 방식).
+ * 사용자 요청: 각자 총 이동시간 중 어떤 수단이 몇 % 인지 보이게.
+ */
+function percents(minutes) {
+  const total = minutes.reduce((a, m) => a + m, 0)
+  if (total <= 0) return minutes.map(() => 0)
+  const exact = minutes.map((m) => (m / total) * 100)
+  const floor = exact.map(Math.floor)
+  let left = 100 - floor.reduce((a, v) => a + v, 0)
+  const order = exact.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0])
+  for (const [, i] of order) {
+    if (left <= 0) break
+    floor[i] += 1
+    left -= 1
+  }
+  return floor
+}
+
 const layout = computed(() => {
   const segs = segments.value
   const total = segs.reduce((a, s) => a + s.minutes, 0) || 1
+  const pct = percents(segs.map((s) => s.minutes))
   const height = Math.max(ROW_MIN * segs.length + GAP * (segs.length - 1), 64)
   const usable = height - GAP * (segs.length - 1)
   // 오른쪽 블록: 비율대로 하되 글자가 들어가게 최소 높이를 보장한다
@@ -85,7 +105,7 @@ const layout = computed(() => {
     height,
     rows: segs.map((s, i) => {
       const lh = (s.minutes / total) * height
-      const row = { ...s, ...KINDS[s.kind], label: s.label ?? KINDS[s.kind].label, ly, lh, ry, rh: heights[i] }
+      const row = { ...s, ...KINDS[s.kind], label: s.label ?? KINDS[s.kind].label, ly, lh, ry, rh: heights[i], pct: pct[i] }
       ly += lh
       ry += heights[i] + GAP
       return row
@@ -108,7 +128,9 @@ const fmt = (m) => Math.max(1, Math.round(m))
 const summary = computed(
   () =>
     `총 ${props.participant.durationMinutes}분: ` +
-    layout.value.rows.map((r) => `${r.label} ${r.estimated ? '약 ' : ''}${fmt(r.minutes)}분`).join(', '),
+    layout.value.rows
+      .map((r) => `${r.label} ${r.estimated ? '약 ' : ''}${fmt(r.minutes)}분${layout.value.rows.length > 1 ? `(${r.pct}%)` : ''}`)
+      .join(', '),
 )
 </script>
 
@@ -139,7 +161,7 @@ const summary = computed(
               :fill="`url(#${uid}-hatch)`" />
         <text class="seg-label" :x="RIGHT_X + 10" :y="r.ry + r.rh / 2 + 4">{{ r.label }}</text>
         <text class="seg-value" :x="W - 10" :y="r.ry + r.rh / 2 + 4" text-anchor="end">
-          {{ r.estimated ? '약 ' : '' }}{{ fmt(r.minutes) }}분
+          {{ r.estimated ? '약 ' : '' }}{{ fmt(r.minutes) }}분<template v-if="layout.rows.length > 1"> · {{ r.pct }}%</template>
         </text>
       </g>
     </svg>

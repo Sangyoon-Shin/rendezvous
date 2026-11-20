@@ -148,7 +148,8 @@ public class MeetingController {
     @GetMapping("/api/recommendations/{id}")
     public ResponseEntity<JobView> recommendation(
             @PathVariable String id, @RequestHeader(value = "X-Share-Token", required = false) String shareToken,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth) {
-        return ok(service.recommendation(id, shareToken, auth));
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
+            @RequestHeader(value = "X-Host-Token", required = false) String hostToken) {
+        return ok(service.recommendation(id, shareToken, auth, hostToken));
     }
 }

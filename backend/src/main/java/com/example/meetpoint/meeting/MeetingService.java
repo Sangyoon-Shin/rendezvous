@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -241,6 +242,13 @@ public class MeetingService {
      * 참여자 정보가 바뀌었으면 stale = true ("입력이 바뀌었어요, 다시 추천받기", 14.2).
      */
     public JobView recommendation(String recommendationId, String shareToken, String authorization) {
+        return recommendation(recommendationId, shareToken, authorization, null);
+    }
+
+    /**
+     * @param hostToken 주최자 토큰 (선택, X-Host-Token). 맞으면 주최자가 직접 추가한 참여자의 경로도 전체를 보여 준다 (D-42)
+     */
+    public JobView recommendation(String recommendationId, String shareToken, String authorization, String hostToken) {
         if (shareToken == null || shareToken.isBlank()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "공유 링크 정보가 필요해요.");
         }
@@ -253,7 +261,13 @@ public class MeetingService {
         String myNickname = bearer == null ? null : repo.participantByTokenHash(Tokens.hash(bearer))
                 .filter(p -> canViewSnapshotRoute(p, meetingId, job.participantVersions()))
                 .map(Participant::nickname).orElse(null);
-        return meetingView(job, meetingId, myNickname);
+        Set<String> full = Set.of();
+        if (hostToken != null && !hostToken.isBlank() && repo.isHost(meetingId, Tokens.hash(hostToken.strip()))) {
+            full = repo.participants(meetingId).stream()
+                    .filter(p -> p.addedByHost() && canViewSnapshotRoute(p, meetingId, job.participantVersions()))
+                    .map(Participant::nickname).collect(Collectors.toSet());
+        }
+        return meetingView(job, meetingId, myNickname, full);
     }
 
     static boolean canViewSnapshotRoute(Participant participant, long meetingId, Map<Long, Integer> versions) {
@@ -262,29 +276,71 @@ public class MeetingService {
     }
 
     private JobView meetingView(JobView job, long meetingId, String myNickname) {
+        return meetingView(job, meetingId, myNickname, Set.of());
+    }
+
+    private JobView meetingView(JobView job, long meetingId, String myNickname, Set<String> fullRouteNicknames) {
         Boolean stale = null;
         if (job.participantVersions() != null) {
             Map<Long, Integer> now = repo.participants(meetingId).stream()
                     .collect(Collectors.toMap(Participant::id, Participant::version));
             stale = !now.equals(job.participantVersions());
         }
-        return job.withMeetingView(stale, hideOthersRoutes(job.result(), myNickname));
+        return job.withMeetingView(stale, hideOthersRoutes(job.result(), myNickname, fullRouteNicknames));
     }
 
-    /** 다른 참여자의 구간·도보 상세는 가린다. 이동시간·환승 수만 보인다 (명세서 15.2). */
-    static RecommendationResult hideOthersRoutes(RecommendationResult r, String myNickname) {
+    /**
+     * 다른 참여자의 경로는 집 근처를 가린다 (명세서 15.2, D-42).
+     * <ul>
+     *   <li>FULL: 본인, 그리고 주최자가 볼 때 주최자가 직접 추가한 참여자(출발지를 주최자가 넣었음)</li>
+     *   <li>TRANSIT_ONLY: 그 밖의 참여자 — 처음·마지막 도보 구간을 빼 실제 출발·도착 좌표가 드러나지 않게 하고,
+     *       지하철·버스 탑승 구간과 그 사이 환승 도보만 남긴다. 도보 시간·도보 안내는 비운다</li>
+     * </ul>
+     * 지도에는 nearPoint("○○역 근처"의 역 좌표)에 출발 표시를 찍는다.
+     */
+    static RecommendationResult hideOthersRoutes(RecommendationResult r, String myNickname, Set<String> fullRouteNicknames) {
         if (r == null || r.recommendations() == null) {
             return r;
         }
         List<RecommendationResult.Card> cards = r.recommendations().stream().map(c -> new RecommendationResult.Card(
                 c.candidateAreaId(), c.displayName(), c.lines(), c.arrivalPoint(), c.rank(), c.selectionBenefits(),
                 c.travel(), c.visitCandidates(), c.finalScore(), c.scores(), c.metrics(),
-                c.participants().stream().map(t -> Objects.equals(t.nickname(), myNickname) ? t
+                c.participants().stream().map(t -> Objects.equals(t.nickname(), myNickname)
+                        || fullRouteNicknames.contains(t.nickname()) ? withScope(t, t.legs(), "FULL")
                         : new RecommendationResult.ParticipantTravel(t.nickname(), t.durationMinutes(), t.transferCount(),
-                                null, t.limitMinutes(), t.withinLimit(), null, false, null, t.originNear(),
-                                t.preference(), null)).toList())).toList();
+                                null, t.limitMinutes(), t.withinLimit(), transitOnly(t.legs()), false, null,
+                                t.originNear(), t.preference(), null, t.nearPoint(), "TRANSIT_ONLY")).toList())).toList();
         return new RecommendationResult(r.status(), r.subpurposeCode(), r.versions(), cards, r.commonSummary(),
                 r.noCandidateWithinLimits(), r.warnings(), r.usage(), r.midpoint());
+    }
+
+    static RecommendationResult hideOthersRoutes(RecommendationResult r, String myNickname) {
+        return hideOthersRoutes(r, myNickname, Set.of());
+    }
+
+    private static RecommendationResult.ParticipantTravel withScope(RecommendationResult.ParticipantTravel t,
+                                                                    List<com.example.meetpoint.transit.client.TransitRouteClient.RouteLeg> legs,
+                                                                    String scope) {
+        return new RecommendationResult.ParticipantTravel(t.nickname(), t.durationMinutes(), t.transferCount(),
+                t.walkingMinutes(), t.limitMinutes(), t.withinLimit(), legs, t.walkingEstimated(), t.walkNote(),
+                t.originNear(), t.preference(), t.preferenceScore(), t.nearPoint(), scope);
+    }
+
+    /** 처음과 마지막 도보 구간을 뺀다 (집·회사 근처 좌표). 탑승 구간이 없으면 빈 목록. */
+    static List<com.example.meetpoint.transit.client.TransitRouteClient.RouteLeg> transitOnly(
+            List<com.example.meetpoint.transit.client.TransitRouteClient.RouteLeg> legs) {
+        if (legs == null || legs.isEmpty()) {
+            return List.of();
+        }
+        int from = 0;
+        int to = legs.size();
+        while (from < to && legs.get(from).mode() == com.example.meetpoint.transit.client.TransitRouteClient.Mode.WALKING) {
+            from++;
+        }
+        while (to > from && legs.get(to - 1).mode() == com.example.meetpoint.transit.client.TransitRouteClient.Mode.WALKING) {
+            to--;
+        }
+        return List.copyOf(legs.subList(from, to));
     }
 
     // ------------------------------------------------------------ 투표·확정 (D-37)

@@ -694,7 +694,8 @@ public class PrototypeRecommendationService {
             travels.add(new ParticipantTravel(ps.get(i).nickname(), r.minutes(), r.transfers(), t.walk().minutes(),
                     ps.get(i).travelLimit(), within(ps.get(i), t), r.legs(),
                     t.walk().quality() == Origins.WalkQuality.ESTIMATED, walkNote(ps.get(i), t),
-                    origins.get(i).near(), ps.get(i).preferenceOrDefault().name(), t.preferenceScore()));
+                    origins.get(i).near(), ps.get(i).preferenceOrDefault().name(), t.preferenceScore(),
+                    new RecommendationResult.NearPoint(origins.get(i).nearLat(), origins.get(i).nearLng()), null));
             min = Math.min(min, r.minutes());
             max = Math.max(max, r.minutes());
         }
