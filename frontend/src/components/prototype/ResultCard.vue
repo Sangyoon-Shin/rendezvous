@@ -13,9 +13,14 @@ import BasePanel from '@/components/base/BasePanel.vue'
 const props = defineProps({
   card: { type: Object, required: true },
   dataAsOf: { type: String, default: '' },
+  /**
+   * 모임 투표·확정 (D-37). 없으면(빠른 추천) 표시하지 않는다.
+   * { votes, voters[], mine, confirmed, canVote, canConfirm, busy }
+   */
+  pick: { type: Object, default: null },
 })
 
-defineEmits(['route'])
+defineEmits(['route', 'vote', 'unvote', 'confirm', 'unconfirm'])
 
 const UNVERIFIED_LABEL = { openingHours: '영업시간', reservation: '예약' }
 const PREFERENCE_LABEL = { SUBWAY_FIRST: '지하철 우선', BUS_FIRST: '버스 우선', MIN_TRANSFER: '최소 환승' }
@@ -30,6 +35,26 @@ const BENEFIT_LABEL = {
 const unverifiedText = (list) => (list || []).map((k) => UNVERIFIED_LABEL[k] || k).join('·')
 
 const maxMinutes = computed(() => Math.max(...props.card.participants.map((p) => p.durationMinutes)))
+const minMinutes = computed(() => Math.min(...props.card.participants.map((p) => p.durationMinutes)))
+const approx = computed(() => (props.card.travel.estimated ? '약 ' : ''))
+const hasPhone = computed(() => props.card.visitCandidates.some((v) => v.phone))
+
+/**
+ * 카드 머리의 각자 시간 요약 (D-36): 후보를 고를 때 가장 먼저 보는 "나는 몇 분?"을 맨 위에.
+ * 4명까지는 사람별, 5명 이상은 가장 긴·짧은 시간만 (머리가 여러 줄로 늘지 않게).
+ */
+const GLANCE_MAX_PEOPLE = 4
+const glance = computed(() => {
+  const ps = props.card.participants
+  if (ps.length <= GLANCE_MAX_PEOPLE) {
+    return ps.map((p) => ({ key: p.nickname, label: p.nickname, minutes: p.durationMinutes,
+      far: ps.length > 1 && p.durationMinutes === maxMinutes.value }))
+  }
+  return [
+    { key: 'max', label: '가장 긴 사람', minutes: maxMinutes.value, far: true },
+    { key: 'min', label: '가장 짧은 사람', minutes: minMinutes.value, far: false },
+  ]
+})
 const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) ? v : v.toFixed(1))
 </script>
 
@@ -40,8 +65,20 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         <p class="lines">{{ card.lines.join(' · ') }}</p>
         <h3>{{ card.displayName }}</h3>
       </div>
-      <span class="card-max">최대 {{ card.travel.estimated ? '약 ' : '' }}{{ card.travel.maxMinutes }}분</span>
+      <BaseBadge v-if="pick?.confirmed" tone="good">만날 곳으로 확정</BaseBadge>
     </header>
+
+    <p class="glance" :aria-label="`각자 이동시간 요약${card.travel.estimated ? ' (추정)' : ''}`">
+      <span v-for="g in glance" :key="g.key" class="glance__item" :class="{ 'glance__item--far': g.far }">
+        <span class="glance__who">{{ g.label }}</span>
+        <strong>{{ approx }}{{ g.minutes }}분</strong>
+      </span>
+      <span v-if="card.participants.length > 1" class="glance__item glance__spread"
+            :class="{ 'glance__spread--big': card.travel.spreadNote }">
+        <span class="glance__who">차이</span>
+        <strong>{{ card.travel.spreadMinutes }}분</strong>
+      </span>
+    </p>
 
     <section v-if="card.selectionBenefits.length" class="benefits" aria-label="이곳을 선택하면">
       <h4>이곳을 선택하면</h4>
@@ -57,14 +94,23 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       <h4>가볼 만한 곳</h4>
       <ul v-if="card.visitCandidates.length">
         <li v-for="v in card.visitCandidates" :key="v.placeId">
-          <a v-if="v.placeUrl" :href="v.placeUrl" target="_blank" rel="noopener noreferrer">{{ v.name }}</a>
+          <a v-if="v.placeUrl" :href="v.placeUrl" target="_blank" rel="noopener noreferrer"
+             :aria-label="v.name + ' 카카오맵에서 보기 (새 창)'">{{ v.name }}</a>
           <span v-else>{{ v.name }}</span>
-          <span class="meta">{{ v.category }} · 역에서 도보 {{ v.walkEstimated ? '약 ' : '' }}{{ v.walkMinutes }}분</span>
+          <span class="meta">
+            {{ v.category }}<template v-if="v.detailCategory"> · {{ v.detailCategory }}</template>
+            · 역에서 도보 {{ v.walkEstimated ? '약 ' : '' }}{{ v.walkMinutes }}분
+          </span>
+          <span v-if="v.address || v.phone" class="visit-extra">
+            <span v-if="v.address">{{ v.address }}</span>
+            <a v-if="v.phone" :href="'tel:' + v.phone.replace(/[^0-9+]/g, '')" class="phone">{{ v.phone }}</a>
+          </span>
         </li>
       </ul>
       <p v-else class="muted">가게 정보를 불러오지 못했어요.</p>
       <p v-if="card.visitCandidates.length" class="note">
-        {{ unverifiedText(card.visitCandidates[0].unverified) }} 미확인 — 방문 전에 확인해 주세요.
+        {{ unverifiedText(card.visitCandidates[0].unverified) }} 미확인 —
+        {{ hasPhone ? '방문 전에 전화나 카카오맵에서 확인해 주세요.' : '방문 전에 카카오맵에서 확인해 주세요.' }}
       </p>
     </section>
 
@@ -88,6 +134,26 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         </li>
       </ul>
       <BaseAlert v-if="card.travel.spreadNote" tone="warning" class="spread">{{ card.travel.spreadNote }}</BaseAlert>
+    </section>
+
+    <section v-if="pick" class="pick" :aria-label="card.displayName + ' 투표'">
+      <p class="pick__count" role="status">
+        <strong>{{ pick.votes }}표</strong>
+        <span v-if="pick.voters.length" class="muted"> · {{ pick.voters.join(', ') }}</span>
+      </p>
+      <div class="pick__actions">
+        <BaseButton v-if="pick.canVote" :pressed="pick.mine" :disabled="pick.busy"
+          :aria-label="pick.mine ? card.displayName + ' 투표 취소' : card.displayName + '에 투표'"
+          @click="$emit(pick.mine ? 'unvote' : 'vote')">
+          {{ pick.mine ? '내가 고른 곳 ✓' : '여기 좋아요' }}
+        </BaseButton>
+        <template v-if="pick.canConfirm">
+          <BaseButton v-if="!pick.confirmed" variant="primary" :disabled="pick.busy" @click="$emit('confirm')">
+            이곳으로 확정
+          </BaseButton>
+          <BaseButton v-else variant="ghost" :disabled="pick.busy" @click="$emit('unconfirm')">확정 취소</BaseButton>
+        </template>
+      </div>
     </section>
 
     <BaseButton v-if="card.arrivalPoint" class="route-button" :aria-label="card.displayName + ' 경로 보기'"
@@ -122,7 +188,44 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
   border-top: 3px solid var(--color-accent);
 }
 .card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; }
-.card-max { color: var(--color-text-muted); font-size: var(--font-sm); }
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.pick__count { margin: 0; font-size: var(--font-sm); }
+.pick__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pick__actions :deep(.btn) { min-height: 44px; }
+.glance {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.glance__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--font-sm);
+  max-width: 100%;
+}
+.glance__who {
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 9em;
+}
+.glance__item--far { border-color: var(--color-accent); }
+.glance__spread { background: var(--color-bg); }
+.glance__spread--big { border-color: var(--color-accent); color: var(--color-accent-text); }
 .route-button { align-self: flex-start; min-height: 44px; color: var(--color-accent-text); }
 h3 {
   margin: 0;
@@ -187,6 +290,18 @@ ul {
 .meta {
   font-size: 13px;
   color: var(--color-text-muted);
+}
+.visit-extra {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.visits .phone {
+  font-weight: 400;
+  color: var(--color-accent-text);
 }
 .note {
   margin: 6px 0 0;

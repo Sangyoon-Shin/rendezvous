@@ -21,6 +21,12 @@ export async function deleteMeeting(shareToken, hostToken) {
   await http.delete(path(shareToken), { headers: auth(hostToken) })
 }
 
+/** 주최자가 참여자를 직접 추가 (D-39). 그 사람의 토큰은 돌려받지 않는다 → participant */
+export async function addParticipantByHost(shareToken, hostToken, body) {
+  const { data } = await http.post(path(shareToken) + '/participants/by-host', body, { headers: auth(hostToken) })
+  return data
+}
+
 /** { participantToken, participant } */
 export async function joinMeeting(shareToken, body) {
   const { data } = await http.post(path(shareToken) + '/participants', body)
@@ -48,5 +54,31 @@ export async function fetchMeetingRecommendation(id, shareToken, participantToke
   const { data } = await http.get('/api/recommendations/' + encodeURIComponent(id), {
     headers: { 'X-Share-Token': shareToken, ...auth(participantToken) },
   })
+  return data
+}
+
+// ------------------------------------------------------------ 투표·확정 (D-37). 모두 갱신된 모임 정보를 돌려준다
+
+/** 참여자: 가장 최근 추천의 후보 한 곳에 투표 (다시 보내면 바뀜) */
+export async function voteCandidate(shareToken, participantToken, recommendationId, stationGroupId) {
+  const { data } = await http.post(path(shareToken) + '/vote', { recommendationId, stationGroupId },
+    { headers: auth(participantToken) })
+  return data
+}
+
+export async function withdrawVote(shareToken, participantToken) {
+  const { data } = await http.delete(path(shareToken) + '/vote', { headers: auth(participantToken) })
+  return data
+}
+
+/** 주최자: 만날 곳 확정 (다시 보내면 바뀜) */
+export async function confirmCandidate(shareToken, hostToken, recommendationId, stationGroupId) {
+  const { data } = await http.post(path(shareToken) + '/confirmation', { recommendationId, stationGroupId },
+    { headers: auth(hostToken) })
+  return data
+}
+
+export async function cancelConfirmation(shareToken, hostToken) {
+  const { data } = await http.delete(path(shareToken) + '/confirmation', { headers: auth(hostToken) })
   return data
 }

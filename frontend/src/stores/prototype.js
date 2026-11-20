@@ -13,7 +13,7 @@ let currentToken = { cancelled: false }
 const DRAFT_KEY = 'meetpoint.prototype.draft'
 export const MIN_PARTICIPANTS = 2
 export const MAX_PARTICIPANTS = 8
-export const DEFAULT_LIMIT = 60
+export const DEFAULT_LIMIT = 45 // D-35: 60분이면 서울 안 거의 모든 후보가 통과해 제한이 의미 없음
 
 function emptyParticipant(index) {
   return {

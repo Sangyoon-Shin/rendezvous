@@ -23,10 +23,21 @@ const state = ref('idle') // idle | loading | done | error
 let timer = null
 let seq = 0
 
+// 입력 중에 고른 값을 지우는 것(우리가 보낸 null)과 부모가 양식을 비우는 것(밖에서 온 null)을 구분한다.
+// 부모가 비우면 검색어도 지운다 — 주최자가 참여자를 연달아 추가할 때 앞사람 출발지가 남지 않게 (D-39)
+let clearedByTyping = false
+
 watch(
   () => props.modelValue,
-  (v) => {
+  (v, old) => {
     if (v && !open.value) query.value = v.label
+    if (!v && old && !clearedByTyping) {
+      query.value = ''
+      results.value = []
+      open.value = false
+      state.value = 'idle'
+    }
+    clearedByTyping = false
   },
 )
 
@@ -34,7 +45,10 @@ function onInput(e) {
   query.value = e.target.value
   open.value = true
   active.value = 0
-  if (props.modelValue && query.value !== props.modelValue.label) emit('update:modelValue', null)
+  if (props.modelValue && query.value !== props.modelValue.label) {
+    clearedByTyping = true
+    emit('update:modelValue', null)
+  }
   clearTimeout(timer)
   const q = query.value.trim()
   if (!q) {
@@ -124,7 +138,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     </ul>
     <p v-else-if="open && query.trim() && !modelValue" class="origin__note">
       {{ state === 'loading' ? '찾는 중…' : state === 'error' ? '검색하지 못했어요. 잠시 후 다시 시도해 주세요.'
-        : state === 'done' ? '서울 안에서 찾지 못했어요.' : '' }}
+        : state === 'done' ? '서울·경기·인천 안에서 찾지 못했어요.' : '' }}
     </p>
   </div>
 </template>

@@ -20,6 +20,12 @@ const routes = [
         meta: { title: '모임 장소 추천 (1단계 프로토타입)' },
       },
       {
+        path: 'status',
+        name: 'status',
+        component: () => import('@/views/StatusView.vue'),
+        meta: { title: '시스템 상태' },
+      },
+      {
         path: 'evaluation',
         name: 'evaluation',
         component: () => import('@/views/EvaluationSummaryView.vue'),

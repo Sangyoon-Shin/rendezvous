@@ -14,6 +14,7 @@
 | `BaseAlert` | 알림 상자 (error 는 role=alert) | `tone`(error/warning/info/neutral), `title`, 슬롯 `actions` |
 | `BaseBadge` | 작은 상태 표시 | `tone`(good/warning/error/accent/neutral) |
 | `BaseDisclosure` | 접었다 펴는 부가 정보 | `summary` |
+| `CopyField` | 읽기 전용 값 + 복사 버튼 (공유·주최자 링크). 성공·실패를 알리고 실패 시 글자를 선택해 둠 | `value`, `id`, `name`(알림 문구용) |
 
 전역 유틸리티 클래스: `.muted`(회색 글씨), `.small`(작은 글씨), `.visually-hidden`(화면에는 숨기고 읽기 프로그램에는 읽힘).
 

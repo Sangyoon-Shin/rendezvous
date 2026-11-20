@@ -89,7 +89,7 @@ async function submit(compare = false) {
 </script>
 
 <template>
-  <PageHeader eyebrow="1단계 프로토타입 · 서울" title="각자 갈 만한 거리 안에서, 이번 모임에 맞는 곳">
+  <PageHeader eyebrow="1단계 프로토타입 · 서울·경기·인천" title="각자 갈 만한 거리 안에서, 이번 모임에 맞는 곳">
     <p>모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 3곳 골라 드려요.</p>
   </PageHeader>
 

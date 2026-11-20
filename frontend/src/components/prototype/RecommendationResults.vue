@@ -12,7 +12,29 @@ const props = defineProps({
   sharedMeeting: { type: Boolean, default: false },
   viewerNickname: { type: String, default: null },
   commonSummary: { type: String, default: '' },
+  /**
+   * 모임 투표·확정 (D-37). null 이면 표시하지 않는다.
+   * { tallies[{stationGroupId,count,voters}], myVote, confirmedId, canVote, canConfirm, busy }
+   */
+  decision: { type: Object, default: null },
 })
+
+const emit = defineEmits(['vote', 'unvote', 'confirm', 'unconfirm'])
+
+function pickFor(card) {
+  const d = props.decision
+  if (!d) return null
+  const tally = d.tallies.find((t) => t.stationGroupId === card.candidateAreaId)
+  return {
+    votes: tally?.count ?? 0,
+    voters: tally?.voters ?? [],
+    mine: d.myVote === card.candidateAreaId,
+    confirmed: d.confirmedId === card.candidateAreaId,
+    canVote: d.canVote,
+    canConfirm: d.canConfirm,
+    busy: d.busy,
+  }
+}
 
 const id = useId()
 const view = ref(null)
@@ -107,7 +129,10 @@ async function openPanel(next, candidateId) {
 
     <div class="guide-cards">
       <ResultCard v-for="card in cards" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
-        @route="openPanel('map', card.candidateAreaId)" />
+        :pick="pickFor(card)"
+        @route="openPanel('map', card.candidateAreaId)"
+        @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
+        @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
     </div>
   </section>
 </template>

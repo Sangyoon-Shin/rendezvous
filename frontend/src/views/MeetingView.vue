@@ -2,20 +2,28 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  cancelConfirmation,
+  confirmCandidate,
   deleteMeeting,
   fetchMeeting,
   fetchMeetingRecommendation,
+  addParticipantByHost,
   joinMeeting,
   removeParticipant,
   startMeetingRecommendation,
   updateParticipant,
+  voteCandidate,
+  withdrawVote,
 } from '@/api/meetingApi'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
+import { DEFAULT_LIMIT } from '@/stores/prototype'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
+import CopyField from '@/components/base/CopyField.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
@@ -30,6 +38,7 @@ const route = useRoute()
 const router = useRouter()
 const share = route.params.shareToken
 const tokens = ref(loadTokens(share))
+const shareUrl = `${location.origin}/m/${share}`
 const meeting = ref(null)
 const error = ref(null)
 const busy = ref(false)
@@ -51,11 +60,22 @@ const PREF_LABEL = Object.fromEntries(PREFERENCE_OPTIONS.map((o) => [o.value, o.
 
 const isHost = computed(() => Boolean(tokens.value.hostToken))
 const me = computed(() => meeting.value?.participants.find((p) => p.me) ?? null)
-const editing = ref(false)
+/**
+ * 양식이 하는 일 (D-39). 기본은 주최자가 참여자를 직접 추가하고, 원하는 사람만 링크로 들어와 스스로 입력한다.
+ * - null: 주최자면 "참여자 추가", 링크로 들어온 사람이면 "참여하기"
+ * - { kind: 'self' }: 내 정보 고치기 (링크로 참여한 본인)
+ * - { kind: 'host', id, nickname }: 주최자가 추가한 사람 고치기
+ */
+const target = ref(null)
+const editing = computed(() => target.value !== null)
 const form = ref(emptyForm())
+const formMode = computed(() => (target.value ? 'edit' : isHost.value ? 'add' : 'join'))
+const formTitle = computed(() => (target.value?.kind === 'host' ? `${target.value.nickname} 고치기`
+  : target.value ? '내 정보 고치기' : formMode.value === 'add' ? '참여자 추가' : '참여하기'))
+const showForm = computed(() => editing.value || isHost.value || !me.value)
 
 function emptyForm() {
-  return { nickname: '', origin: null, maxTravelMinutes: 60, maxTransfers: null, maxWalkingMinutes: null, preference: 'OPTIMAL' }
+  return { nickname: '', origin: null, maxTravelMinutes: DEFAULT_LIMIT, maxTransfers: null, maxWalkingMinutes: null, preference: 'OPTIMAL' }
 }
 
 async function load() {
@@ -136,24 +156,54 @@ const join = () =>
     await load()
   })
 
-function startEdit() {
-  const p = me.value
-  form.value = { nickname: p.nickname, origin: null, maxTravelMinutes: p.maxTravelMinutes, maxTransfers: p.maxTransfers,
-    maxWalkingMinutes: p.maxWalkingMinutes, preference: p.preference }
-  editing.value = true
-}
-
-const saveEdit = () =>
+// 주최자가 참여자를 직접 추가 (그 사람의 토큰은 받지 않는다 — 주최자가 고치고 뺀다)
+const hostAdd = () =>
   act(async () => {
-    await updateParticipant(me.value.id, tokens.value.participantToken, payload(form.value, true))
-    clearJob()
-    editing.value = false
+    if (!form.value.nickname.trim() || !form.value.origin) throw new Error('이름과 출발지를 적어 주세요.')
+    await addParticipantByHost(share, tokens.value.hostToken, payload(form.value, false))
     form.value = emptyForm()
     await load()
   })
 
+function fillForm(p) {
+  form.value = { nickname: p.nickname, origin: null, maxTravelMinutes: p.maxTravelMinutes, maxTransfers: p.maxTransfers,
+    maxWalkingMinutes: p.maxWalkingMinutes, preference: p.preference }
+}
+
+function startEdit() {
+  fillForm(me.value)
+  target.value = { kind: 'self' }
+}
+
+function startHostEdit(p) {
+  fillForm(p)
+  target.value = { kind: 'host', id: p.id, nickname: p.nickname }
+}
+
+function cancelEdit() {
+  target.value = null
+  form.value = emptyForm()
+}
+
+const saveEdit = () =>
+  act(async () => {
+    const t = target.value
+    if (t.kind === 'host') {
+      await updateParticipant(t.id, tokens.value.hostToken, payload(form.value, true))
+    } else {
+      await updateParticipant(me.value.id, tokens.value.participantToken, payload(form.value, true))
+      clearJob()
+    }
+    cancelEdit()
+    await load()
+  })
+
+const submitForm = () => (formMode.value === 'edit' ? saveEdit() : formMode.value === 'add' ? hostAdd() : join())
+
+// 빼기·나가기도 되돌릴 수 없다 (다시 참여하면 출발지부터 새로 입력). 모임 지우기와 같이 확인을 받는다
 const leave = () =>
   act(async () => {
+    if (!confirm('모임에서 나갈까요? 입력한 출발지와 조건이 지워져요.')) return
     await removeParticipant(me.value.id, tokens.value.participantToken)
     clearJob()
     tokens.value = saveTokens(share, { participantToken: null, participantId: null })
@@ -162,6 +212,7 @@ const leave = () =>
 
 const kick = (p) =>
   act(async () => {
+    if (!confirm(`${p.nickname} 님을 모임에서 뺄까요? 그 사람이 입력한 출발지와 조건이 지워져요.`)) return
     await removeParticipant(p.id, tokens.value.hostToken)
     await load()
   })
@@ -190,6 +241,45 @@ const progressItems = computed(() =>
 )
 const cards = computed(() => job.value?.result?.recommendations ?? [])
 
+// ------------------------------------------------------------ 투표·확정 (D-37)
+// 가장 최근 추천이 끝났을 때만 고를 수 있다 (서버도 같은 조건을 확인)
+const decision = computed(() => meeting.value?.decision ?? null)
+const pickable = computed(() => !!job.value?.finishedAt && ['DONE', 'PARTIAL'].includes(job.value.status)
+  && job.value.jobId === decision.value?.recommendationId)
+const pickState = computed(() => {
+  if (!decision.value || !pickable.value) return null
+  return {
+    tallies: decision.value.tallies,
+    myVote: decision.value.myVote,
+    confirmedId: decision.value.confirmed?.fromLatestRecommendation ? decision.value.confirmed.stationGroupId : null,
+    canVote: !!me.value,
+    canConfirm: isHost.value,
+    busy: busy.value,
+  }
+})
+const confirmed = computed(() => decision.value?.confirmed ?? null)
+
+const vote = (stationGroupId) =>
+  act(async () => {
+    meeting.value = await voteCandidate(share, tokens.value.participantToken, job.value.jobId, stationGroupId)
+  })
+const unvote = () =>
+  act(async () => {
+    meeting.value = await withdrawVote(share, tokens.value.participantToken)
+  })
+// 확정은 주최자 토큰으로 보내므로 응답에는 "나(참여자)"가 빠진다. 주최자가 참여자이기도 하면 표 버튼이 사라지지 않게
+// 참여자 토큰으로 다시 읽는다
+const confirmPlace = (stationGroupId) =>
+  act(async () => {
+    await confirmCandidate(share, tokens.value.hostToken, job.value.jobId, stationGroupId)
+    meeting.value = await fetchMeeting(share, tokens.value.participantToken)
+  })
+const unconfirm = () =>
+  act(async () => {
+    await cancelConfirmation(share, tokens.value.hostToken)
+    meeting.value = await fetchMeeting(share, tokens.value.participantToken)
+  })
+
 onMounted(() => {
   if (takeHostTokenFromHash(share)) tokens.value = loadTokens(share)
   load()
@@ -214,16 +304,24 @@ onBeforeUnmount(clearJob)
         <li v-for="p in meeting.participants" :key="p.id">
           <strong>{{ p.nickname }}</strong>
           <BaseBadge v-if="p.me" tone="accent">나</BaseBadge>
+          <BaseBadge v-else-if="!p.addedByHost" tone="neutral">링크로 참여</BaseBadge>
           <span class="muted">{{ p.hasLocation ? p.displayLocation : '출발지 없음' }} · 최대 {{ p.maxTravelMinutes }}분
             <template v-if="p.preference !== 'OPTIMAL'"> · {{ PREF_LABEL[p.preference] }}</template></span>
-          <BaseButton v-if="isHost && !p.me" variant="link" class="kick" :disabled="busy" @click="kick(p)">빼기</BaseButton>
+          <span v-if="isHost && !p.me" class="kick">
+            <BaseButton v-if="p.addedByHost" variant="link" :disabled="busy" @click="startHostEdit(p)">고치기</BaseButton>
+            <BaseButton variant="link" :disabled="busy" @click="kick(p)">빼기</BaseButton>
+          </span>
         </li>
-        <li v-if="!meeting.participants.length" class="muted">아직 아무도 참여하지 않았어요.</li>
+        <li v-if="!meeting.participants.length" class="muted">
+          {{ isHost ? '아래에서 참여자를 추가해 주세요.' : '아직 아무도 참여하지 않았어요.' }}
+        </li>
       </ul>
     </BasePanel>
 
-    <BasePanel v-if="!me || editing" as="form" :title="editing ? '내 정보 고치기' : '참여하기'" class="gap"
-               @submit.prevent="editing ? saveEdit() : join()">
+    <BasePanel v-if="showForm" as="form" :title="formTitle" class="gap" @submit.prevent="submitForm">
+      <p v-if="formMode === 'add'" class="muted small plain">
+        함께할 사람의 이름과 출발지, 이동 조건을 직접 넣어 주세요. 출발지는 "○○역 근처"로만 보여요.
+      </p>
       <div class="form-grid">
         <FormField label="이름" for="m-name">
           <input id="m-name" v-model="form.nickname" type="text" maxlength="20" />
@@ -237,14 +335,29 @@ onBeforeUnmount(clearJob)
         <FormField label="선호" for="m-pref"><BaseSelect id="m-pref" v-model="form.preference" :options="PREFERENCE_OPTIONS" /></FormField>
       </div>
       <div class="row">
-        <BaseButton type="submit" variant="primary" :disabled="busy">{{ editing ? '저장' : '참여하기' }}</BaseButton>
-        <BaseButton v-if="editing" variant="ghost" @click="editing = false">취소</BaseButton>
+        <BaseButton type="submit" variant="primary" :disabled="busy">
+          {{ formMode === 'edit' ? '저장' : formMode === 'add' ? '추가하기' : '참여하기' }}
+        </BaseButton>
+        <BaseButton v-if="editing" variant="ghost" @click="cancelEdit">취소</BaseButton>
       </div>
     </BasePanel>
-    <div v-else class="row gap">
+    <div v-if="me && !editing" class="row gap">
       <BaseButton variant="ghost" @click="startEdit">내 정보 고치기</BaseButton>
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
     </div>
+
+    <!-- 링크 참여는 선택 (D-39). 공유 링크는 이 페이지 주소와 같다. 주최자 링크는 보여 주지 않는다 -->
+    <BaseDisclosure v-if="isHost" summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)" class="gap">
+      <p class="muted small plain">
+        링크로 들어온 사람은 자기 출발지와 조건을 스스로 입력하고, 결과에서 후보에 투표할 수 있어요.
+      </p>
+      <FormField label="초대 링크" for="m-share-url">
+        <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
+      </FormField>
+    </BaseDisclosure>
+    <FormField v-else label="초대 링크 — 다른 사람도 직접 참여할 수 있어요" for="m-share-url" class="gap">
+      <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
+    </FormField>
 
     <BasePanel v-if="isHost" title="주최자" class="gap">
       <div class="row">
@@ -264,9 +377,22 @@ onBeforeUnmount(clearJob)
       <BaseAlert v-if="job?.error" tone="error" :title="job.error.message" />
       <BaseAlert v-if="job?.notice" tone="neutral">{{ job.notice }}</BaseAlert>
       <BaseAlert v-if="job?.result?.noCandidateWithinLimits" tone="error" :title="job.result.noCandidateWithinLimits.message" />
+      <BaseAlert v-if="confirmed" tone="info" class="confirmed"
+        :title="`만날 곳: ${confirmed.stationName}${confirmed.fromLatestRecommendation ? '' : ' (이전 추천에서 확정)'}`">
+        주최자가 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
+      </BaseAlert>
+      <p v-if="pickState" class="muted small plain pick-hint">
+        <template v-if="pickState.canVote">마음에 드는 곳에 "여기 좋아요"를 눌러 주세요. 한 곳만 고를 수 있어요.</template>
+        <template v-else-if="pickState.canConfirm">
+          링크로 참여한 사람은 후보에 투표할 수 있어요. 정해지면 "이곳으로 확정"을 눌러 모두에게 알려 주세요.
+        </template>
+        <template v-else>링크로 참여하면 후보에 투표할 수 있어요.</template>
+        다른 사람의 표는 새로고침하면 보여요.
+      </p>
       <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
         :purpose="meeting.purposeLabel" :data-as-of="job.result.versions?.dataAsOf"
-        :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null" />
+        :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null"
+        :decision="pickState" @vote="vote" @unvote="unvote" @confirm="confirmPlace" @unconfirm="unconfirm" />
       <ul v-else-if="job?.history?.candidates?.length" class="history">
         <li v-for="c in job.history.candidates.filter((x) => x.rank)" :key="c.stationGroupId">{{ c.rank }}. {{ c.name }}</li>
       </ul>
@@ -296,6 +422,15 @@ onBeforeUnmount(clearJob)
 }
 .kick {
   margin-left: auto;
+  display: flex;
+  gap: var(--space-3);
+}
+/* 터치 화면: 이름 옆 "고치기"·"빼기"(26×24px)를 손가락으로 누를 수 있는 크기로 */
+@media (max-width: 600px) {
+  .kick .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 .form-grid {
   display: grid;
