@@ -731,7 +731,13 @@ public class PrototypeRecommendationService {
             }
             cursor.put(k, i);
         }
-        return chosen.values().stream().map(p -> new RecommendationResult.VisitCandidate(p.id(), p.name(),
+        // 목적의 주 분류(visitMix 첫 칸) 장소를 앞에 둔다: 스터디에서 "카페 선택지" 근거 카페가 스터디카페보다
+        // 먼저 나오던 문제 (D-41). 근거 장소는 그대로 목록 안에 남는다 (10.11)
+        Set<String> primary = found.getOrDefault(purpose.visitMix().get(0), List.of()).stream()
+                .map(Place::id).collect(java.util.stream.Collectors.toSet());
+        List<Place> ordered = new ArrayList<>(chosen.values());
+        ordered.sort(java.util.Comparator.comparing((Place p) -> !primary.contains(p.id())));   // 안정 정렬
+        return ordered.stream().map(p -> new RecommendationResult.VisitCandidate(p.id(), p.name(),
                 p.category(), p.address(), walkMinutes(p.distanceMeters()), true, p.placeUrl(), UNVERIFIED,
                 p.detailCategory() == null || p.detailCategory().equals(p.category()) ? null : p.detailCategory(),
                 p.phone())).toList();

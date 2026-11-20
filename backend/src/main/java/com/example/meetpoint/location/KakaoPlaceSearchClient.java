@@ -35,8 +35,14 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
         String path = switch (kind) {
             case RESTAURANT -> "/v2/local/search/category.json?category_group_code=FD6" + common;
             case CAFE -> "/v2/local/search/category.json?category_group_code=CE7" + common;
-            case BAR -> "/v2/local/search/keyword.json?query="
-                    + URLEncoder.encode("술집", StandardCharsets.UTF_8) + common;
+            case BAR -> keyword("술집", common);
+            // 여가 (D-41): 카카오에 카테고리 코드가 없어 키워드로 찾고 category_name 으로 거른다
+            case KARAOKE -> keyword("노래방", common);
+            case STUDY -> keyword("스터디카페", common);
+            case BILLIARDS -> keyword("당구장", common);
+            case BOWLING -> keyword("볼링장", common);
+            case BOARDGAME -> keyword("보드게임카페", common);
+            case ESCAPE -> keyword("방탈출", common);
         };
         try {
             KakaoHttp.Response r = http.get(path);
@@ -59,7 +65,9 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
                 continue;
             }
             String[] parts = categoryName.split(">");
-            String category = parts.length >= 2 ? parts[1].trim() : categoryName.trim();
+            // 여가 업소는 카카오 2단계 분류("여가시설", "전문대행")가 막연해 종류 이름으로 보여 준다 (D-41)
+            String category = LEISURE_LABEL.containsKey(kind) ? LEISURE_LABEL.get(kind)
+                    : parts.length >= 2 ? parts[1].trim() : categoryName.trim();
             String detail = parts[parts.length - 1].trim();
             String address = d.path("road_address_name").asString("");
             if (address.isBlank()) {
@@ -82,7 +90,38 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
      * 상권 지표와 같은 기준으로 분류한다 (pipeline/places/station_metrics.py): 음식점에서 술집·카페·간식(빵·디저트)·
      * 구내식당 제외, 주점은 술집만, 카페는 카페만. 카테고리 검색에도 여가시설 등이 섞여 들어와 직접 거른다.
      */
+    private static final java.util.Map<Visit, String> LEISURE_LABEL = java.util.Map.of(
+            Visit.KARAOKE, "노래방", Visit.STUDY, "스터디카페", Visit.BILLIARDS, "당구장", Visit.BOWLING, "볼링장",
+            Visit.BOARDGAME, "보드게임카페", Visit.ESCAPE, "방탈출");
+
+    private static String keyword(String query, String common) {
+        return "/v2/local/search/keyword.json?query=" + URLEncoder.encode(query, StandardCharsets.UTF_8) + common;
+    }
+
     static boolean fits(Visit kind, String categoryName) {
+        switch (kind) {   // 여가 (D-41): 카카오 분류 이름으로 확인 (예: "가정,생활 > 여가시설 > 노래방")
+            case KARAOKE -> {
+                return categoryName.contains("노래방");
+            }
+            case STUDY -> {
+                return categoryName.contains("스터디카페") || categoryName.contains("독서실");
+            }
+            case BILLIARDS -> {
+                return categoryName.contains("당구");
+            }
+            case BOWLING -> {
+                return categoryName.contains("볼링");
+            }
+            case BOARDGAME -> {
+                return categoryName.contains("보드카페") || categoryName.contains("보드게임");
+            }
+            case ESCAPE -> {
+                return categoryName.contains("방탈출");
+            }
+            default -> {
+                // 아래 음식 3종
+            }
+        }
         if (!categoryName.startsWith("음식점")) {
             return false;
         }
@@ -92,6 +131,7 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
             case BAR -> bar;
             case CAFE -> cafe;
             case RESTAURANT -> !bar && !cafe && !categoryName.contains("간식") && !categoryName.contains("구내식당");
+            default -> false;
         };
     }
 }
