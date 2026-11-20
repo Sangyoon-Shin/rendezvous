@@ -8,7 +8,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
-import ChoiceCards from '@/components/base/ChoiceCards.vue'
+import PurposePicker from '@/components/prototype/PurposePicker.vue'
 import CopyField from '@/components/base/CopyField.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
@@ -23,7 +23,7 @@ const created = ref(null)
 
 onMounted(async () => {
   try {
-    purposes.value = (await fetchPurposes()).map((p) => ({ value: p.code, label: p.label }))
+    purposes.value = await fetchPurposes()
   } catch (e) {
     error.value = e
   }
@@ -58,7 +58,7 @@ async function submit() {
   <BasePanel v-if="!created" as="form" padding="lg" @submit.prevent="submit">
     <fieldset class="plain">
       <legend>모임 목적</legend>
-      <ChoiceCards v-model="purpose" name="purpose" :options="purposes" />
+      <PurposePicker v-model="purpose" :purposes="purposes" />
     </fieldset>
     <FormField label="모임 이름 (선택)" for="meeting-title">
       <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="예: 금요일 저녁" />

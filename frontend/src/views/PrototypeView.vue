@@ -6,11 +6,11 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
-import ChoiceCards from '@/components/base/ChoiceCards.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
+import PurposePicker from '@/components/prototype/PurposePicker.vue'
 import RecommendationResults from '@/components/prototype/RecommendationResults.vue'
 import ComparisonEvaluation from '@/components/prototype/ComparisonEvaluation.vue'
 import RecommendationProgress from '@/components/prototype/RecommendationProgress.vue'
@@ -46,15 +46,6 @@ const PREFERENCE_OPTIONS = [
   { value: 'BUS_FIRST', label: '버스 우선' },
   { value: 'MIN_TRANSFER', label: '최소 환승' },
 ]
-const PURPOSE_HINT = {
-  SOCIAL_GENERAL: '밥·술·카페 두루',
-  DINING_MEAL: '식사가 중심',
-  DRINKING_GENERAL: '술자리, 2차까지',
-  CAFE_TALK: '카페에서 오래 이야기',
-}
-const purposeOptions = computed(() =>
-  store.purposes.map((p) => ({ value: p.code, label: p.label, hint: PURPOSE_HINT[p.code] })),
-)
 const groupOptions = computed(() =>
   store.comparison.map((_, i) => ({
     value: i,
@@ -103,7 +94,7 @@ async function submit(compare = false) {
   <BasePanel as="form" padding="lg" novalidate @submit.prevent="submit()">
     <fieldset>
       <legend>모임 목적</legend>
-      <ChoiceCards v-model="store.purpose" name="purpose" :options="purposeOptions" />
+      <PurposePicker v-model="store.purpose" :purposes="store.purposes" />
     </fieldset>
 
     <fieldset>

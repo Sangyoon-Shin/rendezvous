@@ -34,6 +34,10 @@ const BENEFIT_LABEL = {
   NEAR_EXIT: '역에서 가까움',
   ONE_RIDE_FOR_ALL: '환승 없음',
   CAFE_STAY: '카페 선택지',
+  KARAOKE_CHOICE: '노래방 선택지',
+  STUDY_CHOICE: '스터디카페 선택지',
+  SPORTS_CHOICE: '실내 스포츠 선택지',
+  GAME_CHOICE: '보드게임·방탈출 선택지',
 }
 const unverifiedText = (list) => (list || []).map((k) => UNVERIFIED_LABEL[k] || k).join('·')
 
