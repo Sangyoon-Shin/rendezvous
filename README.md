@@ -187,7 +187,7 @@ python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스�
 ## 역 주변 상가 지표와 DB 적재 (명세서 1단계 C4·C5, 범위 서울·경기·인천 — D-38)
 
 ```powershell
-python -m pipeline.places.station_metrics   # 서울·경기·인천 역 638곳의 음식점·주점·카페 지표 → data/build/station_metrics.json, docs/graph/station-metrics-report.md
+python -m pipeline.places.station_metrics   # 서울·경기·인천 역 638곳의 음식점·주점·카페 + 노래방·스터디카페·실내 스포츠·보드게임 지표 → data/build/station_metrics.json, docs/graph/station-metrics-report.md
 python -m pipeline.db.load_stage1           # station_group·transit_hub·subway_edge·station_area_metric 전체 교체 적재
 ```
 
@@ -222,7 +222,7 @@ curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL 
 - 데이터는 처음 요청 때 DB 에서 읽어 메모리에 둔다. `load_stage1` 로 다시 적재하면 백엔드를 재시작한다.
 - 외부 호출 한도 (명세서 16.3): 카카오 경로는 일일 무료 1,000건의 90%, 장소·주소 검색은 `KAKAO_LOCAL_DAILY_FREE`(기본 100,000 — 키워드 검색·주소 변환 각각의 일간 무료 한도, 2026-11-20 카카오 쿼터 문서 확인)의 90% 까지만 쓴다. **테스트 단계라 추가 상한을 둔다**: 경로 하루 300회(`KAKAO_ROUTE_DAILY_CAP`), 장소·주소 1,000회(`KAKAO_LOCAL_DAILY_CAP`). 0 이면 상한 없음. 오늘 사용량은 `curl.exe -s http://localhost:8080/api/prototype/quota`. 남은 한도가 이번 추천에 모자라면 시작 시 429 `QUOTA_EXCEEDED`.
 
-**결과 화면:** 프론트 개발 서버(`npm run dev`)에서 <http://localhost:5173/prototype>. 목적 4가지 중 하나와 참여자(이름·출발지 검색·최대 이동시간·환승·도보 제한)를 넣으면 카드 최대 3장을 보여준다 (명세서 3.5 순서: 지역 이름 → 이곳을 선택하면 → 가볼 만한 곳 → 각자 이동시간(참고) → 상세 보기). **후보 비교**로 장점·추천 근거·고려할 점·각자 이동시간을 모아 보고, **지도·경로 보기** 또는 카드의 **경로 보기**로 후보별 이동시간·교통수단·경로를 확인한다. 입력 초안은 그 브라우저에만 저장되며, 장소·주소 출발지는 저장하지 않는다(역 출발지만).
+**결과 화면:** 프론트 개발 서버(`npm run dev`)에서 <http://localhost:5173/prototype>. 목적 8가지(먹고 마시기: 식사·술자리·카페·친목 / 함께 하기: 노래방·놀거리·보드게임·방탈출·실내 스포츠·스터디 — D-41) 중 하나와 참여자(이름·출발지 검색·최대 이동시간·환승·도보 제한)를 넣으면 카드 최대 3장을 보여준다 (명세서 3.5 순서: 지역 이름 → 이곳을 선택하면 → 가볼 만한 곳 → 각자 이동시간(참고) → 상세 보기). **후보 비교**로 장점·추천 근거·고려할 점·각자 이동시간을 모아 보고, **지도·경로 보기** 또는 카드의 **경로 보기**로 후보별 이동시간·교통수단·경로를 확인한다. 입력 초안은 그 브라우저에만 저장되며, 장소·주소 출발지는 저장하지 않는다(역 출발지만).
 
 ## 모임 만들고 추천 받기 (D-33, D-37, D-39)
 
