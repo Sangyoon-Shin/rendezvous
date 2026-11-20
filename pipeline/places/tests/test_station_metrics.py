@@ -39,12 +39,14 @@ class StationMetricsTest(unittest.TestCase):
             raise unittest.SkipTest(str(e))
         cls.by_name = {s["name"]: s for s in cls.m["stations"]}
 
-    def test_only_test_region(self):
+    def test_only_regions(self):
         self.assertTrue(self.m["stations"])
         for s in self.m["stations"]:
-            self.assertTrue(s["address"].startswith(sm.TEST_REGION), s["name"])
-        self.assertNotIn("부평", self.by_name)     # 인천
-        self.assertIn("강남", self.by_name)
+            self.assertTrue(s["address"].startswith(sm.REGIONS), s["name"])
+        names = list(self.by_name)
+        # 그래프 이름은 원천 그대로("수원역", "구리(구리전통시장)")라 앞부분으로 확인한다
+        for prefix in ("강남", "부평", "수원", "구리"):   # 서울 · 인천 · 경기 · 주소가 동부터 적힌 역 (address_prefix)
+            self.assertTrue(any(x.startswith(prefix) for x in names), prefix)
 
     def test_transfer_station_counted_once(self):
         self.assertEqual(sum(1 for s in self.m["stations"] if s["name"] == "홍대입구"), 1)
