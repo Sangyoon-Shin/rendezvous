@@ -52,7 +52,7 @@ class MeetingUnitTest {
 
     private static MeetingRepository.Participant participant(long id, long meetingId, int version) {
         return new MeetingRepository.Participant(id, meetingId, "참여자", "역 근처", "OPTIMAL", 60,
-                null, null, version, true);
+                null, null, version, true, false);
     }
 
     @Test

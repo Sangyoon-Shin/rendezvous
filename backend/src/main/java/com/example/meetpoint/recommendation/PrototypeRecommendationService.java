@@ -194,8 +194,10 @@ public class PrototypeRecommendationService {
         } else {
             candidates = List.copyOf(data.all());
         }
+        Set<String> excludedIds = Set.copyOf(request.excluded());
         for (StationArea a : candidates) {
-            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose))) {
+            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose)
+                    || excludedIds.contains(a.id()))) {   // D-40: 사용자가 뺀 후보
                 continue;
             }
             double[] est = new double[n];
@@ -257,6 +259,7 @@ public class PrototypeRecommendationService {
         List<Passed<Trip[]>> passed = new ArrayList<>();
         List<Candidate> complete = new ArrayList<>();
         Map<String, String> excluded = new java.util.HashMap<>();
+        Map<String, Double> finalScores = new java.util.HashMap<>();
         boolean[] anyRoute = new boolean[n];
         for (Estimated e : shortlist) {
             Trip[] rs = routes.get(e.area().id());
@@ -278,7 +281,10 @@ public class PrototypeRecommendationService {
             int max = maxMinutes(rs);
             complete.add(new Candidate(e.area(), rs, blocked, max));
             if (midpoint || blocked.isEmpty()) {
-                passed.add(new Passed<>(e.area(), e.activity(), max, rs));
+                // 중간 역 버전은 순위를 매기지 않으므로 감점 없이 A 그대로
+                double rankScore = midpoint ? e.activity() : RecommendationRules.fairRank(e.activity(), max - minMinutes(rs));
+                finalScores.put(e.area().id(), rankScore);
+                passed.add(new Passed<>(e.area(), rankScore, max, rs));
             } else {
                 excluded.put(e.area().id(), "BLOCKED_BY_LIMIT");
             }
@@ -301,7 +307,7 @@ public class PrototypeRecommendationService {
                     warnings.add(new Warning("ROUTE_NOT_FOUND", ps.get(i).nickname()
                             + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
                 }
-                progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
+                progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of()));
                 return result("FAILED", purpose, data, List.of(), null, null, warnings, estimated, calls.get(), 0,
                         midpointInfo);
             }
@@ -311,7 +317,7 @@ public class PrototypeRecommendationService {
         // 4. 순위
         List<Passed<Trip[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
         if (ranked.isEmpty()) {
-            progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
+            progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of()));
             // 명세서 14장: 완전한 후보(모든 참여자 경로 확인)가 0개면 FAILED. 제한 때문에 없는 것은 DONE + 안내
             boolean noComplete = complete.isEmpty() && !shortlist.isEmpty();
             String status = noComplete ? "FAILED" : partial ? "PARTIAL" : "DONE";
@@ -364,7 +370,7 @@ public class PrototypeRecommendationService {
             }
             cards.add(card(c + 1, p, ps, origins, purpose, benefits.get(c).benefits(), visits, estimated));
         }
-        progress.candidates(outcomes(shortlist, excluded, ranked, benefits));
+        progress.candidates(outcomes(shortlist, excluded, finalScores, ranked, benefits));
         log.info("Prototype recommendation: purpose={}, participants={}, shortlist={}, routeCalls={}, results={}",
                 purpose, n, shortlist.size(), calls.get(), cards.size());
         return result(partial ? "PARTIAL" : "DONE", purpose, data, cards, BenefitEvaluator.commonSummary(benefits),
@@ -399,6 +405,7 @@ public class PrototypeRecommendationService {
     /** 기록용 후보 결과 (우리가 계산한 값만). */
     private static List<RecommendationProgress.CandidateOutcome> outcomes(List<Estimated> shortlist,
                                                                           Map<String, String> excluded,
+                                                                          Map<String, Double> finalScores,
                                                                           List<Passed<Trip[]>> ranked,
                                                                           List<BenefitEvaluator.Result> benefits) {
         Map<String, Integer> rankOf = new java.util.HashMap<>();
@@ -416,7 +423,7 @@ public class PrototypeRecommendationService {
             Integer rank = rankOf.get(id);
             String reason = rank != null ? null : excluded.getOrDefault(id, "NOT_SELECTED");
             return new RecommendationProgress.CandidateOutcome(id, e.estimates().clone(), e.activity(), rank, reason,
-                    codesOf.getOrDefault(id, List.of()));
+                    codesOf.getOrDefault(id, List.of()), finalScores.get(id));
         }).toList();
     }
 
@@ -629,6 +636,14 @@ public class PrototypeRecommendationService {
         return m;
     }
 
+    private static int minMinutes(Trip[] rs) {
+        int m = Integer.MAX_VALUE;
+        for (Trip t : rs) {
+            m = Math.min(m, t.route().minutes());
+        }
+        return m;
+    }
+
     private record Candidate(StationArea area, Trip[] routes, List<String> blocked, int maxMinutes) {
     }
 
@@ -691,7 +706,7 @@ public class PrototypeRecommendationService {
         return new Card(a.id(), a.name(), a.lines(),
                 new RecommendationResult.ArrivalPoint(a.lat(), a.lon(), "STATION", false), rank, benefits,
                 new RecommendationResult.Travel(max, spread, note, blocked.isEmpty(), blocked, estimated),
-                visits, p.rank(), new RecommendationResult.Scores(p.rank()),
+                visits, p.rank(), new RecommendationResult.Scores(RecommendationRules.activityScore(a, purpose)),
                 RecommendationRules.metrics(a, purpose), travels);
     }
 
@@ -716,8 +731,16 @@ public class PrototypeRecommendationService {
             }
             cursor.put(k, i);
         }
-        return chosen.values().stream().map(p -> new RecommendationResult.VisitCandidate(p.id(), p.name(),
-                p.category(), p.address(), walkMinutes(p.distanceMeters()), true, p.placeUrl(), UNVERIFIED)).toList();
+        // 목적의 주 분류(visitMix 첫 칸) 장소를 앞에 둔다: 스터디에서 "카페 선택지" 근거 카페가 스터디카페보다
+        // 먼저 나오던 문제 (D-41). 근거 장소는 그대로 목록 안에 남는다 (10.11)
+        Set<String> primary = found.getOrDefault(purpose.visitMix().get(0), List.of()).stream()
+                .map(Place::id).collect(java.util.stream.Collectors.toSet());
+        List<Place> ordered = new ArrayList<>(chosen.values());
+        ordered.sort(java.util.Comparator.comparing((Place p) -> !primary.contains(p.id())));   // 안정 정렬
+        return ordered.stream().map(p -> new RecommendationResult.VisitCandidate(p.id(), p.name(),
+                p.category(), p.address(), walkMinutes(p.distanceMeters()), true, p.placeUrl(), UNVERIFIED,
+                p.detailCategory() == null || p.detailCategory().equals(p.category()) ? null : p.detailCategory(),
+                p.phone())).toList();
     }
 
     static int walkMinutes(double meters) {

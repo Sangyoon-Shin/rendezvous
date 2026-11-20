@@ -6,11 +6,11 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
-import ChoiceCards from '@/components/base/ChoiceCards.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
+import PurposePicker from '@/components/prototype/PurposePicker.vue'
 import RecommendationResults from '@/components/prototype/RecommendationResults.vue'
 import ComparisonEvaluation from '@/components/prototype/ComparisonEvaluation.vue'
 import RecommendationProgress from '@/components/prototype/RecommendationProgress.vue'
@@ -46,15 +46,6 @@ const PREFERENCE_OPTIONS = [
   { value: 'BUS_FIRST', label: '버스 우선' },
   { value: 'MIN_TRANSFER', label: '최소 환승' },
 ]
-const PURPOSE_HINT = {
-  SOCIAL_GENERAL: '밥·술·카페 두루',
-  DINING_MEAL: '식사가 중심',
-  DRINKING_GENERAL: '술자리, 2차까지',
-  CAFE_TALK: '카페에서 오래 이야기',
-}
-const purposeOptions = computed(() =>
-  store.purposes.map((p) => ({ value: p.code, label: p.label, hint: PURPOSE_HINT[p.code] })),
-)
 const groupOptions = computed(() =>
   store.comparison.map((_, i) => ({
     value: i,
@@ -89,7 +80,7 @@ async function submit(compare = false) {
 </script>
 
 <template>
-  <PageHeader eyebrow="1단계 프로토타입 · 서울" title="각자 갈 만한 거리 안에서, 이번 모임에 맞는 곳">
+  <PageHeader eyebrow="1단계 프로토타입 · 서울·경기·인천" title="각자 갈 만한 거리 안에서, 이번 모임에 맞는 곳">
     <p>모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 3곳 골라 드려요.</p>
   </PageHeader>
 
@@ -103,7 +94,7 @@ async function submit(compare = false) {
   <BasePanel as="form" padding="lg" novalidate @submit.prevent="submit()">
     <fieldset>
       <legend>모임 목적</legend>
-      <ChoiceCards v-model="store.purpose" name="purpose" :options="purposeOptions" />
+      <PurposePicker v-model="store.purpose" :purposes="store.purposes" />
     </fieldset>
 
     <fieldset>
@@ -174,9 +165,14 @@ async function submit(compare = false) {
         <span v-if="!store.comparison.length" class="soft">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
       </BaseAlert>
 
+      <p v-if="store.excluded.length && !store.comparison.length" class="excluded muted small">
+        뺀 후보: {{ store.excluded.map((x) => x.name).join(', ') }}
+        <BaseButton variant="link" :disabled="store.loading" @click="store.includeAll()">다시 포함해서 추천</BaseButton>
+      </p>
       <RecommendationResults v-if="cards.length" :key="selectedGroup" :cards="cards"
         :purpose="purposeLabel" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
-        :origins="store.submittedOrigins" />
+        :origins="store.submittedOrigins" :can-exclude="!store.comparison.length && !store.loading"
+        @exclude="store.excludeAndRetry($event)" @others="store.showOthers()" />
 
       <BaseDisclosure v-if="otherWarnings.length" :summary="`확인하지 못한 후보 ${otherWarnings.length}건`">
         <ul class="warnings">
@@ -253,13 +249,48 @@ legend {
   margin: 0;
   padding-left: 18px;
 }
+.excluded {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
 .footnote {
   margin: var(--space-1) 0 0;
 }
 
+/* 중간 폭: 한 줄 배치는 본문이 최대 폭(뷰포트 960px 이상)일 때만 선택 상자(약 107px)에 "지하철 우선"·"상관없음"이
+   다 들어간다. 그보다 좁으면 이름·출발지 / 선택 상자 4개 두 줄로 나눈다. */
+@media (max-width: 959px) {
+  .person {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) var(--control-height);
+  }
+  .person .name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .person .origin {
+    grid-column: 2 / 5;
+    grid-row: 1;
+  }
+  .person .remove {
+    grid-column: 5;
+    grid-row: 1;
+  }
+  .person .limit,
+  .person .transfers,
+  .person .walking,
+  .person .preference {
+    grid-row: 2;
+  }
+}
+
+/* 좁은 화면: 선택 상자를 두 칸씩 같은 폭으로 둔다. 세 칸이면 칸당 약 86px 이라
+   네이티브 화살표를 빼고 "상관없음"(환승·도보 기본값)이 잘린다. 오른쪽 칸(빼기 버튼 폭)은 이름 줄에서만 쓴다. */
 @media (max-width: 720px) {
   .person {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) var(--control-height);
+    grid-template-columns: repeat(2, minmax(0, 1fr)) var(--control-height);
     padding-bottom: 10px;
     border-bottom: 1px solid var(--color-border);
   }
@@ -268,10 +299,10 @@ legend {
     grid-row: 2;
   }
   .person .name {
-    grid-column: 1 / 4;
+    grid-column: 1 / 3;
   }
   .person .remove {
-    grid-column: 4;
+    grid-column: 3;
     grid-row: 1;
   }
   .person .limit {
@@ -283,11 +314,22 @@ legend {
     grid-column: 2;
   }
   .person .walking {
-    grid-row: 3;
-    grid-column: 3 / -1;
+    grid-row: 4;
+    grid-column: 1;
   }
   .person .preference {
     grid-row: 4;
+    grid-column: 2;
+  }
+}
+
+/* 아주 좁은 화면(320px 등): 두 칸이면 "지하철 우선"·"최소 환승"이 잘려 도보·선호를 한 줄씩 둔다. */
+@media (max-width: 359px) {
+  .person .walking {
+    grid-column: 1 / 3;
+  }
+  .person .preference {
+    grid-row: 5;
     grid-column: 1 / 3;
   }
 }

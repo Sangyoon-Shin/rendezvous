@@ -12,7 +12,31 @@ const props = defineProps({
   sharedMeeting: { type: Boolean, default: false },
   viewerNickname: { type: String, default: null },
   commonSummary: { type: String, default: '' },
+  /**
+   * 모임 투표·확정 (D-37). null 이면 표시하지 않는다.
+   * { tallies[{stationGroupId,count,voters}], myVote, confirmedId, canVote, canConfirm, busy }
+   */
+  decision: { type: Object, default: null },
+  /** D-40: 후보 빼고 다시 받기 (빠른 추천, 모임 주최자). 다시 받으면 경로 조회를 새로 쓴다 */
+  canExclude: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['vote', 'unvote', 'confirm', 'unconfirm', 'exclude', 'others'])
+
+function pickFor(card) {
+  const d = props.decision
+  if (!d) return null
+  const tally = d.tallies.find((t) => t.stationGroupId === card.candidateAreaId)
+  return {
+    votes: tally?.count ?? 0,
+    voters: tally?.voters ?? [],
+    mine: d.myVote === card.candidateAreaId,
+    confirmed: d.confirmedId === card.candidateAreaId,
+    canVote: d.canVote,
+    canConfirm: d.canConfirm,
+    busy: d.busy,
+  }
+}
 
 const id = useId()
 const view = ref(null)
@@ -67,6 +91,7 @@ async function openPanel(next, candidateId) {
           @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
         <BaseButton v-if="mapCard?.arrivalPoint" :pressed="view === 'map'"
           @click="openPanel(view === 'map' ? null : 'map')">지도·경로 보기</BaseButton>
+        <BaseButton v-if="canExclude" variant="ghost" @click="emit('others')">다른 후보 보기</BaseButton>
       </div>
     </header>
 
@@ -107,7 +132,10 @@ async function openPanel(next, candidateId) {
 
     <div class="guide-cards">
       <ResultCard v-for="card in cards" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
-        @route="openPanel('map', card.candidateAreaId)" />
+        :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
+        @route="openPanel('map', card.candidateAreaId)"
+        @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
+        @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
     </div>
   </section>
 </template>

@@ -8,7 +8,7 @@
   - docs/graph/station-metrics-report.md             (분포와 상위 역, 이점 기준값 조정용)
 
 거리: 직선거리 × 1.3 ÷ 시속 4.5km 를 도보 시간으로 본다 (명세서 4.3). 도보 5분 = 직선 약 288m.
-범위: 1단계 테스트는 서울 (TEST_REGION). 지하철 그래프는 수도권 전체를 그대로 쓴다.
+범위: 서울·경기·인천 (REGIONS, D-38). 상권 활성도 백분위도 이 범위의 역끼리 비교한다.
 
 실행 (프로젝트 루트):  python -m pipeline.places.station_metrics
 """
@@ -18,7 +18,9 @@ import collections
 import csv
 import json
 import math
+import re
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -27,7 +29,8 @@ GRAPH = ROOT / "data" / "build" / "subway_graph.json"
 OUT = ROOT / "data" / "build" / "station_metrics.json"
 REPORT = ROOT / "docs" / "graph" / "station-metrics-report.md"
 
-TEST_REGION = "서울"                      # 1단계 테스트 범위 (역 주소 앞부분). 넓힐 때 이 값만 바꾼다
+REGIONS = ("서울", "경기", "인천")         # 추천 범위 (역 주소 앞부분, D-38). 백엔드 app.recommendation.region 과 맞춘다
+REGION_LABEL = "·".join(REGIONS)
 WALK_FACTOR, WALK_M_PER_MIN = 1.3, 75     # 명세서 4.3
 AREA_M = 500                              # 목적 적합도 A 를 세는 역 반경 (명세서 21.2 1단계)
 FIVE_MIN_M = 5 * WALK_M_PER_MIN / WALK_FACTOR   # 도보 5분 ≈ 288m (직선)
@@ -57,10 +60,37 @@ def classify(mid: str, small: str) -> str | None:
     return "restaurant"
 
 
+# ---------------------------------------------------------------- 여가 업종 (D-41: 노래방·스터디·실내 스포츠·보드게임)
+
+# 예술·스포츠 대분류 소분류 → 종류. 헬스장·수영장·테니스장은 모임 장소로 고르는 경우가 드물어 뺀다
+LEISURE_SMALL = {
+    "노래방": "karaoke",
+    "PC방": "pcGame", "전자 게임장": "pcGame",
+    "독서실/스터디 카페": "study",
+    "볼링장": "bowling", "당구장": "billiards", "탁구장": "tableTennis",
+    "골프 연습장": "golf", "스쿼시/라켓볼장": "squash",
+}
+SPORTS_KINDS = ("bowling", "billiards", "tableTennis", "golf", "squash")
+# 보드게임 카페·방탈출은 별도 분류가 없어 "기타 오락장" 등에 섞여 있다 → 가게 이름으로 고른다
+GAME_NAME = re.compile(r"보드게임|보드카페|방탈출|이스케이프|escape|레드버튼|홈즈앤루팡|더지니어스|비트포비아|키이스케이프",
+                       re.IGNORECASE)
+GAME_SMALL = {"기타 오락장", "기타 오락관련 서비스업", "카페"}
+
+
+def classify_leisure(big: str, small: str, name: str) -> str | None:
+    """여가 업종 종류. 해당 없으면 None. 음식 지표(classify)와 따로 센다 — 음식 상권 지표가 바뀌지 않게."""
+    small = small.strip()
+    if small in GAME_SMALL and GAME_NAME.search(name):
+        return "boardgame"
+    if big == "예술·스포츠":
+        return LEISURE_SMALL.get(small)
+    return None
+
+
 # ---------------------------------------------------------------- 거리·격자
 
 def to_xy(lat: float, lon: float, lat0: float = 37.55) -> tuple[float, float]:
-    """작은 범위용 평면 근사 (미터). 서울 범위에서 오차는 무시할 수준."""
+    """작은 범위용 평면 근사 (미터). 수도권 범위에서 오차는 무시할 수준."""
     return (lon * 111_320 * math.cos(math.radians(lat0)), lat * 110_574)
 
 
@@ -88,14 +118,35 @@ class GridIndex:
 
 # ---------------------------------------------------------------- 입력
 
-def load_stores() -> tuple[list[dict], str]:
-    files = sorted((ROOT / "data" / "raw").glob("소상공인시장진흥공단_상가*정보_*.csv"))
-    if not files:
-        raise SystemExit("data/raw/ 에 상가(상권)정보 CSV 가 없음 (data/README.md 참고)")
-    stores = []
+def store_files() -> list[Path]:
+    """범위 안 시도의 상가정보 CSV (시도마다 가장 최근 것). macOS 가 한글 파일명을 NFD 로 저장해도 찾는다."""
+    found: dict[str, Path] = {}
+    for f in sorted((ROOT / "data" / "raw").glob("*.csv")):
+        name = unicodedata.normalize("NFC", f.name)
+        if not name.startswith("소상공인시장진흥공단_상가(상권)정보_"):
+            continue
+        for region in REGIONS:
+            if f"_{region}_" in name:
+                found[region] = f   # 이름순 마지막(가장 최근)이 남는다
+    missing = [r for r in REGIONS if r not in found]
+    if missing:
+        raise SystemExit(f"data/raw/ 에 상가(상권)정보 CSV 가 없음: {', '.join(missing)} (data/README.md 참고)")
+    return [found[r] for r in REGIONS]
+
+
+def load_stores() -> tuple[list[dict], str, list[dict]]:
+    """음식 상가와 여가 업소(D-41)를 따로 돌려준다."""
+    files = store_files()
+    stores, leisure = [], []
     for f in files:
         with open(f, encoding="utf-8-sig", newline="") as fh:
             for row in csv.DictReader(fh):
+                lk = classify_leisure(row["상권업종대분류명"], row["상권업종소분류명"], row["상호명"])
+                if lk:
+                    try:
+                        leisure.append({"kind": lk, "lat": float(row["위도"]), "lon": float(row["경도"])})
+                    except ValueError:
+                        pass
                 if row["상권업종대분류명"] != "음식":
                     continue
                 kind = classify(row["상권업종중분류명"], row["상권업종소분류명"])
@@ -108,7 +159,7 @@ def load_stores() -> tuple[list[dict], str]:
                 stores.append({"id": row["상가업소번호"], "name": row["상호명"], "kind": kind,
                                "mid": row["상권업종중분류명"].strip(), "small": row["상권업종소분류명"].strip(),
                                "lat": lat, "lon": lon})
-    return stores, ", ".join(f.name for f in files)
+    return stores, ", ".join(unicodedata.normalize("NFC", f.name) for f in files), leisure
 
 
 def station_groups(graph: dict) -> list[dict]:
@@ -130,6 +181,22 @@ def station_groups(graph: dict) -> list[dict]:
 def entropy(counter: collections.Counter) -> float:
     total = sum(counter.values())
     return -sum(c / total * math.log(c / total) for c in counter.values() if c) if total else 0.0
+
+
+def leisure_for(st: dict, index: GridIndex) -> dict:
+    """여가 업소 수: 반경 500m(목적 적합도 A)와 도보 5분(이점 문구 "선택지가 많아요") (D-41)."""
+    x, y = to_xy(st["lat"], st["lon"])
+    area = list(index.within(x, y, AREA_M))
+    k500 = collections.Counter(s["kind"] for s, _ in area)
+    k5 = collections.Counter(s["kind"] for s, d in area if d <= FIVE_MIN_M)
+    sports500 = sum(k500[k] for k in SPORTS_KINDS)
+    return {
+        "leisure500": {"karaoke": k500["karaoke"], "pcGame": k500["pcGame"], "study": k500["study"],
+                       "sports": sports500, "sportsKinds": sum(1 for k in SPORTS_KINDS if k500[k]),
+                       "bowling": k500["bowling"], "billiards": k500["billiards"], "boardgame": k500["boardgame"]},
+        "leisure5min": {"karaoke": k5["karaoke"], "study": k5["study"],
+                        "sports": sum(k5[k] for k in SPORTS_KINDS), "boardgame": k5["boardgame"]},
+    }
 
 
 def metrics_for(st: dict, index: GridIndex) -> dict:
@@ -182,19 +249,24 @@ def build() -> dict:
     if not GRAPH.exists():
         raise SystemExit("그래프가 없음: 먼저 python -m pipeline.subway.build_graph")
     graph = json.loads(GRAPH.read_text(encoding="utf-8"))
-    stores, src = load_stores()
+    stores, src, leisure = load_stores()
     index = GridIndex()
     for s in stores:
         index.add(*to_xy(s["lat"], s["lon"]), s)
-    stations = [st for st in station_groups(graph) if (st["address"] or "").startswith(TEST_REGION)]
+    leisure_index = GridIndex()
+    for s in leisure:
+        leisure_index.add(*to_xy(s["lat"], s["lon"]), s)
+    stations = [st for st in station_groups(graph) if (st["address"] or "").startswith(REGIONS)]
     for st in stations:
         st.update(metrics_for(st, index))
+        st.update(leisure_for(st, leisure_index))
     food_all = [st["area500"]["foodAll"] for st in stations]
     for st in stations:
         st["commercialActivityPct"] = percentile_rank(food_all, st["area500"]["foodAll"])
-    return {"generatedAt": datetime.now().isoformat(timespec="seconds"), "region": TEST_REGION,
+    return {"generatedAt": datetime.now().isoformat(timespec="seconds"), "region": REGION_LABEL,
             "graphVersion": graph["graphVersion"],
             "storeSource": src, "storeCount": len(stores),
+            "leisureCount": dict(collections.Counter(s["kind"] for s in leisure)),
             "params": {"areaM": AREA_M, "fiveMinM": round(FIVE_MIN_M), "walkFactor": WALK_FACTOR,
                        "walkMPerMin": WALK_M_PER_MIN, "excludedSmall": sorted(EXCLUDED_SMALL)},
             "stations": sorted(stations, key=lambda s: -s["area500"]["foodAll"])}
@@ -229,6 +301,19 @@ def report(m: dict) -> str:
         f"| 밀집 지점 도보 5분 주점 | {quantiles(bi('barsNearFoodCluster5min'))} | `SECOND_ROUND` ≥ 20 |",
         f"| 역 → 밀집 지점 도보(분) | {quantiles(bi('walkToFoodClusterMin'))} | `NEAR_EXIT` ≤ 3 |",
         f"| 도보 5분 카페 | {quantiles(bi('cafes5min'))} | `CAFE_STAY` ≥ 25 |",
+        "",
+        "## 여가 업소 (D-41) — 반경 500m, 0곳 역 비율",
+        "",
+        f"- 업소 수: {', '.join(f'{k} {v:,}' for k, v in sorted(m['leisureCount'].items()))}",
+        "",
+        "| 지표 | 분포 (10/25/50/75/90%/최대) | 0곳인 역 |",
+        "|---|---|---|",
+        *[f"| 500m {k} | {quantiles([s['leisure500'][k] for s in st])} | "
+          f"{sum(1 for s in st if not s['leisure500'][k])}/{len(st)} |"
+          for k in ("karaoke", "pcGame", "study", "sports", "sportsKinds", "bowling", "billiards", "boardgame")],
+        *[f"| 도보 5분 {k} | {quantiles([s['leisure5min'][k] for s in st])} | "
+          f"{sum(1 for s in st if not s['leisure5min'][k])}/{len(st)} |"
+          for k in ("karaoke", "study", "sports", "boardgame")],
         "",
         "## 음식·주점·카페가 많은 역 상위 20",
         "",

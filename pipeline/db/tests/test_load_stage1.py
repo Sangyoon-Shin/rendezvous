@@ -27,7 +27,11 @@ METRICS = {"graphVersion": "v1", "region": "서울", "generatedAt": "2026-11-19T
            "stations": [{"groupId": "G1", "area500": {"restaurant": 5, "bar": 1, "cafe": 2, "dessert": 0, "foodAll": 8},
                          "restaurantSmallKinds500": 3, "restaurantMidEntropy500": 0.5, "commercialActivityPct": 50.0,
                          "benefitInputs": {"menuSmallKinds5min": 2, "cafesNearFoodCluster5min": 1, "barsNearFoodCluster5min": 0,
-                                           "walkToFoodClusterMin": None, "cafes5min": 1, "estimated": True}}]}
+                                           "walkToFoodClusterMin": None, "cafes5min": 1, "estimated": True},
+                         # D-41 여가 업소
+                         "leisure500": {"karaoke": 3, "pcGame": 1, "study": 2, "sports": 4, "sportsKinds": 2,
+                                        "bowling": 0, "billiards": 3, "boardgame": 1},
+                         "leisure5min": {"karaoke": 1, "study": 1, "sports": 2, "boardgame": 0}}]}
 
 
 class BuildSqlTest(unittest.TestCase):
@@ -39,6 +43,24 @@ class BuildSqlTest(unittest.TestCase):
         self.assertLess(sql.index("BEGIN;"), sql.index("TRUNCATE"))
         self.assertLess(sql.index("TRUNCATE"), sql.index("INSERT INTO station_group"))
         self.assertLess(sql.index("INSERT INTO pipeline_load_log"), sql.index("COMMIT;"))
+
+    def test_truncate_includes_history_tables_referencing_station_group(self):
+        # recommendation_candidate 가 station_group 을 참조하므로 함께 비우지 않으면 PostgreSQL 이 TRUNCATE 를 거부한다
+        sql, _ = ld.build_sql(GRAPH, METRICS)
+        truncate = next(line for line in sql.splitlines() if line.startswith("TRUNCATE"))
+        for table in ld.TABLES + ld.HISTORY_TABLES:
+            self.assertIn(table, truncate)
+        self.assertNotIn("CASCADE", truncate)
+
+    def test_history_guard_runs_before_truncate_by_default(self):
+        sql, _ = ld.build_sql(GRAPH, METRICS)
+        self.assertIn(ld.HISTORY_GUARD_MESSAGE, sql)
+        self.assertLess(sql.index(ld.HISTORY_GUARD_MESSAGE), sql.index("TRUNCATE"))
+
+    def test_reset_history_skips_guard(self):
+        sql, _ = ld.build_sql(GRAPH, METRICS, reset_history=True)
+        self.assertNotIn(ld.HISTORY_GUARD_MESSAGE, sql)
+        self.assertIn("recommendation_candidate", sql.split("TRUNCATE", 1)[1].splitlines()[0])
 
     def test_shared_coord_source_and_nulls(self):
         sql, _ = ld.build_sql(GRAPH, METRICS)

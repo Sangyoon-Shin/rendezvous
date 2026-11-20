@@ -36,14 +36,13 @@ app:
     timeout-ms: ${EXTERNAL_API_TIMEOUT_MS:5000}
     # 일일 무료 호출 수와 쓸 비율 (명세서 16.3: 90%). 대중교통 경로는 무료 한도를 넘으면 건당 과금 (Phase 0)
     route-daily-free: ${KAKAO_ROUTE_DAILY_FREE:1000}
-    local-daily-free: ${KAKAO_LOCAL_DAILY_FREE:10000}
+    local-daily-free: ${KAKAO_LOCAL_DAILY_FREE:100000}
     daily-usage-ratio: 0.9
     # 테스트 단계 추가 상한 (0 = 없음). 실제 상한 = min(무료 × 0.9, 이 값). 실서비스 전에 올리거나 0 으로
     route-daily-cap: ${KAKAO_ROUTE_DAILY_CAP:300}
     local-daily-cap: ${KAKAO_LOCAL_DAILY_CAP:1000}
   recommendation:
-    # 1단계 테스트 범위 (역 주소 앞부분, 명세서 22.9)
-    region: 서울
+    region: 서울,경기,인천   # 추천 범위 (역 주소 앞부분, D-38). pipeline.places.station_metrics.REGIONS 와 맞춘다
     # kakao | estimate
     transit-provider: ${TRANSIT_PROVIDER:kakao}
     # 추천 1회 경로 조회 상한 (명세서 8.4, 21.2)

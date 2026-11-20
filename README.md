@@ -140,7 +140,7 @@ cd frontend; npm install; npm run dev
 |---|---|---|
 | Health Check | `curl http://localhost:8080/api/health` | `local`: `status: UP`, `database: UP (PostGIS x.y.z)` / `nodb`: `status: DEGRADED`, `database: NOT_CONFIGURED` |
 | API 문서 | http://localhost:8080/swagger-ui.html | Swagger UI |
-| 프론트엔드 연동 | http://localhost:5173 | "시스템 상태"에 백엔드·데이터베이스 정상 표시 |
+| 프론트엔드 연동 | http://localhost:5173/status (바닥글 "시스템 상태") | 백엔드·데이터베이스 정상 표시 |
 | 테스트 | `cd backend; ./gradlew test` | 14개 테스트 통과 |
 
 ## 환경 변수
@@ -184,23 +184,24 @@ python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스�
 - 입력: `data/raw/api/route_stations_*.json`(경유역 API 캐시), `data/raw/*도시철도역사정보*.xlsx`, `pipeline/subway/corrections.json`(노선 대응·별칭·지선/순환·구간 연결·공유 선로·좌표 보충)
 - 좌표가 없는 역은 `python -m pipeline.subway.supplement_coords`로 Kakao 검색 결과를 보정표에 채운 뒤 다시 빌드한다.
 
-## 역 주변 상가 지표와 DB 적재 (명세서 1단계 C4·C5, 테스트 범위 서울)
+## 역 주변 상가 지표와 DB 적재 (명세서 1단계 C4·C5, 범위 서울·경기·인천 — D-38)
 
 ```powershell
-python -m pipeline.places.station_metrics   # 서울 역 308곳의 음식점·주점·카페 지표 → data/build/station_metrics.json, docs/graph/station-metrics-report.md
+python -m pipeline.places.station_metrics   # 서울·경기·인천 역 638곳의 음식점·주점·카페 + 노래방·스터디카페·실내 스포츠·보드게임 지표 → data/build/station_metrics.json, docs/graph/station-metrics-report.md
 python -m pipeline.db.load_stage1           # station_group·transit_hub·subway_edge·station_area_metric 전체 교체 적재
 ```
 
-- 입력: `data/raw/소상공인시장진흥공단_상가(상권)정보_서울_*.csv` (공공데이터포털에서 받아 넣는다)
+- 입력: `data/raw/소상공인시장진흥공단_상가(상권)정보_{서울,경기,인천}_*.csv` (공공데이터포털에서 받아 넣는다. 시도마다 가장 최근 파일, macOS 한글 파일명(NFD)도 그대로 찾는다)
 - 적재 전에 백엔드를 `local` 프로필로 한 번 실행해 Flyway V2 로 테이블을 만든다.
 - 적재는 한 트랜잭션이라 실패하면 이전 데이터가 그대로 남고, 여러 번 실행해도 결과가 같다. 기본은 DB 컨테이너 안의 psql 을 쓰며(`docker exec`), 다른 psql 은 `PSQL_CMD` 로 지정한다.
+- 추천 후보 기록(`recommendation_candidate`)이 역 데이터를 참조하므로, 기록이 1건이라도 있으면 아무것도 지우지 않고 멈춘다. 기록을 지우고 다시 적재하려면 `--reset-history` 를 붙인다 (후보·지표 기록만 지우고 `recommendation` 작업 행은 남긴다).
 - 품질 리포트: [docs/graph/subway-graph-report.md](docs/graph/subway-graph-report.md)
 
 ## 1단계 추천 API (명세서 1단계 C6, 동기 프로토타입)
 
 ```powershell
-curl.exe -s "http://localhost:8080/api/locations/search?query=서울시청"   # 출발지 검색 (역 → 장소 → 주소, 서울만)
-curl.exe -s http://localhost:8080/api/prototype/stations       # 서울 308역 목록
+curl.exe -s "http://localhost:8080/api/locations/search?query=서울시청"   # 출발지 검색 (역 → 장소 → 주소, 서울·경기·인천만)
+curl.exe -s http://localhost:8080/api/prototype/stations       # 서울·경기·인천 638역 목록
 curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL · DINING_MEAL · DRINKING_GENERAL · CAFE_TALK
 ```
 
@@ -219,17 +220,20 @@ curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL 
 - 흐름: 출발지에서 도보 15분 안의 역(최대 3) → 다익스트라 추정으로 각자 제한 + 15분 안의 역 → 축소 최대 8곳 → **카카오 실제 경로**(추천 1회 ≤ 40회) → 모두 제한 통과한 곳을 목적 적합도 순으로 최대 3곳(1km 간격) → "이곳을 선택하면" 문구 + 카카오 방문 후보
 - `backend/.env` 의 `KAKAO_REST_API_KEY` 가 필요하다. 화면 개발 중에는 `TRANSIT_PROVIDER=estimate` 로 외부 경로 호출 없이 추정값을 쓸 수 있다(결과에 '추정' 경고).
 - 데이터는 처음 요청 때 DB 에서 읽어 메모리에 둔다. `load_stage1` 로 다시 적재하면 백엔드를 재시작한다.
-- 외부 호출 한도 (명세서 16.3): 카카오 경로는 일일 무료 1,000건의 90%, 장소·주소 검색은 `KAKAO_LOCAL_DAILY_FREE`(기본 10,000, 콘솔에서 확인해 넣기)의 90% 까지만 쓴다. **테스트 단계라 추가 상한을 둔다**: 경로 하루 300회(`KAKAO_ROUTE_DAILY_CAP`), 장소·주소 1,000회(`KAKAO_LOCAL_DAILY_CAP`). 0 이면 상한 없음. 오늘 사용량은 `curl.exe -s http://localhost:8080/api/prototype/quota`. 남은 한도가 이번 추천에 모자라면 시작 시 429 `QUOTA_EXCEEDED`.
+- 외부 호출 한도 (명세서 16.3): 카카오 경로는 일일 무료 1,000건의 90%, 장소·주소 검색은 `KAKAO_LOCAL_DAILY_FREE`(기본 100,000 — 키워드 검색·주소 변환 각각의 일간 무료 한도, 2026-11-20 카카오 쿼터 문서 확인)의 90% 까지만 쓴다. **테스트 단계라 추가 상한을 둔다**: 경로 하루 300회(`KAKAO_ROUTE_DAILY_CAP`), 장소·주소 1,000회(`KAKAO_LOCAL_DAILY_CAP`). 0 이면 상한 없음. 오늘 사용량은 `curl.exe -s http://localhost:8080/api/prototype/quota`. 남은 한도가 이번 추천에 모자라면 시작 시 429 `QUOTA_EXCEEDED`.
 
-**결과 화면:** 프론트 개발 서버(`npm run dev`)에서 <http://localhost:5173/prototype>. 목적 4가지 중 하나와 참여자(이름·출발지 검색·최대 이동시간·환승·도보 제한)를 넣으면 카드 최대 3장을 보여준다 (명세서 3.5 순서: 지역 이름 → 이곳을 선택하면 → 가볼 만한 곳 → 각자 이동시간(참고) → 상세 보기). **후보 비교**로 장점·추천 근거·고려할 점·각자 이동시간을 모아 보고, **지도·경로 보기** 또는 카드의 **경로 보기**로 후보별 이동시간·교통수단·경로를 확인한다. 입력 초안은 그 브라우저에만 저장되며, 장소·주소 출발지는 저장하지 않는다(역 출발지만).
+**결과 화면:** 프론트 개발 서버(`npm run dev`)에서 <http://localhost:5173/prototype>. 목적 8가지(먹고 마시기: 식사·술자리·카페·친목 / 함께 하기: 노래방·놀거리·보드게임·방탈출·실내 스포츠·스터디 — D-41) 중 하나와 참여자(이름·출발지 검색·최대 이동시간·환승·도보 제한)를 넣으면 카드 최대 3장을 보여준다 (명세서 3.5 순서: 지역 이름 → 이곳을 선택하면 → 가볼 만한 곳 → 각자 이동시간(참고) → 상세 보기). **후보 비교**로 장점·추천 근거·고려할 점·각자 이동시간을 모아 보고, **지도·경로 보기** 또는 카드의 **경로 보기**로 후보별 이동시간·교통수단·경로를 확인한다. 입력 초안은 그 브라우저에만 저장되며, 장소·주소 출발지는 저장하지 않는다(역 출발지만).
 
-## 공유 링크로 모임 추천 받기 (D-33)
+## 모임 만들고 추천 받기 (D-33, D-37, D-39)
 
-1. 개발 서버를 실행한 뒤 [모임 만들기](http://localhost:5173/meetings/new)에서 목적을 고르고 모임을 생성합니다.
-2. 참여자에게 **공유 링크**를 보냅니다. **주최자 링크**는 생성 화면에 한 번 표시되며, 다른 브라우저나 기기에서 주최자로 접속할 때 사용합니다. 참여자에게는 공유 링크만 전달하세요. `localhost` 링크는 같은 PC에서 테스트할 때 사용합니다. 다른 기기에서 열려면 접근 가능한 서비스 주소가 필요합니다.
-3. 각 참여자는 공유 링크에서 닉네임을 넣고 출발지를 검색해 목록에서 선택한 뒤, 이동 제한과 교통 선호를 설정하고 **참여하기**를 누릅니다. 주최자도 같은 화면에서 참여할 수 있습니다.
-4. 출발지를 등록한 참여자가 두 명 이상이면 주최자가 모임 페이지에서 **추천 받기**를 누릅니다. 다른 사람이 방금 참여했다면 먼저 새로고침합니다. 카카오 실제 경로로 추천하려면 백엔드에 `KAKAO_REST_API_KEY`를 설정합니다.
-5. 참여자는 공유 링크를 다시 열거나 새로고침해 결과를 확인합니다. **지도·경로 보기**에서는 본인에게 제공된 경로 구간과 교통수단을 지도에서 확인할 수 있습니다. 다른 참여자의 이동 정보는 이동시간과 환승 횟수까지만 볼 수 있습니다. 참여 정보를 수정하면 주최자가 다시 추천을 실행해 최신 결과를 받을 수 있습니다.
+1. 개발 서버를 실행한 뒤 [모임 만들기](http://localhost:5173/meetings/new)에서 목적을 고르고 모임을 생성합니다. **주최자 링크**는 이때 한 번만 보이며, 다른 브라우저나 기기에서 주최자로 들어갈 때 씁니다. 남에게 보내지 마세요.
+2. **참여자 추가하러 가기**를 눌러 모임 페이지로 갑니다. 주최자가 **참여자 추가** 양식에 함께할 사람의 이름·출발지(역·장소·주소 검색 후 선택)·최대 이동시간·환승·도보·선호를 넣고 **추가하기**를 누릅니다. 추가한 사람은 목록의 **고치기**·**빼기**로 관리합니다.
+3. (선택) 스스로 입력하고 싶은 사람에게는 **직접 입력하고 싶은 사람에게 링크 보내기**의 공유 링크를 보냅니다. 링크로 들어온 사람은 **참여하기**로 본인 정보를 넣고, 본인만 고칠 수 있으며, 결과에서 후보에 투표할 수 있습니다. `localhost` 링크는 같은 PC 테스트용이며, 다른 기기에서 열려면 접근 가능한 서비스 주소가 필요합니다.
+4. 출발지가 있는 참여자가 두 명 이상이면 주최자가 **추천 받기**를 누릅니다. 카카오 실제 경로로 추천하려면 백엔드에 `KAKAO_REST_API_KEY`를 설정합니다.
+5. 결과 카드에서 링크로 참여한 사람은 **여기 좋아요**로 투표하고(한 사람 한 곳), 주최자는 **이곳으로 확정**으로 만날 곳을 정합니다. 확정한 곳은 결과 맨 위에 모두에게 보입니다. 다른 사람의 표는 새로고침하면 보입니다.
+6. **지도·경로 보기**에서는 본인 경로 구간만 지도에 보이고, 다른 사람의 이동은 이동시간·환승 횟수까지만 보입니다. 참여 정보가 바뀌면 주최자가 다시 추천을 실행합니다.
+7. 결과와 확정한 곳은 **카카오톡으로 공유**할 수 있고, 카드·확정 안내의 **카카오맵 길찾기**로 각자 현재 위치에서 길을 찾습니다. 카카오톡 공유 링크가 열리려면 카카오 콘솔 [앱 > 제품 링크 관리 > 웹 도메인]에 서비스 주소(로컬은 `http://localhost:5173`)를 등록해야 합니다. 공유를 못 쓰면 휴대폰 공유 창이나 링크 복사로 대신합니다.
+8. 주최자는 카드의 **이 후보 빼고 다시**나 **다른 후보 보기**로 후보를 바꿔 받을 수 있습니다(다시 받을 때마다 경로 조회를 새로 씁니다). 표는 새 후보 기준으로 다시 모입니다.
 
 ## 다음 단계
 

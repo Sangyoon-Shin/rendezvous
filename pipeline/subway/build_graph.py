@@ -172,6 +172,14 @@ def build() -> dict:
             node["coord_source"] = "MISSING"
             issues["missing_coords"].append(node["id"])
 
+    # C1-2a. 시·도 없이 동부터 적힌 주소 보완 (지역 범위 판정은 주소 앞부분으로 한다)
+    for nid, prefix in corr.get("address_prefix", {}).items():
+        node = nodes.get(nid)
+        if node is None:
+            issues["address_prefix_unknown_node"].append(nid)
+        elif node.get("address") and not node["address"].startswith(prefix.strip().split()[0]):
+            node["address"] = prefix + node["address"]
+
     # C1-2b. 공유 선로 구간: 다른 노선 역을 함께 쓰는 노드를 via 노선 좌표로 만든다
     for sp in corr.get("shared_paths", []):
         for name in sp["path"]:
