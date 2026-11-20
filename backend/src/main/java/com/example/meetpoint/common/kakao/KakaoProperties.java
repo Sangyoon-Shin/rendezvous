@@ -9,7 +9,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param baseUrl         API 기본 주소
  * @param timeoutMs       요청 타임아웃
  * @param routeDailyFree  대중교통 경로 API 일일 무료 호출 수 (카카오 공지 1,000건, 초과 시 건당 과금 — Phase 0)
- * @param localDailyFree  장소·주소 검색 API 일일 무료 호출 수 [가설: 콘솔에서 확인 필요]
+ * @param localDailyFree  장소·주소 검색 API 일일 무료 호출 수. 키워드 장소 검색·주소 변환이 각각 100,000건
+ *                        (카카오 쿼터 문서 일간 쿼터, 2026-11-20 확인). 두 API 를 한 카운터로 세므로 100,000 이면 어느 쪽도 넘지 않는다
  * @param dailyUsageRatio 무료 한도 중 실제로 쓸 비율 (명세서 16.3: 90%)
  * @param routeDailyCap   테스트 단계 추가 상한 (0 이면 없음). 실제 상한 = min(무료 × 비율, 이 값)
  * @param localDailyCap   장소·주소 검색 테스트 단계 추가 상한 (0 이면 없음)
@@ -30,7 +31,7 @@ public record KakaoProperties(String restApiKey, String baseUrl, int timeoutMs, 
             routeDailyFree = 1000;
         }
         if (localDailyFree <= 0) {
-            localDailyFree = 10000;
+            localDailyFree = 100000;
         }
         if (dailyUsageRatio <= 0 || dailyUsageRatio > 1) {
             dailyUsageRatio = 0.9;
