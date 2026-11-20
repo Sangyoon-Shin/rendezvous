@@ -44,8 +44,9 @@ export async function removeParticipant(id, token) {
 }
 
 /** 주최자: 추천 실행 → { jobId, status } (실행 중이면 그 작업) */
-export async function startMeetingRecommendation(shareToken, hostToken) {
-  const { data } = await http.post(path(shareToken) + '/recommendations', null, { headers: auth(hostToken) })
+export async function startMeetingRecommendation(shareToken, hostToken, excludeStationIds = []) {
+  const body = excludeStationIds.length ? { excludeStationIds } : null   // D-40: 뺄 후보
+  const { data } = await http.post(path(shareToken) + '/recommendations', body, { headers: auth(hostToken) })
   return data
 }
 

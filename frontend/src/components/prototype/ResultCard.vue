@@ -5,6 +5,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
+import { directionsUrl, stationLabel } from '@/config/kakaoLinks'
 
 /**
  * 추천 카드 (명세서 3.5): 지역 이름 → 이곳을 선택하면 → 실제 방문 후보 → 각자 이동시간(참고) → 상세 보기(접힘).
@@ -18,9 +19,11 @@ const props = defineProps({
    * { votes, voters[], mine, confirmed, canVote, canConfirm, busy }
    */
   pick: { type: Object, default: null },
+  /** D-40: "이 후보 빼고 다시" 버튼을 보일지 (빠른 추천, 모임 주최자) */
+  canExclude: { type: Boolean, default: false },
 })
 
-defineEmits(['route', 'vote', 'unvote', 'confirm', 'unconfirm'])
+defineEmits(['route', 'vote', 'unvote', 'confirm', 'unconfirm', 'exclude'])
 
 const UNVERIFIED_LABEL = { openingHours: '영업시간', reservation: '예약' }
 const PREFERENCE_LABEL = { SUBWAY_FIRST: '지하철 우선', BUS_FIRST: '버스 우선', MIN_TRANSFER: '최소 환승' }
@@ -156,8 +159,16 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       </div>
     </section>
 
-    <BaseButton v-if="card.arrivalPoint" class="route-button" :aria-label="card.displayName + ' 경로 보기'"
-      @click="$emit('route')">경로 보기 <span aria-hidden="true">↗</span></BaseButton>
+    <div v-if="card.arrivalPoint" class="route-actions">
+      <BaseButton class="route-button" :aria-label="card.displayName + ' 경로 보기'"
+        @click="$emit('route')">경로 보기 <span aria-hidden="true">↗</span></BaseButton>
+      <a class="directions" :href="directionsUrl(card.displayName, card.arrivalPoint.lat, card.arrivalPoint.lng)"
+         target="_blank" rel="noopener noreferrer"
+         :aria-label="stationLabel(card.displayName) + ' 카카오맵 길찾기 (새 창)'">카카오맵 길찾기</a>
+      <BaseButton v-if="canExclude" variant="link" class="exclude" @click="$emit('exclude')">
+        이 후보 빼고 다시
+      </BaseButton>
+    </div>
 
     <BaseDisclosure summary="상세 보기" class="more">
       <dl>
@@ -226,7 +237,16 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 .glance__item--far { border-color: var(--color-accent); }
 .glance__spread { background: var(--color-bg); }
 .glance__spread--big { border-color: var(--color-accent); color: var(--color-accent-text); }
-.route-button { align-self: flex-start; min-height: 44px; color: var(--color-accent-text); }
+.route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.route-button { min-height: 44px; color: var(--color-accent-text); }
+.exclude { min-height: 44px; margin-left: auto; color: var(--color-text-muted); }
+.directions {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
 h3 {
   margin: 0;
   font: 700 clamp(24px, 3vw, 34px)/1.2 var(--font-editorial);

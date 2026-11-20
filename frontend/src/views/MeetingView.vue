@@ -17,6 +17,7 @@ import {
 } from '@/api/meetingApi'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
 import { DEFAULT_LIMIT } from '@/stores/prototype'
+import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -24,6 +25,7 @@ import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import CopyField from '@/components/base/CopyField.vue'
+import ShareButton from '@/components/base/ShareButton.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
@@ -217,10 +219,16 @@ const kick = (p) =>
     await load()
   })
 
-const recommend = () =>
+// D-40: 주최자가 뺀 후보 [{ id, name }] (이 화면에서만 기억, "추천 받기"로 새로 시작하면 비움)
+const excluded = ref([])
+
+const recommend = (keepExcluded = false) =>
   act(async () => {
+    if (keepExcluded !== true) excluded.value = []
+    if (decision.value?.tallies?.length
+        && !confirm('다시 추천받으면 지금 후보의 표는 새 후보 기준으로 처음부터 다시 모아요. 계속할까요?')) return
     startedAt.value = Date.now()
-    const started = await startMeetingRecommendation(share, tokens.value.hostToken)
+    const started = await startMeetingRecommendation(share, tokens.value.hostToken, excluded.value.map((x) => x.id))
     await refreshJob(started.jobId)
     await load()
   })
@@ -259,6 +267,42 @@ const pickState = computed(() => {
 })
 const confirmed = computed(() => decision.value?.confirmed ?? null)
 
+function addExcluded(list) {
+  for (const c of list) {
+    if (!excluded.value.some((x) => x.id === c.candidateAreaId)) excluded.value.push({ id: c.candidateAreaId, name: c.displayName })
+  }
+}
+const excludeAndRetry = (card) => {
+  addExcluded([card])
+  return recommend(true)
+}
+const showOthers = () => {
+  addExcluded(cards.value)
+  return recommend(true)
+}
+const includeAll = () => {
+  excluded.value = []
+  return recommend(true)
+}
+
+// 카카오톡 공유 문구 (텍스트 템플릿 200자 이내, 링크는 이 모임 페이지)
+const meetingName = computed(() => meeting.value?.title || `${meeting.value?.purposeLabel ?? ''} 모임`)
+const inviteText = computed(() => `[${meetingName.value}] 출발지와 이동 조건을 입력해 주세요. 모두 편하게 만날 곳을 찾아 드려요.`)
+const resultShareText = computed(() => {
+  if (confirmed.value) {
+    return `[${meetingName.value}] 만날 곳은 ${stationLabel(confirmed.value.stationName)}으로 정했어요. 길찾기와 각자 이동시간은 링크에서 볼 수 있어요.`
+  }
+  if (!cards.value.length) return ''
+  return `[${meetingName.value}] 추천 후보: ${cards.value.map((c) => c.displayName).join(' · ')}. 마음에 드는 곳에 투표해 주세요.`
+})
+// 확정한 곳 길찾기: 지금 결과 카드에 있으면 그 좌표로, 이전 추천에서 정했으면 이름으로 검색
+const confirmedLink = computed(() => {
+  const c = confirmed.value
+  if (!c) return null
+  const card = cards.value.find((x) => x.candidateAreaId === c.stationGroupId && x.arrivalPoint)
+  return card ? directionsUrl(c.stationName, card.arrivalPoint.lat, card.arrivalPoint.lng) : searchUrl(c.stationName)
+})
+
 const vote = (stationGroupId) =>
   act(async () => {
     meeting.value = await voteCandidate(share, tokens.value.participantToken, job.value.jobId, stationGroupId)
@@ -284,7 +328,43 @@ onMounted(() => {
   if (takeHostTokenFromHash(share)) tokens.value = loadTokens(share)
   load()
 })
-onBeforeUnmount(clearJob)
+// 실시간 갱신: 화면이 보이는 동안 5초마다 모임을 다시 읽어 다른 사람의 표·참여·새 추천을 반영한다.
+// 탭이 가려졌거나 내 작업이 진행 중이면 건너뛴다. 실패해도 조용히 다음 차례에 다시 시도 (오류 안내는 내 작업에만)
+const MEETING_POLL_MS = 5000
+let meetingTimer = null
+
+function scheduleMeetingPoll() {
+  clearTimeout(meetingTimer)
+  meetingTimer = setTimeout(pollMeeting, MEETING_POLL_MS)
+}
+
+async function pollMeeting() {
+  if (document.visibilityState === 'visible' && !busy.value && meeting.value) {
+    try {
+      const m = await fetchMeeting(share, tokens.value.participantToken)
+      if (!busy.value) {
+        meeting.value = m
+        if (tokens.value.participantToken && !m.myParticipantId) {
+          // 주최자가 나를 뺐다: 이 브라우저의 참여자 토큰은 더 쓸 수 없다 (load 와 같은 처리)
+          tokens.value = saveTokens(share, { participantToken: null, participantId: null })
+          clearJob()
+        }
+        if (m.latestRecommendationId && job.value?.jobId !== m.latestRecommendationId) {
+          await refreshJob(m.latestRecommendationId)
+        }
+      }
+    } catch {
+      // 다음 차례에 다시
+    }
+  }
+  scheduleMeetingPoll()
+}
+
+onMounted(scheduleMeetingPoll)
+onBeforeUnmount(() => {
+  clearJob()
+  clearTimeout(meetingTimer)
+})
 </script>
 
 <template>
@@ -351,13 +431,17 @@ onBeforeUnmount(clearJob)
       <p class="muted small plain">
         링크로 들어온 사람은 자기 출발지와 조건을 스스로 입력하고, 결과에서 후보에 투표할 수 있어요.
       </p>
+      <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
       <FormField label="초대 링크" for="m-share-url">
         <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
       </FormField>
     </BaseDisclosure>
-    <FormField v-else label="초대 링크 — 다른 사람도 직접 참여할 수 있어요" for="m-share-url" class="gap">
-      <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
-    </FormField>
+    <div v-else class="gap invite">
+      <FormField label="초대 링크 — 다른 사람도 직접 참여할 수 있어요" for="m-share-url">
+        <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
+      </FormField>
+      <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
+    </div>
 
     <BasePanel v-if="isHost" title="주최자" class="gap">
       <div class="row">
@@ -380,19 +464,31 @@ onBeforeUnmount(clearJob)
       <BaseAlert v-if="confirmed" tone="info" class="confirmed"
         :title="`만날 곳: ${confirmed.stationName}${confirmed.fromLatestRecommendation ? '' : ' (이전 추천에서 확정)'}`">
         주최자가 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
+        <a :href="confirmedLink" target="_blank" rel="noopener noreferrer" class="confirmed-link"
+           :aria-label="stationLabel(confirmed.stationName) + ' 카카오맵 길찾기 (새 창)'">카카오맵에서 길찾기</a>
       </BaseAlert>
+      <p v-if="isHost && excluded.length" class="muted small plain">
+        뺀 후보: {{ excluded.map((x) => x.name).join(', ') }}
+        <BaseButton variant="link" :disabled="busy" @click="includeAll">다시 포함해서 추천</BaseButton>
+      </p>
+      <div v-if="resultShareText" class="result-share">
+        <ShareButton :text="resultShareText" :url="shareUrl" variant="primary"
+          :label="confirmed ? '만날 곳 카카오톡으로 알리기' : '후보 카카오톡으로 공유'"
+          :button-title="confirmed ? '모임 보기' : '투표하러 가기'" />
+      </div>
       <p v-if="pickState" class="muted small plain pick-hint">
         <template v-if="pickState.canVote">마음에 드는 곳에 "여기 좋아요"를 눌러 주세요. 한 곳만 고를 수 있어요.</template>
         <template v-else-if="pickState.canConfirm">
           링크로 참여한 사람은 후보에 투표할 수 있어요. 정해지면 "이곳으로 확정"을 눌러 모두에게 알려 주세요.
         </template>
         <template v-else>링크로 참여하면 후보에 투표할 수 있어요.</template>
-        다른 사람의 표는 새로고침하면 보여요.
+        다른 사람의 표는 몇 초 안에 자동으로 보여요.
       </p>
       <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
         :purpose="meeting.purposeLabel" :data-as-of="job.result.versions?.dataAsOf"
         :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null"
-        :decision="pickState" @vote="vote" @unvote="unvote" @confirm="confirmPlace" @unconfirm="unconfirm" />
+        :decision="pickState" @vote="vote" @unvote="unvote" @confirm="confirmPlace" @unconfirm="unconfirm"
+        :can-exclude="isHost && pickable && !busy" @exclude="excludeAndRetry" @others="showOthers" />
       <ul v-else-if="job?.history?.candidates?.length" class="history">
         <li v-for="c in job.history.candidates.filter((x) => x.rank)" :key="c.stationGroupId">{{ c.rank }}. {{ c.name }}</li>
       </ul>
@@ -447,6 +543,19 @@ onBeforeUnmount(clearJob)
 }
 .plain {
   margin: 0;
+}
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.result-share {
+  display: flex;
+  justify-content: flex-end;
+}
+.confirmed-link {
+  margin-left: var(--space-2);
+  font-weight: 600;
 }
 .results {
   display: flex;

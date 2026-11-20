@@ -174,9 +174,14 @@ async function submit(compare = false) {
         <span v-if="!store.comparison.length" class="soft">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
       </BaseAlert>
 
+      <p v-if="store.excluded.length && !store.comparison.length" class="excluded muted small">
+        뺀 후보: {{ store.excluded.map((x) => x.name).join(', ') }}
+        <BaseButton variant="link" :disabled="store.loading" @click="store.includeAll()">다시 포함해서 추천</BaseButton>
+      </p>
       <RecommendationResults v-if="cards.length" :key="selectedGroup" :cards="cards"
         :purpose="purposeLabel" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
-        :origins="store.submittedOrigins" />
+        :origins="store.submittedOrigins" :can-exclude="!store.comparison.length && !store.loading"
+        @exclude="store.excludeAndRetry($event)" @others="store.showOthers()" />
 
       <BaseDisclosure v-if="otherWarnings.length" :summary="`확인하지 못한 후보 ${otherWarnings.length}건`">
         <ul class="warnings">
@@ -252,6 +257,13 @@ legend {
 .warnings {
   margin: 0;
   padding-left: 18px;
+}
+.excluded {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 .footnote {
   margin: var(--space-1) 0 0;
