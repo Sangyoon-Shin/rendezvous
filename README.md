@@ -4,6 +4,7 @@
 
 - 개발 기준 문서: [docs/MeetPoint_spec_v2.5.md](docs/MeetPoint_spec_v2.5.md) (최상위 기준)
 - 골격 단계 결정 사항·확인 필요 항목: [docs/stage1-decisions.md](docs/stage1-decisions.md)
+- 기술 명세서 (선택한 기술·버전·이유): [docs/tech-stack.md](docs/tech-stack.md)
 - Phase 0 기술 검증 기록: [docs/phase0/README.md](docs/phase0/README.md) (검증 스크립트: `tools/phase0/`)
 - 이전 명세서: `docs/archive/`
 
@@ -39,6 +40,7 @@ agent project/
 ├── docs/
 │   ├── MeetPoint_spec_v2.5.md   # 개발 기준 명세서
 │   ├── stage1-decisions.md      # 골격 단계 결정·확인 필요 항목·알려진 문제
+│   ├── tech-stack.md            # 기술 명세서 (스택·버전·선택 이유)
 │   ├── phase0/                  # Phase 0 기술 검증 기록과 results/ (집계 결과만)
 │   └── archive/                 # 이전 명세서
 ├── data/                        # 원천 데이터(raw/)·로컬 전용 결과(private/) — README 외 git 제외
