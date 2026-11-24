@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { MODE_STYLES } from './routeColors'
 
 /**
  * 참여자 한 명의 총 이동시간을 수단별로 나눈 흐름 그래프 (왼쪽 총시간 → 오른쪽 수단별 시간).
@@ -17,13 +18,13 @@ const props = defineProps({
 })
 
 const KINDS = {
-  SUBWAY: { label: '지하철', color: '#3b6fd8' },
-  BUS: { label: '버스', color: '#2f9e6a' },
-  TRANSFER_WALK: { label: '환승 도보', color: '#8a8f98' },
+  SUBWAY: { label: '지하철', color: MODE_STYLES.SUBWAY.color },
+  BUS: { label: '버스', color: MODE_STYLES.BUS.color },
+  TRANSFER_WALK: { label: '환승 도보', color: MODE_STYLES.WALKING.color },
   ACCESS_WALK: { label: '처음·끝 도보', color: '#a7acb4' },
-  WALK: { label: '도보', color: '#8a8f98' },
+  WALK: { label: '도보', color: MODE_STYLES.WALKING.color },
   WAIT: { label: '대기·기타', color: '#c9932e' },
-  TRANSIT: { label: '대중교통', color: '#6b7cc4' },
+  TRANSIT: { label: '대중교통', color: MODE_STYLES.BUS_AND_SUBWAY.color },
 }
 
 const segments = computed(() => {

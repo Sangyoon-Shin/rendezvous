@@ -27,9 +27,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -119,7 +122,7 @@ public class MeetingService {
         try {
             id = repo.addParticipant(m.id(), Tokens.hash(token), nickname, o.near(),
                     pref(req.preference()).name(), limit(req.maxTravelMinutes()), req.maxTransfers(),
-                    req.maxWalkingMinutes(), o.lat(), o.lng(), m.expiresAt());
+                    req.maxWalkingMinutes(), Boolean.TRUE.equals(req.shareRoute()), o.lat(), o.lng(), m.expiresAt());
         } catch (DuplicateKeyException e) {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 쓰는 이름이에요. 다른 이름을 적어 주세요.");
         }
@@ -135,11 +138,16 @@ public class MeetingService {
         Origins.Origin o = req.origin() == null && blankToNull(req.originStationId()) == null ? null
                 : resolve(nickname == null ? p.nickname() : nickname, req.origin(), req.originStationId());
         Meeting m = repo.meetingById(p.meetingId()).orElseThrow();
-        repo.updateParticipant(p.id(), nickname, o == null ? null : o.near(),
-                req.preference() == null ? null : req.preference().name(), req.maxTravelMinutes(),
-                req.maxTransfers(), Boolean.TRUE.equals(req.clearMaxTransfers()), req.maxWalkingMinutes(),
-                Boolean.TRUE.equals(req.clearMaxWalkingMinutes()), o == null ? null : o.lat(),
-                o == null ? null : o.lng(), m.expiresAt());
+        if (req.changesRecommendationInput()) {
+            repo.updateParticipant(p.id(), nickname, o == null ? null : o.near(),
+                    req.preference() == null ? null : req.preference().name(), req.maxTravelMinutes(),
+                    req.maxTransfers(), Boolean.TRUE.equals(req.clearMaxTransfers()), req.maxWalkingMinutes(),
+                    Boolean.TRUE.equals(req.clearMaxWalkingMinutes()), o == null ? null : o.lat(),
+                    o == null ? null : o.lng(), m.expiresAt());
+        }
+        if (req.shareRoute() != null) {
+            repo.updateShareRoute(p.id(), req.shareRoute());   // version 그대로: 기존 결과가 stale 이 되지 않음
+        }
         return participantView(repo.participantById(p.id()).orElseThrow(), p.id());
     }
 
@@ -187,7 +195,9 @@ public class MeetingService {
     }
 
     /**
-     * 모임 추천 결과 조회 (공유 토큰 필요). 참여자 토큰이 있으면 본인 경로 상세만 보인다 (15.2).
+     * 모임 추천 결과 조회 (공유 토큰 필요). 경로 상세(구간·도보)는 다음 사람 것만 보인다 (15.2, D-35):
+     * 조회자 본인 + 경로 공개에 동의한 참여자(조회자가 이 모임의 참여자나 주최자일 때만).
+     * 어느 쪽이든 추천 실행 때와 입력 버전이 같아야 한다 (같은 이름의 다른 사람·바뀐 출발지의 경로를 보이지 않음).
      * 참여자 정보가 바뀌었으면 stale = true ("입력이 바뀌었어요, 다시 추천받기", 14.2).
      */
     public JobView recommendation(String recommendationId, String shareToken, String authorization) {
@@ -200,10 +210,12 @@ public class MeetingService {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "추천 결과를 찾을 수 없어요.");
         }
         String bearer = Tokens.bearer(authorization);
-        String myNickname = bearer == null ? null : repo.participantByTokenHash(Tokens.hash(bearer))
-                .filter(p -> canViewSnapshotRoute(p, meetingId, job.participantVersions()))
-                .map(Participant::nickname).orElse(null);
-        return meetingView(job, meetingId, myNickname);
+        Optional<Participant> viewer = bearer == null ? Optional.empty()
+                : repo.participantByTokenHash(Tokens.hash(bearer)).filter(p -> p.meetingId() == meetingId);
+        boolean member = viewer.isPresent() || (bearer != null && repo.isHost(meetingId, Tokens.hash(bearer)));
+        List<Participant> current = repo.participants(meetingId);
+        return meetingView(job, current, visibleRouteOwners(viewer.orElse(null), member, current,
+                meetingId, job.participantVersions()));
     }
 
     static boolean canViewSnapshotRoute(Participant participant, long meetingId, Map<Long, Integer> versions) {
@@ -211,25 +223,47 @@ public class MeetingService {
                 && Objects.equals(versions.get(participant.id()), participant.version());
     }
 
-    private JobView meetingView(JobView job, long meetingId, String myNickname) {
-        Boolean stale = null;
-        if (job.participantVersions() != null) {
-            Map<Long, Integer> now = repo.participants(meetingId).stream()
-                    .collect(Collectors.toMap(Participant::id, Participant::version));
-            stale = !now.equals(job.participantVersions());
+    /** 경로 상세를 보여 줄 참여자 이름들: 본인 + (모임 구성원이 볼 때) 공개 동의한 참여자. */
+    static Set<String> visibleRouteOwners(Participant viewer, boolean member, List<Participant> current,
+                                          long meetingId, Map<Long, Integer> versions) {
+        Set<String> names = new HashSet<>();
+        if (viewer != null && canViewSnapshotRoute(viewer, meetingId, versions)) {
+            names.add(viewer.nickname());
         }
-        return job.withMeetingView(stale, hideOthersRoutes(job.result(), myNickname));
+        if (member) {
+            current.stream().filter(Participant::shareRoute)
+                    .filter(p -> canViewSnapshotRoute(p, meetingId, versions))
+                    .forEach(p -> names.add(p.nickname()));
+        }
+        return names;
     }
 
-    /** 다른 참여자의 구간·도보 상세는 가린다. 이동시간·환승 수만 보인다 (명세서 15.2). */
+    private JobView meetingView(JobView job, long meetingId, String myNickname) {
+        return meetingView(job, repo.participants(meetingId), myNickname == null ? Set.of() : Set.of(myNickname));
+    }
+
+    private JobView meetingView(JobView job, List<Participant> current, Set<String> visible) {
+        Boolean stale = null;
+        if (job.participantVersions() != null) {
+            Map<Long, Integer> now = current.stream().collect(Collectors.toMap(Participant::id, Participant::version));
+            stale = !now.equals(job.participantVersions());
+        }
+        return job.withMeetingView(stale, hideRoutesExcept(job.result(), visible));
+    }
+
     static RecommendationResult hideOthersRoutes(RecommendationResult r, String myNickname) {
+        return hideRoutesExcept(r, myNickname == null ? Set.of() : Set.of(myNickname));
+    }
+
+    /** visible 에 없는 참여자의 구간·도보 상세는 가린다. 이동시간·환승 수만 보인다 (명세서 15.2, D-35). */
+    static RecommendationResult hideRoutesExcept(RecommendationResult r, Set<String> visible) {
         if (r == null || r.recommendations() == null) {
             return r;
         }
         List<RecommendationResult.Card> cards = r.recommendations().stream().map(c -> new RecommendationResult.Card(
                 c.candidateAreaId(), c.displayName(), c.lines(), c.arrivalPoint(), c.rank(), c.selectionBenefits(),
                 c.travel(), c.visitCandidates(), c.finalScore(), c.scores(), c.metrics(),
-                c.participants().stream().map(t -> Objects.equals(t.nickname(), myNickname) ? t
+                c.participants().stream().map(t -> visible.contains(t.nickname()) ? t
                         : new RecommendationResult.ParticipantTravel(t.nickname(), t.durationMinutes(), t.transferCount(),
                                 null, t.limitMinutes(), t.withinLimit(), null, false, null, t.originNear(),
                                 t.preference(), null)).toList())).toList();
@@ -287,7 +321,8 @@ public class MeetingService {
 
     private static ParticipantView participantView(Participant p, Long me) {
         return new ParticipantView(p.id(), p.nickname(), p.displayLocation(), p.hasLocation(), p.preference(),
-                p.maxTravelMinutes(), p.maxTransfers(), p.maxWalkingMinutes(), me != null && me == p.id());
+                p.maxTravelMinutes(), p.maxTransfers(), p.maxWalkingMinutes(), me != null && me == p.id(),
+                p.shareRoute());
     }
 
     private static TransitPreference pref(TransitPreference p) {

@@ -78,5 +78,34 @@ class MeetingUnitTest {
 
         var asGuest = MeetingService.hideOthersRoutes(r, null).recommendations().get(0).participants();
         assertThat(asGuest).allSatisfy(t -> assertThat(t.legs()).isNull());
+
+        var bothVisible = MeetingService.hideRoutesExcept(r, java.util.Set.of("나", "너"))
+                .recommendations().get(0).participants();
+        assertThat(bothVisible).allSatisfy(t -> assertThat(t.legs()).isNotEmpty());
+    }
+
+    @Test
+    void consentedRoutesVisibleOnlyToMembersAndOnlyForSnapshotInput() {
+        var versions = Map.of(1L, 1, 2L, 1, 3L, 1);
+        var me = shared(1, "나", 1, false);
+        var sharer = shared(2, "공개", 1, true);
+        var privateOne = shared(3, "비공개", 1, false);
+        var changedSharer = shared(4, "나중에 바꿈", 2, true);   // 실행 후 입력이 바뀜 (스냅샷에 없음)
+        var current = List.of(me, sharer, privateOne, changedSharer);
+
+        assertThat(MeetingService.visibleRouteOwners(me, true, current, 10, versions))
+                .containsExactlyInAnyOrder("나", "공개");
+        // 주최자만(참여자 아님): 공개 동의한 사람만
+        assertThat(MeetingService.visibleRouteOwners(null, true, current, 10, versions)).containsExactly("공개");
+        // 공유 링크만 가진 사람: 아무 경로도 안 보임
+        assertThat(MeetingService.visibleRouteOwners(null, false, current, 10, versions)).isEmpty();
+        // 입력이 바뀐 공개자: 지난 결과의 경로는 그 사람의 현재 입력이 아니므로 안 보임
+        assertThat(MeetingService.visibleRouteOwners(me, true, current, 10, Map.of(1L, 1, 4L, 1)))
+                .containsExactly("나");
+    }
+
+    private static MeetingRepository.Participant shared(long id, String name, int version, boolean shareRoute) {
+        return new MeetingRepository.Participant(id, 10, name, "역 근처", "OPTIMAL", 60, null, null, version, true,
+                shareRoute);
     }
 }

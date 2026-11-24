@@ -27,6 +27,8 @@ public final class MeetingDtos {
     /**
      * 참여 등록 (명세서 3.2 간편 모드: 출발지·최대 이동시간 필수, 선호는 선택).
      * 출발지는 origin(검색 결과 좌표) 또는 originStationId 중 하나.
+     *
+     * @param shareRoute 내 이동 경로를 다른 참여자에게 보여 줄지 (D-35, 비우면 비공개)
      */
     public record JoinRequest(
             @NotBlank @Size(max = 20) String nickname,
@@ -35,10 +37,20 @@ public final class MeetingDtos {
             @Min(10) @Max(180) Integer maxTravelMinutes,
             @Min(0) @Max(5) Integer maxTransfers,
             @Min(0) @Max(60) Integer maxWalkingMinutes,
-            TransitPreference preference) {
+            TransitPreference preference,
+            Boolean shareRoute) {
+
+        /** 경로 공개 동의 없는 형식 (비공개). */
+        public JoinRequest(String nickname, Origin origin, String originStationId, Integer maxTravelMinutes,
+                           Integer maxTransfers, Integer maxWalkingMinutes, TransitPreference preference) {
+            this(nickname, origin, originStationId, maxTravelMinutes, maxTransfers, maxWalkingMinutes, preference, null);
+        }
     }
 
-    /** 본인 정보 수정. 보낸 값만 바뀐다. 환승·도보 제한을 없애려면 clear* = true. */
+    /**
+     * 본인 정보 수정. 보낸 값만 바뀐다. 환승·도보 제한을 없애려면 clear* = true.
+     * shareRoute 만 바꾸면 추천 입력이 아니므로 기존 결과가 stale 이 되지 않는다 (D-35).
+     */
     public record UpdateParticipantRequest(
             @Size(min = 1, max = 20) String nickname,
             @Valid Origin origin,
@@ -48,7 +60,22 @@ public final class MeetingDtos {
             Boolean clearMaxTransfers,
             @Min(0) @Max(60) Integer maxWalkingMinutes,
             Boolean clearMaxWalkingMinutes,
-            TransitPreference preference) {
+            TransitPreference preference,
+            Boolean shareRoute) {
+
+        /** 경로 공개 설정을 바꾸지 않는 형식. */
+        public UpdateParticipantRequest(String nickname, Origin origin, String originStationId, Integer maxTravelMinutes,
+                                        Integer maxTransfers, Boolean clearMaxTransfers, Integer maxWalkingMinutes,
+                                        Boolean clearMaxWalkingMinutes, TransitPreference preference) {
+            this(nickname, origin, originStationId, maxTravelMinutes, maxTransfers, clearMaxTransfers,
+                    maxWalkingMinutes, clearMaxWalkingMinutes, preference, null);
+        }
+
+        boolean changesRecommendationInput() {
+            return nickname != null || origin != null || (originStationId != null && !originStationId.isBlank())
+                    || maxTravelMinutes != null || maxTransfers != null || Boolean.TRUE.equals(clearMaxTransfers)
+                    || maxWalkingMinutes != null || Boolean.TRUE.equals(clearMaxWalkingMinutes) || preference != null;
+        }
     }
 
     /**
@@ -56,10 +83,11 @@ public final class MeetingDtos {
      *
      * @param hasLocation 출발지가 아직 있는지 (14일이 지나면 삭제돼 false)
      * @param me          요청한 참여자 본인인지
+     * @param shareRoute  이동 경로를 다른 참여자에게 공개하는지 (D-35)
      */
     public record ParticipantView(long id, String nickname, String displayLocation, boolean hasLocation,
                                   String preference, int maxTravelMinutes, Integer maxTransfers,
-                                  Integer maxWalkingMinutes, boolean me) {
+                                  Integer maxWalkingMinutes, boolean me, boolean shareRoute) {
     }
 
     /**

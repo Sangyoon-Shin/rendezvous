@@ -230,6 +230,44 @@ class MeetingDbTest {
     }
 
     @Test
+    void consentedRouteIsVisibleToMembersAndToggleDoesNotMakeResultStale() {
+        MeetingService s = service();
+        var m = s.create(new CreateMeetingRequest(Subpurpose.DRINKING_GENERAL, null), "10.0.1.1");
+        created.add(m.shareToken());
+        var a = s.join(m.shareToken(), new JoinRequest("공개", null, station("강남"), null, null, null, null, true),
+                "10.0.1.2");
+        var b = s.join(m.shareToken(), new JoinRequest("비공개", null, station("홍대입구"), null, null, null, null),
+                "10.0.1.3");
+        assertThat(a.participant().shareRoute()).isTrue();
+        assertThat(b.participant().shareRoute()).isFalse();
+
+        var job = s.recommend(m.shareToken(), bearer(m.hostToken()), RecommendationJobService.Method.PURPOSE_FIT);
+        fake.release.countDown();
+        await().atMost(Duration.ofSeconds(5))
+                .until(() -> s.recommendation(job.jobId(), m.shareToken(), null).finishedAt() != null);
+
+        // 비공개 참여자 B: 본인 + 공개한 A 의 경로가 보인다
+        var asB = s.recommendation(job.jobId(), m.shareToken(), bearer(b.participantToken()))
+                .result().recommendations().get(0).participants();
+        assertThat(asB).allSatisfy(t -> assertThat(t.legs()).isNotEmpty());
+        // A: 본인만 (B 는 동의 안 함)
+        var asA = s.recommendation(job.jobId(), m.shareToken(), bearer(a.participantToken()))
+                .result().recommendations().get(0).participants();
+        assertThat(asA.get(0).legs()).isNotEmpty();
+        assertThat(asA.get(1).legs()).isNull();
+        // 공유 링크만: 아무 경로도 안 보임
+        assertThat(s.recommendation(job.jobId(), m.shareToken(), null).result().recommendations().get(0)
+                .participants()).allSatisfy(t -> assertThat(t.legs()).isNull());
+
+        // 공개 철회: 바로 가려지고, 추천 입력이 아니므로 stale 아님
+        s.updateParticipant(a.participant().id(), bearer(a.participantToken()),
+                new UpdateParticipantRequest(null, null, null, null, null, null, null, null, null, false));
+        var after = s.recommendation(job.jobId(), m.shareToken(), bearer(b.participantToken()));
+        assertThat(after.stale()).isFalse();
+        assertThat(after.result().recommendations().get(0).participants().get(0).legs()).isNull();
+    }
+
+    @Test
     void outsideRegionAndMissingTokensAreRejected() {
         MeetingService s = service();
         var m = s.create(new CreateMeetingRequest(Subpurpose.CAFE_TALK, null), "10.0.0.9");

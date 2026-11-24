@@ -55,7 +55,8 @@ const editing = ref(false)
 const form = ref(emptyForm())
 
 function emptyForm() {
-  return { nickname: '', origin: null, maxTravelMinutes: 60, maxTransfers: null, maxWalkingMinutes: null, preference: 'OPTIMAL' }
+  return { nickname: '', origin: null, maxTravelMinutes: 60, maxTransfers: null, maxWalkingMinutes: null, preference: 'OPTIMAL',
+    shareRoute: false }
 }
 
 async function load() {
@@ -78,7 +79,8 @@ async function load() {
 async function refreshJob(id) {
   const request = ++jobRequest
   try {
-    const result = await fetchMeetingRecommendation(id, share, tokens.value.participantToken)
+    // 참여자 토큰이 없으면 주최자 토큰으로: 경로 공개에 동의한 참여자의 경로를 볼 수 있다 (D-35)
+    const result = await fetchMeetingRecommendation(id, share, tokens.value.participantToken ?? tokens.value.hostToken)
     if (request !== jobRequest) return
     job.value = result
     if (!job.value.finishedAt) schedulePoll(id)
@@ -122,9 +124,18 @@ function payload(f, forUpdate) {
   if (forUpdate) {
     body.clearMaxTransfers = f.maxTransfers === null
     body.clearMaxWalkingMinutes = f.maxWalkingMinutes === null
+  } else {
+    body.shareRoute = f.shareRoute
   }
   return body
 }
+
+/** 경로 공개만 바꾼다. 추천 입력이 아니라 기존 결과는 그대로 쓰고, 다른 참여자에게 보이는 범위만 바뀐다 (D-35). */
+const toggleShareRoute = () =>
+  act(async () => {
+    await updateParticipant(me.value.id, tokens.value.participantToken, { shareRoute: !me.value.shareRoute })
+    await load()
+  })
 
 const join = () =>
   act(async () => {
@@ -214,6 +225,7 @@ onBeforeUnmount(clearJob)
         <li v-for="p in meeting.participants" :key="p.id">
           <strong>{{ p.nickname }}</strong>
           <BaseBadge v-if="p.me" tone="accent">나</BaseBadge>
+          <BaseBadge v-if="p.shareRoute">경로 공개</BaseBadge>
           <span class="muted">{{ p.hasLocation ? p.displayLocation : '출발지 없음' }} · 최대 {{ p.maxTravelMinutes }}분
             <template v-if="p.preference !== 'OPTIMAL'"> · {{ PREF_LABEL[p.preference] }}</template></span>
           <BaseButton v-if="isHost && !p.me" variant="link" class="kick" :disabled="busy" @click="kick(p)">빼기</BaseButton>
@@ -236,6 +248,13 @@ onBeforeUnmount(clearJob)
         <FormField label="도보" for="m-walk"><BaseSelect id="m-walk" v-model="form.maxWalkingMinutes" :options="WALK_OPTIONS" /></FormField>
         <FormField label="선호" for="m-pref"><BaseSelect id="m-pref" v-model="form.preference" :options="PREFERENCE_OPTIONS" /></FormField>
       </div>
+      <label v-if="!editing" class="consent">
+        <input v-model="form.shareRoute" type="checkbox" />
+        <span>
+          내 이동 경로를 다른 참여자에게 보여 주기
+          <span class="muted small">경로 선이 출발지 근처에서 시작해 대략적인 출발 위치가 드러날 수 있어요. 나중에 끌 수 있어요.</span>
+        </span>
+      </label>
       <div class="row">
         <BaseButton type="submit" variant="primary" :disabled="busy">{{ editing ? '저장' : '참여하기' }}</BaseButton>
         <BaseButton v-if="editing" variant="ghost" @click="editing = false">취소</BaseButton>
@@ -243,6 +262,9 @@ onBeforeUnmount(clearJob)
     </BasePanel>
     <div v-else class="row gap">
       <BaseButton variant="ghost" @click="startEdit">내 정보 고치기</BaseButton>
+      <BaseButton variant="ghost" :disabled="busy" :aria-pressed="me.shareRoute" @click="toggleShareRoute">
+        {{ me.shareRoute ? '내 경로 공개 끄기' : '내 경로 다른 참여자에게 공개' }}
+      </BaseButton>
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
     </div>
 
@@ -304,6 +326,19 @@ onBeforeUnmount(clearJob)
 }
 .form-grid .wide {
   grid-column: span 3;
+}
+.consent {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: var(--space-3) 0;
+  cursor: pointer;
+}
+.consent input {
+  margin-top: 4px;
+}
+.consent .muted {
+  display: block;
 }
 .row {
   display: flex;

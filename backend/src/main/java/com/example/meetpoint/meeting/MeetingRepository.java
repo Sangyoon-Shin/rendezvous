@@ -38,9 +38,17 @@ public class MeetingRepository {
     public record Meeting(long id, String title, String subpurposeCode, Instant createdAt, Instant expiresAt) {
     }
 
+    /** @param shareRoute 다른 참여자에게 이동 경로 공개 동의 (D-35) */
     public record Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
                               int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
-                              boolean hasLocation) {
+                              boolean hasLocation, boolean shareRoute) {
+
+        public Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
+                           int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
+                           boolean hasLocation) {
+            this(id, meetingId, nickname, displayLocation, preference, maxTravelMinutes, maxTransfers,
+                    maxWalkingMinutes, version, hasLocation, false);
+        }
     }
 
     /** 서버 전용 원본 좌표. */
@@ -114,7 +122,7 @@ public class MeetingRepository {
 
     private static final String PARTICIPANT_COLUMNS = """
             p.id, p.meeting_id, p.nickname, p.display_location, p.preference, p.max_travel_minutes, p.max_transfers,
-            p.max_walking_minutes, p.version, (l.participant_id IS NOT NULL)""";
+            p.max_walking_minutes, p.version, (l.participant_id IS NOT NULL), p.share_route""";
 
     public List<Participant> participants(long meetingId) {
         return jdbc().query("SELECT " + PARTICIPANT_COLUMNS + """
@@ -136,7 +144,8 @@ public class MeetingRepository {
 
     private static Participant participant(ResultSet rs) throws SQLException {
         return new Participant(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getString(5),
-                rs.getInt(6), (Integer) rs.getObject(7), (Integer) rs.getObject(8), rs.getInt(9), rs.getBoolean(10));
+                rs.getInt(6), (Integer) rs.getObject(7), (Integer) rs.getObject(8), rs.getInt(9), rs.getBoolean(10),
+                rs.getBoolean(11));
     }
 
     public int countParticipants(long meetingId) {
@@ -155,13 +164,20 @@ public class MeetingRepository {
     public long addParticipant(long meetingId, String tokenHash, String nickname, String displayLocation,
                                String preference, int maxTravel, Integer maxTransfers, Integer maxWalking,
                                double lat, double lng, Instant deleteAfter) {
+        return addParticipant(meetingId, tokenHash, nickname, displayLocation, preference, maxTravel, maxTransfers,
+                maxWalking, false, lat, lng, deleteAfter);
+    }
+
+    public long addParticipant(long meetingId, String tokenHash, String nickname, String displayLocation,
+                               String preference, int maxTravel, Integer maxTransfers, Integer maxWalking,
+                               boolean shareRoute, double lat, double lng, Instant deleteAfter) {
         return tx.execute(s -> {
             GeneratedKeyHolder key = new GeneratedKeyHolder();
             jdbc().update(con -> {
                 var ps = con.prepareStatement("""
                         INSERT INTO participant (meeting_id, token_hash, nickname, display_location, preference,
-                            max_travel_minutes, max_transfers, max_walking_minutes)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
+                            max_travel_minutes, max_transfers, max_walking_minutes, share_route)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
                 ps.setLong(1, meetingId);
                 ps.setString(2, tokenHash);
                 ps.setString(3, nickname);
@@ -170,6 +186,7 @@ public class MeetingRepository {
                 ps.setInt(6, maxTravel);
                 ps.setObject(7, maxTransfers);
                 ps.setObject(8, maxWalking);
+                ps.setBoolean(9, shareRoute);
                 return ps;
             }, key);
             long id = key.getKey().longValue();
@@ -206,6 +223,11 @@ public class MeetingRepository {
                             delete_after = EXCLUDED.delete_after""", id, lng, lat, Timestamp.from(deleteAfter));
             }
         });
+    }
+
+    /** 경로 공개 동의만 바꾼다. 추천 입력이 아니므로 version 을 올리지 않는다 (D-35). */
+    public void updateShareRoute(long id, boolean shareRoute) {
+        jdbc().update("UPDATE participant SET share_route = ?, updated_at = now() WHERE id = ?", shareRoute, id);
     }
 
     /** 참여자 삭제: 원본 좌표도 즉시 (명세서 15.2). */

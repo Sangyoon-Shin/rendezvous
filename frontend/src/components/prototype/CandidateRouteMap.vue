@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
+import { MODE_STYLES, modeStyle, personColor } from './routeColors'
 import TravelFlow from './TravelFlow.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
@@ -16,8 +17,7 @@ const props = defineProps({
 })
 defineEmits(['select'])
 
-const colors = ['#1d4ed8', '#be123c', '#047857', '#7e22ce', '#a34708', '#0e7490', '#9d174d', '#365314']
-const labels = { BUS: '버스', SUBWAY: '지하철', WALKING: '도보', BUS_AND_SUBWAY: '버스·지하철', UNKNOWN: '수단 미확인' }
+const legendModes = ['SUBWAY', 'BUS', 'WALKING'].map((mode) => ({ mode, ...MODE_STYLES[mode] }))
 const container = ref(null)
 const mapState = ref(env.kakaoMapAppKey ? 'loading' : 'unconfigured')
 const activeRoute = ref(null)
@@ -31,18 +31,22 @@ let disposed = false
 
 const validPoint = (point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lng)
 const pointKey = ({ lat, lng }) => lat + ',' + lng
+// 공유 모임: 서버가 본인과 경로 공개에 동의한 참여자의 구간만 보낸다 (D-35). 구간이 없으면(null) 비공개.
 const routes = computed(() => props.card.participants.map((participant, index) => {
-  const privateRoute = props.sharedMeeting && participant.nickname !== props.viewerNickname
+  const privateRoute = props.sharedMeeting && !Array.isArray(participant.legs)
   const origin = props.sharedMeeting ? null : props.origins[participant.nickname]
   const legs = privateRoute ? [] : (participant.legs ?? [])
   const sameStation = origin?.id === props.card.candidateAreaId
+  const firstPoint = legs.flatMap((leg) => leg.points?.filter(validPoint) ?? [])[0] ?? null
   return {
     ...participant,
     origin,
     legs,
     privateRoute,
-    color: colors[index],
+    mine: props.sharedMeeting && participant.nickname === props.viewerNickname,
+    color: personColor(index),
     sameStation,
+    firstPoint,
     hasLine: legs.some((leg) => (leg.points?.filter(validPoint).length ?? 0) >= 2),
   }
 }))
@@ -94,22 +98,36 @@ function addLabel(point, label, color, destination) {
   }))
 }
 
-function addLine(points, route, isGuide) {
-  const line = new sdk.Polyline({
-    map,
-    path: points.map(position),
-    strokeColor: route.color,
-    strokeStyle: isGuide ? 'shortdash' : 'solid',
-    strokeWeight: 4,
-    strokeOpacity: 0.87,
+// 선 두 겹: 바깥 테두리 = 사람 색, 안쪽 = 수단 색(도보는 점선). 강조 때 굵기·투명도를 바꾼다.
+const LINE = {
+  casing: { on: { strokeWeight: 9, strokeOpacity: 0.55 }, off: { strokeWeight: 5, strokeOpacity: 0.08 } },
+  main: { on: { strokeWeight: 5, strokeOpacity: 0.95 }, off: { strokeWeight: 3, strokeOpacity: 0.2 } },
+  guide: { on: { strokeWeight: 3, strokeOpacity: 0.8 }, off: { strokeWeight: 2, strokeOpacity: 0.15 } },
+}
+
+function addLegLine(points, route, mode) {
+  const path = points.map(position)
+  const style = modeStyle(mode)
+  const casing = new sdk.Polyline({ map, path, strokeColor: route.color, strokeStyle: 'solid', ...LINE.casing.on })
+  const main = new sdk.Polyline({
+    map, path, strokeColor: style.color, strokeStyle: style.dashed ? 'shortdash' : 'solid', ...LINE.main.on,
   })
-  polylines.push({ line, nickname: route.nickname })
+  polylines.push({ line: casing, nickname: route.nickname, kind: 'casing' }, { line: main, nickname: route.nickname, kind: 'main' })
+}
+
+/** 구간 좌표가 없을 때 출발지와 도착역을 잇는 위치 표시 (사람 색 점선). */
+function addGuideLine(points, route) {
+  const line = new sdk.Polyline({
+    map, path: points.map(position), strokeColor: route.color, strokeStyle: 'shortdash', ...LINE.guide.on,
+  })
+  polylines.push({ line, nickname: route.nickname, kind: 'guide' })
 }
 
 function updateHighlight() {
-  for (const { line, nickname } of polylines) {
+  for (const { line, nickname, kind } of polylines) {
     const shown = activeRoute.value === null || activeRoute.value === nickname
-    line.setOptions({ strokeOpacity: shown ? 0.87 : 0.18, strokeWeight: shown ? 4 : 2 })
+    line.setOptions(shown ? LINE[kind].on : LINE[kind].off)
+    line.setZIndex(shown && activeRoute.value !== null ? 2 : 1)
   }
 }
 
@@ -135,10 +153,14 @@ function renderMap() {
         const points = leg.points?.filter(validPoint) ?? []
         if (points.length < 2) continue
         points.forEach((point) => locations.set(pointKey(point), point))
-        addLine(points, route, false)
+        addLegLine(points, route, leg.mode)
+      }
+      // 공유 모임은 출발 좌표를 받지 않으므로 경로의 첫 지점에 이름만 표시
+      if (!validPoint(route.origin) && route.firstPoint) {
+        addLabel(route.firstPoint, (route.mine ? '나 · ' : '') + route.nickname + ' 출발', route.color, false)
       }
     } else if (validPoint(route.origin) && pointKey(route.origin) !== pointKey(destination)) {
-      addLine([route.origin, destination], route, true)
+      addGuideLine([route.origin, destination], route)
     }
   }
 
@@ -221,12 +243,30 @@ onBeforeUnmount(() => {
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
+    <div v-if="mapState === 'ready'" class="legend" aria-label="지도 범례">
+      <span v-for="m in legendModes" :key="m.mode" class="legend__item">
+        <svg width="28" height="10" aria-hidden="true">
+          <line x1="2" y1="5" x2="26" y2="5" :stroke="m.color" stroke-width="4"
+                :stroke-dasharray="m.dashed ? '4 3' : null" stroke-linecap="round" />
+        </svg>
+        {{ m.label }}
+      </span>
+      <span class="legend__item">
+        <svg width="28" height="12" aria-hidden="true">
+          <line x1="3" y1="6" x2="25" y2="6" stroke="currentColor" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round" />
+          <line x1="3" y1="6" x2="25" y2="6" :stroke="legendModes[0].color" stroke-width="4" stroke-linecap="round" />
+        </svg>
+        바깥 테두리 색 = 사람
+      </span>
+    </div>
     <p v-if="sharedMeeting" class="muted route-note">
-      공유 모임에서는 본인의 상세 경로만 볼 수 있어요. 다른 참여자는 이동시간과 환승 횟수를 확인할 수 있어요.
+      공유 모임에서는 본인과 <strong>경로 공개에 동의한 참여자</strong>의 상세 경로만 보여요.
+      나머지 참여자는 이동시간과 환승 횟수만 볼 수 있어요.
     </p>
     <p v-if="mapState === 'ready'" class="muted route-note">
-      실선은 카카오에서 받은 경로 구간이에요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
-      <template v-if="!sharedMeeting">점선은 출발지와 도착역을 잇는 위치 표시예요.</template>
+      선은 카카오에서 받은 경로 구간이에요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
+      <template v-if="!sharedMeeting">사람 색 점선은 구간 정보가 없을 때 출발지와 도착역을 잇는 위치 표시예요.</template>
+      목록에서 사람을 누르면 그 사람 경로만 강조돼요.
     </p>
     <ul class="route-list">
       <li v-for="(route, idx) in routes" :key="route.nickname">
@@ -238,12 +278,19 @@ onBeforeUnmount(() => {
           :disabled="mapState !== 'ready' || route.privateRoute || route.sameStation || (!route.hasLine && !validPoint(route.origin))"
           @click="toggleRoute(route.nickname)"
         >
-          <span class="route-person">{{ route.nickname }}<template v-if="route.origin?.name || route.originNear"> · {{ route.origin?.name || route.originNear }}</template></span>
+          <span class="route-person">
+            <span class="person-dot" aria-hidden="true"></span>
+            {{ route.nickname }}<template v-if="route.mine"> (나)</template><template v-if="route.origin?.name || route.originNear"> · {{ route.origin?.name || route.originNear }}</template>
+          </span>
           <strong>{{ card.travel.estimated ? '약 ' : '' }}{{ route.durationMinutes }}분</strong>
           <span v-if="route.sameStation" class="muted">출발지가 도착역이에요.</span>
           <span v-else-if="route.privateRoute" class="muted">환승 {{ route.transferCount }}회 · 상세 경로 비공개</span>
-          <span v-else-if="route.legs.length" class="muted">
-            {{ route.legs.map((leg) => labels[leg.mode] ?? labels.UNKNOWN).join(' → ') }}
+          <span v-else-if="route.legs.length" class="muted mode-chain">
+            <template v-for="(leg, i) in route.legs" :key="i">
+              <template v-if="i"> → </template>
+              <span class="mode-chip" :style="{ '--mode-color': modeStyle(leg.mode).color }"
+                    :class="{ 'mode-chip--dashed': modeStyle(leg.mode).dashed }">{{ modeStyle(leg.mode).label }}</span>
+            </template>
             · 환승 {{ route.transferCount }}회
           </span>
           <span v-else class="muted">교통수단 미확인 · 환승 {{ route.transferCount }}회</span>
@@ -311,5 +358,31 @@ onBeforeUnmount(() => {
 .route-item span.muted { grid-column: 1 / -1; font-size: 0.875rem; }
 .route-item[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -2px; }
 .route-item:disabled { cursor: default; }
+.person-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: var(--route-color);
+  vertical-align: baseline;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 0.875rem;
+}
+.legend__item { display: inline-flex; align-items: center; gap: 6px; }
+.mode-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 2px solid var(--mode-color);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.mode-chip--dashed { border-style: dashed; }
 </style>
 
