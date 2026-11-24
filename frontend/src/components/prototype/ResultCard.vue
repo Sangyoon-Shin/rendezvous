@@ -5,6 +5,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
+import { arrivalNote } from './arrival'
 
 /**
  * 추천 카드 (명세서 3.5): 지역 이름 → 이곳을 선택하면 → 실제 방문 후보 → 각자 이동시간(참고) → 상세 보기(접힘).
@@ -39,6 +40,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       <div>
         <p class="lines">{{ card.lines.join(' · ') }}</p>
         <h3>{{ card.displayName }}</h3>
+        <p v-if="arrivalNote(card)" class="arrival-note">{{ arrivalNote(card) }}</p>
       </div>
       <span class="card-max">최대 {{ card.travel.estimated ? '약 ' : '' }}{{ card.travel.maxMinutes }}분</span>
     </header>
@@ -59,7 +61,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         <li v-for="v in card.visitCandidates" :key="v.placeId">
           <a v-if="v.placeUrl" :href="v.placeUrl" target="_blank" rel="noopener noreferrer">{{ v.name }}</a>
           <span v-else>{{ v.name }}</span>
-          <span class="meta">{{ v.category }} · 역에서 도보 {{ v.walkEstimated ? '약 ' : '' }}{{ v.walkMinutes }}분</span>
+          <span class="meta">{{ v.category }} · {{ card.arrivalPoint?.kind === 'AREA' ? '상권 중심에서' : '역에서' }} 도보 {{ v.walkEstimated ? '약 ' : '' }}{{ v.walkMinutes }}분</span>
         </li>
       </ul>
       <p v-else class="muted">가게 정보를 불러오지 못했어요.</p>
@@ -139,6 +141,11 @@ h4 {
   gap: 6px;
 }
 .lines {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.arrival-note {
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--color-text-muted);

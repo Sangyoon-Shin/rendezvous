@@ -108,8 +108,13 @@ def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
                          "python -m pipeline.places.station_metrics 를 다시 실행")
 
     groups = sm.station_groups(graph)
-    group_rows = [[lit(g["groupId"]), lit(g["name"]), point(g["lat"], g["lon"]), lit(g["address"]), lit(version)]
-                  for g in groups]
+    centers = {st["groupId"]: st.get("areaCenter") for st in metrics["stations"]}   # D-36 (없으면 역 좌표)
+    group_rows = []
+    for g in groups:
+        c = centers.get(g["groupId"])
+        group_rows.append([lit(g["groupId"]), lit(g["name"]), point(g["lat"], g["lon"]), lit(g["address"]),
+                           point(c["lat"], c["lon"]) if c else "NULL", lit(c["walkMin"]) if c else "NULL",
+                           lit(version)])
 
     hub_rows = []
     for n in graph["nodes"]:
@@ -144,9 +149,11 @@ def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
     # station_group 은 추천 이력(V3 recommendation_candidate)이 참조하므로 비우지 않고 갱신한다.
     # 새 그래프에 없는 역은 지우되, 이력이 참조하면 외래 키 오류로 전체가 되돌아간다 (이력을 지우지 않음).
     sql = ["\\set ON_ERROR_STOP on", "BEGIN;", f"TRUNCATE {', '.join(TABLES[:-1])} RESTART IDENTITY;"]
-    sql += insert("station_group", ["id", "name", "point", "address", "graph_version"], group_rows,
+    sql += insert("station_group", ["id", "name", "point", "address", "area_point", "area_walk_minutes",
+                                    "graph_version"], group_rows,
                   suffix="\nON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, point = EXCLUDED.point, "
-                         "address = EXCLUDED.address, graph_version = EXCLUDED.graph_version")
+                         "address = EXCLUDED.address, area_point = EXCLUDED.area_point, "
+                         "area_walk_minutes = EXCLUDED.area_walk_minutes, graph_version = EXCLUDED.graph_version")
     sql.append(f"DELETE FROM station_group WHERE graph_version <> {lit(version)};")
     sql += insert("transit_hub", ["id", "type", "line_code", "line_name", "name", "station_group_id", "point",
                                   "coord_source", "address", "source_ids", "graph_version"], hub_rows)

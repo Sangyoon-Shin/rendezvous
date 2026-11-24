@@ -20,6 +20,12 @@ public final class RecommendationRules {
     public static final int MAX_SHORTLIST = 8;
     public static final double MIN_SPACING_METERS = 1000;   // 명세서 10.8
     public static final double TIE_POINTS = 5;              // 명세서 10.0
+    /**
+     * 확연히 가까운 곳 우선 (D-37) [가설]: 목적 적합도 차이가 이 안이고 가장 먼 사람의 시간이 {@link #CLEAR_TIME_GAIN}분
+     * 이상 짧으면, 5점 동점 구간 밖이라도 가까운 곳을 먼저 둔다.
+     */
+    public static final double NEAR_POINTS = 10;
+    public static final int CLEAR_TIME_GAIN = 15;
     public static final int MAX_RESULTS = 3;
     public static final int SPREAD_NOTE_MINUTES = 25;       // 명세서 10.0
 
@@ -130,20 +136,23 @@ public final class RecommendationRules {
 
     /**
      * Rank 순으로 최대 3곳. 남은 후보 중 1위와 5점 이내인 후보들 가운데 가장 먼 사람의 시간이 작은 쪽을 고른다.
+     * 그보다 목적 적합도가 10점 안으로 낮아도 가장 먼 사람이 15분 이상 덜 걸리는 곳이 있으면 그곳을 먼저 둔다 (D-37).
      * 이미 고른 후보와 1km 안이면 건너뛴다.
      */
     public static <T> List<Passed<T>> rank(List<Passed<T>> passed) {
         List<Passed<T>> remaining = new ArrayList<>(passed);
         remaining.sort(Comparator.comparingDouble((Passed<T> p) -> -p.rank()).thenComparing(p -> p.area().id()));
         List<Passed<T>> out = new ArrayList<>();
+        Comparator<Passed<T>> closerFirst = Comparator.comparingInt((Passed<T> p) -> p.maxMinutes())
+                .thenComparingDouble(p -> -p.rank())
+                .thenComparing(p -> p.area().id());
         while (!remaining.isEmpty() && out.size() < MAX_RESULTS) {
             double top = remaining.get(0).rank();
+            Passed<T> tie = remaining.stream().filter(p -> top - p.rank() <= TIE_POINTS).min(closerFirst).orElseThrow();
             Passed<T> choice = remaining.stream()
-                    .filter(p -> top - p.rank() <= TIE_POINTS)
-                    .min(Comparator.comparingInt((Passed<T> p) -> p.maxMinutes())
-                            .thenComparingDouble(p -> -p.rank())
-                            .thenComparing(p -> p.area().id()))
-                    .orElseThrow();
+                    .filter(p -> top - p.rank() <= NEAR_POINTS && p.maxMinutes() <= tie.maxMinutes() - CLEAR_TIME_GAIN)
+                    .min(closerFirst)
+                    .orElse(tie);
             remaining.remove(choice);
             if (out.stream().allMatch(o -> o.area().distanceMeters(choice.area()) >= MIN_SPACING_METERS)) {
                 out.add(choice);

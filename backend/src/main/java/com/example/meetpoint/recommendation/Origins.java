@@ -79,8 +79,9 @@ public final class Origins {
             return access.stream().filter(a -> a.station().id().equals(stationId)).findFirst().orElse(null);
         }
 
-        double walkTo(StationArea station) {
-            return walkMinutes(StationArea.distanceMeters(lat, lng, station.lat(), station.lon()));
+        /** 출발지에서 후보의 도착점(상권 중심, D-36)까지 걷는 추정 시간. */
+        double walkTo(StationArea candidate) {
+            return walkMinutes(StationArea.distanceMeters(lat, lng, candidate.destLat(), candidate.destLon()));
         }
     }
 
@@ -175,7 +176,7 @@ public final class Origins {
         }
         double firstWalk = walkMinutes(StationArea.distanceMeters(o.lat(), o.lng(), first.lat(), first.lng()));
         double lastWalk = walkMinutes(StationArea.distanceMeters(last.lat(), last.lng(),
-                destination.lat(), destination.lon()));
+                destination.destLat(), destination.destLon()));
         return new Walk((int) Math.round(r.walkingMinutes() + firstWalk + lastWalk), WalkQuality.ESTIMATED);
     }
 

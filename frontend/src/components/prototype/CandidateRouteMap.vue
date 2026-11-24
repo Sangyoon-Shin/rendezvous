@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
 import { MODE_STYLES, modeStyle, personColor } from './routeColors'
+import { arrivalLabel, arrivalNote } from './arrival'
 import TravelFlow from './TravelFlow.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
@@ -171,7 +172,7 @@ function renderMap() {
   }
   const atDestination = origins.get(pointKey(destination))?.map((route) => route.nickname) ?? []
   const sameStationNote = atDestination.length ? ' · 출발 ' + atDestination.join(' · ') : ''
-  addLabel(destination, '도착 ' + props.card.displayName + sameStationNote, '#1f2937', true)
+  addLabel(destination, '도착 ' + arrivalLabel(props.card) + sameStationNote, '#1f2937', true)
 
   updateHighlight()
   map.relayout()
@@ -222,7 +223,8 @@ onBeforeUnmount(() => {
 <template>
   <BasePanel class="route-panel" title="참여자별 이동 경로" aria-label="참여자별 이동 지도">
     <template #subtitle>
-      <p class="muted route-note">도착역 {{ card.displayName }}</p>
+      <p class="muted route-note">도착 {{ arrivalLabel(card) }}</p>
+      <p v-if="arrivalNote(card)" class="muted route-note">{{ arrivalNote(card) }}</p>
     </template>
     <template v-if="cards.length > 1" #actions>
       <ToggleGroup

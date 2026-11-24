@@ -35,6 +35,11 @@ WALK_FACTOR, WALK_M_PER_MIN = 1.3, 75     # 명세서 4.3
 AREA_M = 500                              # 목적 적합도 A 를 세는 역 반경 (명세서 21.2 1단계)
 FIVE_MIN_M = 5 * WALK_M_PER_MIN / WALK_FACTOR   # 도보 5분 ≈ 288m (직선)
 CLUSTER_CELL_M = 100                      # 음식점 밀집 지점을 찾는 격자 크기
+# 상권 중심 옮기기 (D-36): 역에서 걸어갈 만한 거리 안에 더 큰 음식점 밀집이 있으면 그 지점을 후보의 상권 중심으로 [가설]
+AREA_SHIFT_MAX_M = 700                    # 역 → 상권 중심 직선 최대 (도보 약 12분)
+AREA_SHIFT_MIN_GAIN = 1.3                 # 옮긴 중심의 반경 500m 음식·주점·카페가 역 중심보다 30% 이상 많아야
+AREA_SHIFT_MIN_EXTRA = 50                 # 그리고 50곳 이상 많아야 (작은 차이로 흔들리지 않게)
+AREA_SHIFT_CELLS = 12                     # 평가할 밀집 격자 수
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -63,8 +68,12 @@ def classify(mid: str, small: str) -> str | None:
 # ---------------------------------------------------------------- 거리·격자
 
 def to_xy(lat: float, lon: float, lat0: float = 37.55) -> tuple[float, float]:
-    """작은 범위용 평면 근사 (미터). 서울 범위에서 오차는 무시할 수준."""
+    """작은 범위용 평면 근사 (미터). 수도권 범위에서 오차는 무시할 수준."""
     return (lon * 111_320 * math.cos(math.radians(lat0)), lat * 110_574)
+
+
+def from_xy(x: float, y: float, lat0: float = 37.55) -> tuple[float, float]:
+    return (y / 110_574, x / (111_320 * math.cos(math.radians(lat0))))
 
 
 def walk_min(d_m: float) -> float:
@@ -154,8 +163,47 @@ def entropy(counter: collections.Counter) -> float:
     return -sum(c / total * math.log(c / total) for c in counter.values() if c) if total else 0.0
 
 
-def metrics_for(st: dict, index: GridIndex) -> dict:
-    x, y = to_xy(st["lat"], st["lon"])
+def area_center(st: dict, index: GridIndex, others: GridIndex | None = None) -> tuple[float, float, bool]:
+    """후보의 상권 중심 (D-36). 역 중심 반경 500m 보다 확실히 큰 밀집 상권이 걸어갈 거리 안에 있으면 그 격자 중심.
+    그 지점이 다른 역에 더 가까우면 옮기지 않는다 (옆 역의 상권을 가져오지 않음).
+
+    반환: (x, y, 옮겼는지)
+    """
+    sx, sy = to_xy(st["lat"], st["lon"])
+
+    def owned(x: float, y: float) -> bool:
+        if others is None:
+            return True
+        own = math.hypot(x - sx, y - sy)
+        return all(d >= own for g, d in others.within(x, y, own) if g != st["groupId"])
+
+    base = sum(1 for _ in index.within(sx, sy, AREA_M))
+    cells = collections.Counter()
+    for s, _ in index.within(sx, sy, AREA_SHIFT_MAX_M):
+        if s["kind"] in ("restaurant", "bar"):
+            px, py = to_xy(s["lat"], s["lon"])
+            cells[(int(px // CLUSTER_CELL_M), int(py // CLUSTER_CELL_M))] += 1
+    best = (base, sx, sy)
+    for (cx, cy), _ in cells.most_common(AREA_SHIFT_CELLS):
+        x, y = (cx + 0.5) * CLUSTER_CELL_M, (cy + 0.5) * CLUSTER_CELL_M
+        if math.hypot(x - sx, y - sy) > AREA_SHIFT_MAX_M or not owned(x, y):
+            continue
+        n = sum(1 for _ in index.within(x, y, AREA_M))
+        if n > best[0]:
+            best = (n, x, y)
+    n, x, y = best
+    if n >= base * AREA_SHIFT_MIN_GAIN and n - base >= AREA_SHIFT_MIN_EXTRA:
+        return x, y, True
+    return sx, sy, False
+
+
+def metrics_for(st: dict, index: GridIndex, others: GridIndex | None = None) -> dict:
+    """역(st)의 상권 지표. 상권 중심이 옮겨지면 반경 지표는 그 중심 기준, '역 → 밀집 지점 도보'는 역 기준.
+
+    @param others 모든 역 묶음 좌표 (상권 중심이 다른 역에 더 가까운지 판단, 범위 밖 역 포함)
+    """
+    sx, sy = to_xy(st["lat"], st["lon"])
+    x, y, shifted = area_center(st, index, others)
     area = list(index.within(x, y, AREA_M))
     near = [s for s, d in area if d <= FIVE_MIN_M]
     kinds = collections.Counter(s["kind"] for s, _ in area)
@@ -165,17 +213,22 @@ def metrics_for(st: dict, index: GridIndex) -> dict:
     cells = collections.Counter()
     for s, _ in area:
         if s["kind"] in ("restaurant", "bar"):
-            sx, sy = to_xy(s["lat"], s["lon"])
-            cells[(int(sx // CLUSTER_CELL_M), int(sy // CLUSTER_CELL_M))] += 1
+            px, py = to_xy(s["lat"], s["lon"])
+            cells[(int(px // CLUSTER_CELL_M), int(py // CLUSTER_CELL_M))] += 1
     if cells:
         (cx, cy), _ = cells.most_common(1)[0]
         center = ((cx + 0.5) * CLUSTER_CELL_M, (cy + 0.5) * CLUSTER_CELL_M)
         around_center = [s for s, _ in index.within(center[0], center[1], FIVE_MIN_M)]
-        center_dist = math.hypot(center[0] - x, center[1] - y)
+        center_dist = math.hypot(center[0] - sx, center[1] - sy)   # 역에서 (NEAR_EXIT)
     else:
         around_center, center_dist = [], None
 
+    shift_m = math.hypot(x - sx, y - sy)
+    lat, lon = from_xy(x, y)
     return {
+        # 상권 중심 (D-36). 옮기지 않았으면 None → 역 좌표가 도착점
+        "areaCenter": {"lat": round(lat, 6), "lon": round(lon, 6), "shiftM": round(shift_m),
+                       "walkMin": round(walk_min(shift_m), 1)} if shifted else None,
         "area500": {"restaurant": kinds["restaurant"], "bar": kinds["bar"], "cafe": kinds["cafe"],
                     "dessert": kinds["dessert"], "foodAll": len(area)},
         "restaurantSmallKinds500": len({s["small"] for s in restaurants}),
@@ -208,13 +261,17 @@ def build() -> dict:
     index = GridIndex()
     for s in stores:
         index.add(*to_xy(s["lat"], s["lon"]), s)
+    groups = station_groups(graph)
+    others = GridIndex(cell_m=500)
+    for g in groups:
+        others.add(*to_xy(g["lat"], g["lon"]), g["groupId"])
     stations = []
-    for st in station_groups(graph):
+    for st in groups:
         st["region"] = region_of(st["address"])
         if st["region"]:
             stations.append(st)
     for st in stations:
-        st.update(metrics_for(st, index))
+        st.update(metrics_for(st, index, others))
     food_all = [st["area500"]["foodAll"] for st in stations]   # 백분위는 범위 전체(수도권) 역 기준
     for st in stations:
         st["commercialActivityPct"] = percentile_rank(food_all, st["area500"]["foodAll"])
@@ -223,7 +280,9 @@ def build() -> dict:
             "graphVersion": graph["graphVersion"],
             "storeSource": src, "storeCount": len(stores),
             "params": {"areaM": AREA_M, "fiveMinM": round(FIVE_MIN_M), "walkFactor": WALK_FACTOR,
-                       "walkMPerMin": WALK_M_PER_MIN, "excludedSmall": sorted(EXCLUDED_SMALL)},
+                       "walkMPerMin": WALK_M_PER_MIN, "excludedSmall": sorted(EXCLUDED_SMALL),
+                       "areaShiftMaxM": AREA_SHIFT_MAX_M, "areaShiftMinGain": AREA_SHIFT_MIN_GAIN,
+                       "areaShiftMinExtra": AREA_SHIFT_MIN_EXTRA},
             "stations": sorted(stations, key=lambda s: -s["area500"]["foodAll"])}
 
 
@@ -274,6 +333,18 @@ def report(m: dict) -> str:
     for r in m["regionCounts"]:
         top = [s for s in st if s["region"] == r][:5]
         lines.append(f"| {r} | " + ", ".join(f"{s['name']} {s['area500']['foodAll']}" for s in top) + " |")
+    shifted = sorted((s for s in st if s.get("areaCenter")), key=lambda s: -s["areaCenter"]["shiftM"])
+    lines += ["", f"## 상권 중심을 옮긴 역 {len(shifted)}곳 (D-36)", "",
+              f"역 중심 반경 {m['params']['areaM']}m 보다, 직선 {m['params']['areaShiftMaxM']}m 안 밀집 지점 중심 반경이 "
+              f"{round((m['params']['areaShiftMinGain'] - 1) * 100)}% 이상·{m['params']['areaShiftMinExtra']}곳 이상 "
+              "많으면 그 지점을 도착점·지표 기준으로 쓴다. 표의 수는 옮긴 뒤 값.", "",
+              "| 역 | 지역 | 옮긴 거리 | 도보(추정) | 500m 음식점 | 주점 |", "|---|---|---|---|---|---|"]
+    for s in shifted[:40]:
+        c = s["areaCenter"]
+        lines.append(f"| {s['name']} | {s['region']} | {c['shiftM']}m | 약 {c['walkMin']}분 | "
+                     f"{s['area500']['restaurant']} | {s['area500']['bar']} |")
+    if len(shifted) > 40:
+        lines.append(f"| … 외 {len(shifted) - 40}곳 | | | | | |")
     lines += ["", "## 음식점이 적은 역 하위 10 (후보로는 남지만 목적 적합도가 낮음)", "",
               "| 역 | 지역 | 노선 | 500m 음식점 | 주점 | 카페 |", "|---|---|---|---|---|---|"]
     for s in st[-10:]:

@@ -49,8 +49,23 @@ public record RecommendationResult(
             List<ParticipantTravel> participants) {
     }
 
-    /** 1단계 도착 지점 = 역 (출구 방향 보완은 명세서 23.2). */
-    public record ArrivalPoint(double lat, double lng, String kind, boolean estimated) {
+    /**
+     * 도착 지점 (D-36). kind = STATION(역) | AREA(역에서 걸어가는 상권 중심, estimated = true).
+     *
+     * @param walkFromStationMinutes AREA 일 때 역에서 상권 중심까지 도보 추정 (분)
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ArrivalPoint(double lat, double lng, String kind, boolean estimated, Double walkFromStationMinutes) {
+
+        public ArrivalPoint(double lat, double lng, String kind, boolean estimated) {
+            this(lat, lng, kind, estimated, null);
+        }
+
+        public static ArrivalPoint of(com.example.meetpoint.area.StationArea a) {
+            return a.areaShifted()
+                    ? new ArrivalPoint(a.destLat(), a.destLon(), "AREA", true, a.arrivalWalkMinutes())
+                    : new ArrivalPoint(a.lat(), a.lon(), "STATION", false, null);
+        }
     }
 
     /** "이곳을 선택하면" 이점 문구 (명세서 10.11). detail 은 근거 문장. */

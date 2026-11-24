@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import math
 import unittest
 
 from pipeline.places import station_metrics as sm
@@ -61,6 +62,31 @@ class StationMetricsTest(unittest.TestCase):
         self.assertEqual(self.by_name["부평"]["region"], "인천")
         self.assertEqual(self.by_name["수원역"]["region"], "경기")
 
+    def test_area_center_moves_to_walkable_hotspot(self):
+        """D-36: 인하대역은 반경 500m 밖 후문 상권 쪽으로 상권 중심을 옮긴다."""
+        inha = self.by_name["인하대역"]
+        c = inha["areaCenter"]
+        self.assertIsNotNone(c)
+        back_gate = sm.to_xy(37.4511225527104, 126.656454515472)   # 인하대학교 후문 (카카오 장소)
+        self.assertLess(math.dist(sm.to_xy(c["lat"], c["lon"]), back_gate), 250)
+        self.assertLessEqual(c["shiftM"], sm.AREA_SHIFT_MAX_M)
+        self.assertGreater(inha["area500"]["restaurant"], 200)    # 역 중심이면 108곳
+
+    def test_busy_station_keeps_its_own_center(self):
+        for name in ("종각", "강남", "홍대입구", "부평"):
+            self.assertIsNone(self.by_name[name]["areaCenter"], name)
+
+    def test_shifted_center_is_not_closer_to_another_station(self):
+        groups = {s["groupId"]: sm.to_xy(s["lat"], s["lon"]) for s in self.m["stations"]}
+        for s in self.m["stations"]:
+            c = s["areaCenter"]
+            if not c:
+                continue
+            p = sm.to_xy(c["lat"], c["lon"])
+            own = math.dist(p, groups[s["groupId"]])
+            nearest_other = min(math.dist(p, xy) for g, xy in groups.items() if g != s["groupId"])
+            self.assertLessEqual(own, nearest_other + 1, s["name"])
+
     def test_address_without_province_is_fixed(self):
         """구리시 8호선 연장 역은 원천 주소에 시·도가 없다 → 경기로 보정."""
         self.assertEqual(self.by_name["동구릉"]["region"], "경기")
@@ -80,8 +106,10 @@ class StationMetricsTest(unittest.TestCase):
             self.assertLessEqual(b["cafes5min"], s["area500"]["cafe"], s["name"])
             self.assertTrue(0 <= s["commercialActivityPct"] <= 100)
             if b["walkToFoodClusterMin"] is not None:
-                # 밀집 지점은 반경 500m 안의 격자 중심 → 최대 약 500m+격자 반대각선
-                self.assertLessEqual(b["walkToFoodClusterMin"], sm.walk_min(sm.AREA_M + sm.CLUSTER_CELL_M))
+                # 밀집 지점은 상권 중심 반경 500m 안의 격자 중심, 상권 중심은 역에서 최대 700m (D-36)
+                shift = s["areaCenter"]["shiftM"] if s["areaCenter"] else 0
+                self.assertLessEqual(b["walkToFoodClusterMin"],
+                                     sm.walk_min(shift + sm.AREA_M + sm.CLUSTER_CELL_M) + 0.1, s["name"])
             self.assertTrue(b["estimated"])
 
 

@@ -24,7 +24,8 @@ GRAPH = {
 }
 METRICS = {"graphVersion": "v1", "region": "서울·경기·인천", "generatedAt": "2026-11-19T10:00:00",
            "storeSource": "소상공인시장진흥공단_상가(상권)정보_서울_202609.csv",
-           "stations": [{"groupId": "G1", "region": "서울", "area500": {"restaurant": 5, "bar": 1, "cafe": 2, "dessert": 0, "foodAll": 8},
+           "stations": [{"groupId": "G1", "region": "서울",
+                         "areaCenter": {"lat": 37.495, "lon": 127.025, "shiftM": 450, "walkMin": 7.8}, "area500": {"restaurant": 5, "bar": 1, "cafe": 2, "dessert": 0, "foodAll": 8},
                          "restaurantSmallKinds500": 3, "restaurantMidEntropy500": 0.5, "commercialActivityPct": 50.0,
                          "benefitInputs": {"menuSmallKinds5min": 2, "cafesNearFoodCluster5min": 1, "barsNearFoodCluster5min": 0,
                                            "walkToFoodClusterMin": None, "cafes5min": 1, "estimated": True}}]}
@@ -47,6 +48,12 @@ class BuildSqlTest(unittest.TestCase):
         self.assertNotIn("station_group", truncate)
         self.assertIn("ON CONFLICT (id) DO UPDATE", sql)
         self.assertIn("DELETE FROM station_group WHERE graph_version <> 'v1';", sql)
+
+    def test_area_center_loaded_or_null(self):
+        """D-36: 상권 중심을 옮긴 역은 area_point, 아니면 NULL."""
+        sql, _ = ld.build_sql(GRAPH, METRICS)
+        self.assertIn("ST_SetSRID(ST_MakePoint(127.025, 37.495), 4326), 7.8,", sql)   # G1
+        self.assertIn("'G2', '고잔', ST_SetSRID(ST_MakePoint(126.82, 37.31), 4326), NULL, NULL, NULL,", sql)
 
     def test_shared_coord_source_and_nulls(self):
         sql, _ = ld.build_sql(GRAPH, METRICS)

@@ -52,7 +52,7 @@ flowchart LR
 | DB 접근 | Spring JDBC (`JdbcTemplate`) | Spring 7.0.10 | 공간 쿼리(PostGIS)·JSONB·원자적 upsert 를 SQL 로 직접 표현. 분석 테이블은 Python 이 쓰고 Spring 은 읽음 (명세서 17.3) |
 | JPA | Spring Data JPA (Hibernate) | Hibernate 7.4.13 | 스타터 포함, `ddl-auto: validate` 만. 엔티티 미사용. Hibernate Spatial 은 아직 안 들임 (D-06) |
 | 커넥션 풀 | HikariCP | 7.0.2 | Spring Boot 기본. 연결 대기 3초(`DB_CONNECTION_TIMEOUT_MS`)로 Health 가 오래 멈추지 않게 |
-| DB 마이그레이션 | Flyway | 12.4.0 (+ flyway-database-postgresql) | 명세서 17.5. `V1`~`V6` (아래 4장) |
+| DB 마이그레이션 | Flyway | 12.4.0 (+ flyway-database-postgresql) | 명세서 17.5. `V1`~`V7` (아래 4장) |
 | JDBC 드라이버 | PostgreSQL JDBC | 42.7.14 | |
 | 입력 검증 | Jakarta Bean Validation (Hibernate Validator) | Boot 관리 버전 | 요청 DTO 의 `@NotNull`·`@Size`·`@Min` 등 |
 | API 문서 | springdoc-openapi | 3.2.0 | Swagger UI. 운영에서는 `SWAGGER_ENABLED=false` |
@@ -97,6 +97,7 @@ flowchart LR
 | V4 | `external_api_usage` | 백엔드 (일일 호출 수, D-29) |
 | V5 | `meeting`, `participant`, `participant_location` + 추천의 `meeting_id`, 모임당 실행 중 작업 1개 부분 유일 인덱스 | 백엔드 (D-33) |
 | V6 | `participant.share_route` (다른 참여자에게 경로 공개 동의, 기본 false) | 백엔드 (D-35) |
+| V7 | `station_group.area_point`, `area_walk_minutes` (후보의 상권 중심, 파이프라인이 채움) | 백엔드 (D-36) |
 
 ---
 

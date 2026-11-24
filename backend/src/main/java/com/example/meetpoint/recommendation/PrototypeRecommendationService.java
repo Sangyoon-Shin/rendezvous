@@ -188,7 +188,9 @@ public class PrototypeRecommendationService {
         RecommendationResult.Midpoint midpointInfo = null;
         List<StationArea> candidates;
         if (midpoint) {
-            StationArea m = midpointStation(data, origins);
+            // 비교 버전(중간 역)은 기존 서비스처럼 역에 도착한다 (상권 중심 옮기기 D-36 을 쓰지 않음)
+            StationArea s = midpointStation(data, origins);
+            StationArea m = new StationArea(s.id(), s.name(), s.lines(), s.lat(), s.lon(), s.address(), s.metrics());
             midpointInfo = new RecommendationResult.Midpoint(m.id(), m.name(), midpointDistance(m, origins));
             candidates = List.of(m);
         } else {
@@ -206,8 +208,9 @@ public class PrototypeRecommendationService {
                 for (Origins.Access ac : origins.get(i).access()) {
                     double t;
                     int tr;
+                    // 역에 내려 상권 중심까지 걷는 시간 (D-36, 옮기지 않았으면 0)
                     if (ac.station().id().equals(a.id())) {
-                        t = ac.minutes();
+                        t = Math.min(ac.minutes() + a.arrivalWalkMinutes(), origins.get(i).walkTo(a));
                         tr = 0;
                     } else {
                         SubwayGraph.Reach r = reachCache.computeIfAbsent(ac.station().id(),
@@ -215,7 +218,7 @@ public class PrototypeRecommendationService {
                         if (r == null) {
                             continue;
                         }
-                        t = ac.minutes() + RecommendationRules.WAIT_MINUTES + r.minutes();
+                        t = ac.minutes() + RecommendationRules.WAIT_MINUTES + r.minutes() + a.arrivalWalkMinutes();
                         tr = r.transfers();
                     }
                     if (t < best) {
@@ -340,7 +343,7 @@ public class PrototypeRecommendationService {
             Map<Visit, List<Place>> found = new EnumMap<>(Visit.class);
             for (Visit k : kinds) {
                 placeCalls.incrementAndGet();
-                found.put(k, places.search(k, p.area().lat(), p.area().lon(), PLACE_RADIUS_METERS));
+                found.put(k, places.search(k, p.area().destLat(), p.area().destLon(), PLACE_RADIUS_METERS));
             }
             int[] transfers = new int[n];
             for (int i = 0; i < n; i++) {
@@ -526,11 +529,12 @@ public class PrototypeRecommendationService {
                         limit.acquire();
                         try {
                             // 후보 경로 전부를 받아 참여자 선호로 고른다 (4.4). 호출은 1회
-                            List<RouteResult> r = client.routes(from.lat(), from.lng(), to.lat(), to.lon());
+                            // 도착점은 후보의 상권 중심 (D-36): 역에서 걷는 시간·더 가까운 버스 정류장까지 카카오가 반영
+                            List<RouteResult> r = client.routes(from.lat(), from.lng(), to.destLat(), to.destLon());
                             // 일시적 장애는 작업 예산(재시도 포함 50회, 16.3) 안에서 한 번만 다시 시도한다
                             if (r.get(0).status().retryable() && retries.incrementAndGet() <= retryAllowance) {
                                 calls.incrementAndGet();
-                                r = client.routes(from.lat(), from.lng(), to.lat(), to.lon());
+                                r = client.routes(from.lat(), from.lng(), to.destLat(), to.destLon());
                             }
                             return r;
                         } finally {
@@ -689,7 +693,7 @@ public class PrototypeRecommendationService {
         List<String> blocked = blockedBy(ps, p.payload());
         StationArea a = p.area();
         return new Card(a.id(), a.name(), a.lines(),
-                new RecommendationResult.ArrivalPoint(a.lat(), a.lon(), "STATION", false), rank, benefits,
+                RecommendationResult.ArrivalPoint.of(a), rank, benefits,
                 new RecommendationResult.Travel(max, spread, note, blocked.isEmpty(), blocked, estimated),
                 visits, p.rank(), new RecommendationResult.Scores(p.rank()),
                 RecommendationRules.metrics(a, purpose), travels);

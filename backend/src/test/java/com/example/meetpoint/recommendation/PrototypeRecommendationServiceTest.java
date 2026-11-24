@@ -158,6 +158,27 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
+    void d37_clearlyCloserPlaceWinsWhenScoreGapIsSmall() {
+        // 송도 두 사람 식사 (2026-11-24 실측 기록): 5점 밖이던 연수(6·20분)가 부평(27·40분)보다 앞으로
+        List<Passed> songdo = List.of(passed("S0", 72.7, 40), passed("S2", 70.0, 32), passed("S4", 67.5, 20),
+                passed("S6", 66.2, 39));
+        assertThat(RecommendationRules.rank(asPassed(songdo))).extracting(x -> x.area().id())
+                .containsExactly("S2", "S4", "S0");
+        // SEOUL-06: 신논현(74.8, 25분)이 종로3가(80.6, 47분)·신림(76.2, 42분)보다 앞으로
+        List<Passed> seoul06 = List.of(passed("S0", 80.6, 47), passed("S2", 76.2, 42), passed("S4", 74.8, 25));
+        assertThat(RecommendationRules.rank(asPassed(seoul06))).extracting(x -> x.area().id())
+                .containsExactly("S4", "S2", "S0");
+        // 10점보다 크게 낮으면 아무리 가까워도 앞서지 않는다 (목적 적합도 우선 유지)
+        List<Passed> far = List.of(passed("S0", 80, 45), passed("S2", 69, 10));
+        assertThat(RecommendationRules.rank(asPassed(far))).extracting(x -> x.area().id())
+                .containsExactly("S0", "S2");
+        // 15분 미만으로만 짧으면 그대로
+        List<Passed> small = List.of(passed("S0", 80, 40), passed("S2", 72, 26));
+        assertThat(RecommendationRules.rank(asPassed(small))).extracting(x -> x.area().id())
+                .containsExactly("S0", "S2");
+    }
+
+    @Test
     void d18_busyStationsRemainDistinguishableAboveTheOldCaps() {
         var restaurant = Subpurpose.Metric.RESTAURANT;
         var diversity = Subpurpose.Metric.DIVERSITY;

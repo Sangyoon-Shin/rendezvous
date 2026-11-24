@@ -91,11 +91,17 @@ public class StationDataRepository {
             meta[1] = rs.getString(5);
         });
         Map<String, StationArea> areas = new HashMap<>();
-        jdbc.query("SELECT id, name, ST_Y(point), ST_X(point), address FROM station_group", rs -> {
+        jdbc.query("""
+                SELECT id, name, ST_Y(point), ST_X(point), address, ST_Y(area_point), ST_X(area_point), area_walk_minutes
+                FROM station_group""", rs -> {
             String id = rs.getString(1);
+            Double areaLat = (Double) rs.getObject(6);
+            Double areaLon = (Double) rs.getObject(7);
+            java.math.BigDecimal walk = rs.getBigDecimal(8);
             areas.put(id, new StationArea(id, displayName(rs.getString(2)),
                     List.copyOf(lines.getOrDefault(id, new TreeSet<>())),
-                    rs.getDouble(3), rs.getDouble(4), rs.getString(5), metrics.getOrDefault(id, Map.of())));
+                    rs.getDouble(3), rs.getDouble(4), rs.getString(5), metrics.getOrDefault(id, Map.of()),
+                    areaLat, areaLon, walk == null ? null : walk.doubleValue()));
         });
         log.info("Station data loaded: graph={}, hubs={}, edges={}, areas={}, areasWithMetrics={}",
                 version, hubs.size(), edges.size(), areas.size(), metrics.size());
