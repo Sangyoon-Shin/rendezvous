@@ -21,7 +21,7 @@ import { RouterLink, RouterView } from 'vue-router'
     </main>
 
     <footer class="layout__footer">
-      <div class="container">MeetPoint · 명세서 v2.5 1단계 프로토타입 (서울)</div>
+      <div class="container">MeetPoint · 명세서 v2.5 1단계 프로토타입 (수도권)</div>
     </footer>
   </div>
 </template>

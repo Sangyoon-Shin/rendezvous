@@ -8,7 +8,8 @@
   - docs/graph/station-metrics-report.md             (분포와 상위 역, 이점 기준값 조정용)
 
 거리: 직선거리 × 1.3 ÷ 시속 4.5km 를 도보 시간으로 본다 (명세서 4.3). 도보 5분 = 직선 약 288m.
-범위: 1단계 테스트는 서울 (TEST_REGION). 지하철 그래프는 수도권 전체를 그대로 쓴다.
+범위: 수도권 (TEST_REGIONS = 서울·경기·인천, D-34). 지하철 그래프도 수도권 전체.
+      상가 CSV 는 범위의 지역 파일이 모두 있어야 한다 (없으면 경계 역의 지표가 작게 나오므로 중단).
 
 실행 (프로젝트 루트):  python -m pipeline.places.station_metrics
 """
@@ -27,7 +28,9 @@ GRAPH = ROOT / "data" / "build" / "subway_graph.json"
 OUT = ROOT / "data" / "build" / "station_metrics.json"
 REPORT = ROOT / "docs" / "graph" / "station-metrics-report.md"
 
-TEST_REGION = "서울"                      # 1단계 테스트 범위 (역 주소 앞부분). 넓힐 때 이 값만 바꾼다
+TEST_REGIONS = ("서울", "경기", "인천")    # 추천 범위 (역 주소 앞부분, 상가 CSV 지역명). 넓힐 때 이 값만 바꾼다
+# 원천 주소에 시·도가 빠진 역 (구리시 8호선 별내선 연장 구간). 동 이름 → 붙일 앞부분
+ADDRESS_PREFIX_FIXES = {"인창동": "경기도 구리시 ", "수택동": "경기도 구리시 "}
 WALK_FACTOR, WALK_M_PER_MIN = 1.3, 75     # 명세서 4.3
 AREA_M = 500                              # 목적 적합도 A 를 세는 역 반경 (명세서 21.2 1단계)
 FIVE_MIN_M = 5 * WALK_M_PER_MIN / WALK_FACTOR   # 도보 5분 ≈ 288m (직선)
@@ -88,10 +91,27 @@ class GridIndex:
 
 # ---------------------------------------------------------------- 입력
 
+def store_files() -> list[Path]:
+    """범위 지역의 상가 CSV (지역마다 하나, 최신 연월). 하나라도 없으면 중단."""
+    files = []
+    for region in TEST_REGIONS:
+        found = sorted((ROOT / "data" / "raw").glob(f"소상공인시장진흥공단_상가*정보_{region}_*.csv"))
+        if not found:
+            raise SystemExit(f"data/raw/ 에 {region} 상가(상권)정보 CSV 가 없음 (data/README.md 참고)")
+        files.append(found[-1])
+    months = {f.stem.rsplit("_", 1)[-1] for f in files}
+    if len(months) != 1:
+        raise SystemExit(f"지역별 상가정보 기준 연월이 다름: {sorted(months)} (같은 연월 파일로 맞추기)")
+    return files
+
+
+def region_of(address: str | None) -> str | None:
+    """역 주소 → 범위 지역명 (서울특별시·서울시 → 서울). 범위 밖이면 None."""
+    return next((r for r in TEST_REGIONS if (address or "").startswith(r)), None)
+
+
 def load_stores() -> tuple[list[dict], str]:
-    files = sorted((ROOT / "data" / "raw").glob("소상공인시장진흥공단_상가*정보_*.csv"))
-    if not files:
-        raise SystemExit("data/raw/ 에 상가(상권)정보 CSV 가 없음 (data/README.md 참고)")
+    files = store_files()
     stores = []
     for f in files:
         with open(f, encoding="utf-8-sig", newline="") as fh:
@@ -118,6 +138,8 @@ def station_groups(graph: dict) -> list[dict]:
     out = []
     for gid, members in groups.items():
         address = next((m["address"] for m in members if m.get("address")), None)
+        if address and address.split()[0] in ADDRESS_PREFIX_FIXES:
+            address = ADDRESS_PREFIX_FIXES[address.split()[0]] + address
         lat = sum(m["lat"] for m in members) / len(members)
         lon = sum(m["lon"] for m in members) / len(members)
         out.append({"groupId": gid, "name": members[0]["name"], "lines": sorted({m["line_name"] for m in members}),
@@ -186,13 +208,18 @@ def build() -> dict:
     index = GridIndex()
     for s in stores:
         index.add(*to_xy(s["lat"], s["lon"]), s)
-    stations = [st for st in station_groups(graph) if (st["address"] or "").startswith(TEST_REGION)]
+    stations = []
+    for st in station_groups(graph):
+        st["region"] = region_of(st["address"])
+        if st["region"]:
+            stations.append(st)
     for st in stations:
         st.update(metrics_for(st, index))
-    food_all = [st["area500"]["foodAll"] for st in stations]
+    food_all = [st["area500"]["foodAll"] for st in stations]   # 백분위는 범위 전체(수도권) 역 기준
     for st in stations:
         st["commercialActivityPct"] = percentile_rank(food_all, st["area500"]["foodAll"])
-    return {"generatedAt": datetime.now().isoformat(timespec="seconds"), "region": TEST_REGION,
+    return {"generatedAt": datetime.now().isoformat(timespec="seconds"), "region": "·".join(TEST_REGIONS),
+            "regionCounts": {r: sum(1 for s in stations if s["region"] == r) for r in TEST_REGIONS},
             "graphVersion": graph["graphVersion"],
             "storeSource": src, "storeCount": len(stores),
             "params": {"areaM": AREA_M, "fiveMinM": round(FIVE_MIN_M), "walkFactor": WALK_FACTOR,
@@ -212,7 +239,10 @@ def report(m: dict) -> str:
     lines = [
         "# 역 주변 상가 지표 리포트",
         "",
-        f"- 범위: **{m['region']}** 역 {len(st)}곳 (환승역은 1곳) · 상가 {m['storeCount']:,}곳 ({m['storeSource']})",
+        f"- 범위: **{m['region']}** 역 {len(st)}곳 (환승역은 1곳; "
+        + ", ".join(f"{r} {c}곳" for r, c in m["regionCounts"].items()) + f") · 음식 상가 {m['storeCount']:,}곳",
+        f"- 상가 원천: {m['storeSource']}",
+        "- 상권 활성도 백분위는 범위 전체 역 기준",
         f"- 반경: 목적 적합도 {m['params']['areaM']}m, 도보 5분 = 직선 {m['params']['fiveMinM']}m (직선 × {m['params']['walkFactor']} ÷ {m['params']['walkMPerMin']}m/분)",
         f"- 제외 업종: {', '.join(m['params']['excludedSmall'])}",
         "- 생성: `python -m pipeline.places.station_metrics` (명세서 v2.5 1단계)",
@@ -232,17 +262,23 @@ def report(m: dict) -> str:
         "",
         "## 음식·주점·카페가 많은 역 상위 20",
         "",
-        "| 역 | 노선 | 500m 음식점 | 주점 | 카페 | 업종 수(5분) | 밀집 지점까지 |",
-        "|---|---|---|---|---|---|---|",
+        "| 역 | 지역 | 노선 | 500m 음식점 | 주점 | 카페 | 업종 수(5분) | 밀집 지점까지 |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for s in st[:20]:
         b = s["benefitInputs"]
-        lines.append(f"| {s['name']} | {', '.join(s['lines'])} | {s['area500']['restaurant']} | {s['area500']['bar']} | "
-                     f"{s['area500']['cafe']} | {b['menuSmallKinds5min']} | 약 {b['walkToFoodClusterMin']}분 |")
+        lines.append(f"| {s['name']} | {s['region']} | {', '.join(s['lines'])} | {s['area500']['restaurant']} | "
+                     f"{s['area500']['bar']} | {s['area500']['cafe']} | {b['menuSmallKinds5min']} | "
+                     f"약 {b['walkToFoodClusterMin']}분 |")
+    lines += ["", "## 지역별 상위 5", "", "| 지역 | 역 (500m 음식·주점·카페 합) |", "|---|---|"]
+    for r in m["regionCounts"]:
+        top = [s for s in st if s["region"] == r][:5]
+        lines.append(f"| {r} | " + ", ".join(f"{s['name']} {s['area500']['foodAll']}" for s in top) + " |")
     lines += ["", "## 음식점이 적은 역 하위 10 (후보로는 남지만 목적 적합도가 낮음)", "",
-              "| 역 | 노선 | 500m 음식점 | 주점 | 카페 |", "|---|---|---|---|---|"]
+              "| 역 | 지역 | 노선 | 500m 음식점 | 주점 | 카페 |", "|---|---|---|---|---|---|"]
     for s in st[-10:]:
-        lines.append(f"| {s['name']} | {', '.join(s['lines'])} | {s['area500']['restaurant']} | {s['area500']['bar']} | {s['area500']['cafe']} |")
+        lines.append(f"| {s['name']} | {s['region']} | {', '.join(s['lines'])} | {s['area500']['restaurant']} | "
+                     f"{s['area500']['bar']} | {s['area500']['cafe']} |")
     return "\n".join(lines) + "\n"
 
 

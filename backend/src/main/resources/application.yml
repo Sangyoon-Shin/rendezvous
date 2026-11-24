@@ -42,8 +42,8 @@ app:
     route-daily-cap: ${KAKAO_ROUTE_DAILY_CAP:300}
     local-daily-cap: ${KAKAO_LOCAL_DAILY_CAP:1000}
   recommendation:
-    # 1단계 테스트 범위 (역 주소 앞부분, 명세서 22.9)
-    region: 서울
+    # 추천 범위: 역 주소 앞부분 목록, 쉼표로 구분 (명세서 22.9, D-34 수도권)
+    region: 서울,경기,인천
     # kakao | estimate
     transit-provider: ${TRANSIT_PROVIDER:kakao}
     # 추천 1회 경로 조회 상한 (명세서 8.4, 21.2)

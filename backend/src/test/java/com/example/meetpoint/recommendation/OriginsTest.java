@@ -67,7 +67,7 @@ class OriginsTest {
         assertThat(far.access().get(0).minutes()).isBetween(15.5, 16.5);
         assertThat(far.access()).hasSizeBetween(1, 3);
         assertThatThrownBy(() -> Origins.resolve(person("나", new Origin("먼 곳", Fixtures.LAT + 0.2, Fixtures.LON0), 60,
-                null), city())).isInstanceOf(BusinessException.class).hasMessageContaining("테스트 범위");
+                null), city())).isInstanceOf(BusinessException.class).hasMessageContaining("추천 범위");
     }
 
     @Test

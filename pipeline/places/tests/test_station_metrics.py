@@ -29,6 +29,17 @@ class ClassifyTest(unittest.TestCase):
         self.assertAlmostEqual(round(sm.FIVE_MIN_M), 288)
 
 
+class RegionOfTest(unittest.TestCase):
+
+    def test_region_prefixes(self):
+        self.assertEqual(sm.region_of("서울특별시 강남구 강남대로 396"), "서울")
+        self.assertEqual(sm.region_of("서울시 중구"), "서울")
+        self.assertEqual(sm.region_of("인천광역시 부평구"), "인천")
+        self.assertEqual(sm.region_of("경기도 수원시"), "경기")
+        self.assertIsNone(sm.region_of("충청남도 천안시"))
+        self.assertIsNone(sm.region_of(None))
+
+
 class StationMetricsTest(unittest.TestCase):
 
     @classmethod
@@ -39,12 +50,21 @@ class StationMetricsTest(unittest.TestCase):
             raise unittest.SkipTest(str(e))
         cls.by_name = {s["name"]: s for s in cls.m["stations"]}
 
-    def test_only_test_region(self):
+    def test_capital_area_regions(self):
         self.assertTrue(self.m["stations"])
         for s in self.m["stations"]:
-            self.assertTrue(s["address"].startswith(sm.TEST_REGION), s["name"])
-        self.assertNotIn("부평", self.by_name)     # 인천
-        self.assertIn("강남", self.by_name)
+            self.assertIn(s["region"], sm.TEST_REGIONS, s["name"])
+            self.assertTrue(s["address"].startswith(s["region"]), s["name"])
+        for r in sm.TEST_REGIONS:
+            self.assertGreater(self.m["regionCounts"][r], 0, r)
+        self.assertEqual(self.by_name["강남"]["region"], "서울")
+        self.assertEqual(self.by_name["부평"]["region"], "인천")
+        self.assertEqual(self.by_name["수원역"]["region"], "경기")
+
+    def test_address_without_province_is_fixed(self):
+        """구리시 8호선 연장 역은 원천 주소에 시·도가 없다 → 경기로 보정."""
+        self.assertEqual(self.by_name["동구릉"]["region"], "경기")
+        self.assertEqual(self.by_name["장자호수공원"]["region"], "경기")
 
     def test_transfer_station_counted_once(self):
         self.assertEqual(sum(1 for s in self.m["stations"] if s["name"] == "홍대입구"), 1)

@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 추천 설정 ({@code app.recommendation.*}).
  *
- * @param region           1단계 테스트 범위 (역 주소 앞부분, 명세서 22.9)
+ * @param region           추천 범위: 역 주소 앞부분 목록, 쉼표 구분 (명세서 22.9, D-34 "서울,경기,인천")
  * @param transitProvider  kakao | estimate (estimate 는 외부 호출 없이 그래프 추정, 화면 개발용)
  * @param routeBudget      추천 1회 첫 경로 조회 상한 (명세서 8.4, 목표 40)
  * @param jobCallBudget    작업당 총 경로 호출 예산, 재시도 포함 (명세서 16.3, 50)
@@ -18,7 +18,7 @@ public record RecommendationProperties(String region, String transitProvider, in
     @org.springframework.boot.context.properties.bind.ConstructorBinding
     public RecommendationProperties {
         if (region == null || region.isBlank()) {
-            region = "서울";
+            region = "서울,경기,인천";
         }
         transitProvider = transitProvider == null || transitProvider.isBlank()
                 ? "kakao" : transitProvider.trim().toLowerCase();

@@ -24,7 +24,7 @@ public record StationArea(String id, String name, List<String> lines, double lat
         return distanceMeters(lat, lon, other.lat, other.lon);
     }
 
-    /** 두 지점의 거리(m). 서울 범위의 짧은 거리용 평면 근사. */
+    /** 두 지점의 거리(m). 수도권 범위(수십 km)용 평면 근사. */
     public static double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
         double x = Math.toRadians(lon2 - lon1) * Math.cos(Math.toRadians((lat1 + lat2) / 2));
         double y = Math.toRadians(lat2 - lat1);

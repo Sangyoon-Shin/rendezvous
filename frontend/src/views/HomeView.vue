@@ -32,7 +32,7 @@ const components = computed(() => Object.entries(health.data?.components ?? {}))
       등 목적에 맞는 만남 지역과 실제 장소를 추천하는 서비스입니다.
     </p>
     <p><RouterLink to="/prototype" class="cta">1단계 프로토타입으로 추천 받기 →</RouterLink></p>
-    <p>모임 링크·참여자 초대는 4단계에서 제공됩니다. 지금은 서울 안의 출발지로 시험할 수 있어요.</p>
+    <p>모임 링크·참여자 초대는 4단계에서 제공됩니다. 지금은 수도권(서울·경기·인천) 안의 출발지로 시험할 수 있어요.</p>
   </PageHeader>
 
   <BasePanel title="시스템 상태" :level="2" padding="lg" aria-live="polite">

@@ -29,8 +29,11 @@ public final class Origins {
     public static final double WALK_FACTOR = 1.3;
     static final double ACCESS_WALK_MINUTES = 15;   // 명세서 8.1
     static final int MAX_ACCESS = 3;
-    /** 테스트 범위 확인: 가장 가까운 범위 안 역이 이보다 멀면 범위 밖으로 본다 [가설]. */
-    static final double REGION_MAX_METERS = 3000;
+    /**
+     * 범위 확인: 가장 가까운 범위 안 역이 이보다 멀면 범위 밖으로 본다 [가설].
+     * 수도권 외곽은 역 간격이 넓어 버스 근사 범위(5km)와 맞춘다 (D-34).
+     */
+    static final double REGION_MAX_METERS = 5000;
     /** 이 안이면 경로 API 없이 걸어가는 것으로 본다 [가설]. */
     static final double WALK_ONLY_MINUTES = 10;
     /** 경로가 없다고 나와도 이 안이면 걸어갈 수 있는 거리로 본다 [가설]. */
@@ -106,7 +109,7 @@ public final class Origins {
                 || StationArea.distanceMeters(lat, lng, nearestInRegion.lat(), nearestInRegion.lon()) > REGION_MAX_METERS
                 || !data.inRegion(byDistance.get(0))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    p.nickname() + "님의 출발지가 1단계 테스트 범위(" + data.region() + ") 밖이에요.");
+                    p.nickname() + "님의 출발지가 추천 범위(" + data.regionLabel() + ") 밖이에요.");
         }
         List<Access> access = byDistance.stream()
                 .map(s -> new Access(s, walkMinutes(StationArea.distanceMeters(lat, lng, s.lat(), s.lon())),

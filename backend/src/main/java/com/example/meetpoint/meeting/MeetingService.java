@@ -269,7 +269,7 @@ public class MeetingService {
         return t;
     }
 
-    /** 출발지 확인 (서울 범위, 15분 도보·버스 근사)과 공유용 표시 계산. */
+    /** 출발지 확인 (수도권 범위, 15분 도보·버스 근사)과 공유용 표시 계산. */
     private Origins.Origin resolve(String nickname, PrototypeRecommendationRequest.Origin origin, String stationId) {
         if (origin == null && blankToNull(stationId) == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "출발지를 골라 주세요.");

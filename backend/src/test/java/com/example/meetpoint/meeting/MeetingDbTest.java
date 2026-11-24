@@ -236,7 +236,7 @@ class MeetingDbTest {
         created.add(m.shareToken());
         assertThatThrownBy(() -> s.join(m.shareToken(), new JoinRequest("부산", new PrototypeRecommendationRequest.Origin(
                 "해운대", 35.1587, 129.1604), null, null, null, null, null), "z"))
-                .satisfies(e -> assertThat(e.getMessage()).contains("테스트 범위"));
+                .satisfies(e -> assertThat(e.getMessage()).contains("추천 범위"));
         assertThatThrownBy(() -> s.delete(m.shareToken(), null))
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
         assertThatThrownBy(() -> s.get("nope", null))

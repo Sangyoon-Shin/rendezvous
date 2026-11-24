@@ -4,7 +4,8 @@ data/build/subway_graph.json 과 data/build/station_metrics.json 을
 station_group / transit_hub / subway_edge / station_area_metric 테이블에 넣는다.
 
 - 테이블은 Flyway V2 가 만든다 (백엔드를 local 프로필로 한 번 실행).
-- 한 트랜잭션 안에서 네 테이블을 비우고 다시 채운다. 여러 번 실행해도 결과가 같다.
+- 한 트랜잭션 안에서 transit_hub / subway_edge / station_area_metric 은 비우고 다시 채우고,
+  station_group 은 추천 이력이 참조하므로 갱신(upsert)한다. 여러 번 실행해도 결과가 같다.
   중간에 실패하면 전부 되돌아가 이전 데이터가 남는다.
 - 추가 라이브러리 없이 SQL 을 만들어 psql 로 실행한다. 기본은 DB 컨테이너 안의 psql
   (docker exec -i meetpoint-db psql ...). 다른 psql 을 쓰려면 PSQL_CMD 환경 변수로 바꾼다.
@@ -56,11 +57,11 @@ def point(lat: float, lon: float) -> str:
     return f"ST_SetSRID(ST_MakePoint({lon!r}, {lat!r}), 4326)"
 
 
-def insert(table: str, cols: list[str], rows: list[list[str]], chunk: int = 500) -> list[str]:
+def insert(table: str, cols: list[str], rows: list[list[str]], chunk: int = 500, suffix: str = "") -> list[str]:
     out = []
     for i in range(0, len(rows), chunk):
         values = ",\n".join("(" + ", ".join(r) + ")" for r in rows[i:i + chunk])
-        out.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n{values};")
+        out.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES\n{values}{suffix};")
     return out
 
 
@@ -136,12 +137,17 @@ def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
             for k in path:
                 v = v[k]
             metric_rows.append([lit(st["groupId"]), lit(code), lit(v), lit(code in ESTIMATED_METRICS),
-                                lit(metrics["region"]), lit(as_of), lit(analysis)])
+                                lit(st["region"]), lit(as_of), lit(analysis)])
 
     counts = {"station_group": len(group_rows), "transit_hub": len(hub_rows), "subway_edge": len(edge_rows),
               "station_area_metric": len(metric_rows)}
-    sql = ["\\set ON_ERROR_STOP on", "BEGIN;", f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY;"]
-    sql += insert("station_group", ["id", "name", "point", "address", "graph_version"], group_rows)
+    # station_group 은 추천 이력(V3 recommendation_candidate)이 참조하므로 비우지 않고 갱신한다.
+    # 새 그래프에 없는 역은 지우되, 이력이 참조하면 외래 키 오류로 전체가 되돌아간다 (이력을 지우지 않음).
+    sql = ["\\set ON_ERROR_STOP on", "BEGIN;", f"TRUNCATE {', '.join(TABLES[:-1])} RESTART IDENTITY;"]
+    sql += insert("station_group", ["id", "name", "point", "address", "graph_version"], group_rows,
+                  suffix="\nON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, point = EXCLUDED.point, "
+                         "address = EXCLUDED.address, graph_version = EXCLUDED.graph_version")
+    sql.append(f"DELETE FROM station_group WHERE graph_version <> {lit(version)};")
     sql += insert("transit_hub", ["id", "type", "line_code", "line_name", "name", "station_group_id", "point",
                                   "coord_source", "address", "source_ids", "graph_version"], hub_rows)
     sql += insert("subway_edge", ["from_hub", "to_hub", "minutes", "kind", "time_source", "estimated",

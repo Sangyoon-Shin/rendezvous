@@ -95,7 +95,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       :id="inputId"
       type="text"
       autocomplete="off"
-      placeholder="역, 장소, 주소 (예: 홍대입구, 서울시청)"
+      placeholder="역, 장소, 주소 (예: 홍대입구, 부평, 판교역)"
       role="combobox"
       :aria-expanded="open && results.length > 0"
       :aria-controls="inputId + '-list'"
@@ -124,7 +124,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     </ul>
     <p v-else-if="open && query.trim() && !modelValue" class="origin__note">
       {{ state === 'loading' ? '찾는 중…' : state === 'error' ? '검색하지 못했어요. 잠시 후 다시 시도해 주세요.'
-        : state === 'done' ? '서울 안에서 찾지 못했어요.' : '' }}
+        : state === 'done' ? '수도권(서울·경기·인천) 안에서 찾지 못했어요.' : '' }}
     </p>
   </div>
 </template>

@@ -22,9 +22,9 @@ GRAPH = {
     "edges": [{"from": "L2:강남", "to": "SB:고잔", "kind": "RIDE", "minutes": 3.333, "time_source": "TIMETABLE",
                "estimated": False, "sample_count": 9, "length_m": 900}],
 }
-METRICS = {"graphVersion": "v1", "region": "서울", "generatedAt": "2026-11-19T10:00:00",
+METRICS = {"graphVersion": "v1", "region": "서울·경기·인천", "generatedAt": "2026-11-19T10:00:00",
            "storeSource": "소상공인시장진흥공단_상가(상권)정보_서울_202609.csv",
-           "stations": [{"groupId": "G1", "area500": {"restaurant": 5, "bar": 1, "cafe": 2, "dessert": 0, "foodAll": 8},
+           "stations": [{"groupId": "G1", "region": "서울", "area500": {"restaurant": 5, "bar": 1, "cafe": 2, "dessert": 0, "foodAll": 8},
                          "restaurantSmallKinds500": 3, "restaurantMidEntropy500": 0.5, "commercialActivityPct": 50.0,
                          "benefitInputs": {"menuSmallKinds5min": 2, "cafesNearFoodCluster5min": 1, "barsNearFoodCluster5min": 0,
                                            "walkToFoodClusterMin": None, "cafes5min": 1, "estimated": True}}]}
@@ -39,6 +39,14 @@ class BuildSqlTest(unittest.TestCase):
         self.assertLess(sql.index("BEGIN;"), sql.index("TRUNCATE"))
         self.assertLess(sql.index("TRUNCATE"), sql.index("INSERT INTO station_group"))
         self.assertLess(sql.index("INSERT INTO pipeline_load_log"), sql.index("COMMIT;"))
+
+    def test_station_group_upserted_not_truncated(self):
+        """추천 이력이 station_group 을 참조하므로 비우지 않고 갱신한다."""
+        sql, _ = ld.build_sql(GRAPH, METRICS)
+        truncate = next(line for line in sql.splitlines() if line.startswith("TRUNCATE"))
+        self.assertNotIn("station_group", truncate)
+        self.assertIn("ON CONFLICT (id) DO UPDATE", sql)
+        self.assertIn("DELETE FROM station_group WHERE graph_version <> 'v1';", sql)
 
     def test_shared_coord_source_and_nulls(self):
         sql, _ = ld.build_sql(GRAPH, METRICS)

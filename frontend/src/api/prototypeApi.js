@@ -6,14 +6,14 @@ import { http } from './http'
  */
 const RECOMMEND_TIMEOUT_MS = 90_000
 
-/** 출발역 목록 (서울). [{ id, name, lines }] */
+/** 출발역 목록 (수도권: 서울·경기·인천). [{ id, name, lines }] */
 export async function fetchStations() {
   const { data } = await http.get('/api/prototype/stations')
   return data
 }
 
 /**
- * 출발지 검색 (역 → 장소 → 주소, 서울만). 검색어는 서버 로그에 남지 않는다.
+ * 출발지 검색 (역 → 장소 → 주소, 수도권만). 검색어는 서버 로그에 남지 않는다.
  * [{ kind, label, detail, lat, lng, stationId, nearStation }]
  */
 export async function searchLocations(query) {

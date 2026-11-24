@@ -20,7 +20,7 @@ import tools.jackson.databind.JsonNode;
  * 출발지 검색 (명세서 3.4, 18.1 GET /api/locations/search). 서버가 카카오를 대신 호출한다(키 보호).
  *
  * <p>역을 먼저 권한다 (15.2): 우리 역 목록에서 이름이 맞는 역 → 카카오 장소 검색 → 카카오 주소 검색 순.
- * 1단계 테스트 범위(서울) 밖의 결과는 뺀다. 검색어와 결과는 저장·로그하지 않는다.
+ * 추천 범위(수도권: 서울·경기·인천, D-34) 밖의 결과는 뺀다. 검색어와 결과는 저장·로그하지 않는다.
  */
 @Service
 public class LocationSearchService {
@@ -117,9 +117,9 @@ public class LocationSearchService {
         } catch (NumberFormatException e) {
             return java.util.Optional.empty();
         }
-        String address = (detail.isBlank() ? label : detail) + " " + label;
-        if (!address.contains(data.region())) {
-            return java.util.Optional.empty();   // 1단계 테스트 범위 밖
+        // 장소는 detail 이 주소, 주소 검색은 label 이 지번 주소 (둘 다 시·도로 시작)
+        if (!data.inRegionAddress(detail) && !data.inRegionAddress(label)) {
+            return java.util.Optional.empty();   // 추천 범위(수도권) 밖
         }
         String near = data.all().stream().filter(data::inRegion)
                 .min(Comparator.comparingDouble((StationArea a) -> StationArea.distanceMeters(lat, lng, a.lat(), a.lon())))

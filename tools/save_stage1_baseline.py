@@ -1,4 +1,7 @@
-"""Save C7 estimates for fixed, fictional Seoul groups using the prototype HTTP API."""
+"""Save C7 estimates for fixed, fictional capital-area groups using the prototype HTTP API.
+
+SEOUL-xx: 서울 출발만 (기존 12건). METRO-xx: 인천·경기 출발이 섞인 모임 (D-34 수도권 확장).
+"""
 import argparse
 import json
 from pathlib import Path
@@ -20,6 +23,14 @@ SCENARIOS = (
     ("SOCIAL_GENERAL", ("연신내", "노원"), (30, 30)),
     ("SOCIAL_GENERAL", ("이태원", "왕십리", "서울"), (45, 45, 45)),
     ("SOCIAL_GENERAL", ("가산디지털단지", "여의도", "홍대입구", "노원", "건대입구"), (45, 55, 50, 60, 60)),
+)
+METRO_SCENARIOS = (
+    ("DINING_MEAL", ("부평", "수원", "강남"), (60, 60, 60)),
+    ("DINING_MEAL", ("인천대입구", "판교", "의정부"), (70, 70, 70)),
+    ("DRINKING_GENERAL", ("정발산", "부천", "신촌"), (50, 50, 45)),
+    ("DRINKING_GENERAL", ("수원", "판교", "사당"), (55, 50, 45)),
+    ("CAFE_TALK", ("부평", "신도림"), (35, 30)),
+    ("SOCIAL_GENERAL", ("의정부", "노원", "미사"), (45, 40, 55)),
 )
 
 
@@ -53,7 +64,9 @@ def generate(base_url):
         stations.setdefault(station["name"], []).append(station["id"])
     cases = []
     versions = None
-    for number, (purpose, origins, limits) in enumerate(SCENARIOS, start=1):
+    numbered = [(f"SEOUL-{i:02d}", *s) for i, s in enumerate(SCENARIOS, start=1)]
+    numbered += [(f"METRO-{i:02d}", *s) for i, s in enumerate(METRO_SCENARIOS, start=1)]
+    for case_id, purpose, origins, limits in numbered:
         participants = []
         for index, (name, limit) in enumerate(zip(origins, limits, strict=True), start=1):
             ids = stations.get(name, [])
@@ -62,7 +75,7 @@ def generate(base_url):
             participants.append({"nickname": f"참여자{index}", "originStationId": ids[0], "maxTravelMinutes": limit})
         request = {"subpurposeCode": purpose, "participants": participants}
         case = {
-            "id": f"SEOUL-{number:02d}",
+            "id": case_id,
             "subpurposeCode": purpose,
             "origins": [
                 {"stationId": participant["originStationId"], "station": name, "maxTravelMinutes": limit}
@@ -81,7 +94,7 @@ def generate(base_url):
         cases.append(case)
     return {
         "specVersion": "2.5",
-        "scope": "SEOUL",
+        "scope": "CAPITAL_AREA",
         "scenarioType": "SYNTHETIC",
         "travelSource": "SUBWAY_GRAPH_ESTIMATE",
         "versions": versions,
