@@ -82,6 +82,13 @@ class MeetingUnitTest {
         var bothVisible = MeetingService.hideRoutesExcept(r, java.util.Set.of("나", "너"))
                 .recommendations().get(0).participants();
         assertThat(bothVisible).allSatisfy(t -> assertThat(t.legs()).isNotEmpty());
+
+        // "가까운 곳" 보기 카드도 같은 규칙으로 가린다 (D-38)
+        var withNearby = new RecommendationResult("DONE", "DINING_MEAL", null, List.of(card), null, null, List.of(),
+                null, null, List.of(card));
+        var nearbyAsMe = MeetingService.hideOthersRoutes(withNearby, "나").nearbyRecommendations().get(0).participants();
+        assertThat(nearbyAsMe.get(0).legs()).isNotEmpty();
+        assertThat(nearbyAsMe.get(1).legs()).isNull();
     }
 
     @Test

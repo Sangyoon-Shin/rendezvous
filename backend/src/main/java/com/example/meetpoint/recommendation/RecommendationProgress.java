@@ -18,9 +18,15 @@ public interface RecommendationProgress {
      * @param rank             결과 카드 순위. 제외면 null
      * @param excludedReason   BLOCKED_BY_LIMIT · ROUTE_NOT_FOUND 등 경로 실패 코드 · NOT_SELECTED. 결과에 있으면 null
      * @param benefitCodes     우리 지표만으로 판정한 이점 문구 코드 (카카오 환승 수로 정한 ONE_RIDE_FOR_ALL 제외)
+     * @param nearbyRank       "가까운 곳" 보기 순위 (D-38). 없으면 null
      */
     record CandidateOutcome(String stationGroupId, double[] estimatedMinutes, double scoreA, Integer rank,
-                            String excludedReason, List<String> benefitCodes) {
+                            String excludedReason, List<String> benefitCodes, Integer nearbyRank) {
+
+        public CandidateOutcome(String stationGroupId, double[] estimatedMinutes, double scoreA, Integer rank,
+                                String excludedReason, List<String> benefitCodes) {
+            this(stationGroupId, estimatedMinutes, scoreA, rank, excludedReason, benefitCodes, null);
+        }
     }
 
     default void stage(Stage stage) {

@@ -1,11 +1,18 @@
 <script setup>
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import ToggleGroup from '@/components/base/ToggleGroup.vue'
 import CandidateRouteMap from './CandidateRouteMap.vue'
 import ResultCard from './ResultCard.vue'
 
+/**
+ * 추천 결과 안내. 두 보기를 버튼으로 바꾼다 (D-38):
+ * - 큰 번화가: 목적 적합도 우선 3곳 (cards)
+ * - 가까운 곳: 가장 오래 걸리는 사람의 시간이 짧은 순 3곳 (nearbyCards, 비교 버전에는 없음)
+ */
 const props = defineProps({
   cards: { type: Array, required: true },
+  nearbyCards: { type: Array, default: null },
   purpose: { type: String, default: '' },
   dataAsOf: { type: String, default: '' },
   origins: { type: Object, default: () => ({}) },
@@ -14,12 +21,25 @@ const props = defineProps({
   commonSummary: { type: String, default: '' },
 })
 
+const MODES = [
+  { value: 'busy', label: '큰 번화가 위주' },
+  { value: 'nearby', label: '가까운 곳 위주' },
+]
 const id = useId()
+const mode = ref('busy')
 const view = ref(null)
 const heading = ref(null)
 const selected = ref(null)
-const mapCard = computed(() => props.cards.find((card) => card.candidateAreaId === selected.value) ?? props.cards[0])
-const shortestMax = computed(() => Math.min(...props.cards.map((card) => card.travel.maxMinutes)))
+const hasNearby = computed(() => Boolean(props.nearbyCards?.length))
+const shown = computed(() => (mode.value === 'nearby' && hasNearby.value ? props.nearbyCards : props.cards))
+const mapCard = computed(() => shown.value.find((card) => card.candidateAreaId === selected.value) ?? shown.value[0])
+const shortestMax = computed(() => Math.min(...shown.value.map((card) => card.travel.maxMinutes)))
+const lead = computed(() => mode.value === 'nearby' && hasNearby.value
+  ? '가장 오래 걸리는 사람의 이동시간이 짧은 순이에요. 가게가 거의 없는 곳은 뺐어요.'
+  : props.commonSummary || '장소마다 모임에 좋은 점을 보고, 각자의 이동도 확인해 보세요.')
+
+watch(mode, () => { selected.value = null })
+watch(() => props.cards, () => { mode.value = 'busy' })
 const sections = [
   { key: 'benefit', label: '이곳을 선택하면' },
   { key: 'evidence', label: '추천 근거' },
@@ -58,12 +78,13 @@ async function openPanel(next, candidateId) {
   <section class="result-guide" :aria-labelledby="id + '-title'">
     <header class="guide-header">
       <div>
-        <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ cards.length }}곳</p>
+        <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ shown.length }}곳</p>
         <h2 :id="id + '-title'">이번 모임, 어디에서 만날까요?</h2>
-        <p>{{ commonSummary || '장소마다 모임에 좋은 점을 보고, 각자의 이동도 확인해 보세요.' }}</p>
+        <p>{{ lead }}</p>
+        <ToggleGroup v-if="hasNearby" v-model="mode" class="mode-toggle" label="추천 기준" :options="MODES" />
       </div>
       <div class="guide-actions">
-        <BaseButton v-if="cards.length > 1" :pressed="view === 'compare'"
+        <BaseButton v-if="shown.length > 1" :pressed="view === 'compare'"
           @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
         <BaseButton v-if="mapCard?.arrivalPoint" :pressed="view === 'map'"
           @click="openPanel(view === 'map' ? null : 'map')">지도·경로 보기</BaseButton>
@@ -75,8 +96,8 @@ async function openPanel(next, candidateId) {
       <template v-if="view === 'compare'">
         <section v-for="section in sections" :key="section.key" class="comparison-group">
           <h4>{{ section.label }}</h4>
-          <ul class="comparison-items" :style="{ '--candidate-count': cards.length }">
-            <li v-for="card in cards" :key="card.candidateAreaId">
+          <ul class="comparison-items" :style="{ '--candidate-count': shown.length }">
+            <li v-for="card in shown" :key="card.candidateAreaId">
               <h5>{{ card.displayName }}</h5>
               <template v-if="section.key === 'benefit'">
                 <p v-for="item in card.selectionBenefits" :key="item.code">{{ item.text }}</p>
@@ -100,13 +121,13 @@ async function openPanel(next, candidateId) {
           </ul>
         </section>
       </template>
-      <CandidateRouteMap v-else-if="mapCard?.arrivalPoint" :card="mapCard" :cards="cards.filter((card) => card.arrivalPoint)"
+      <CandidateRouteMap v-else-if="mapCard?.arrivalPoint" :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
         :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname"
         @select="selected = $event" />
     </section>
 
     <div class="guide-cards">
-      <ResultCard v-for="card in cards" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
+      <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
         @route="openPanel('map', card.candidateAreaId)" />
     </div>
   </section>
@@ -124,6 +145,7 @@ async function openPanel(next, candidateId) {
 .guide-header p { margin: 0; color: var(--color-text-muted); }
 .guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
 .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mode-toggle { margin-top: 12px; }
 .guide-actions :deep(button) { min-height: 44px; }
 .guide-actions :deep([aria-pressed='true']) { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; align-items: start; }

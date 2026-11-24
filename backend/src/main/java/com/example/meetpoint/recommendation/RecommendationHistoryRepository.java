@@ -132,8 +132,8 @@ public class RecommendationHistoryRepository {
         jdbc.update(con -> {
             var ps = con.prepareStatement("""
                     INSERT INTO recommendation_candidate (recommendation_id, station_group_id, display_rank, score_a,
-                        final_score, estimated_minutes, benefit_codes, excluded_reason)
-                    VALUES (?, ?, ?, ?, ?, ?::jsonb, string_to_array(?, ','), ?)""", new String[] {"id"});
+                        final_score, estimated_minutes, benefit_codes, excluded_reason, nearby_rank)
+                    VALUES (?, ?, ?, ?, ?, ?::jsonb, string_to_array(?, ','), ?, ?)""", new String[] {"id"});
             ps.setString(1, recommendationId);
             ps.setString(2, o.stationGroupId());
             ps.setObject(3, o.rank());
@@ -142,6 +142,7 @@ public class RecommendationHistoryRepository {
             ps.setString(6, estimates);
             ps.setString(7, String.join(",", o.benefitCodes()));
             ps.setString(8, o.excludedReason());
+            ps.setObject(9, o.nearbyRank());
             return ps;
         }, key);
         long candidateId = key.getKey().longValue();

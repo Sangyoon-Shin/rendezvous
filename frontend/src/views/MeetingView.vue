@@ -287,6 +287,7 @@ onBeforeUnmount(clearJob)
       <BaseAlert v-if="job?.notice" tone="neutral">{{ job.notice }}</BaseAlert>
       <BaseAlert v-if="job?.result?.noCandidateWithinLimits" tone="error" :title="job.result.noCandidateWithinLimits.message" />
       <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
+        :nearby-cards="job.result.nearbyRecommendations"
         :purpose="meeting.purposeLabel" :data-as-of="job.result.versions?.dataAsOf"
         :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null" />
       <ul v-else-if="job?.history?.candidates?.length" class="history">

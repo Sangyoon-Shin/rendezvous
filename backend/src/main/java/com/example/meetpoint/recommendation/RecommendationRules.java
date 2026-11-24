@@ -27,6 +27,14 @@ public final class RecommendationRules {
     public static final double NEAR_POINTS = 10;
     public static final int CLEAR_TIME_GAIN = 15;
     public static final int MAX_RESULTS = 3;
+    /**
+     * "가까운 곳" 보기 (D-38) [가설]: 축소 단계에 가까운 순 후보를 최대 4곳 더하고(호출 예산 안), 결과는 가장 먼 사람의
+     * 시간이 짧은 순 3곳. 목적 적합도가 이보다 낮은 곳(가게가 거의 없는 역)은 넣지 않는다.
+     */
+    public static final int NEARBY_EXTRA = 4;
+    public static final double NEARBY_MIN_ACTIVITY = 30;
+    /** 축소 후보 총수 상한 (목적 위주 8 + 가까운 곳 4). */
+    public static final int MAX_TOTAL_SHORTLIST = MAX_SHORTLIST + NEARBY_EXTRA;
     public static final int SPREAD_NOTE_MINUTES = 25;       // 명세서 10.0
 
     private RecommendationRules() {
@@ -96,10 +104,85 @@ public final class RecommendationRules {
         double shortlistScore() {
             return 0.6 * estimatedTransportScore(estimates) + 0.4 * activity;
         }
+
+        double maxEstimate() {
+            double max = 0;
+            for (double m : estimates) {
+                max = Math.max(max, m);
+            }
+            return max;
+        }
+
+        double sumEstimate() {
+            double sum = 0;
+            for (double m : estimates) {
+                sum += m;
+            }
+            return sum;
+        }
     }
 
+    /** 목적 위주 축소 후보 수만 (비교 버전·이전 계산용). */
     public static int shortlistSize(int participants, int routeBudget) {
         return Math.max(1, Math.min(MAX_SHORTLIST, routeBudget / participants));
+    }
+
+    /**
+     * 축소 후보 수 (D-38): {목적 위주, 가까운 곳 추가}. 합은 min(12, 첫 조회 예산 ÷ 참여자 수).
+     * 2~3명은 8 + 4, 인원이 많아 예산이 모자라면 가까운 곳에 1/3 (최소 1)을 남기고 나머지를 목적 위주로.
+     */
+    public static int[] shortlistSizes(int participants, int routeBudget) {
+        int total = Math.max(1, Math.min(MAX_TOTAL_SHORTLIST, routeBudget / participants));
+        if (total == 1) {
+            return new int[] {1, 0};
+        }
+        int nearby = total >= MAX_TOTAL_SHORTLIST ? NEARBY_EXTRA : Math.max(1, total / 3);
+        return new int[] {total - nearby, nearby};
+    }
+
+    /**
+     * 가까운 순 축소 후보 (D-38): 각자의 제한 + 15분 안, 목적 적합도 ≥ 30, 이미 고른 후보가 아닌 곳을
+     * 추정 t_max → 추정 합 순으로, 이미 고른 후보들과 1km 간격을 두고.
+     */
+    public static List<Estimated> shortlistNearby(List<Estimated> all, int[] limits, int size, List<Estimated> already) {
+        List<Estimated> picked = new ArrayList<>(already);
+        List<Estimated> out = new ArrayList<>();
+        List<Estimated> ordered = all.stream()
+                .filter(e -> e.maxOverage(limits) <= SEARCH_SLACK_MINUTES && e.activity() >= NEARBY_MIN_ACTIVITY)
+                .filter(e -> !already.contains(e))
+                .sorted(Comparator.comparingDouble(Estimated::maxEstimate).thenComparingDouble(Estimated::sumEstimate)
+                        .thenComparing(e -> -e.activity()).thenComparing(e -> e.area().id()))
+                .toList();
+        for (Estimated e : ordered) {
+            if (out.size() >= size) {
+                break;
+            }
+            if (picked.stream().allMatch(p -> p.area().distanceMeters(e.area()) >= MIN_SPACING_METERS)) {
+                picked.add(e);
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * "가까운 곳" 3곳 (D-38): 제한을 통과한 후보 중 목적 적합도 ≥ 30 인 곳을 실제 t_max → 목적 적합도 순으로, 1km 간격.
+     */
+    public static <T> List<Passed<T>> rankNearby(List<Passed<T>> passed) {
+        List<Passed<T>> ordered = passed.stream().filter(p -> p.rank() >= NEARBY_MIN_ACTIVITY)
+                .sorted(Comparator.comparingInt((Passed<T> p) -> p.maxMinutes()).thenComparingDouble(p -> -p.rank())
+                        .thenComparing(p -> p.area().id()))
+                .toList();
+        List<Passed<T>> out = new ArrayList<>();
+        for (Passed<T> p : ordered) {
+            if (out.size() >= MAX_RESULTS) {
+                break;
+            }
+            if (out.stream().allMatch(o -> o.area().distanceMeters(p.area()) >= MIN_SPACING_METERS)) {
+                out.add(p);
+            }
+        }
+        return out;
     }
 
     /**

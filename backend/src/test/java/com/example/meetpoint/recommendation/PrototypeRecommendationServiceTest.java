@@ -179,6 +179,39 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
+    void d38_shortlistSizesKeepPurposeSlotsForSmallGroupsAndStayInBudget() {
+        assertThat(RecommendationRules.shortlistSizes(2, 40)).containsExactly(8, 4);
+        assertThat(RecommendationRules.shortlistSizes(3, 40)).containsExactly(8, 4);
+        assertThat(RecommendationRules.shortlistSizes(4, 40)).containsExactly(7, 3);
+        assertThat(RecommendationRules.shortlistSizes(5, 40)).containsExactly(6, 2);
+        assertThat(RecommendationRules.shortlistSizes(8, 40)).containsExactly(4, 1);
+        for (int n = 2; n <= 8; n++) {
+            int[] s = RecommendationRules.shortlistSizes(n, 40);
+            assertThat(n * (s[0] + s[1])).isLessThanOrEqualTo(40);
+        }
+    }
+
+    @Test
+    void d38_nearbyViewOrdersByFarthestPersonAndSkipsEmptyAreas() {
+        // 송도 두 사람 식사: 연수(20) → 인천논현(26) → 인천대입구(26, 낮은 점수라 뒤) ... 가게가 거의 없는 곳(A<30)은 빠진다
+        List<Passed> passed = List.of(passed("S0", 72.3, 40), passed("S2", 69.3, 32), passed("S4", 66.5, 20),
+                passed("S6", 56.7, 26), passed("S5", 28.5, 19), passed("S7", 51.5, 26));
+        assertThat(RecommendationRules.rankNearby(asPassed(passed))).extracting(x -> x.area().id())
+                .containsExactly("S4", "S6", "S7");
+    }
+
+    @Test
+    void d38_nearbyShortlistAddsClosestNotAlreadyPicked() {
+        StationData data = city();
+        var e0 = new RecommendationRules.Estimated(data.area("S0"), new double[] {40, 40}, 80);
+        var e2 = new RecommendationRules.Estimated(data.area("S2"), new double[] {10, 12}, 35);
+        var e4 = new RecommendationRules.Estimated(data.area("S4"), new double[] {15, 15}, 20);   // 상권 부족
+        var e6 = new RecommendationRules.Estimated(data.area("S6"), new double[] {20, 18}, 50);
+        var near = RecommendationRules.shortlistNearby(List.of(e0, e2, e4, e6), new int[] {60, 60}, 4, List.of(e0));
+        assertThat(near).extracting(e -> e.area().id()).containsExactly("S2", "S6");
+    }
+
+    @Test
     void d18_busyStationsRemainDistinguishableAboveTheOldCaps() {
         var restaurant = Subpurpose.Metric.RESTAURANT;
         var diversity = Subpurpose.Metric.DIVERSITY;

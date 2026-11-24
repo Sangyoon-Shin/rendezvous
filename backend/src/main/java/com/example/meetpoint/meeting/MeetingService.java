@@ -260,15 +260,20 @@ public class MeetingService {
         if (r == null || r.recommendations() == null) {
             return r;
         }
-        List<RecommendationResult.Card> cards = r.recommendations().stream().map(c -> new RecommendationResult.Card(
+        return new RecommendationResult(r.status(), r.subpurposeCode(), r.versions(),
+                hideCards(r.recommendations(), visible), r.commonSummary(), r.noCandidateWithinLimits(), r.warnings(),
+                r.usage(), r.midpoint(), r.nearbyRecommendations() == null ? null
+                        : hideCards(r.nearbyRecommendations(), visible));
+    }
+
+    private static List<RecommendationResult.Card> hideCards(List<RecommendationResult.Card> in, Set<String> visible) {
+        return in.stream().map(c -> new RecommendationResult.Card(
                 c.candidateAreaId(), c.displayName(), c.lines(), c.arrivalPoint(), c.rank(), c.selectionBenefits(),
                 c.travel(), c.visitCandidates(), c.finalScore(), c.scores(), c.metrics(),
                 c.participants().stream().map(t -> visible.contains(t.nickname()) ? t
                         : new RecommendationResult.ParticipantTravel(t.nickname(), t.durationMinutes(), t.transferCount(),
                                 null, t.limitMinutes(), t.withinLimit(), null, false, null, t.originNear(),
                                 t.preference(), null)).toList())).toList();
-        return new RecommendationResult(r.status(), r.subpurposeCode(), r.versions(), cards, r.commonSummary(),
-                r.noCandidateWithinLimits(), r.warnings(), r.usage(), r.midpoint());
     }
 
     // ------------------------------------------------------------ 공통

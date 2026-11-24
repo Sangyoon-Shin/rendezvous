@@ -88,8 +88,8 @@ public class PrototypeRecommendationService {
         this(repository, kakaoRoutes, places, props, null);
     }
 
-    /** 결과 카드 3장 × 장소 분류 최대 3가지 */
-    static final int PLACE_CALLS_PER_JOB = 9;
+    /** 결과 카드 최대 6장(큰 번화가 3 + 가까운 곳 3, 겹치면 한 번) × 장소 분류 최대 3가지 (D-38) */
+    static final int PLACE_CALLS_PER_JOB = 18;
 
     /** 출발·후보로 고를 수 있는 역 (테스트 범위). */
     public List<StationArea> stations() {
@@ -135,8 +135,8 @@ public class PrototypeRecommendationService {
         if (quota == null) {
             return;
         }
-        int routes = Math.min(props.jobCallBudget(),
-                participants * RecommendationRules.shortlistSize(participants, props.routeBudget()));
+        int[] sizes = RecommendationRules.shortlistSizes(participants, props.routeBudget());
+        int routes = Math.min(props.jobCallBudget(), participants * (sizes[0] + sizes[1]));
         KakaoQuota.Usage r = quota.usage(KakaoQuota.Api.ROUTE);
         KakaoQuota.Usage l = quota.usage(KakaoQuota.Api.LOCAL);
         if (r.remaining() < routes) {
@@ -237,8 +237,16 @@ public class PrototypeRecommendationService {
                 estimatedTransfers.put(a.id(), transfers);
             }
         }
-        int size = RecommendationRules.shortlistSize(n, props.routeBudget());
-        List<Estimated> shortlist = midpoint ? estimates : RecommendationRules.shortlist(estimates, limits, size);
+        List<Estimated> shortlist;
+        if (midpoint) {
+            shortlist = estimates;
+        } else {
+            // 목적 위주 축소 + 가까운 순 후보 추가 (D-38, 호출 예산 안)
+            int[] sizes = RecommendationRules.shortlistSizes(n, props.routeBudget());
+            List<Estimated> byPurpose = RecommendationRules.shortlist(estimates, limits, sizes[0]);
+            shortlist = new ArrayList<>(byPurpose);
+            shortlist.addAll(RecommendationRules.shortlistNearby(estimates, limits, sizes[1], byPurpose));
+        }
 
         // 3. 실제 경로
         AtomicInteger calls = new AtomicInteger();
@@ -304,17 +312,18 @@ public class PrototypeRecommendationService {
                     warnings.add(new Warning("ROUTE_NOT_FOUND", ps.get(i).nickname()
                             + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
                 }
-                progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
+                progress.candidates(outcomes(shortlist, excluded, List.of(), List.of(), List.of()));
                 return result("FAILED", purpose, data, List.of(), null, null, warnings, estimated, calls.get(), 0,
                         midpointInfo);
             }
         }
         boolean partial = warnings.stream().anyMatch(w -> w.candidateAreaId() != null);
 
-        // 4. 순위
+        // 4. 순위: 큰 번화가 보기(목적 적합도 우선)와 가까운 곳 보기 (D-38)
         List<Passed<Trip[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
+        List<Passed<Trip[]>> nearbyRanked = midpoint ? List.of() : RecommendationRules.rankNearby(passed);
         if (ranked.isEmpty()) {
-            progress.candidates(outcomes(shortlist, excluded, List.of(), List.of()));
+            progress.candidates(outcomes(shortlist, excluded, List.of(), List.of(), List.of()));
             // 명세서 14장: 완전한 후보(모든 참여자 경로 확인)가 0개면 FAILED. 제한 때문에 없는 것은 DONE + 안내
             boolean noComplete = complete.isEmpty() && !shortlist.isEmpty();
             String status = noComplete ? "FAILED" : partial ? "PARTIAL" : "DONE";
@@ -338,27 +347,52 @@ public class PrototypeRecommendationService {
                 default -> { }
             }
         }
+        // 두 보기에 같은 후보가 있으면 가게 검색은 한 번만 (요청 처리 중 메모리에서만, 17.4)
+        Map<String, Map<Visit, List<Place>>> foundByArea = new java.util.HashMap<>();
+        java.util.function.Function<StationArea, Map<Visit, List<Place>>> placesOf = area ->
+                foundByArea.computeIfAbsent(area.id(), id -> {
+                    Map<Visit, List<Place>> found = new EnumMap<>(Visit.class);
+                    for (Visit k : kinds) {
+                        placeCalls.incrementAndGet();
+                        found.put(k, places.search(k, area.destLat(), area.destLon(), PLACE_RADIUS_METERS));
+                    }
+                    return found;
+                });
+        View main = view(ranked, placesOf, ps, origins, purpose, estimated, warnings);
+        View nearby = midpoint ? null : view(nearbyRanked, placesOf, ps, origins, purpose, estimated, warnings);
+
+        progress.candidates(outcomes(shortlist, excluded, ranked, main.benefits(), nearbyRanked));
+        log.info("Prototype recommendation: purpose={}, participants={}, shortlist={}, routeCalls={}, results={}+{}",
+                purpose, n, shortlist.size(), calls.get(), main.cards().size(), nearby == null ? 0 : nearby.cards().size());
+        return result(partial ? "PARTIAL" : "DONE", purpose, data, main.cards(),
+                BenefitEvaluator.commonSummary(main.benefits()), null, warnings, estimated, calls.get(),
+                placeCalls.get(), midpointInfo, nearby == null ? null : nearby.cards());
+    }
+
+    /** 한 보기(3곳)의 카드와 이점 판정. 이점 비교("다른 후보보다 짧음")는 같은 보기 안에서만 한다. */
+    private record View(List<Card> cards, List<BenefitEvaluator.Result> benefits) {
+    }
+
+    private View view(List<Passed<Trip[]>> ranked, java.util.function.Function<StationArea, Map<Visit, List<Place>>> placesOf,
+                      List<Participant> ps, List<Origins.Origin> origins, Subpurpose purpose, boolean estimated,
+                      List<Warning> warnings) {
+        int n = ps.size();
         List<BenefitEvaluator.CardInput> inputs = new ArrayList<>();
         for (Passed<Trip[]> p : ranked) {
-            Map<Visit, List<Place>> found = new EnumMap<>(Visit.class);
-            for (Visit k : kinds) {
-                placeCalls.incrementAndGet();
-                found.put(k, places.search(k, p.area().destLat(), p.area().destLon(), PLACE_RADIUS_METERS));
-            }
             int[] transfers = new int[n];
             for (int i = 0; i < n; i++) {
                 transfers[i] = p.payload()[i].route().transfers();
             }
-            inputs.add(new BenefitEvaluator.CardInput(p.area(), transfers, estimated, found));
+            inputs.add(new BenefitEvaluator.CardInput(p.area(), transfers, estimated, placesOf.apply(p.area())));
         }
         List<BenefitEvaluator.Result> benefits = BenefitEvaluator.evaluate(inputs, purpose);
-
         List<Card> cards = new ArrayList<>();
         for (int c = 0; c < ranked.size(); c++) {
             Passed<Trip[]> p = ranked.get(c);
             List<RecommendationResult.VisitCandidate> visits = visits(benefits.get(c).evidence(),
                     inputs.get(c).places(), purpose);
-            if (visits.isEmpty()) {
+            if (visits.isEmpty() && warnings.stream().noneMatch(w -> "PLACE_NOT_FOUND".equals(w.code())
+                    && p.area().id().equals(w.candidateAreaId()))) {
                 warnings.add(new Warning("PLACE_NOT_FOUND", p.area().name() + ": 방문 후보 가게를 불러오지 못했어요.",
                         p.area().id()));
             }
@@ -367,11 +401,7 @@ public class PrototypeRecommendationService {
             }
             cards.add(card(c + 1, p, ps, origins, purpose, benefits.get(c).benefits(), visits, estimated));
         }
-        progress.candidates(outcomes(shortlist, excluded, ranked, benefits));
-        log.info("Prototype recommendation: purpose={}, participants={}, shortlist={}, routeCalls={}, results={}",
-                purpose, n, shortlist.size(), calls.get(), cards.size());
-        return result(partial ? "PARTIAL" : "DONE", purpose, data, cards, BenefitEvaluator.commonSummary(benefits),
-                null, warnings, estimated, calls.get(), placeCalls.get(), midpointInfo);
+        return new View(cards, benefits);
     }
 
     /** 비교 버전 A: 실제 출발 좌표들의 평균(지리적 중심)에서 직선거리가 가장 가까운 테스트 범위 역 (명세서 22.7). */
@@ -403,7 +433,12 @@ public class PrototypeRecommendationService {
     private static List<RecommendationProgress.CandidateOutcome> outcomes(List<Estimated> shortlist,
                                                                           Map<String, String> excluded,
                                                                           List<Passed<Trip[]>> ranked,
-                                                                          List<BenefitEvaluator.Result> benefits) {
+                                                                          List<BenefitEvaluator.Result> benefits,
+                                                                          List<Passed<Trip[]>> nearbyRanked) {
+        Map<String, Integer> nearbyOf = new java.util.HashMap<>();
+        for (int c = 0; c < nearbyRanked.size(); c++) {
+            nearbyOf.put(nearbyRanked.get(c).area().id(), c + 1);
+        }
         Map<String, Integer> rankOf = new java.util.HashMap<>();
         Map<String, List<String>> codesOf = new java.util.HashMap<>();
         for (int c = 0; c < ranked.size(); c++) {
@@ -419,7 +454,7 @@ public class PrototypeRecommendationService {
             Integer rank = rankOf.get(id);
             String reason = rank != null ? null : excluded.getOrDefault(id, "NOT_SELECTED");
             return new RecommendationProgress.CandidateOutcome(id, e.estimates().clone(), e.activity(), rank, reason,
-                    codesOf.getOrDefault(id, List.of()));
+                    codesOf.getOrDefault(id, List.of()), nearbyOf.get(id));
         }).toList();
     }
 
@@ -732,11 +767,20 @@ public class PrototypeRecommendationService {
                                                String summary, RecommendationResult.NoCandidate none,
                                                List<Warning> warnings, boolean estimated, int routeCalls,
                                                int placeCalls, RecommendationResult.Midpoint midpoint) {
+        return result(status, purpose, data, cards, summary, none, warnings, estimated, routeCalls, placeCalls,
+                midpoint, null);
+    }
+
+    private RecommendationResult result(String status, Subpurpose purpose, StationData data, List<Card> cards,
+                                               String summary, RecommendationResult.NoCandidate none,
+                                               List<Warning> warnings, boolean estimated, int routeCalls,
+                                               int placeCalls, RecommendationResult.Midpoint midpoint,
+                                               List<Card> nearbyCards) {
         return new RecommendationResult(status, purpose.name(),
                 new RecommendationResult.Versions(Subpurpose.POLICY_VERSION, Subpurpose.SCORING_VERSION,
                         data.graph().version(), data.analysisVersion(), data.dataAsOf()),
                 cards, summary, none, warnings,
                 new RecommendationResult.Usage(estimated ? "estimate" : "kakao", routeCalls, props.routeBudget(), placeCalls),
-                midpoint);
+                midpoint, nearbyCards);
     }
 }

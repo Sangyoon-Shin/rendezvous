@@ -7,7 +7,10 @@ import java.util.List;
 /**
  * 추천 결과 (명세서 18.3). 참여자 출발 좌표는 어떤 필드에도 넣지 않는다 (15.2). 출발지는 "○○역 근처"로만 표시한다.
  *
- * @param status DONE | PARTIAL | FAILED (명세서 14장)
+ * @param status                DONE | PARTIAL | FAILED (명세서 14장)
+ * @param recommendations       "큰 번화가" 보기: 목적 적합도 우선 3곳 (명세서 10.0)
+ * @param nearbyRecommendations "가까운 곳" 보기: 같은 실제 경로 결과에서 가장 먼 사람의 시간이 짧은 순 3곳 (D-38).
+ *                              비교 버전(중간 역)에는 없음
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record RecommendationResult(
@@ -19,7 +22,16 @@ public record RecommendationResult(
         NoCandidate noCandidateWithinLimits,
         List<Warning> warnings,
         Usage usage,
-        Midpoint midpoint) {
+        Midpoint midpoint,
+        List<Card> nearbyRecommendations) {
+
+    /** "가까운 곳" 보기가 없는 형식. */
+    public RecommendationResult(String status, String subpurposeCode, Versions versions, List<Card> recommendations,
+                                String commonSummary, NoCandidate noCandidateWithinLimits, List<Warning> warnings,
+                                Usage usage, Midpoint midpoint) {
+        this(status, subpurposeCode, versions, recommendations, commonSummary, noCandidateWithinLimits, warnings,
+                usage, midpoint, null);
+    }
 
     /** 비교 버전(지도상 중간 역)일 때만: 고른 역과, 출발지들의 지리적 중심에서 그 역까지의 직선거리. 중심 좌표는 내보내지 않는다. */
     public record Midpoint(String stationId, String stationName, int distanceMeters) {
