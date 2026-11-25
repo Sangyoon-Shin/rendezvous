@@ -7,6 +7,7 @@
 - 아키텍처 (구조와 설계 이유): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 기술 명세서 (선택한 기술·버전·이유): [docs/tech-stack.md](docs/tech-stack.md)
 - 기술 선택(후보·선택 이유)과 사용자 요구사항 처리 결과: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
+- 다시 요구한 요구사항의 해결 기록 (원인·해결·검증): [docs/REQUIREMENT-FOLLOWUPS.md](docs/REQUIREMENT-FOLLOWUPS.md)
 - 작업 기록 (최신순): [docs/WORKLOG.md](docs/WORKLOG.md)
 - Phase 0 기술 검증 기록: [docs/phase0/README.md](docs/phase0/README.md) (검증 스크립트: `tools/phase0/`)
 - 이전 명세서: `docs/archive/`
