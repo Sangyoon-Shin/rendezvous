@@ -300,9 +300,17 @@ def has_final(word: str) -> bool:
     return "가" <= c <= "힣" and (ord(c) - 0xAC00) % 28 != 0
 
 
-KIND_NOUN = {"restaurant": "식당", "bar": "술집", "cafe": "카페·디저트", "play": "놀거리"}
-MORE, LESS = 1.2, 0.8        # 다른 상권 평균 대비 이 배 이상이면 '많다', 이하면 '적다'
-TOP_RANK_SHARE = 0.05        # 업종 수 순위가 상위 5% 안이면 순위를 적는다
+# 특화 업종을 문장에 쓸 때의 이름. 무엇이 들어가는지 확인 안 된 분류는 문장에 쓰지 않는다
+SPECIALTY_NOUN = {"경양식": "경양식집", "일식 회/초밥": "횟집·초밥집", "횟집": "횟집", "베트남식 전문": "베트남 음식점",
+                  "마라탕/훠궈": "마라탕집", "요리 주점": "요리주점", "생맥주 전문": "호프집", "노래방": "노래방",
+                  "기타 오락장": "오락실·실내 놀거리", "전자 게임장": "게임장", "당구장": "당구장", "PC방": "PC방",
+                  "빵/도넛": "빵집", "떡/한과": "떡집", "중국집": "중국집", "피자": "피자집", "치킨": "치킨집",
+                  "해산물 구이/찜": "조개구이·해산물집", "돼지고기 구이/찜": "고깃집", "소고기 구이/찜": "소고깃집",
+                  "일식 면 요리": "라멘·우동집", "토스트/샌드위치/샐러드": "샌드위치·샐러드 가게",
+                  "카페": "카페", "아이스크림/빙수": "빙수 가게", "곱창 전골/구이": "곱창집", "족발/보쌈": "족발·보쌈집",
+                  "국수/칼국수": "국숫집", "인도/중동": "인도·중동 음식점", "태국식 전문": "태국 음식점"}
+HIGH = 1.2                     # 다른 상권 평균 대비 이 배 이상이면 '강점'
+TOP_SHARE, GOOD_SHARE = 0.05, 0.15   # 가게 수 순위 상위 5% / 15%
 
 
 def josa(word: str, with_final: str, without: str) -> str:
@@ -311,59 +319,101 @@ def josa(word: str, with_final: str, without: str) -> str:
     return with_final if has_final(core) else without
 
 
-def describe(d: dict, base: dict) -> str:
-    """다른 상권과 비교한 특징 (규칙 기반, 공공 상가 데이터 기준).
+def big_zone(d: dict, kind: str) -> dict | None:
+    """모임 판단의 근거가 되는 구역: 60곳 이상이면서 상권의 5% 이상 중 가장 큰 것."""
+    enough = max(USE_ZONE_MIN, USE_ZONE_SHARE * d["stores"])
+    zs = [z for z in d["zones"] if z["kind"] == kind and z["stores"] >= enough]
+    return max(zs, key=lambda z: z["stores"]) if zs else None
 
-    1. 업종 비율: 수도권 상권 평균보다 많은 것·적은 것 (배수)
-    2. 다른 상권보다 특히 많은 세부 업종 (입지계수 상위)
-    3. 업종별 가게 수가 수도권 상권 중 상위 5% 안이면 순위
-    4. 술집·카페·놀거리가 상권 안 어디(큰 길)에 모여 있는지 — 나눈 구역 기준
+
+def roads(z: dict) -> str:
+    return "·".join(dict.fromkeys(z["roads"][:2]))
+
+
+PURPOSE_REASON = {
+    "술자리": "술집이 모여 있어 1차 뒤 2차로 옮기기 좋다",
+    "카페·대화": "오래 앉아 이야기할 카페를 고르기 쉽다",
+    "식사": "식당이 많고 메뉴가 다양해 고르기 쉽다",
+    "친목": "밥·술·카페·놀거리를 한 동네에서 이어 가기 좋다",
+}
+
+
+def assess(d: dict, base: dict) -> dict:
+    """다른 상권과 비교해 강점·추천 목적·아쉬운 점을 고른다 (수치는 판단에만 쓰고 문장에는 쓰지 않는다).
+
+    큰 상권은 모든 업종 가게 수가 많으므로, 강점은 '비율'이 평균보다 높은 것으로 본다
+    (가게 수는 수도권 3위 안일 때만 강점). 추천 목적은 점수가 높은 두 가지까지.
     """
     total = sum(d["counts"].values()) or 1
     ratio = {k: (d["counts"][k] / total) / base[k] for k in KINDS if base[k]}
-    more = sorted((k for k in KINDS if ratio.get(k, 0) >= MORE), key=lambda k: -ratio[k])
-    less = sorted((k for k in KINDS if 0 < ratio.get(k, 0) <= LESS), key=lambda k: ratio[k])
-    noun = KIND_NOUN.get
-    item = lambda k: f"{noun(k)}({ratio[k]:.1f}배)"
-    if more or less:
-        text = "다른 상권보다 "
-        if more:
-            text += "·".join(item(k) for k in more) + josa(noun(more[-1]), "이", "가") + " 많"
-            text += "고, " if less else "다."
-        if less:
-            text += "·".join(item(k) for k in less) + josa(noun(less[-1]), "은", "는") + " 적다."
-        first = text
-    else:
-        first = "식당·술집·카페 비율은 다른 상권과 비슷하다."
-    sentences = [f"상가 {d['stores']:,}곳(수도권 {d['rank']}위).", first]
+    rank = d["kindRank"]
+    high = {k: ratio[k] >= HIGH or rank[k] <= 3 for k in KINDS}
+    zone = {k: big_zone(d, k) for k in ("bar", "cafe", "play")}
+    diverse = d["diversityRank"] <= round(GOOD_SHARE * d["total"])
+    strengths = []
 
-    if d["specialties"]:
-        sp = d["specialties"][:3]
-        sentences.append("세부 업종은 " + ", ".join(f"{short(x['small'])}({x['lq']}배)" for x in sp)
-                         + josa(short(sp[-1]["small"]), "이", "가") + " 특히 많다.")
-    limit = max(3, round(TOP_RANK_SHARE * d["total"]))
-    tops = [f"{KIND_NOUN[k]} {d['kindRank'][k]}위" for k in KINDS if d["kindRank"][k] <= limit]
-    if tops:
-        sentences.append("가게 수로는 수도권 상권 중 " + ", ".join(tops) + "다.")
+    if d["rank"] <= max(3, round(TOP_SHARE * d["total"])):
+        strengths.append("수도권에서 손꼽히는 큰 번화가라 갈 곳이 넉넉하다")
+    elif d["rank"] <= round(GOOD_SHARE * d["total"]):
+        strengths.append("규모가 커서 가게 선택지가 많다")
+    for k, strong_text, zone_text in (
+            ("bar", "다른 상권보다 술집 비중이 높다", "술집이 {r} 쪽에 거리를 이룰 만큼 모여 있다"),
+            ("cafe", "다른 상권보다 카페가 많아 앉아서 이야기할 곳을 찾기 쉽다",
+             "카페가 {r} 쪽에 몰려 있어 앉아서 이야기할 곳을 찾기 쉽다"),
+            ("play", "노래방·오락실 같은 2차 놀거리가 다른 상권보다 많다",
+             "노래방·오락실 같은 2차 놀거리가 {r} 쪽에 모여 있다")):
+        if high[k]:
+            strengths.append(zone_text.format(r=roads(zone[k])) if zone[k] else strong_text)
+    if zone["bar"] and zone["cafe"] and ratio["bar"] >= 0.9 and ratio["cafe"] >= 0.9:
+        strengths.append("술집 거리와 카페 거리가 걸어서 이어져 1차 뒤 옮기기 편하다")
+    if diverse:
+        strengths.append("메뉴 종류가 다양해 입맛이 다른 사람끼리도 고르기 쉽다")
+    special = [SPECIALTY_NOUN[x["small"]] for x in d["specialties"] if x["small"] in SPECIALTY_NOUN and x["lq"] >= 1.7]
+    if special:
+        names = special[:2]
+        joined = names[0] if len(names) == 1 else names[0] + josa(names[0], "과", "와") + " " + names[1]
+        strengths.append(joined + josa(names[-1], "이", "가") + " 다른 곳보다 유난히 많다")
+    # 강점으로 말하지 않은 구역도 위치는 알려 준다 (평균보다 적은 업종은 빼서 아쉬운 점과 어긋나지 않게)
+    where = [f"{name}{josa(name, '은', '는')} {roads(zone[k])}"
+             for k, name in (("bar", "술집"), ("play", "놀거리"), ("cafe", "카페"))
+             if zone[k] and not high[k] and ratio[k] > 0.8]
 
-    enough = max(USE_ZONE_MIN, USE_ZONE_SHARE * d["stores"])
-    where = []
-    for k in ("bar", "play", "cafe"):   # 성격 구역 중 충분히 큰 것의 큰 길 (평균보다 적은 업종은 빼서 앞 문장과 어긋나지 않게)
-        if k in less:
-            continue
-        zs = [z for z in d["zones"] if z["kind"] == k and z["stores"] >= enough]
-        if zs:
-            z = max(zs, key=lambda z: z["stores"])
-            name = {"bar": "술집", "play": "놀거리", "cafe": "카페"}[k]
-            where.append(f"{name}{josa(name, '은', '는')} {'·'.join(z['roads'][:2])}")
-    if where:
-        sentences.append(", ".join(where) + " 쪽에 모여 있다.")
-    return " ".join(sentences)
+    bonus = lambda k: 0.2 if zone.get(k) else 0.0
+    score = {
+        "술자리": ratio["bar"] + bonus("bar") + (0.15 if high["play"] else 0),
+        "카페·대화": ratio["cafe"] + bonus("cafe"),
+        "식사": ratio["restaurant"] + (0.3 if diverse else 0) + (0.15 if special else 0),
+        "친목": min(ratio["bar"], max(ratio["cafe"], ratio["play"]))
+                + (0.2 if zone["bar"] and (zone["cafe"] or zone["play"]) else 0),
+    }
+    ranked = sorted(score, key=lambda p: -score[p])
+    purposes = [p for p in ranked if score[p] >= 1.1][:2] or ranked[:1]
+
+    caution = None
+    if ratio["bar"] <= 0.8 and "술자리" not in purposes:
+        caution = "술집은 적은 편이라 술자리에는 아쉽다"
+    elif ratio["cafe"] <= 0.8 and "카페·대화" not in purposes:
+        caution = "카페는 적은 편이라 오래 이야기할 모임에는 아쉽다"
+    return {"strengths": strengths[:4], "where": where, "purposes": purposes, "caution": caution}
 
 
-def fix_particles(text: str) -> str:
-    """'술집은(는)' → '술집은', '카페은(는)' → '카페는'."""
-    return re.sub(r"(\S)은\(는\)", lambda m: m.group(1) + ("은" if has_final(m.group(1)) else "는"), text)
+def describe(d: dict, base: dict) -> str:
+    """강점 → 추천 목적 → 아쉬운 점 한 문단."""
+    a = assess(d, base)
+    d["strengths"], d["caution"] = a["strengths"], a["caution"]
+    d["fitPurposes"] = [{"purpose": p, "reason": PURPOSE_REASON[p]} for p in a["purposes"]]
+    parts = []
+    st = a["strengths"]
+    if st:
+        parts.append("".join(x[:-1] + "고, " for x in st[:-1]) + st[-1] + ".")
+    if a["where"]:
+        parts.append(", ".join(a["where"]) + " 쪽에 모여 있다.")
+    p = a["purposes"]
+    parts.append(f"특히 {p[0]} 모임에 고를 만하고, {p[1]} 모임으로도 괜찮다." if len(p) > 1
+                 else f"{p[0]} 모임이라면 고를 만하다.")
+    if a["caution"]:
+        parts.append("다만 " + a["caution"] + ".")
+    return " ".join(parts)
 
 
 # ---------------------------------------------------------------- 전체
@@ -422,6 +472,8 @@ def build() -> dict:
     for k in KINDS:   # 업종별 가게 수 순위 (다른 상권과 비교)
         for r, d in enumerate(sorted(districts, key=lambda d: -d["counts"][k]), 1):
             d.setdefault("kindRank", {})[k] = r
+    for r, d in enumerate(sorted(districts, key=lambda d: -d["diversity"]), 1):   # 메뉴 다양성 순위
+        d["diversityRank"] = r
     for rank, d in enumerate(districts):
         d["rank"], d["sizePct"] = rank + 1, round(100 * (n - rank) / n, 1)
         d["tags"] = tags_of(d, d["sizePct"], base)
@@ -454,6 +506,7 @@ def fmt_district(d: dict) -> list[str]:
     sp = ", ".join(f"{s['small']} ×{s['lq']}" for s in d["specialties"]) or "-"
     lines = [f"**{d['name']}** — 상가 {d['stores']}곳 · {d['areaKm2']}km² · 규모 {d['rank']}위/{d['total']}",
              f"- 특징: {d['description']}",
+             "- 이럴 때 추천: " + "; ".join(f"{p['purpose']} — {p['reason']}" for p in d["fitPurposes"]),
              f"- 태그: {', '.join(d['tags']) or '-'}",
              f"- 업종 비율(식당/술/카페/놀거리 %): {d['mix']['restaurant']}/{d['mix']['bar']}/{d['mix']['cafe']}/{d['mix']['play']}",
              f"- 특화 업종(수도권 상권 평균 대비 배수): {sp}",
@@ -478,7 +531,7 @@ def report(m: dict) -> str:
              f"{m['baseMix']['restaurant']}/{m['baseMix']['bar']}/{m['baseMix']['cafe']}/{m['baseMix']['play']}",
              f"- 기준: {p['cellM']}m 칸, 주변 3×3 평균 {p['dense']}곳 이상, 상권 최소 {p['minStores']}곳, "
              f"{p['splitCells']}칸 넘으면 기준 ×{p['splitStep']} 로 다시 나눔, 구역 성격 평균 대비 ×{p['zoneLq']}",
-             f"- 특징 설명의 '놀거리' = 노래방·PC방·오락장·게임장·당구장·볼링장 등. 배수는 수도권 상권 {len(ds)}곳 전체의 평균 비율과 비교한 값",
+             f"- 특징 설명은 수도권 상권 {len(ds)}곳과 비교해 고른 강점과 추천 목적 (놀거리 = 노래방·PC방·오락장·게임장·당구장·볼링장 등)",
              f"- 상권이 붙지 않은 역: {len(m['stationsWithoutDistrict'])}개", "",
              "## 확인 대상", ""]
     old = {}

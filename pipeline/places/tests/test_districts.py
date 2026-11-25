@@ -93,11 +93,13 @@ class ZoneTest(unittest.TestCase):
 
 
 BASE = {"restaurant": 0.63, "bar": 0.11, "cafe": 0.17, "play": 0.09}
+AVERAGE = {"restaurant": 630, "bar": 110, "cafe": 170, "play": 90}
 
 
-def district(counts: dict, zones=(), specialties=(), kind_rank=None, total=362) -> dict:
-    return {"stores": sum(counts.values()), "rank": 3, "total": total, "counts": counts, "zones": list(zones),
-            "specialties": list(specialties), "kindRank": kind_rank or {k: 100 for k in dd.KINDS}}
+def district(counts: dict, zones=(), specialties=(), rank=200, kind_rank=None, diversity_rank=300) -> dict:
+    return {"stores": sum(counts.values()), "rank": rank, "total": 362, "counts": counts, "zones": list(zones),
+            "specialties": list(specialties), "kindRank": kind_rank or {k: 100 for k in dd.KINDS},
+            "diversityRank": diversity_rank}
 
 
 def zone(kind: str, stores: int, roads=("가로", "나로")) -> dict:
@@ -111,34 +113,43 @@ class DescribeTest(unittest.TestCase):
         self.assertFalse(dd.has_final("훠궈"))
         self.assertFalse(dd.has_final("PC"))
         self.assertEqual(dd.josa("술집", "이", "가"), "이")
-        self.assertEqual(dd.josa("카페·디저트", "은", "는"), "는")
+        self.assertEqual(dd.josa("카페", "은", "는"), "는")
 
-    def test_more_and_less_than_other_districts(self):
-        # 술집 22% (평균 11% → 2.0배), 카페 8.5% (평균 17% → 0.5배)
-        d = district({"restaurant": 590, "bar": 220, "cafe": 85, "play": 105})
+    def test_bar_district_recommends_drinking(self):
+        d = district({"restaurant": 520, "bar": 230, "cafe": 150, "play": 100},
+                     zones=[zone("bar", 200, ("술길", "밤길"))])
         text = dd.describe(d, BASE)
-        self.assertIn("다른 상권보다 술집(2.0배)이 많고, 카페·디저트(0.5배)는 적다.", text)
-        self.assertTrue(text.startswith("상가 1,000곳(수도권 3위)."))
+        self.assertIn("술집이 술길·밤길 쪽에 거리를 이룰 만큼 모여 있다", text)
+        self.assertEqual(d["fitPurposes"][0]["purpose"], "술자리")
+        self.assertNotRegex(text, r"\d+(\.\d+)?배")   # 배수 같은 수치는 문장에 쓰지 않는다
 
-    def test_average_mix(self):
-        d = district({"restaurant": 630, "bar": 110, "cafe": 170, "play": 90})
-        self.assertIn("식당·술집·카페 비율은 다른 상권과 비슷하다.", dd.describe(d, BASE))
-
-    def test_specialty_and_rank(self):
-        d = district({"restaurant": 630, "bar": 110, "cafe": 170, "play": 90},
-                     specialties=[{"small": "마라탕/훠궈", "count": 30, "lq": 2.1}],
-                     kind_rank={"restaurant": 40, "bar": 2, "cafe": 50, "play": 60})
+    def test_cafe_district_warns_about_bars(self):
+        d = district({"restaurant": 600, "bar": 60, "cafe": 290, "play": 50},
+                     zones=[zone("cafe", 200, ("카페길", "x"))])
         text = dd.describe(d, BASE)
-        self.assertIn("세부 업종은 마라탕/훠궈(2.1배)가 특히 많다.", text)
-        self.assertIn("가게 수로는 수도권 상권 중 술집 2위다.", text)
-        self.assertNotIn("식당 40위", text)
+        self.assertEqual(d["fitPurposes"][0]["purpose"], "카페·대화")
+        self.assertIn("카페·대화 모임", text)
+        self.assertIn("다만 술집은 적은 편이라 술자리에는 아쉽다.", text)
 
-    def test_where_uses_big_zones_only_and_skips_less(self):
-        d = district({"restaurant": 590, "bar": 220, "cafe": 85, "play": 105},
-                     zones=[zone("bar", 200, ("술길", "밤길")), zone("play", 30), zone("cafe", 80, ("카페길", "x"))])
+    def test_big_store_count_alone_is_not_a_strength(self):
+        # 큰 상권(가게 수 순위 10위권)이어도 비율이 평균이면 '술집이 많다'고 하지 않는다
+        d = district(AVERAGE, rank=5, kind_rank={"restaurant": 5, "bar": 10, "cafe": 10, "play": 10})
         text = dd.describe(d, BASE)
-        self.assertIn("술집은 술길·밤길 쪽에 모여 있다.", text)   # 놀거리 30곳은 작아서, 카페는 평균보다 적어서 뺀다
-        self.assertNotIn("카페길", text)
+        self.assertIn("수도권에서 손꼽히는 큰 번화가라 갈 곳이 넉넉하다.", text)
+        self.assertNotIn("술집 비중", text)
+        self.assertLessEqual(len(d["fitPurposes"]), 2)
+
+    def test_zone_location_mentioned_even_if_not_strength(self):
+        d = district(AVERAGE, zones=[zone("bar", 120, ("경원대로", "시장로")), zone("play", 300, ("문화로", "시장로"))])
+        self.assertIn("술집은 경원대로·시장로, 놀거리는 문화로·시장로 쪽에 모여 있다.", dd.describe(d, BASE))
+
+    def test_specialty_wording(self):
+        d = district(AVERAGE, specialties=[{"small": "경양식", "count": 40, "lq": 3.0},
+                                           {"small": "마라탕/훠궈", "count": 20, "lq": 2.0},
+                                           {"small": "기타 오락관련 서비스업", "count": 30, "lq": 4.0}])
+        text = dd.describe(d, BASE)
+        self.assertIn("경양식집과 마라탕집이 다른 곳보다 유난히 많다", text)
+        self.assertNotIn("기타 오락", text)   # 무엇이 들어가는지 확인 안 된 분류는 쓰지 않는다
 
 if __name__ == "__main__":
     unittest.main()
