@@ -281,6 +281,28 @@ class PrototypeRecommendationServiceTest {
         assertThat(r.recommendations()).allSatisfy(c -> assertThat(c.travel().estimated()).isTrue());
     }
 
+    @Test
+    void d39_cardsCarryDistrictProfileOfTheirStation() {
+        StationData base = city();
+        var profile = new com.example.meetpoint.area.DistrictProfile("역6역 일대", "술집이 모여 있다. 술자리 모임이라면 고를 만하다.",
+                List.of("술자리"));
+        var data = new StationData(base.graph(), base.areas(), base.region(), base.dataAsOf(), base.analysisVersion(),
+                Map.of("S6", profile));
+        RecommendationResult r = run(data, null, Subpurpose.DINING_MEAL, p("가", "S0", 60), p("나", "S7", 60));
+        List<Card> all = new ArrayList<>(r.recommendations());
+        all.addAll(r.nearbyRecommendations());
+        assertThat(all).isNotEmpty();
+        all.forEach(c -> {
+            if (c.candidateAreaId().equals("S6")) {
+                assertThat(c.district().name()).isEqualTo("역6역 일대");
+                assertThat(c.district().purposes()).containsExactly("술자리");
+            } else {
+                assertThat(c.district()).isNull();   // 연결된 상권이 없는 역은 비워 둔다
+            }
+        });
+        assertThat(all).extracting(Card::candidateAreaId).contains("S6");
+    }
+
     // --- E5 보조
 
     private record Passed(String id, double rank, int tmax) {

@@ -45,6 +45,17 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       <span class="card-max">최대 {{ card.travel.estimated ? '약 ' : '' }}{{ card.travel.maxMinutes }}분</span>
     </header>
 
+    <section v-if="card.district" class="district" aria-label="이 상권은">
+      <h4>
+        이 상권은
+        <span class="district-name">{{ card.district.name }}</span>
+      </h4>
+      <p class="district-text">{{ card.district.description }}</p>
+      <p v-if="card.district.purposes?.length" class="district-fit">
+        <BaseBadge v-for="p in card.district.purposes" :key="p" tone="accent">{{ p }} 추천</BaseBadge>
+      </p>
+    </section>
+
     <section v-if="card.selectionBenefits.length" class="benefits" aria-label="이곳을 선택하면">
       <h4>이곳을 선택하면</h4>
       <ul>
@@ -114,6 +125,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         </div>
       </dl>
       <p class="muted small basis-note">상가정보 기준 {{ dataAsOf }} · 반경 500m · 도보는 직선거리로 추정</p>
+      <p v-if="card.district" class="muted small basis-note">상권 설명은 공공 상가정보로 수도권 상권들과 비교해 만든 문장이에요.</p>
     </BaseDisclosure>
   </BasePanel>
 </template>
@@ -154,6 +166,28 @@ ul {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.district {
+  border-left: 3px solid var(--color-border);
+  padding: 2px 0 2px 12px;
+}
+.district-name {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.district-name::before {
+  content: '· ';
+}
+.district-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.district-fit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
 }
 .benefits {
   background: var(--color-accent-bg);

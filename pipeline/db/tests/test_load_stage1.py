@@ -36,7 +36,7 @@ class BuildSqlTest(unittest.TestCase):
     def test_counts_and_transaction(self):
         sql, counts = ld.build_sql(GRAPH, METRICS)
         self.assertEqual(counts, {"station_group": 2, "transit_hub": 2, "subway_edge": 1,
-                                  "station_area_metric": len(ld.METRIC_PATHS)})
+                                  "station_area_metric": len(ld.METRIC_PATHS), "station_district_profile": 0})
         self.assertLess(sql.index("BEGIN;"), sql.index("TRUNCATE"))
         self.assertLess(sql.index("TRUNCATE"), sql.index("INSERT INTO station_group"))
         self.assertLess(sql.index("INSERT INTO pipeline_load_log"), sql.index("COMMIT;"))
@@ -61,6 +61,19 @@ class BuildSqlTest(unittest.TestCase):
         self.assertIn('"sharedFrom": "L4"', sql)
         self.assertIn("'walk_to_food_cluster_min', NULL, TRUE", sql)
         self.assertIn("'2026-09'", sql)
+
+    def test_district_profiles_loaded(self):
+        """D-39: 상권 특징은 그래프에 있는 역만, 버전이 다르면 중단."""
+        districts = {"graphVersion": "v1", "generatedAt": "2026-11-25T11:00:00", "stationProfiles": {
+            "G1": {"district": "강남역 일대", "description": "카페가 많다. 카페·대화 모임이라면 고를 만하다.",
+                   "purposes": ["카페·대화"]},
+            "G9": {"district": "없는 역", "description": "-", "purposes": []}}}
+        sql, counts = ld.build_sql(GRAPH, METRICS, districts)
+        self.assertEqual(counts["station_district_profile"], 1)
+        self.assertIn("('G1', '강남역 일대', '카페가 많다. 카페·대화 모임이라면 고를 만하다.', '[\"카페·대화\"]'::jsonb", sql)
+        self.assertIn("station_district_profile", next(l for l in sql.splitlines() if l.startswith("TRUNCATE")))
+        with self.assertRaises(SystemExit):
+            ld.build_sql(GRAPH, METRICS, {**districts, "graphVersion": "old"})
 
     def test_quotes_escaped(self):
         self.assertEqual(ld.lit("O'Neil"), "'O''Neil'")

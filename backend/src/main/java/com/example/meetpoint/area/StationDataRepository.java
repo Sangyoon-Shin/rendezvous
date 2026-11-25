@@ -103,8 +103,21 @@ public class StationDataRepository {
                     rs.getDouble(3), rs.getDouble(4), rs.getString(5), metrics.getOrDefault(id, Map.of()),
                     areaLat, areaLon, walk == null ? null : walk.doubleValue()));
         });
-        log.info("Station data loaded: graph={}, hubs={}, edges={}, areas={}, areasWithMetrics={}",
-                version, hubs.size(), edges.size(), areas.size(), metrics.size());
-        return new StationData(graph, Map.copyOf(areas), props.region(), meta[0], meta[1]);
+        Map<String, DistrictProfile> profiles = new HashMap<>();
+        jdbc.query("SELECT station_group_id, district_name, description, purposes::text FROM station_district_profile",
+                rs -> {
+                    profiles.put(rs.getString(1), new DistrictProfile(rs.getString(2), rs.getString(3),
+                            purposes(rs.getString(4))));
+                });
+        log.info("Station data loaded: graph={}, hubs={}, edges={}, areas={}, areasWithMetrics={}, districtProfiles={}",
+                version, hubs.size(), edges.size(), areas.size(), metrics.size(), profiles.size());
+        return new StationData(graph, Map.copyOf(areas), props.region(), meta[0], meta[1], Map.copyOf(profiles));
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** purposes JSONB (문자열 배열) → 목록. */
+    static List<String> purposes(String json) {
+        return json == null ? List.of() : List.of(JSON.readValue(json, String[].class));
     }
 }

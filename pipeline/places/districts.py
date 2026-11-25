@@ -1,4 +1,4 @@
-"""상권 찾기 실험 — 역과 상관없이 상가 밀집으로 상권을 찾고, 상권 안을 성격별 구역으로 나눈다 [실험, 추천에 아직 안 씀].
+"""상권 찾기 실험 — 역과 상관없이 상가 밀집으로 상권을 찾고, 상권 안을 성격별 구역으로 나눈다 [실험]. 역별 상권 특징(stationProfiles)은 추천 카드에 붙는다 (D-39). 순위에는 안 씀.
 
 지금 추천은 역 반경 500m 로 상권을 본다 (station_metrics, D-36). 이 실험은 순서를 뒤집는다.
   1. 상권: 100m 격자마다 음식·주점·카페·놀거리 수를 세고, 주변 3×3 평균이 기준 이상인 칸을 이어 붙인 덩어리.
@@ -37,6 +37,7 @@ SPLIT_STEP = 1.5        # 다시 나눌 때 기준 배율
 STATION_LINK_M = 700    # 상권 가장자리 칸에서 이 직선거리 안의 역을 붙인다 (도보 약 12분)
 ZONE_MIN_STORES = 40    # 구역으로 보여줄 최소 상가 수
 ZONE_LQ = 1.35          # 칸 성격: 수도권 상권 평균 대비 이 배 이상이면 그 성격 [가설]
+PROFILE_LINK_M = 300    # 추천 카드: 도착점에서 이 거리 안에 상권 칸이 있어야 그 상권 특징을 붙인다
 TOP_LQ_MIN_COUNT = 15   # 특화 소분류로 볼 최소 수
 SPECIALTY_LQ = 1.5      # 특화 소분류: 다른 상권 평균 비율의 이 배 이상
 
@@ -458,7 +459,7 @@ def build() -> dict:
              "mix": mix(ds), "counts": {k: sum(1 for st in ds if st[2] == k) for k in KINDS}, "diversity": round(sm.entropy(collections.Counter(st[3] for st in ds)), 2),
              "specialties": specialties(ds, base_small, len(in_district)),
              "stations": [{"name": g["name"], "walkMin": round(sm.walk_min(dist), 1)} for g, dist in linked[:4]],
-             "zones": zones_of(cells, by_cell, base)}
+             "zones": zones_of(cells, by_cell, base), "_cells": cells}
         d["peak"] = dict(zip(("lat", "lon"), (round(v, 6) for v in sm.from_xy(px, py))))
         d["_names"] = [station_label(g["name"]) + " 일대" for g, _ in by_peak] + [d["dongs"][0] + " 일대"]
         districts.append(d)
@@ -479,6 +480,9 @@ def build() -> dict:
         d["tags"] = tags_of(d, d["sizePct"], base)
         d["total"] = n
         d["description"] = describe(d, base)
+    profiles = station_profiles(stations, districts)
+    for d in districts:
+        d.pop("_cells")
     return {"generatedAt": datetime.now().isoformat(timespec="seconds"),
             "params": {"cellM": CELL_M, "dense": DENSE, "minStores": MIN_STORES, "splitCells": SPLIT_CELLS,
                        "splitStep": SPLIT_STEP, "stationLinkM": STATION_LINK_M, "zoneLq": ZONE_LQ,
@@ -488,7 +492,40 @@ def build() -> dict:
             "stationsWithoutDistrict": sorted(
                 g["name"] for g in stations
                 if not any(s["name"] == g["name"] for d in districts for s in d["stations"])),
+            "graphVersion": graph["graphVersion"],
+            "stationProfiles": profiles,
             "districts": districts}
+
+
+def station_profiles(stations: list[dict], districts: list[dict]) -> dict:
+    """역 → 추천 카드에 붙일 상권 특징. 카드의 도착점(D-36 상권 중심, 없으면 역)에서 PROFILE_LINK_M 안의
+    가장 가까운 상권 칸을 가진 상권을 고른다 (같은 거리면 큰 상권). 없으면 그 역에는 붙이지 않는다."""
+    centers = {}
+    if sm.OUT.exists():
+        centers = {s["groupId"]: s["areaCenter"] for s in json.loads(sm.OUT.read_text(encoding="utf-8"))["stations"]
+                   if s.get("areaCenter")}
+    owner = {c: d for d in districts for c in d["_cells"]}
+    reach = int(PROFILE_LINK_M // CELL_M) + 1
+    out = {}
+    for g in stations:
+        c = centers.get(g["groupId"])
+        x, y = sm.to_xy(c["lat"], c["lon"]) if c else sm.to_xy(g["lat"], g["lon"])
+        ci, cj = cell_of(x, y)
+        best = None
+        for i in range(ci - reach, ci + reach + 1):
+            for j in range(cj - reach, cj + reach + 1):
+                d = owner.get((i, j))
+                if not d:
+                    continue
+                dist = 0.0 if (i, j) == (ci, cj) else math.dist((x, y), ((i + 0.5) * CELL_M, (j + 0.5) * CELL_M))
+                if dist <= PROFILE_LINK_M and (best is None or (dist, -d["stores"]) < (best[0], -best[1]["stores"])):
+                    best = (dist, d)
+        if best:
+            d = best[1]
+            out[g["groupId"]] = {"district": d["name"], "description": d["description"],
+                                 "purposes": [p["purpose"] for p in d["fitPurposes"]], "caution": d["caution"],
+                                 "strengths": d["strengths"], "stores": d["stores"], "rank": d["rank"]}
+    return out
 
 
 # ---------------------------------------------------------------- 리포트
@@ -524,7 +561,7 @@ def fmt_district(d: dict) -> list[str]:
 def report(m: dict) -> str:
     p, ds = m["params"], m["districts"]
     lines = ["# 상권 찾기 실험 리포트", "",
-             f"- 생성: {m['generatedAt']} · `python -m pipeline.places.districts` · **추천에는 아직 쓰지 않음**",
+             f"- 생성: {m['generatedAt']} · `python -m pipeline.places.districts` · 상권 특징은 추천 카드에 붙음(D-39), 순위·후보 선정에는 안 씀",
              f"- 상가(음식·주점·카페·놀거리) {m['storeCount']:,}곳 중 상권 안 {m['inDistrictStores']:,}곳 "
              f"({100 * m['inDistrictStores'] / m['storeCount']:.0f}%) · 상권 {len(ds)}개",
              f"- 수도권 상권 평균 업종 비율(식당/술/카페/놀거리 %): "

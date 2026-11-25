@@ -779,8 +779,17 @@ public class PrototypeRecommendationService {
         return new RecommendationResult(status, purpose.name(),
                 new RecommendationResult.Versions(Subpurpose.POLICY_VERSION, Subpurpose.SCORING_VERSION,
                         data.graph().version(), data.analysisVersion(), data.dataAsOf()),
-                cards, summary, none, warnings,
+                withDistricts(cards, data), summary, none, warnings,
                 new RecommendationResult.Usage(estimated ? "estimate" : "kakao", routeCalls, props.routeBudget(), placeCalls),
-                midpoint, nearbyCards);
+                midpoint, withDistricts(nearbyCards, data));
+    }
+
+    /** 카드에 도착점 상권 특징을 붙인다 (D-39). 연결된 상권이 없으면 그대로. */
+    static List<Card> withDistricts(List<Card> cards, StationData data) {
+        if (cards == null) {
+            return null;
+        }
+        return cards.stream().map(c -> c.withDistrict(RecommendationResult.District.of(data.profile(c.candidateAreaId()))))
+                .toList();
     }
 }

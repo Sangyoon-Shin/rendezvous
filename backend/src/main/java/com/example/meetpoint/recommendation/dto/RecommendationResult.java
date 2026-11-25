@@ -58,7 +58,39 @@ public record RecommendationResult(
             double finalScore,
             Scores scores,
             List<Metric> metrics,
-            List<ParticipantTravel> participants) {
+            List<ParticipantTravel> participants,
+            District district) {
+
+        /** 상권 특징이 없는 형식. */
+        public Card(String candidateAreaId, String displayName, List<String> lines, ArrivalPoint arrivalPoint, int rank,
+                    List<Benefit> selectionBenefits, Travel travel, List<VisitCandidate> visitCandidates,
+                    double finalScore, Scores scores, List<Metric> metrics, List<ParticipantTravel> participants) {
+            this(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel, visitCandidates,
+                    finalScore, scores, metrics, participants, null);
+        }
+
+        public Card withDistrict(District d) {
+            return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
+                    visitCandidates, finalScore, scores, metrics, participants, d);
+        }
+
+        public Card withParticipants(List<ParticipantTravel> ps) {
+            return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
+                    visitCandidates, finalScore, scores, metrics, ps, district);
+        }
+    }
+
+    /**
+     * 상권 특징 (D-39): 도착점이 속한 상권의 강점과 잘 맞는 목적. 공공 상가 데이터 기반 규칙 문장.
+     *
+     * @param name     상권 이름 (예: "부평역 일대")
+     * @param purposes 잘 맞는 목적 (최대 2개)
+     */
+    public record District(String name, String description, List<String> purposes) {
+
+        public static District of(com.example.meetpoint.area.DistrictProfile p) {
+            return p == null ? null : new District(p.name(), p.description(), p.purposes());
+        }
     }
 
     /**

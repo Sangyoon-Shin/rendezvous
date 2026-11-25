@@ -13,9 +13,21 @@ import java.util.Map;
  * @param region          추천 범위: 역 주소 앞부분 목록, 쉼표 구분 (예: "서울,경기,인천", D-34)
  * @param dataAsOf        상가정보 기준 연월
  * @param analysisVersion 지표 계산 버전
+ * @param profiles        역 묶음 id → 카드에 붙일 상권 특징 (D-39). 연결된 상권이 없는 역은 없음
  */
 public record StationData(SubwayGraph graph, Map<String, StationArea> areas, String region, String dataAsOf,
-                          String analysisVersion) {
+                          String analysisVersion, Map<String, DistrictProfile> profiles) {
+
+    /** 상권 특징이 없는 형식. */
+    public StationData(SubwayGraph graph, Map<String, StationArea> areas, String region, String dataAsOf,
+                       String analysisVersion) {
+        this(graph, areas, region, dataAsOf, analysisVersion, Map.of());
+    }
+
+    /** 그 역(도착점)의 상권 특징. 없으면 null. */
+    public DistrictProfile profile(String areaId) {
+        return profiles == null ? null : profiles.get(areaId);
+    }
 
     public Collection<StationArea> all() {
         return areas.values();

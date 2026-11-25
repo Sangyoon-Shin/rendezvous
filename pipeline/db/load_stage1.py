@@ -31,8 +31,9 @@ from pipeline.places import station_metrics as sm
 ROOT = Path(__file__).resolve().parents[2]
 GRAPH = ROOT / "data" / "build" / "subway_graph.json"
 METRICS = ROOT / "data" / "build" / "station_metrics.json"
+DISTRICTS = ROOT / "data" / "build" / "districts.json"   # 상권 특징 (D-39). 없으면 카드에 상권 특징 없이 적재
 SQL_OUT = ROOT / "data" / "build" / "load_stage1.sql"
-TABLES = ["station_area_metric", "subway_edge", "transit_hub", "station_group"]
+TABLES = ["station_district_profile", "station_area_metric", "subway_edge", "transit_hub", "station_group"]
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -101,7 +102,7 @@ def data_as_of(store_source: str) -> str:
     return f"{m.group(1)}-{m.group(2)}"
 
 
-def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
+def build_sql(graph: dict, metrics: dict, districts: dict | None = None) -> tuple[str, dict]:
     version = graph["graphVersion"]
     if metrics.get("graphVersion") != version:
         raise SystemExit(f"지표({metrics.get('graphVersion')})와 그래프({version}) 버전이 다름: "
@@ -144,8 +145,20 @@ def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
             metric_rows.append([lit(st["groupId"]), lit(code), lit(v), lit(code in ESTIMATED_METRICS),
                                 lit(st["region"]), lit(as_of), lit(analysis)])
 
+    profile_rows = []
+    if districts:
+        if districts.get("graphVersion") != version:
+            raise SystemExit(f"상권({districts.get('graphVersion')})과 그래프({version}) 버전이 다름: "
+                             "python -m pipeline.places.districts 를 다시 실행")
+        known = {g["groupId"] for g in groups}
+        d_version = districts["generatedAt"].replace("-", "").replace(":", "").replace("T", "-")[:15]
+        for gid, p in sorted(districts["stationProfiles"].items()):
+            if gid in known:
+                profile_rows.append([lit(gid), lit(p["district"]), lit(p["description"]), lit(p["purposes"]),
+                                     lit(d_version)])
+
     counts = {"station_group": len(group_rows), "transit_hub": len(hub_rows), "subway_edge": len(edge_rows),
-              "station_area_metric": len(metric_rows)}
+              "station_area_metric": len(metric_rows), "station_district_profile": len(profile_rows)}
     # station_group 은 추천 이력(V3 recommendation_candidate)이 참조하므로 비우지 않고 갱신한다.
     # 새 그래프에 없는 역은 지우되, 이력이 참조하면 외래 키 오류로 전체가 되돌아간다 (이력을 지우지 않음).
     sql = ["\\set ON_ERROR_STOP on", "BEGIN;", f"TRUNCATE {', '.join(TABLES[:-1])} RESTART IDENTITY;"]
@@ -161,13 +174,16 @@ def build_sql(graph: dict, metrics: dict) -> tuple[str, dict]:
                                   "sample_count", "length_m", "graph_version"], edge_rows)
     sql += insert("station_area_metric", ["station_group_id", "metric_code", "raw_value", "estimated", "region",
                                           "data_as_of", "analysis_version"], metric_rows)
+    sql += insert("station_district_profile", ["station_group_id", "district_name", "description", "purposes",
+                                               "analysis_version"], profile_rows)
     sql.append(f"INSERT INTO pipeline_load_log (dataset, version, row_counts) VALUES "
                f"('stage1', {lit(version)}, {lit(counts)});")
     sql.append("COMMIT;")
     sql.append("SELECT 'station_group' AS t, count(*) FROM station_group UNION ALL "
                "SELECT 'transit_hub', count(*) FROM transit_hub UNION ALL "
                "SELECT 'subway_edge', count(*) FROM subway_edge UNION ALL "
-               "SELECT 'station_area_metric', count(*) FROM station_area_metric;")
+               "SELECT 'station_area_metric', count(*) FROM station_area_metric UNION ALL "
+               "SELECT 'station_district_profile', count(*) FROM station_district_profile;")
     return "\n".join(sql) + "\n", counts
 
 
@@ -211,7 +227,10 @@ def main() -> None:
             raise SystemExit(f"{f.relative_to(ROOT)} 없음: build_graph → station_metrics 순서로 먼저 실행")
     graph = json.loads(GRAPH.read_text(encoding="utf-8"))
     metrics = json.loads(METRICS.read_text(encoding="utf-8"))
-    sql, counts = build_sql(graph, metrics)
+    districts = json.loads(DISTRICTS.read_text(encoding="utf-8")) if DISTRICTS.exists() else None
+    if districts is None:
+        print("data/build/districts.json 없음: 상권 특징 없이 적재 (python -m pipeline.places.districts)")
+    sql, counts = build_sql(graph, metrics, districts)
     SQL_OUT.write_text(sql, encoding="utf-8")
     print(f"SQL {SQL_OUT.relative_to(ROOT)} ({counts})")
     if args.sql_only:

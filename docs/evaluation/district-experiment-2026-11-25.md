@@ -4,7 +4,7 @@
 
 - 스크립트: [pipeline/places/districts.py](../../pipeline/places/districts.py) · 테스트: [test_districts.py](../../pipeline/places/tests/test_districts.py)
 - 전체 결과: [districts-report.md](../graph/districts-report.md) (`python -m pipeline.places.districts`, 공공 상가 데이터만 사용, 카카오 호출 없음)
-- **추천에는 아직 쓰지 않는다.** 지금 추천은 그대로 역 반경 방식(D-36·D-37·D-38)이다.
+- **순위·후보 선정에는 아직 쓰지 않는다.** 순위는 그대로 역 반경 방식(D-36·D-37·D-38)이다. 상권 특징 문단만 추천 카드에 붙인다(D-39, 2026-11-25).
 
 ## 방법
 

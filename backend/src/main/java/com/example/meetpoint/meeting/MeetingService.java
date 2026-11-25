@@ -267,9 +267,7 @@ public class MeetingService {
     }
 
     private static List<RecommendationResult.Card> hideCards(List<RecommendationResult.Card> in, Set<String> visible) {
-        return in.stream().map(c -> new RecommendationResult.Card(
-                c.candidateAreaId(), c.displayName(), c.lines(), c.arrivalPoint(), c.rank(), c.selectionBenefits(),
-                c.travel(), c.visitCandidates(), c.finalScore(), c.scores(), c.metrics(),
+        return in.stream().map(c -> c.withParticipants(
                 c.participants().stream().map(t -> visible.contains(t.nickname()) ? t
                         : new RecommendationResult.ParticipantTravel(t.nickname(), t.durationMinutes(), t.transferCount(),
                                 null, t.limitMinutes(), t.withinLimit(), null, false, null, t.originNear(),
