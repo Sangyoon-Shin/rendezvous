@@ -92,44 +92,53 @@ class ZoneTest(unittest.TestCase):
         self.assertEqual(dd.cell_label(collections.Counter({"restaurant": 10}), base), "restaurant")
 
 
-def district(stores: int, zones: list[dict], mix: dict | None = None, tags=("대형 번화가",), specialties=()) -> dict:
-    return {"stores": stores, "rank": 3, "tags": list(tags), "zones": zones, "specialties": list(specialties),
-            "mix": mix or {"restaurant": 63, "bar": 11, "cafe": 17, "play": 9}}
+BASE = {"restaurant": 0.63, "bar": 0.11, "cafe": 0.17, "play": 0.09}
 
 
-def zone(kind: str, stores: int, roads=("가로", "나로"), small=("요리 주점", "생맥주 전문")) -> dict:
-    return {"kind": kind, "stores": stores, "roads": list(roads), "topSmall": list(small)}
+def district(counts: dict, zones=(), specialties=(), kind_rank=None, total=362) -> dict:
+    return {"stores": sum(counts.values()), "rank": 3, "total": total, "counts": counts, "zones": list(zones),
+            "specialties": list(specialties), "kindRank": kind_rank or {k: 100 for k in dd.KINDS}}
+
+
+def zone(kind: str, stores: int, roads=("가로", "나로")) -> dict:
+    return {"kind": kind, "stores": stores, "roads": list(roads), "topSmall": []}
 
 
 class DescribeTest(unittest.TestCase):
 
     def test_particle_by_final_consonant(self):
         self.assertTrue(dd.has_final("오락장"))
-        self.assertFalse(dd.has_final("노래방"[:2]))   # '노래' — 받침 없음
+        self.assertFalse(dd.has_final("훠궈"))
         self.assertFalse(dd.has_final("PC"))
+        self.assertEqual(dd.josa("술집", "이", "가"), "이")
+        self.assertEqual(dd.josa("카페·디저트", "은", "는"), "는")
 
-    def test_bar_and_cafe_zones_suit_both(self):
-        d = district(1000, [zone("bar", 200), zone("cafe", 150, small=("카페", "빵/도넛"))])
-        text = dd.describe(d)
-        self.assertIn("술자리·카페 모임 모두 맞다", text)
-        self.assertIn("요리주점, 호프집 위주 술집 구역(200곳)", text)
-        self.assertTrue(text.startswith("상가 1,000곳(수도권 3위)의 대형 번화가다."))
+    def test_more_and_less_than_other_districts(self):
+        # 술집 22% (평균 11% → 2.0배), 카페 8.5% (평균 17% → 0.5배)
+        d = district({"restaurant": 590, "bar": 220, "cafe": 85, "play": 105})
+        text = dd.describe(d, BASE)
+        self.assertIn("다른 상권보다 술집(2.0배)이 많고, 카페·디저트(0.5배)는 적다.", text)
+        self.assertTrue(text.startswith("상가 1,000곳(수도권 3위)."))
 
-    def test_small_zone_is_not_evidence(self):
-        # 술집 구역 40곳은 상권(1,500곳)의 5%·60곳 미만 → 쓰임새 근거가 아님, 술집 비율도 낮음
-        d = district(1500, [zone("bar", 40), zone("cafe", 300, small=("카페",))],
-                     mix={"restaurant": 70, "bar": 6, "cafe": 22, "play": 2})
-        self.assertIn("술집이 적어 식사·카페 모임에 더 맞다", dd.describe(d))
+    def test_average_mix(self):
+        d = district({"restaurant": 630, "bar": 110, "cafe": 170, "play": 90})
+        self.assertIn("식당·술집·카페 비율은 다른 상권과 비슷하다.", dd.describe(d, BASE))
 
-    def test_play_zone_adds_second_round(self):
-        d = district(800, [zone("bar", 150), zone("play", 200, small=("노래방",))],
-                     mix={"restaurant": 60, "bar": 14, "cafe": 16, "play": 10})
-        self.assertIn("2차로 갈 노래방·오락장 같은 놀거리 구역도 있다.", dd.describe(d))
+    def test_specialty_and_rank(self):
+        d = district({"restaurant": 630, "bar": 110, "cafe": 170, "play": 90},
+                     specialties=[{"small": "마라탕/훠궈", "count": 30, "lq": 2.1}],
+                     kind_rank={"restaurant": 40, "bar": 2, "cafe": 50, "play": 60})
+        text = dd.describe(d, BASE)
+        self.assertIn("세부 업종은 마라탕/훠궈(2.1배)가 특히 많다.", text)
+        self.assertIn("가게 수로는 수도권 상권 중 술집 2위다.", text)
+        self.assertNotIn("식당 40위", text)
 
-    def test_small_district_wording(self):
-        d = district(200, [], tags=())
-        self.assertTrue(dd.describe(d).startswith("상가 200곳(수도권 3위)의 작은 상권이다."))
-
+    def test_where_uses_big_zones_only_and_skips_less(self):
+        d = district({"restaurant": 590, "bar": 220, "cafe": 85, "play": 105},
+                     zones=[zone("bar", 200, ("술길", "밤길")), zone("play", 30), zone("cafe", 80, ("카페길", "x"))])
+        text = dd.describe(d, BASE)
+        self.assertIn("술집은 술길·밤길 쪽에 모여 있다.", text)   # 놀거리 30곳은 작아서, 카페는 평균보다 적어서 뺀다
+        self.assertNotIn("카페길", text)
 
 if __name__ == "__main__":
     unittest.main()
