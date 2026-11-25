@@ -9,6 +9,7 @@ import ResultCard from './ResultCard.vue'
  * 추천 결과 안내. 두 보기를 버튼으로 바꾼다 (D-38):
  * - 큰 번화가: 목적 적합도 우선 3곳 (cards)
  * - 가까운 곳: 가장 오래 걸리는 사람의 시간이 짧은 순 3곳 (nearbyCards, 비교 버전에는 없음)
+ * 지도·경로는 결과가 나오면 바로 보인다 (따로 여는 버튼 없음). 후보는 지도 위 이름 버튼으로 바꾼다.
  */
 const props = defineProps({
   cards: { type: Array, required: true },
@@ -86,13 +87,11 @@ async function openPanel(next, candidateId) {
       <div class="guide-actions">
         <BaseButton v-if="shown.length > 1" :pressed="view === 'compare'"
           @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
-        <BaseButton v-if="mapCard?.arrivalPoint" :pressed="view === 'map'"
-          @click="openPanel(view === 'map' ? null : 'map')">지도·경로 보기</BaseButton>
       </div>
     </header>
 
     <section v-if="view" class="guide-panel" :aria-labelledby="id + '-panel'">
-      <h3 :id="id + '-panel'" ref="heading" tabindex="-1">{{ view === 'compare' ? '후보별 차이' : '지도에서 이동 경로 보기' }}</h3>
+      <h3 :id="id + '-panel'" ref="heading" tabindex="-1">후보별 차이</h3>
       <template v-if="view === 'compare'">
         <section v-for="section in sections" :key="section.key" class="comparison-group">
           <h4>{{ section.label }}</h4>
@@ -121,14 +120,16 @@ async function openPanel(next, candidateId) {
           </ul>
         </section>
       </template>
-      <CandidateRouteMap v-else-if="mapCard?.arrivalPoint" :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
+    </section>
+
+    <section v-if="mapCard?.arrivalPoint" class="guide-panel" aria-label="지도에서 이동 경로 보기">
+      <CandidateRouteMap :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
         :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname"
         @select="selected = $event" />
     </section>
 
     <div class="guide-cards">
-      <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
-        @route="openPanel('map', card.candidateAreaId)" />
+      <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf" />
     </div>
   </section>
 </template>

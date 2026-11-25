@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import { arrivalNote } from './arrival'
@@ -16,8 +15,6 @@ const props = defineProps({
   card: { type: Object, required: true },
   dataAsOf: { type: String, default: '' },
 })
-
-defineEmits(['route'])
 
 const UNVERIFIED_LABEL = { openingHours: '영업시간', reservation: '예약' }
 const PREFERENCE_LABEL = { SUBWAY_FIRST: '지하철 우선', BUS_FIRST: '버스 우선', MIN_TRANSFER: '최소 환승' }
@@ -117,9 +114,6 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       <BaseAlert v-if="card.travel.spreadNote" tone="warning" class="spread">{{ card.travel.spreadNote }}</BaseAlert>
     </section>
 
-    <BaseButton v-if="card.arrivalPoint" class="route-button" :aria-label="card.displayName + ' 경로 보기'"
-      @click="$emit('route')">경로 보기 <span aria-hidden="true">↗</span></BaseButton>
-
     <BaseDisclosure summary="상세 보기" class="more">
       <dl>
         <div>
@@ -152,7 +146,6 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 }
 .card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; }
 .card-max { color: var(--color-text-muted); font-size: var(--font-sm); }
-.route-button { align-self: flex-start; min-height: 44px; color: var(--color-accent-text); }
 h3 {
   margin: 0;
   font: 700 clamp(24px, 3vw, 34px)/1.2 var(--font-editorial);
