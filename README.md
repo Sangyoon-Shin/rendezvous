@@ -4,6 +4,7 @@
 
 - 개발 기준 문서: [docs/MeetPoint_spec_v2.5.md](docs/MeetPoint_spec_v2.5.md) (최상위 기준)
 - 골격 단계 결정 사항·확인 필요 항목: [docs/stage1-decisions.md](docs/stage1-decisions.md)
+- 아키텍처 (구조와 설계 이유): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 기술 명세서 (선택한 기술·버전·이유): [docs/tech-stack.md](docs/tech-stack.md)
 - 기술 선택(후보·선택 이유)과 사용자 요구사항 처리 결과: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 - 작업 기록 (최신순): [docs/WORKLOG.md](docs/WORKLOG.md)

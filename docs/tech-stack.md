@@ -1,7 +1,7 @@
 # MeetPoint 기술 명세서
 
 이 문서는 MeetPoint 프로젝트에서 **실제로 선택해 쓰고 있는 기술**과 그 버전, 선택 이유를 정리한다.
-요구사항·설계의 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 개별 결정의 근거는 [stage1-decisions.md](stage1-decisions.md)(D-xx)에 있다.
+요구사항·설계의 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 개별 결정의 근거는 [stage1-decisions.md](stage1-decisions.md)(D-xx)에 있다. 구성 요소가 어떻게 이어지는지(추천 흐름, 작업, 권한, 데이터 경계)는 [ARCHITECTURE.md](ARCHITECTURE.md)를 본다.
 
 - 기준일: 2026-11-24 (빌드 파일과 실제로 해석된 의존성 버전 기준)
 - 범위: 백엔드, 데이터베이스, 데이터 파이프라인, 프론트엔드, 외부 API·데이터, 테스트, 개발 환경

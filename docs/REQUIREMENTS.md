@@ -5,7 +5,7 @@
 1. **기술 선택:** 이 프로젝트에서 고른 기술, 함께 검토한 후보, 그 기술이 이 서비스에 왜 유리한지
 2. **요구사항과 처리 결과:** 사용자가 요청한 사항과 각각 어떻게 처리했는지
 
-버전 목록 전체는 [기술 명세서](tech-stack.md), 개별 결정의 근거는 [결정 기록](stage1-decisions.md)(D-번호), 작업 세부는 [WORKLOG](WORKLOG.md), 기준 문서는 [명세서 v2.5](MeetPoint_spec_v2.5.md)를 본다.
+시스템 구조와 설계 이유는 [아키텍처](ARCHITECTURE.md), 버전 목록 전체는 [기술 명세서](tech-stack.md), 개별 결정의 근거는 [결정 기록](stage1-decisions.md)(D-번호), 작업 세부는 [WORKLOG](WORKLOG.md), 기준 문서는 [명세서 v2.5](MeetPoint_spec_v2.5.md)를 본다.
 
 ---
 
