@@ -8,14 +8,17 @@ import {
   joinMeeting,
   removeParticipant,
   startMeetingRecommendation,
+  updateMeeting,
   updateParticipant,
 } from '@/api/meetingApi'
+import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
+import ChoiceCards from '@/components/base/ChoiceCards.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
@@ -185,6 +188,54 @@ const recommend = () =>
     await load()
   })
 
+// 모임 목적 바꾸기 (주최자, R-39). 직접 입력 원문은 서버에 보내지 않고 해석 결과만 보낸다 (D-40)
+const purposeEditing = ref(false)
+const purposes = ref([])
+const purposeForm = ref({ purpose: 'DINING_MEAL', text: '', dropCustom: false })
+
+async function startPurposeEdit() {
+  purposeForm.value = { purpose: meeting.value.subpurposeCode, text: '', dropCustom: false }
+  purposeEditing.value = true
+  if (!purposes.value.length) {
+    try {
+      purposes.value = (await fetchPurposes()).map((p) => ({ value: p.code, label: p.label }))
+    } catch (e) {
+      error.value = e
+    }
+  }
+}
+
+const savePurpose = () =>
+  act(async () => {
+    const f = purposeForm.value
+    const text = f.text.trim()
+    const current = meeting.value.customPurpose
+    let subpurposeCode = f.purpose
+    let customPurpose = null
+    if (text) {
+      const i = await interpretPurpose(text, f.purpose)
+      subpurposeCode = i.purpose ?? f.purpose
+      customPurpose = { themeCode: i.themeCode, keyword: i.keyword, source: i.source }
+    } else if (current && !f.dropCustom) {
+      // 비워 두면 지금 해석을 그대로 둔다
+      customPurpose = { themeCode: current.themeCode, keyword: current.keyword, source: current.source }
+    }
+    meeting.value = await updateMeeting(share, tokens.value.hostToken, { subpurposeCode, customPurpose })
+    purposeEditing.value = false
+    await load()
+  })
+
+/** 마지막 추천이 지금 모임 목적과 다른 목적으로 계산됐는지 */
+const purposeChanged = computed(() => {
+  const r = job.value?.result
+  const m = meeting.value
+  if (!r || !m) return false
+  const a = r.customPurpose ?? {}
+  const b = m.customPurpose ?? {}
+  return r.subpurposeCode !== m.subpurposeCode || (a.themeCode ?? null) !== (b.themeCode ?? null)
+    || (a.keyword ?? null) !== (b.keyword ?? null)
+})
+
 const removeMeeting = () =>
   act(async () => {
     if (!confirm('모임과 참여자 정보, 출발지를 모두 지울까요? 되돌릴 수 없어요.')) return
@@ -281,13 +332,43 @@ const purposeText = computed(() => {
         <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2" @click="recommend">
           {{ job && !job.finishedAt ? '추천 진행 중…' : '추천 받기' }}
         </BaseButton>
+        <BaseButton v-if="!purposeEditing" variant="ghost" :disabled="busy" @click="startPurposeEdit">모임 목적 바꾸기</BaseButton>
         <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
+
+      <form v-if="purposeEditing" class="purpose-edit" aria-label="모임 목적 바꾸기" @submit.prevent="savePurpose">
+        <fieldset>
+          <legend>모임 목적</legend>
+          <ChoiceCards v-model="purposeForm.purpose" name="edit-purpose" :options="purposes" />
+        </fieldset>
+        <FormField
+          label="직접 입력 (선택)"
+          for="edit-custom-purpose"
+          :hint="meeting.customPurpose
+            ? `지금은 '${meeting.customPurpose.themeLabel || meeting.customPurpose.keyword}' 기준이에요. 비워 두면 그대로 둬요.`
+            : '입력하면 위 선택보다 먼저 봐요. 모임에는 해석 결과만 저장해요.'"
+        >
+          <input id="edit-custom-purpose" v-model="purposeForm.text" type="text" maxlength="40" autocomplete="off"
+                 placeholder="예: 삼겹살, 코인노래방, 조용한 와인바, 방탈출" />
+        </FormField>
+        <label v-if="meeting.customPurpose && !purposeForm.text.trim()" class="consent">
+          <input v-model="purposeForm.dropCustom" type="checkbox" />
+          <span>직접 입력 기준 빼고 고른 목적만 쓰기</span>
+        </label>
+        <div class="row">
+          <BaseButton type="submit" variant="primary" :disabled="busy">{{ busy ? '저장 중…' : '목적 저장' }}</BaseButton>
+          <BaseButton variant="ghost" :disabled="busy" @click="purposeEditing = false">취소</BaseButton>
+        </div>
+      </form>
     </BasePanel>
 
     <section class="results">
       <RecommendationProgress v-if="progressItems.length" :items="progressItems" :started-at="startedAt" />
+      <BaseAlert v-if="job?.finishedAt && purposeChanged" tone="warning" title="모임 목적이 바뀌었어요.">
+        {{ isHost ? '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 다시 추천받으면 바뀐 목적으로 찾아요.'
+          : '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 주최자가 다시 추천받으면 바뀐 목적으로 찾아요.' }}
+      </BaseAlert>
       <BaseAlert v-if="job?.stale" tone="warning" title="참여자 정보가 바뀌었어요.">
         {{ isHost ? '다시 추천받으면 바뀐 정보로 계산해요.' : '주최자가 다시 추천받으면 바뀐 정보로 계산해요.' }}
       </BaseAlert>
@@ -356,6 +437,23 @@ const purposeText = computed(() => {
 }
 .plain {
   margin: 0;
+}
+.purpose-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.purpose-edit fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.purpose-edit legend {
+  font-weight: 700;
+  margin-bottom: var(--space-2);
 }
 .results {
   display: flex;

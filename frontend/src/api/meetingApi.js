@@ -20,6 +20,14 @@ export async function fetchMeeting(shareToken, token) {
   return data
 }
 
+/**
+ * 주최자: 모임 목적·제목 바꾸기. subpurposeCode 를 보내면 customPurpose 도 함께 바뀐다 (null 이면 직접 입력 해석을 지움, D-40).
+ */
+export async function updateMeeting(shareToken, hostToken, { subpurposeCode, title, customPurpose = null }) {
+  const { data } = await http.patch(path(shareToken), { subpurposeCode, title, customPurpose }, { headers: auth(hostToken) })
+  return data
+}
+
 export async function deleteMeeting(shareToken, hostToken) {
   await http.delete(path(shareToken), { headers: auth(hostToken) })
 }
