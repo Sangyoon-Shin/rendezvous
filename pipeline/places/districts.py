@@ -1,0 +1,425 @@
+"""상권 찾기 실험 — 역과 상관없이 상가 밀집으로 상권을 찾고, 상권 안을 성격별 구역으로 나눈다 [실험, 추천에 아직 안 씀].
+
+지금 추천은 역 반경 500m 로 상권을 본다 (station_metrics, D-36). 이 실험은 순서를 뒤집는다.
+  1. 상권: 100m 격자마다 음식·주점·카페·놀거리 수를 세고, 주변 3×3 평균이 기준 이상인 칸을 이어 붙인 덩어리.
+     덩어리가 너무 크면 (여러 상권이 붙은 경우) 그 안에서 기준을 올려 다시 나눈다.
+  2. 역 연결: 상권의 칸 중 가장 가까운 칸까지 도보 시간으로 근처 역을 붙인다 (한 상권에 여러 역 가능).
+  3. 구역: 상권 안 칸마다 업종 구성을 수도권 상권 평균과 비교해 술·카페·놀거리·식당 중심으로 이름 붙이고,
+     같은 성격의 이웃 칸을 묶는다. 구역 이름은 공공데이터의 도로명 (외부 검색 결과는 저장 안 함, 명세 17.4).
+  4. 특성: 규모, 업종 비율, 특화 소분류 (입지계수: 상권 비율 ÷ 수도권 상권 평균 비율), 다양성.
+
+입력  data/raw/소상공인시장진흥공단_상가(상권)정보_*.csv, data/build/subway_graph.json
+출력  data/build/districts.json (git 제외), docs/graph/districts-report.md
+
+실행 (프로젝트 루트):  python -m pipeline.places.districts
+"""
+from __future__ import annotations
+
+import collections
+import csv
+import json
+import math
+import re
+from datetime import datetime
+from pathlib import Path
+
+from pipeline.places import station_metrics as sm
+
+ROOT = sm.ROOT
+OUT = ROOT / "data" / "build" / "districts.json"
+REPORT = ROOT / "docs" / "graph" / "districts-report.md"
+
+CELL_M = 100            # 격자 크기
+DENSE = 6.0             # 상권 칸: 주변 3×3 평균 상가 수 (100m 칸당) [가설, 실험으로 조정]
+MIN_STORES = 150        # 상권으로 볼 최소 상가 수
+SPLIT_CELLS = 120       # 이보다 넓은 덩어리(1.2km²)는 기준을 올려 다시 나눈다
+SPLIT_STEP = 1.5        # 다시 나눌 때 기준 배율
+STATION_LINK_M = 700    # 상권 가장자리 칸에서 이 직선거리 안의 역을 붙인다 (도보 약 12분)
+ZONE_MIN_STORES = 40    # 구역으로 보여줄 최소 상가 수
+ZONE_LQ = 1.35          # 칸 성격: 수도권 상권 평균 대비 이 배 이상이면 그 성격 [가설]
+TOP_LQ_MIN_COUNT = 15   # 특화 소분류로 볼 최소 수
+
+KINDS = ("restaurant", "bar", "cafe", "play")
+KIND_LABEL = {"restaurant": "식당 중심", "bar": "술집 중심", "cafe": "카페 중심", "play": "놀거리 중심", "mixed": "섞임"}
+# 놀거리: 모임 2차로 가는 곳만 (헬스장·독서실·복권 등 제외)
+PLAY_SMALL = {"노래방", "PC방", "전자 게임장", "기타 오락장", "당구장", "볼링장", "비디오방", "기타 오락관련 서비스업"}
+ROAD_SUFFIX = re.compile(r"\d+(번)?(가)?길$")
+
+
+# ---------------------------------------------------------------- 입력
+
+def kind_of(row: dict) -> tuple[str, str] | None:
+    """상가 한 줄 → (성격, 소분류). 디저트는 카페로 본다 (모임 관점에서 같은 '카페·디저트')."""
+    big, mid, small = row["상권업종대분류명"], row["상권업종중분류명"], row["상권업종소분류명"].strip()
+    if big == "음식":
+        k = sm.classify(mid, small)
+        return (("cafe" if k == "dessert" else k), small) if k else None
+    if big == "예술·스포츠" and small in PLAY_SMALL:
+        return "play", small
+    return None
+
+
+def road_of(road: str) -> str:
+    """'인천광역시 부평구 부평문화로35번길' → '부평문화로' (번길·길 번호를 떼어 큰 길 이름으로)."""
+    name = (road or "").split()[-1] if road else ""
+    return ROAD_SUFFIX.sub("", name) or name
+
+
+def load_stores() -> list[tuple[float, float, str, str, str, str]]:
+    """(x, y, 성격, 소분류, 도로명, 시군구 동) 목록."""
+    out = []
+    for f in sm.store_files():
+        with open(f, encoding="utf-8-sig", newline="") as fh:
+            for row in csv.DictReader(fh):
+                k = kind_of(row)
+                if not k:
+                    continue
+                try:
+                    lat, lon = float(row["위도"]), float(row["경도"])
+                except ValueError:
+                    continue
+                x, y = sm.to_xy(lat, lon)
+                out.append((x, y, k[0], k[1], road_of(row["도로명"]), f"{row['시군구명']} {row['법정동명']}"))
+    return out
+
+
+# ---------------------------------------------------------------- 상권 찾기
+
+def cell_of(x: float, y: float) -> tuple[int, int]:
+    return int(x // CELL_M), int(y // CELL_M)
+
+
+def smoothed(counts: dict, cells=None) -> dict:
+    """칸마다 주변 3×3 평균. cells 가 있으면 그 칸들만 계산하고, 이웃도 그 안에서만 센다."""
+    keys = cells if cells is not None else counts.keys()
+    targets = set()
+    for (i, j) in keys:
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                targets.add((i + di, j + dj))
+    if cells is not None:
+        targets &= set(cells)
+    return {c: sum(counts.get((c[0] + di, c[1] + dj), 0) for di in (-1, 0, 1) for dj in (-1, 0, 1)) / 9
+            for c in targets}
+
+
+def components(cells: set, diagonal: bool = True) -> list[set]:
+    steps = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if (di, dj) != (0, 0)]
+    if not diagonal:
+        steps = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    seen, out = set(), []
+    for start in cells:
+        if start in seen:
+            continue
+        comp, stack = set(), [start]
+        seen.add(start)
+        while stack:
+            c = stack.pop()
+            comp.add(c)
+            for di, dj in steps:
+                n = (c[0] + di, c[1] + dj)
+                if n in cells and n not in seen:
+                    seen.add(n)
+                    stack.append(n)
+        out.append(comp)
+    return out
+
+
+def find_districts(counts: dict, dense: float = DENSE) -> list[set]:
+    """밀집 칸 덩어리 → 상권 칸 집합 목록. 넓은 덩어리는 기준을 올려 다시 나눈다 (작은 조각만 남으면 원래 덩어리 유지)."""
+    s = smoothed(counts)
+    return _split({c for c, v in s.items() if v >= dense}, s, dense)
+
+
+def _split(cells: set, s: dict, dense: float) -> list[set]:
+    """넓은 덩어리는 기준을 단계적으로 올려 (최대 4단계) 핵심이 둘 이상 생기는 첫 단계에서 나누고,
+    나눈 조각이 아직 넓으면 그 조각을 다시 나눈다."""
+    out = []
+    for comp in components(cells):
+        if _stores(comp) < MIN_STORES:
+            continue
+        if len(comp) > SPLIT_CELLS:
+            higher = dense
+            for _ in range(4):
+                higher *= SPLIT_STEP
+                cores = [c for c in components({c for c in comp if s[c] >= higher}) if _stores(c) >= MIN_STORES]
+                if len(cores) >= 2:
+                    for part in _assign(comp, cores):
+                        out.extend(_split(part, s, higher) if len(part) > SPLIT_CELLS else [part])
+                    break
+            else:
+                out.append(comp)
+            continue
+        out.append(comp)
+    return out
+
+
+def _stores(cells) -> int:
+    return sum(counts_cache.get(c, 0) for c in cells)
+
+
+def _assign(comp: set, cores: list[set]) -> list[set]:
+    """덩어리의 나머지 칸을 가장 가까운 핵심 칸 덩어리에 붙인다 (상권 경계를 핵심 사이 중간으로)."""
+    groups = [set(c) for c in cores]
+    owner = {c: k for k, core in enumerate(cores) for c in core}
+    frontier = list(owner)
+    while frontier:   # 너비 우선으로 핵심에서 바깥으로 넓힌다
+        nxt = []
+        for c in frontier:
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    n = (c[0] + di, c[1] + dj)
+                    if n in comp and n not in owner:
+                        owner[n] = owner[c]
+                        groups[owner[c]].add(n)
+                        nxt.append(n)
+        frontier = nxt
+    return groups
+
+
+counts_cache: dict = {}   # find_districts 가 쓰는 칸별 상가 수 (build 에서 채움)
+
+
+def station_label(name: str) -> str:
+    """'인하대역' 처럼 원천 이름에 '역'이 붙은 경우가 있어 한 번만 붙인다."""
+    return name if name.endswith("역") else name + "역"
+
+
+# ---------------------------------------------------------------- 구역 나누기·특성
+
+def shares(counter: collections.Counter) -> dict:
+    total = sum(counter[k] for k in KINDS) or 1
+    return {k: counter[k] / total for k in KINDS}
+
+
+def cell_label(kc: collections.Counter, base: dict) -> str:
+    total = sum(kc[k] for k in KINDS)
+    if total < 3:
+        return "mixed"
+    sh = shares(kc)
+    lq = {k: sh[k] / base[k] for k in KINDS if base[k]}
+    best = max(("bar", "cafe", "play"), key=lambda k: lq.get(k, 0))
+    if lq.get(best, 0) >= ZONE_LQ:
+        return best
+    return "restaurant" if lq.get("restaurant", 0) >= 1.1 else "mixed"
+
+
+def zones_of(cells: set, by_cell: dict, base: dict) -> list[dict]:
+    """상권 안 구역. 칸 성격은 주변 3×3 (상권 안) 업종 합으로 정해 한 칸짜리 흔들림을 줄인다."""
+    labels = {}
+    for c in cells:
+        kc = collections.Counter()
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                n = (c[0] + di, c[1] + dj)
+                if n in cells:
+                    kc.update(st[2] for st in by_cell.get(n, ()))
+        labels[c] = cell_label(kc, base)
+    zones = []
+    for label in ("bar", "cafe", "play", "restaurant"):
+        for comp in components({c for c, l in labels.items() if l == label}, diagonal=False):
+            stores = [st for c in comp for st in by_cell.get(c, ())]
+            if len(stores) < ZONE_MIN_STORES:
+                continue
+            zones.append({"kind": label, "label": KIND_LABEL[label], "stores": len(stores), "cells": len(comp),
+                          "center": center_of(comp, by_cell), "roads": top(stores, 4, 3),
+                          "mix": mix(stores), "topSmall": [s for s, _ in collections.Counter(
+                              st[3] for st in stores if st[2] == label).most_common(3)]})
+    return sorted(zones, key=lambda z: -z["stores"])
+
+
+def top(stores, field: int, n: int) -> list[str]:
+    return [k for k, _ in collections.Counter(st[field] for st in stores if st[field]).most_common(n)]
+
+
+def mix(stores) -> dict:
+    kc = collections.Counter(st[2] for st in stores)
+    total = len(stores) or 1
+    return {k: round(100 * kc[k] / total) for k in KINDS}
+
+
+def center_of(cells, by_cell) -> dict:
+    """상가 가중 중심 (위경도)."""
+    pts = [(st[0], st[1]) for c in cells for st in by_cell.get(c, ())]
+    x = sum(p[0] for p in pts) / len(pts)
+    y = sum(p[1] for p in pts) / len(pts)
+    lat, lon = sm.from_xy(x, y)
+    return {"lat": round(lat, 6), "lon": round(lon, 6)}
+
+
+def specialties(stores, base_small: collections.Counter, base_total: int) -> list[dict]:
+    """특화 소분류: 상권 안 비율 ÷ 수도권 상권 전체 비율 (입지계수)."""
+    kc = collections.Counter(st[3] for st in stores)
+    total = len(stores)
+    out = []
+    for small, n in kc.items():
+        if n < TOP_LQ_MIN_COUNT or not base_small[small]:
+            continue
+        lq = (n / total) / (base_small[small] / base_total)
+        if lq >= 1.8:
+            out.append({"small": small, "count": n, "lq": round(lq, 1)})
+    return sorted(out, key=lambda s: -s["lq"])[:4]
+
+
+def tags_of(d: dict, size_rank_pct: float, base: dict) -> list[str]:
+    tags = []
+    if size_rank_pct >= 90:
+        tags.append("대형 번화가")
+    elif size_rank_pct >= 60:
+        tags.append("중형 번화가")
+    m = {k: d["mix"][k] / 100 for k in KINDS}
+    if m["bar"] >= base["bar"] * 1.3:
+        tags.append("술자리 강함")
+    if m["cafe"] >= base["cafe"] * 1.3:
+        tags.append("카페 많음")
+    if m["play"] >= base["play"] * 1.4:
+        tags.append("2차 놀거리 많음")
+    if len({z["kind"] for z in d["zones"] if z["kind"] in ("bar", "cafe")}) == 2:
+        tags.append("술 구역·카페 구역 나뉨")
+    return tags
+
+
+# ---------------------------------------------------------------- 전체
+
+def build() -> dict:
+    graph = json.loads(sm.GRAPH.read_text(encoding="utf-8"))
+    stations = [g for g in sm.station_groups(graph) if sm.region_of(g["address"])]
+    stores = load_stores()
+
+    by_cell = collections.defaultdict(list)
+    for st in stores:
+        by_cell[cell_of(st[0], st[1])].append(st)
+    counts_cache.clear()
+    counts_cache.update({c: len(v) for c, v in by_cell.items()})
+
+    district_cells = find_districts(counts_cache)
+    s_all = smoothed(counts_cache, {c for cells in district_cells for c in cells})
+    in_district = [st for cells in district_cells for c in cells for st in by_cell.get(c, ())]
+    base = shares(collections.Counter(st[2] for st in in_district))           # 수도권 상권 평균 업종 비율
+    base_small = collections.Counter(st[3] for st in in_district)
+
+    st_index = sm.GridIndex(cell_m=500)
+    for g in stations:
+        st_index.add(*sm.to_xy(g["lat"], g["lon"]), g)
+
+    districts = []
+    for cells in district_cells:
+        ds = [st for c in cells for st in by_cell.get(c, ())]
+        near = {}
+        for c in cells:
+            cx, cy = (c[0] + 0.5) * CELL_M, (c[1] + 0.5) * CELL_M
+            for g, dist in st_index.within(cx, cy, STATION_LINK_M):
+                if g["groupId"] not in near or dist < near[g["groupId"]][1]:
+                    near[g["groupId"]] = (g, dist)
+        linked = sorted(near.values(), key=lambda t: t[1])
+        peak = max(cells, key=lambda c: (s_all.get(c, 0), c))   # 가장 밀집한 칸 → 이름은 여기서 가장 가까운 역
+        px, py = (peak[0] + 0.5) * CELL_M, (peak[1] + 0.5) * CELL_M
+        by_peak = sorted(linked, key=lambda t: math.dist(sm.to_xy(t[0]["lat"], t[0]["lon"]), (px, py)))
+        d = {"stores": len(ds), "areaKm2": round(len(cells) * CELL_M * CELL_M / 1e6, 2),
+             "density": round(len(ds) / (len(cells) * CELL_M * CELL_M / 1e6)),
+             "center": center_of(cells, by_cell), "dongs": top(ds, 5, 3), "roads": top(ds, 4, 4),
+             "mix": mix(ds), "diversity": round(sm.entropy(collections.Counter(st[3] for st in ds)), 2),
+             "specialties": specialties(ds, base_small, len(in_district)),
+             "stations": [{"name": g["name"], "walkMin": round(sm.walk_min(dist), 1)} for g, dist in linked[:4]],
+             "zones": zones_of(cells, by_cell, base)}
+        d["peak"] = dict(zip(("lat", "lon"), (round(v, 6) for v in sm.from_xy(px, py))))
+        d["_names"] = [station_label(g["name"]) + " 일대" for g, _ in by_peak] + [d["dongs"][0] + " 일대"]
+        districts.append(d)
+
+    districts.sort(key=lambda d: -d["stores"])
+    used = set()
+    for d in districts:   # 큰 상권부터 밀집 지점에 가까운 역 이름. 이미 쓴 이름이면 다음 역 (같은 이름 두 상권 방지)
+        d["name"] = next((x for x in d.pop("_names") if x not in used), None) or f"{d['dongs'][0]} 일대 {d['stores']}"
+        used.add(d["name"])
+    n = len(districts)
+    for rank, d in enumerate(districts):
+        d["rank"], d["sizePct"] = rank + 1, round(100 * (n - rank) / n, 1)
+        d["tags"] = tags_of(d, d["sizePct"], base)
+        d["total"] = n
+    return {"generatedAt": datetime.now().isoformat(timespec="seconds"),
+            "params": {"cellM": CELL_M, "dense": DENSE, "minStores": MIN_STORES, "splitCells": SPLIT_CELLS,
+                       "splitStep": SPLIT_STEP, "stationLinkM": STATION_LINK_M, "zoneLq": ZONE_LQ,
+                       "playSmall": sorted(PLAY_SMALL)},
+            "storeCount": len(stores), "inDistrictStores": len(in_district),
+            "baseMix": {k: round(100 * v) for k, v in base.items()},
+            "stationsWithoutDistrict": sorted(
+                g["name"] for g in stations
+                if not any(s["name"] == g["name"] for d in districts for s in d["stations"])),
+            "districts": districts}
+
+
+# ---------------------------------------------------------------- 리포트
+
+FOCUS = ["부평", "인천대입구", "센트럴파크", "인하대역", "연수역", "송도역", "강남", "신논현", "홍대입구", "영등포역", "건대입구"]
+
+
+def find(m: dict, station: str) -> list[dict]:
+    """그 역에서 도보 12분 안에 상권 칸이 있는 상권."""
+    return [d for d in m["districts"] if any(s["name"] == station and s["walkMin"] <= 12 for s in d["stations"])]
+
+
+def fmt_district(d: dict) -> list[str]:
+    st = ", ".join(f"{s['name']} {s['walkMin']}분" for s in d["stations"]) or "없음 (버스만)"
+    sp = ", ".join(f"{s['small']} ×{s['lq']}" for s in d["specialties"]) or "-"
+    lines = [f"**{d['name']}** — 상가 {d['stores']}곳 · {d['areaKm2']}km² · 규모 {d['rank']}위/{d['total']}",
+             f"- 태그: {', '.join(d['tags']) or '-'}",
+             f"- 업종 비율(식당/술/카페/놀거리 %): {d['mix']['restaurant']}/{d['mix']['bar']}/{d['mix']['cafe']}/{d['mix']['play']}",
+             f"- 특화 업종(수도권 상권 평균 대비 배수): {sp}",
+             f"- 붙는 역(가장 가까운 상권 칸까지 도보 추정): {st}",
+             f"- 동네·큰 길: {', '.join(d['dongs'])} / {', '.join(d['roads'])}"]
+    if d["zones"]:
+        lines.append("- 구역:")
+        for z in d["zones"][:6]:
+            lines.append(f"  - {z['label']} {z['stores']}곳 — {', '.join(z['roads'][:2])} "
+                         f"(식/술/카/놀 {z['mix']['restaurant']}/{z['mix']['bar']}/{z['mix']['cafe']}/{z['mix']['play']}, "
+                         f"많은 업종: {', '.join(z['topSmall'])})")
+    return lines
+
+
+def report(m: dict) -> str:
+    p, ds = m["params"], m["districts"]
+    lines = ["# 상권 찾기 실험 리포트", "",
+             f"- 생성: {m['generatedAt']} · `python -m pipeline.places.districts` · **추천에는 아직 쓰지 않음**",
+             f"- 상가(음식·주점·카페·놀거리) {m['storeCount']:,}곳 중 상권 안 {m['inDistrictStores']:,}곳 "
+             f"({100 * m['inDistrictStores'] / m['storeCount']:.0f}%) · 상권 {len(ds)}개",
+             f"- 수도권 상권 평균 업종 비율(식당/술/카페/놀거리 %): "
+             f"{m['baseMix']['restaurant']}/{m['baseMix']['bar']}/{m['baseMix']['cafe']}/{m['baseMix']['play']}",
+             f"- 기준: {p['cellM']}m 칸, 주변 3×3 평균 {p['dense']}곳 이상, 상권 최소 {p['minStores']}곳, "
+             f"{p['splitCells']}칸 넘으면 기준 ×{p['splitStep']} 로 다시 나눔, 구역 성격 평균 대비 ×{p['zoneLq']}",
+             f"- 상권이 붙지 않은 역: {len(m['stationsWithoutDistrict'])}개", "",
+             "## 확인 대상", ""]
+    old = {}
+    if sm.OUT.exists():   # 지금 방식 (역 반경 500m, 상권 중심 옮김 포함) 과 비교
+        old = {s["name"]: s for s in json.loads(sm.OUT.read_text(encoding="utf-8"))["stations"]}
+    for name in FOCUS:
+        found = find(m, name)
+        lines.append(f"### {name}")
+        lines.append("")
+        if name in old:
+            o = old[name]
+            moved = f", 상권 중심 {o['areaCenter']['shiftM']}m 이동" if o.get("areaCenter") else ""
+            lines += [f"지금 방식: 역 반경 500m 음식·주점·카페 {o['area500']['foodAll']}곳, "
+                      f"활동도 백분위 {o['commercialActivityPct']}{moved}", ""]
+        if not found:
+            lines += ["상권 없음 (기준 미달)", ""]
+        for d in found:
+            lines += fmt_district(d) + [""]
+    lines += ["## 큰 상권 30", "", "| 순위 | 상권 | 상가 | km² | 식/술/카/놀 % | 구역 수 | 태그 |", "|---|---|---|---|---|---|---|"]
+    for i, d in enumerate(ds[:30], 1):
+        lines.append(f"| {i} | {d['name']} | {d['stores']} | {d['areaKm2']} | "
+                     f"{d['mix']['restaurant']}/{d['mix']['bar']}/{d['mix']['cafe']}/{d['mix']['play']} | "
+                     f"{len(d['zones'])} | {', '.join(d['tags'])} |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    m = build()
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
+    REPORT.write_text(report(m), encoding="utf-8")
+    print(f"상권 {len(m['districts'])}개, 상권 안 상가 {m['inDistrictStores']:,}/{m['storeCount']:,} → {OUT.name}, {REPORT.name}")
+
+
+if __name__ == "__main__":
+    main()
