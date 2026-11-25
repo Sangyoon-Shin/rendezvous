@@ -80,25 +80,52 @@ public record RecommendationResult(
             Scores scores,
             List<Metric> metrics,
             List<ParticipantTravel> participants,
-            District district) {
+            District district,
+            PurposeFitView purposeFit) {
+
+        /** 목적 맞는 정도가 없는 형식. */
+        public Card(String candidateAreaId, String displayName, List<String> lines, ArrivalPoint arrivalPoint, int rank,
+                    List<Benefit> selectionBenefits, Travel travel, List<VisitCandidate> visitCandidates,
+                    double finalScore, Scores scores, List<Metric> metrics, List<ParticipantTravel> participants,
+                    District district) {
+            this(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel, visitCandidates,
+                    finalScore, scores, metrics, participants, district, null);
+        }
 
         /** 상권 특징이 없는 형식. */
         public Card(String candidateAreaId, String displayName, List<String> lines, ArrivalPoint arrivalPoint, int rank,
                     List<Benefit> selectionBenefits, Travel travel, List<VisitCandidate> visitCandidates,
                     double finalScore, Scores scores, List<Metric> metrics, List<ParticipantTravel> participants) {
             this(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel, visitCandidates,
-                    finalScore, scores, metrics, participants, null);
+                    finalScore, scores, metrics, participants, null, null);
         }
 
         public Card withDistrict(District d) {
             return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
-                    visitCandidates, finalScore, scores, metrics, participants, d);
+                    visitCandidates, finalScore, scores, metrics, participants, d, purposeFit);
         }
 
         public Card withParticipants(List<ParticipantTravel> ps) {
             return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
-                    visitCandidates, finalScore, scores, metrics, ps, district);
+                    visitCandidates, finalScore, scores, metrics, ps, district, purposeFit);
         }
+
+        public Card withPurposeFit(PurposeFitView f) {
+            return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
+                    visitCandidates, finalScore, scores, metrics, participants, district, f);
+        }
+    }
+
+    /**
+     * 모임 목적과 맞는 정도 (D-41). 순위에 쓴 목적 점수와 지표로 만든 규칙 문장.
+     *
+     * @param level      GOOD | OK | WEAK
+     * @param headline   "식사 모임에 잘 맞아요"
+     * @param reasons    근거 (최대 3개)
+     * @param topPercent 추천 범위 역 중 목적 점수 상위 몇 % (모르면 null)
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record PurposeFitView(String level, String headline, List<String> reasons, Integer topPercent) {
     }
 
     /**

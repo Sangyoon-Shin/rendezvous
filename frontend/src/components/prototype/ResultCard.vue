@@ -8,7 +8,8 @@ import BasePanel from '@/components/base/BasePanel.vue'
 import { arrivalNote } from './arrival'
 
 /**
- * 추천 카드 (명세서 3.5): 지역 이름 → 이곳을 선택하면 → 실제 방문 후보 → 각자 이동시간(참고) → 상세 보기(접힘).
+ * 추천 카드 (명세서 3.5): 지역 이름 → 모임 목적과 맞는 정도(D-41) → 이 상권은 → 이곳을 선택하면 → 실제 방문 후보
+ * → 각자 이동시간(참고) → 상세 보기(접힘).
  * 점수·백분위 같은 내부 수치는 상세 보기에만 둔다.
  */
 const props = defineProps({
@@ -28,6 +29,8 @@ const BENEFIT_LABEL = {
   ONE_RIDE_FOR_ALL: '환승 없음',
   CAFE_STAY: '카페 선택지',
 }
+const FIT_TONE = { GOOD: 'good', OK: 'accent', WEAK: 'warning' }
+const FIT_LABEL = { GOOD: '잘 맞음', OK: '무난', WEAK: '아쉬움' }
 const unverifiedText = (list) => (list || []).map((k) => UNVERIFIED_LABEL[k] || k).join('·')
 
 const maxMinutes = computed(() => Math.max(...props.card.participants.map((p) => p.durationMinutes)))
@@ -44,6 +47,17 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       </div>
       <span class="card-max">최대 {{ card.travel.estimated ? '약 ' : '' }}{{ card.travel.maxMinutes }}분</span>
     </header>
+
+    <section v-if="card.purposeFit" class="fit" :class="'fit--' + card.purposeFit.level" aria-label="모임 목적과 맞는 정도">
+      <h4>
+        모임 목적과 맞는 정도
+        <BaseBadge :tone="FIT_TONE[card.purposeFit.level] || 'neutral'">{{ FIT_LABEL[card.purposeFit.level] }}</BaseBadge>
+      </h4>
+      <p class="fit-headline">{{ card.purposeFit.headline }}</p>
+      <ul v-if="card.purposeFit.reasons?.length" class="fit-reasons">
+        <li v-for="r in card.purposeFit.reasons" :key="r">{{ r }}</li>
+      </ul>
+    </section>
 
     <section v-if="card.district" class="district" aria-label="이 상권은">
       <h4>
@@ -110,7 +124,8 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       <dl>
         <div>
           <dt>목적 적합도</dt>
-          <dd>{{ fmt(card.scores.activity) }}점</dd>
+          <dd>{{ fmt(card.scores.activity) }}점<span v-if="card.purposeFit?.topPercent" class="muted">
+            · 추천 범위 역 중 상위 {{ card.purposeFit.topPercent }}%</span></dd>
         </div>
         <div v-for="m in card.metrics" :key="m.code">
           <dt>{{ m.label }}</dt>
@@ -166,6 +181,19 @@ ul {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.fit-headline {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.fit-reasons {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.fit-reasons li::before {
+  content: '· ';
 }
 .district {
   border-left: 3px solid var(--color-border);

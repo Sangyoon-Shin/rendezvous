@@ -411,8 +411,11 @@ public class PrototypeRecommendationService {
                     placeCalls.incrementAndGet();
                     return places.searchKeyword(fit.keyword(), area.destLat(), area.destLon(), PLACE_RADIUS_METERS);
                 });
-        View main = view(ranked, placesOf, keywordOf, ps, origins, fit, estimated, warnings);
-        View nearby = midpoint ? null : view(nearbyRanked, placesOf, keywordOf, ps, origins, fit, estimated, warnings);
+        PurposeFitExplainer.Ranks fitRanks = PurposeFitExplainer.Ranks.of(
+                data.all().stream().filter(data::inRegion).toList(), fit);
+        View main = view(ranked, placesOf, keywordOf, ps, origins, fit, estimated, warnings, fitRanks);
+        View nearby = midpoint ? null
+                : view(nearbyRanked, placesOf, keywordOf, ps, origins, fit, estimated, warnings, fitRanks);
 
         progress.candidates(outcomes(shortlist, excluded, ranked, main.benefits(), nearbyRanked));
         log.info("Prototype recommendation: purpose={}, theme={}, participants={}, shortlist={}, routeCalls={}, results={}+{}",
@@ -439,7 +442,7 @@ public class PrototypeRecommendationService {
     private View view(List<Passed<Trip[]>> ranked, java.util.function.Function<StationArea, Map<Visit, List<Place>>> placesOf,
                       java.util.function.Function<StationArea, List<Place>> keywordOf,
                       List<Participant> ps, List<Origins.Origin> origins, PurposeFit fit, boolean estimated,
-                      List<Warning> warnings) {
+                      List<Warning> warnings, PurposeFitExplainer.Ranks fitRanks) {
         Subpurpose purpose = fit.base();
         int n = ps.size();
         List<BenefitEvaluator.CardInput> inputs = new ArrayList<>();
@@ -471,7 +474,9 @@ public class PrototypeRecommendationService {
             for (String missing : benefits.get(c).missing()) {
                 log.debug("Benefit {} dropped for {}: no evidence place", missing, p.area().id());
             }
-            cards.add(card(c + 1, p, ps, origins, fit, benefits.get(c).benefits(), visits, estimated));
+            cards.add(card(c + 1, p, ps, origins, fit, benefits.get(c).benefits(), visits, estimated)
+                    .withPurposeFit(PurposeFitExplainer.explain(p.area(), fit, p.rank(), keywordPlaces.size(),
+                            fitRanks)));
         }
         return new View(cards, benefits);
     }

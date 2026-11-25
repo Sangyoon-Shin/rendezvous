@@ -124,4 +124,50 @@ class CustomPurposeRecommendationTest {
         assertThat(r.customPurpose().storeBasis()).isFalse();
         assertThat(r.recommendations().getFirst().visitCandidates().getFirst().name()).isEqualTo("방탈출집A");
     }
+
+    // ---------------------------------------------------------- 모임 목적과 맞는 정도 (D-41)
+
+    @Test
+    void cardExplainsHowWellItFitsThePurpose() {
+        RecommendationResult r = run(new CustomPurpose("meat", "삼겹살", "DICTIONARY"));
+        var fit = r.recommendations().getFirst().purposeFit();
+        assertThat(fit).isNotNull();
+        assertThat(fit.headline()).startsWith("고깃집 · 식사 모임");
+        assertThat(fit.level()).isIn("GOOD", "OK");
+        assertThat(fit.reasons()).containsExactly("근처에 '삼겹살' 가게 2곳",
+                "반경 500m 고깃집 40곳 · 수도권 역 중 상위 5%", "반경 500m 음식점 300곳");
+        assertThat(fit.topPercent()).isBetween(1, 100);
+    }
+
+    @Test
+    void plainPurposeCardExplainsWithPurposeMetrics() {
+        RecommendationResult r = service.recommend(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0"), p("나", "S7"))), city(), null);
+        var fit = r.recommendations().getFirst().purposeFit();
+        assertThat(fit.headline()).startsWith("식사 모임에");
+        assertThat(fit.reasons()).hasSize(2);
+        assertThat(fit.reasons().getFirst()).startsWith("반경 500m 음식점 ");
+        assertThat(fit.reasons().get(1)).startsWith("상권 활성도 수도권 역 중 상위 ");
+        assertThat(r.nearbyRecommendations()).allSatisfy(c -> assertThat(c.purposeFit()).isNotNull());
+    }
+
+    @Test
+    void missingKeywordPlacesLowersTheFit() {
+        var noKeyword = new PrototypeRecommendationService(null, null, Fixtures.places(), props);
+        var request = new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL, List.of(p("가", "S0"), p("나", "S7")),
+                new CustomPurpose("activity", "방탈출", "LLM"));
+        var fit = noKeyword.recommend(request, city(), null).recommendations().getFirst().purposeFit();
+        assertThat(fit.level()).isIn("OK", "WEAK");
+        assertThat(fit.reasons().getFirst()).isEqualTo("근처에서 '방탈출' 가게는 찾지 못했어요");
+    }
+
+    @Test
+    void ranksGiveTopPercent() {
+        var ranks = new PurposeFitExplainer.Ranks(new double[] {10, 20, 30, 40, 50, 60, 70, 80, 90, 100});
+        assertThat(ranks.topPercent(100)).isEqualTo(10);
+        assertThat(ranks.topPercent(95)).isEqualTo(20);
+        assertThat(ranks.topPercent(50)).isEqualTo(60);
+        assertThat(ranks.topPercent(5)).isEqualTo(100);
+        assertThat(new PurposeFitExplainer.Ranks(new double[0]).topPercent(50)).isNull();
+    }
 }
