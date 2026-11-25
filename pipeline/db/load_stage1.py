@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GRAPH = ROOT / "data" / "build" / "subway_graph.json"
 METRICS = ROOT / "data" / "build" / "station_metrics.json"
 DISTRICTS = ROOT / "data" / "build" / "districts.json"   # 상권 특징 (D-39). 없으면 카드에 상권 특징 없이 적재
+THEMES = ROOT / "data" / "build" / "theme_counts.json"
 SQL_OUT = ROOT / "data" / "build" / "load_stage1.sql"
 TABLES = ["station_district_profile", "station_area_metric", "subway_edge", "transit_hub", "station_group"]
 
@@ -102,7 +103,8 @@ def data_as_of(store_source: str) -> str:
     return f"{m.group(1)}-{m.group(2)}"
 
 
-def build_sql(graph: dict, metrics: dict, districts: dict | None = None) -> tuple[str, dict]:
+def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
+              themes: dict | None = None) -> tuple[str, dict]:
     version = graph["graphVersion"]
     if metrics.get("graphVersion") != version:
         raise SystemExit(f"지표({metrics.get('graphVersion')})와 그래프({version}) 버전이 다름: "
@@ -144,6 +146,20 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None) -> tupl
                 v = v[k]
             metric_rows.append([lit(st["groupId"]), lit(code), lit(v), lit(code in ESTIMATED_METRICS),
                                 lit(st["region"]), lit(as_of), lit(analysis)])
+
+    # 직접 입력 목적의 테마별 가게 수 (D-40): theme_<code>_500m (곳), theme_<code>_pct (수도권 역 중 백분위)
+    if themes:
+        if themes.get("graphVersion") != version:
+            raise SystemExit(f"테마 수({themes.get('graphVersion')})와 그래프({version}) 버전이 다름: "
+                             "python -m pipeline.places.theme_counts 를 다시 실행")
+        region = {st["groupId"]: st["region"] for st in metrics["stations"]}
+        for gid, by_theme in sorted(themes["stations"].items()):
+            if gid not in region:
+                continue
+            for code, v in sorted(by_theme.items()):
+                for suffix, value in (("500m", v["count"]), ("pct", v["pct"])):
+                    metric_rows.append([lit(gid), lit(f"theme_{code}_{suffix}"), lit(value), lit(False),
+                                        lit(region[gid]), lit(as_of), lit(analysis)])
 
     profile_rows = []
     if districts:
@@ -230,7 +246,10 @@ def main() -> None:
     districts = json.loads(DISTRICTS.read_text(encoding="utf-8")) if DISTRICTS.exists() else None
     if districts is None:
         print("data/build/districts.json 없음: 상권 특징 없이 적재 (python -m pipeline.places.districts)")
-    sql, counts = build_sql(graph, metrics, districts)
+    themes = json.loads(THEMES.read_text(encoding="utf-8")) if THEMES.exists() else None
+    if themes is None:
+        print("data/build/theme_counts.json 없음: 직접 입력 목적의 업종 수 없이 적재 (python -m pipeline.places.theme_counts)")
+    sql, counts = build_sql(graph, metrics, districts, themes)
     SQL_OUT.write_text(sql, encoding="utf-8")
     print(f"SQL {SQL_OUT.relative_to(ROOT)} ({counts})")
     if args.sql_only:

@@ -9,6 +9,11 @@ public interface PlaceSearchClient {
     /** 반경 안의 장소. 실패하면 빈 목록 (호출자가 PLACE_NOT_FOUND 경고). */
     List<Place> search(Visit kind, double lat, double lon, int radiusMeters);
 
+    /** 검색어로 반경 안의 장소 (직접 입력 목적, D-40). 업종을 거르지 않는다. 실패하면 빈 목록. */
+    default List<Place> searchKeyword(String query, double lat, double lon, int radiusMeters) {
+        return List.of();
+    }
+
     /**
      * @param distanceMeters 검색 기준점(역)에서의 직선거리
      */

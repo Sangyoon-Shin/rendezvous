@@ -1,5 +1,6 @@
 package com.example.meetpoint.recommendation.dto;
 
+import com.example.meetpoint.purpose.PurposeInterpreter;
 import com.example.meetpoint.purpose.Subpurpose;
 import com.example.meetpoint.transit.preference.TransitPreference;
 import jakarta.validation.Valid;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -20,7 +22,27 @@ import java.util.List;
  */
 public record PrototypeRecommendationRequest(
         @NotNull Subpurpose subpurposeCode,
-        @NotNull @Size(min = 2, max = 8) List<@Valid @NotNull Participant> participants) {
+        @NotNull @Size(min = 2, max = 8) List<@Valid @NotNull Participant> participants,
+        @Valid CustomPurpose customPurpose) {
+
+    /** 직접 입력 목적 없는 형식. */
+    public PrototypeRecommendationRequest(Subpurpose subpurposeCode, List<Participant> participants) {
+        this(subpurposeCode, participants, null);
+    }
+
+    /**
+     * 직접 입력 목적의 해석 결과 (D-40, POST /api/prototype/purposes/interpret). 입력 원문은 받지 않는다.
+     * 순위의 기본 목적은 {@code subpurposeCode} 에 해석된 목적을 넣어 보낸다.
+     *
+     * @param themeCode 업종 테마 코드 (사전, 없으면 null)
+     * @param keyword   가게 검색어 (없으면 null)
+     * @param source    DICTIONARY | LLM | FALLBACK
+     */
+    public record CustomPurpose(
+            @Size(max = 24) @Pattern(regexp = "[a-z]+") String themeCode,
+            @Size(max = 20) @Pattern(regexp = PurposeInterpreter.KEYWORD_REGEX) String keyword,
+            @Pattern(regexp = "DICTIONARY|LLM|FALLBACK") String source) {
+    }
 
     /**
      * @param origin            실제 출발 장소 (GET /api/locations/search 결과). origin 과 originStationId 중 하나

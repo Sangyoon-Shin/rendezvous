@@ -1,0 +1,132 @@
+package com.example.meetpoint.purpose;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.meetpoint.purpose.PurposeInterpreter.Interpretation;
+import com.example.meetpoint.purpose.PurposeInterpreter.Source;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 직접 입력 목적 해석 (D-40): 사전 우선, 사전에 없을 때만 LLM, 둘 다 안 되면 고른 목적. */
+class PurposeInterpreterTest {
+
+    private final CustomPurposeDictionary dictionary = new CustomPurposeDictionary();
+    private final AtomicInteger llmCalls = new AtomicInteger();
+
+    private PurposeInterpreter withLlm(PurposeLlm.Answer answer) {
+        return new PurposeInterpreter(dictionary, new PurposeLlm() {
+            @Override
+            public boolean available() {
+                return true;
+            }
+
+            @Override
+            public Optional<Answer> classify(String text) {
+                llmCalls.incrementAndGet();
+                return Optional.ofNullable(answer);
+            }
+        });
+    }
+
+    private Interpretation dict(String text) {
+        return withLlm(null).interpret(text, Subpurpose.CAFE_TALK);
+    }
+
+    @Test
+    void dictionaryFindsThemeAndItsBasePurpose() {
+        Interpretation i = dict("삼겹살 먹자");
+        assertThat(i.source()).isEqualTo(Source.DICTIONARY);
+        assertThat(i.theme().code()).isEqualTo("meat");
+        assertThat(i.purpose()).isEqualTo(Subpurpose.DINING_MEAL);
+        assertThat(i.keyword()).isEqualTo("삼겹살");
+        assertThat(llmCalls.get()).isZero();
+    }
+
+    @Test
+    void purposeWordOverridesThemeBase() {
+        Interpretation i = dict("회식 고기");
+        assertThat(i.theme().code()).isEqualTo("meat");
+        assertThat(i.purpose()).isEqualTo(Subpurpose.DRINKING_GENERAL);
+    }
+
+    @Test
+    void singleCharKeywordOnlyAsItsOwnWord() {
+        assertThat(dict("회식").theme()).isNull();                    // "회식"의 "회"는 회가 아님
+        assertThat(dict("회식").purpose()).isEqualTo(Subpurpose.DRINKING_GENERAL);
+        assertThat(dict("회 먹을 사람").theme().code()).isEqualTo("seafood");
+        assertThat(dict("술이랑 노래").purpose()).isEqualTo(Subpurpose.DRINKING_GENERAL);
+    }
+
+    @Test
+    void negatedKeywordIsSkipped() {
+        Interpretation i = dict("술 빼고 밥");
+        assertThat(i.purpose()).isEqualTo(Subpurpose.DINING_MEAL);
+        assertThat(dict("고기 말고 파스타").theme().code()).isEqualTo("western");
+    }
+
+    @Test
+    void longerKeywordWinsAndSpacingIgnored() {
+        assertThat(dict("코인 노래방").keyword()).isEqualTo("코인노래방");
+        assertThat(dict("와인바 가자").theme().code()).isEqualTo("pub");
+        assertThat(dict("PC방에서 게임").theme().code()).isEqualTo("game");
+    }
+
+    @Test
+    void llmOnlyWhenDictionaryMissesAndOnlyListedValues() {
+        Interpretation i = withLlm(new PurposeLlm.Answer("SOCIAL_GENERAL", "activity", "방탈출 카페"))
+                .interpret("머리 쓰는 놀이", Subpurpose.DINING_MEAL);
+        assertThat(i.source()).isEqualTo(Source.LLM);
+        assertThat(i.theme().code()).isEqualTo("activity");
+        assertThat(i.keyword()).isEqualTo("방탈출 카페");
+        assertThat(llmCalls.get()).isEqualTo(1);
+
+        Interpretation bad = withLlm(new PurposeLlm.Answer("HACK", "drop table", "<script>"))
+                .interpret("아무거나 해 줘", Subpurpose.DINING_MEAL);
+        assertThat(bad.source()).isEqualTo(Source.FALLBACK);
+        assertThat(bad.purpose()).isEqualTo(Subpurpose.DINING_MEAL);
+        assertThat(bad.theme()).isNull();
+
+        Interpretation keywordFromTheme = withLlm(new PurposeLlm.Answer(null, "golf", "골프!!"))
+                .interpret("필드 대신 실내에서", Subpurpose.DINING_MEAL);
+        assertThat(keywordFromTheme.purpose()).isEqualTo(Subpurpose.SOCIAL_GENERAL);
+        assertThat(keywordFromTheme.keyword()).isEqualTo("스크린골프");
+    }
+
+    @Test
+    void fallbackUsesSelectedPurposeAndShortTextAsKeyword() {
+        PurposeInterpreter none = new PurposeInterpreter(dictionary, null);
+        Interpretation shortText = none.interpret("클라이밍", Subpurpose.SOCIAL_GENERAL);
+        assertThat(shortText.source()).isEqualTo(Source.FALLBACK);
+        assertThat(shortText.keyword()).isEqualTo("클라이밍");
+        assertThat(shortText.message()).contains("친목 기준").contains("'클라이밍'");
+        Interpretation longText = none.interpret("오랜만에 다 같이 모여서 근황 나누기 좋은 곳", Subpurpose.CAFE_TALK);
+        assertThat(longText.keyword()).isNull();
+        assertThat(longText.purpose()).isEqualTo(Subpurpose.CAFE_TALK);
+    }
+
+    @Test
+    void textIsTrimmedAndCut() {
+        assertThat(PurposeInterpreter.clean(" a\u0000b\n ")).isEqualTo("a b");
+        assertThat(PurposeInterpreter.clean("가".repeat(60))).hasSize(PurposeInterpreter.MAX_TEXT);
+    }
+
+    @Test
+    void gmsResponseParsing() {
+        var mapper = JsonMapper.builder().build();
+        String body = "{\"choices\":[{\"message\":{\"content\":\"{\\\"purpose\\\":\\\"CAFE_TALK\\\",\\\"theme\\\":null,"
+                + "\\\"keyword\\\":\\\"보드게임카페\\\"}\"}}]}";
+        assertThat(GmsPurposeLlm.parse(mapper, body))
+                .contains(new PurposeLlm.Answer("CAFE_TALK", null, "보드게임카페"));
+        assertThat(GmsPurposeLlm.parse(mapper, "{\"choices\":[{\"message\":{\"content\":\"not json\"}}]}")).isEmpty();
+    }
+
+    @Test
+    void gmsNotConfiguredWithoutKey() {
+        var props = new GmsProperties("", null, null, 0, true, 200);
+        assertThat(props.configured()).isFalse();
+        assertThat(new GmsProperties("k", null, null, 0, false, 200).configured()).isFalse();
+        assertThat(new GmsProperties("k", null, null, 0, true, 200).configured()).isTrue();
+    }
+}

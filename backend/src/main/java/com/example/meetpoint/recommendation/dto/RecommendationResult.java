@@ -23,7 +23,28 @@ public record RecommendationResult(
         List<Warning> warnings,
         Usage usage,
         Midpoint midpoint,
-        List<Card> nearbyRecommendations) {
+        List<Card> nearbyRecommendations,
+        CustomPurposeView customPurpose) {
+
+    /** 직접 입력 목적이 없는 형식. */
+    public RecommendationResult(String status, String subpurposeCode, Versions versions, List<Card> recommendations,
+                                String commonSummary, NoCandidate noCandidateWithinLimits, List<Warning> warnings,
+                                Usage usage, Midpoint midpoint, List<Card> nearbyRecommendations) {
+        this(status, subpurposeCode, versions, recommendations, commonSummary, noCandidateWithinLimits, warnings,
+                usage, midpoint, nearbyRecommendations, null);
+    }
+
+    /**
+     * 직접 입력 목적을 어떻게 썼는지 (D-40). 원문은 넣지 않는다.
+     *
+     * @param themeLabel 업종 테마 이름 (없으면 null)
+     * @param storeBasis 테마 가게 수를 순위에 반영했는지 (false 면 가게 검색에만 씀)
+     * @param message    카드 위 안내 문장
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CustomPurposeView(String themeCode, String themeLabel, String keyword, String source,
+                                    boolean storeBasis, String message) {
+    }
 
     /** "가까운 곳" 보기가 없는 형식. */
     public RecommendationResult(String status, String subpurposeCode, Versions versions, List<Card> recommendations,

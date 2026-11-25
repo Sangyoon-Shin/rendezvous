@@ -75,6 +75,20 @@ class BuildSqlTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ld.build_sql(GRAPH, METRICS, {**districts, "graphVersion": "old"})
 
+    def test_theme_counts_loaded(self):
+        """D-40: 테마별 가게 수와 백분위를 지표로 넣고, 범위 밖 역은 넣지 않는다."""
+        themes = {"graphVersion": "v1", "stations": {
+            "G1": {"meat": {"count": 12, "pct": 80.5}},
+            "G9": {"meat": {"count": 3, "pct": 10.0}}}}
+        sql, counts = ld.build_sql(GRAPH, METRICS, None, themes)
+        _, base = ld.build_sql(GRAPH, METRICS)
+        self.assertEqual(counts["station_area_metric"], base["station_area_metric"] + 2)
+        self.assertIn("'theme_meat_500m', 12, FALSE", sql)
+        self.assertIn("'theme_meat_pct', 80.5, FALSE", sql)
+        self.assertNotIn("'G9', 'theme_meat", sql)
+        with self.assertRaises(SystemExit):
+            ld.build_sql(GRAPH, METRICS, None, {**themes, "graphVersion": "old"})
+
     def test_quotes_escaped(self):
         self.assertEqual(ld.lit("O'Neil"), "'O''Neil'")
 

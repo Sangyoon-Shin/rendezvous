@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import {
   fetchPurposes,
+  interpretPurpose,
   fetchRecommendationJob,
   fetchStations,
   startRecommendationJob,
@@ -70,6 +71,9 @@ export const usePrototypeStore = defineStore('prototype', {
       optionsError: null,
       optionsLoading: false,
       purpose: draft?.purpose ?? 'DINING_MEAL',
+      // 직접 입력 목적 (D-40). 초안 저장에 넣지 않는다 (이 화면 메모리에만)
+      customPurposeText: '',
+      interpretation: null,
       participants: draft?.participants ?? [emptyParticipant(0), emptyParticipant(1)],
       result: null,
       comparison: [],
@@ -187,9 +191,22 @@ export const usePrototypeStore = defineStore('prototype', {
       this.midpointGroup = null
       this.evaluationContext = null
       this.progress = []
+      this.interpretation = null
       try {
+        const text = this.customPurposeText.trim()
+        // 직접 입력이 있으면 먼저 해석하고, 추천 요청에는 해석 결과(목적·업종·검색어)만 보낸다
+        const interpretation = text ? await interpretPurpose(text, this.purpose) : null
+        if (token.cancelled) return
+        this.interpretation = interpretation
         const request = {
-          subpurposeCode: this.purpose,
+          subpurposeCode: interpretation?.purpose ?? this.purpose,
+          ...(interpretation && {
+            customPurpose: {
+              themeCode: interpretation.themeCode,
+              keyword: interpretation.keyword,
+              source: interpretation.source,
+            },
+          }),
           participants: this.participants.map((p) => ({
             nickname: p.nickname.trim(),
             origin: { label: p.origin.label, lat: p.origin.lat, lng: p.origin.lng },

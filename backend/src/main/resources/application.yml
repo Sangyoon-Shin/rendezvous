@@ -41,6 +41,15 @@ app:
     # 테스트 단계 추가 상한 (0 = 없음). 실제 상한 = min(무료 × 0.9, 이 값). 실서비스 전에 올리거나 0 으로
     route-daily-cap: ${KAKAO_ROUTE_DAILY_CAP:300}
     local-daily-cap: ${KAKAO_LOCAL_DAILY_CAP:1000}
+  gms:
+    # SSAFY GMS (OpenAI 호환). 직접 입력 목적 중 사전에 없는 말만 해석한다 (D-40). 키가 비면 사전만 쓴다
+    api-key: ${GMS_API_KEY:}
+    base-url: ${GMS_API_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+    model: ${GMS_MODEL:gpt-4o-mini}
+    timeout-ms: ${EXTERNAL_API_TIMEOUT_MS:5000}
+    purpose-enabled: ${PURPOSE_LLM_ENABLED:true}
+    # 하루 호출 상한 (서버 메모리) [가설]
+    daily-cap: ${GMS_DAILY_CAP:200}
   recommendation:
     # 추천 범위: 역 주소 앞부분 목록, 쉼표로 구분 (명세서 22.9, D-34 수도권)
     region: 서울,경기,인천

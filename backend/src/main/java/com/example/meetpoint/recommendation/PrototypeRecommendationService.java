@@ -8,6 +8,9 @@ import com.example.meetpoint.common.exception.ErrorCode;
 import com.example.meetpoint.common.kakao.KakaoQuota;
 import com.example.meetpoint.location.PlaceSearchClient;
 import com.example.meetpoint.location.PlaceSearchClient.Place;
+import com.example.meetpoint.purpose.CustomPurposeDictionary;
+import com.example.meetpoint.purpose.CustomPurposeDictionary.Theme;
+import com.example.meetpoint.purpose.PurposeInterpreter;
 import com.example.meetpoint.purpose.Subpurpose;
 import com.example.meetpoint.purpose.Subpurpose.Visit;
 import com.example.meetpoint.recommendation.RecommendationRules.Estimated;
@@ -72,15 +75,23 @@ public class PrototypeRecommendationService {
     private final RecommendationProperties props;
 
     private final KakaoQuota quota;   // null 이면 일일 한도를 보지 않음 (단위 테스트)
+    private final CustomPurposeDictionary dictionary;
 
     @org.springframework.beans.factory.annotation.Autowired
     public PrototypeRecommendationService(StationDataRepository repository, KakaoTransitRouteClient kakaoRoutes,
-                                          PlaceSearchClient places, RecommendationProperties props, KakaoQuota quota) {
+                                          PlaceSearchClient places, RecommendationProperties props, KakaoQuota quota,
+                                          CustomPurposeDictionary dictionary) {
         this.repository = repository;
         this.kakaoRoutes = kakaoRoutes;
         this.places = places;
         this.props = props;
         this.quota = quota;
+        this.dictionary = dictionary;
+    }
+
+    public PrototypeRecommendationService(StationDataRepository repository, KakaoTransitRouteClient kakaoRoutes,
+                                          PlaceSearchClient places, RecommendationProperties props, KakaoQuota quota) {
+        this(repository, kakaoRoutes, places, props, quota, new CustomPurposeDictionary());
     }
 
     PrototypeRecommendationService(StationDataRepository repository, KakaoTransitRouteClient kakaoRoutes,
@@ -88,8 +99,41 @@ public class PrototypeRecommendationService {
         this(repository, kakaoRoutes, places, props, null);
     }
 
-    /** 결과 카드 최대 6장(큰 번화가 3 + 가까운 곳 3, 겹치면 한 번) × 장소 분류 최대 3가지 (D-38) */
-    static final int PLACE_CALLS_PER_JOB = 18;
+    /**
+     * 결과 카드 최대 6장(큰 번화가 3 + 가까운 곳 3, 겹치면 한 번) × (장소 분류 최대 3가지 + 직접 입력 검색어 1, D-40)
+     */
+    static final int PLACE_CALLS_PER_JOB = 24;
+    /** 직접 입력 검색어로 찾은 가게를 카드 방문 후보 앞에 최대 몇 곳 둘지 (D-40) */
+    static final int MAX_KEYWORD_VISITS = 3;
+
+    /** 요청의 목적과 직접 입력 해석 → 이번 추천의 목적 적합도 기준 (D-40). 모르는 테마 코드는 버린다. */
+    PurposeFit fit(PrototypeRecommendationRequest request) {
+        PrototypeRecommendationRequest.CustomPurpose c = request.customPurpose();
+        if (c == null) {
+            return PurposeFit.of(request.subpurposeCode());
+        }
+        Theme theme = dictionary.theme(c.themeCode()).orElse(null);
+        String keyword = c.keyword() == null || c.keyword().isBlank() ? null : c.keyword().trim();
+        return new PurposeFit(request.subpurposeCode(), theme, keyword);
+    }
+
+    private static RecommendationResult.CustomPurposeView customView(PrototypeRecommendationRequest request,
+                                                                     PurposeFit fit) {
+        PrototypeRecommendationRequest.CustomPurpose c = request.customPurpose();
+        if (c == null) {
+            return null;
+        }
+        PurposeInterpreter.Source source;
+        try {
+            source = c.source() == null ? PurposeInterpreter.Source.FALLBACK : PurposeInterpreter.Source.valueOf(c.source());
+        } catch (IllegalArgumentException e) {
+            source = PurposeInterpreter.Source.FALLBACK;
+        }
+        String message = new PurposeInterpreter.Interpretation(fit.base(), fit.theme(), fit.keyword(), source).message();
+        return new RecommendationResult.CustomPurposeView(fit.theme() == null ? null : fit.theme().code(),
+                fit.theme() == null ? null : fit.theme().label(), fit.keyword(), source.name(),
+                fit.theme() != null && fit.theme().storeBasis(), message);
+    }
 
     /** 출발·후보로 고를 수 있는 역 (테스트 범위). */
     public List<StationArea> stations() {
@@ -164,7 +208,9 @@ public class PrototypeRecommendationService {
                                    TransitRouteClient routeClient, boolean midpoint, RecommendationProgress progress) {
         progress.stage(RecommendationProgress.Stage.ESTIMATING);
         boolean estimated = routeClient == null;
-        Subpurpose purpose = request.subpurposeCode();
+        PurposeFit fit = fit(request);
+        Subpurpose purpose = fit.base();
+        RecommendationResult.CustomPurposeView custom = customView(request, fit);
         List<Participant> ps = request.participants();
         int n = ps.size();
         int[] limits = ps.stream().mapToInt(Participant::travelLimit).toArray();
@@ -197,7 +243,7 @@ public class PrototypeRecommendationService {
             candidates = List.copyOf(data.all());
         }
         for (StationArea a : candidates) {
-            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose))) {
+            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !fit.meets(a))) {
                 continue;
             }
             double[] est = new double[n];
@@ -233,7 +279,7 @@ public class PrototypeRecommendationService {
                 est[i] = Double.isInfinite(best) ? Double.NaN : best;
             }
             if (reachable) {
-                estimates.add(new Estimated(a, est, RecommendationRules.activityScore(a, purpose)));
+                estimates.add(new Estimated(a, est, fit.activity(a)));
                 estimatedTransfers.put(a.id(), transfers);
             }
         }
@@ -313,8 +359,8 @@ public class PrototypeRecommendationService {
                             + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
                 }
                 progress.candidates(outcomes(shortlist, excluded, List.of(), List.of(), List.of()));
-                return result("FAILED", purpose, data, List.of(), null, null, warnings, estimated, calls.get(), 0,
-                        midpointInfo);
+                return withCustom(result("FAILED", purpose, data, List.of(), null, null, warnings, estimated,
+                        calls.get(), 0, midpointInfo), custom);
             }
         }
         boolean partial = warnings.stream().anyMatch(w -> w.candidateAreaId() != null);
@@ -331,8 +377,8 @@ public class PrototypeRecommendationService {
                     ? new RecommendationResult.NoCandidate(List.of(), null, routeFailureMessage(excluded))
                     : midpoint ? new RecommendationResult.NoCandidate(List.of(), null, "후보 역의 이동 경로를 확인하지 못했어요.")
                     : noCandidate(ps, complete);
-            return result(status, purpose, data, List.of(), null, none, warnings, estimated, calls.get(), 0,
-                    midpointInfo);
+            return withCustom(result(status, purpose, data, List.of(), null, none, warnings, estimated, calls.get(), 0,
+                    midpointInfo), custom);
         }
 
         // 5. 방문 후보와 이점 문구
@@ -358,15 +404,32 @@ public class PrototypeRecommendationService {
                     }
                     return found;
                 });
-        View main = view(ranked, placesOf, ps, origins, purpose, estimated, warnings);
-        View nearby = midpoint ? null : view(nearbyRanked, placesOf, ps, origins, purpose, estimated, warnings);
+        // 직접 입력 검색어 (D-40): 후보마다 한 번
+        Map<String, List<Place>> keywordByArea = new java.util.HashMap<>();
+        java.util.function.Function<StationArea, List<Place>> keywordOf = area -> fit.keyword() == null ? List.of()
+                : keywordByArea.computeIfAbsent(area.id(), id -> {
+                    placeCalls.incrementAndGet();
+                    return places.searchKeyword(fit.keyword(), area.destLat(), area.destLon(), PLACE_RADIUS_METERS);
+                });
+        View main = view(ranked, placesOf, keywordOf, ps, origins, fit, estimated, warnings);
+        View nearby = midpoint ? null : view(nearbyRanked, placesOf, keywordOf, ps, origins, fit, estimated, warnings);
 
         progress.candidates(outcomes(shortlist, excluded, ranked, main.benefits(), nearbyRanked));
-        log.info("Prototype recommendation: purpose={}, participants={}, shortlist={}, routeCalls={}, results={}+{}",
-                purpose, n, shortlist.size(), calls.get(), main.cards().size(), nearby == null ? 0 : nearby.cards().size());
-        return result(partial ? "PARTIAL" : "DONE", purpose, data, main.cards(),
+        log.info("Prototype recommendation: purpose={}, theme={}, participants={}, shortlist={}, routeCalls={}, results={}+{}",
+                purpose, fit.theme() == null ? "-" : fit.theme().code(), n, shortlist.size(), calls.get(),
+                main.cards().size(), nearby == null ? 0 : nearby.cards().size());
+        return withCustom(result(partial ? "PARTIAL" : "DONE", purpose, data, main.cards(),
                 BenefitEvaluator.commonSummary(main.benefits()), null, warnings, estimated, calls.get(),
-                placeCalls.get(), midpointInfo, nearby == null ? null : nearby.cards());
+                placeCalls.get(), midpointInfo, nearby == null ? null : nearby.cards()), custom);
+    }
+
+    private static RecommendationResult withCustom(RecommendationResult r, RecommendationResult.CustomPurposeView c) {
+        if (c == null) {
+            return r;
+        }
+        return new RecommendationResult(r.status(), r.subpurposeCode(), r.versions(), r.recommendations(),
+                r.commonSummary(), r.noCandidateWithinLimits(), r.warnings(), r.usage(), r.midpoint(),
+                r.nearbyRecommendations(), c);
     }
 
     /** 한 보기(3곳)의 카드와 이점 판정. 이점 비교("다른 후보보다 짧음")는 같은 보기 안에서만 한다. */
@@ -374,8 +437,10 @@ public class PrototypeRecommendationService {
     }
 
     private View view(List<Passed<Trip[]>> ranked, java.util.function.Function<StationArea, Map<Visit, List<Place>>> placesOf,
-                      List<Participant> ps, List<Origins.Origin> origins, Subpurpose purpose, boolean estimated,
+                      java.util.function.Function<StationArea, List<Place>> keywordOf,
+                      List<Participant> ps, List<Origins.Origin> origins, PurposeFit fit, boolean estimated,
                       List<Warning> warnings) {
+        Subpurpose purpose = fit.base();
         int n = ps.size();
         List<BenefitEvaluator.CardInput> inputs = new ArrayList<>();
         for (Passed<Trip[]> p : ranked) {
@@ -389,8 +454,8 @@ public class PrototypeRecommendationService {
         List<Card> cards = new ArrayList<>();
         for (int c = 0; c < ranked.size(); c++) {
             Passed<Trip[]> p = ranked.get(c);
-            List<RecommendationResult.VisitCandidate> visits = visits(benefits.get(c).evidence(),
-                    inputs.get(c).places(), purpose);
+            List<RecommendationResult.VisitCandidate> visits = visits(keywordOf.apply(p.area()),
+                    benefits.get(c).evidence(), inputs.get(c).places(), purpose);
             if (visits.isEmpty() && warnings.stream().noneMatch(w -> "PLACE_NOT_FOUND".equals(w.code())
                     && p.area().id().equals(w.candidateAreaId()))) {
                 warnings.add(new Warning("PLACE_NOT_FOUND", p.area().name() + ": 방문 후보 가게를 불러오지 못했어요.",
@@ -399,7 +464,7 @@ public class PrototypeRecommendationService {
             for (String missing : benefits.get(c).missing()) {
                 log.debug("Benefit {} dropped for {}: no evidence place", missing, p.area().id());
             }
-            cards.add(card(c + 1, p, ps, origins, purpose, benefits.get(c).benefits(), visits, estimated));
+            cards.add(card(c + 1, p, ps, origins, fit, benefits.get(c).benefits(), visits, estimated));
         }
         return new View(cards, benefits);
     }
@@ -706,7 +771,7 @@ public class PrototypeRecommendationService {
     // ------------------------------------------------------------ 카드
 
     private static Card card(int rank, Passed<Trip[]> p, List<Participant> ps, List<Origins.Origin> origins,
-                             Subpurpose purpose,
+                             PurposeFit fit,
                              List<RecommendationResult.Benefit> benefits,
                              List<RecommendationResult.VisitCandidate> visits, boolean estimated) {
         List<ParticipantTravel> travels = new ArrayList<>();
@@ -731,17 +796,28 @@ public class PrototypeRecommendationService {
                 RecommendationResult.ArrivalPoint.of(a), rank, benefits,
                 new RecommendationResult.Travel(max, spread, note, blocked.isEmpty(), blocked, estimated),
                 visits, p.rank(), new RecommendationResult.Scores(p.rank()),
-                RecommendationRules.metrics(a, purpose), travels);
+                fit.metrics(a), travels);
     }
 
     /** 근거 장소를 먼저, 이어서 목적의 분류 구성대로 최대 5곳 (명세서 10.11: 근거 장소는 이 목록에 포함). */
     static List<RecommendationResult.VisitCandidate> visits(List<Place> evidence, Map<Visit, List<Place>> found,
                                                             Subpurpose purpose) {
+        return visits(List.of(), evidence, found, purpose);
+    }
+
+    /**
+     * 직접 입력 검색어로 찾은 가게 최대 {@link #MAX_KEYWORD_VISITS}곳을 맨 앞에 (D-40), 이어서 근거 장소, 목적의 분류 구성.
+     * 근거 장소는 항상 들어가므로 최대 수는 max(5, 검색어 가게 + 근거 장소).
+     */
+    static List<RecommendationResult.VisitCandidate> visits(List<Place> keyword, List<Place> evidence,
+                                                            Map<Visit, List<Place>> found, Subpurpose purpose) {
         LinkedHashMap<String, Place> chosen = new LinkedHashMap<>();
+        keyword.stream().limit(MAX_KEYWORD_VISITS).forEach(p -> chosen.putIfAbsent(p.id(), p));
         evidence.forEach(p -> chosen.putIfAbsent(p.id(), p));
+        int max = Math.max(MAX_VISITS, chosen.size());
         Map<Visit, Integer> cursor = new EnumMap<>(Visit.class);
         for (Visit k : purpose.visitMix()) {
-            if (chosen.size() >= Math.max(MAX_VISITS, evidence.size())) {
+            if (chosen.size() >= max) {
                 break;
             }
             List<Place> pool = found.getOrDefault(k, List.of());

@@ -38,13 +38,28 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
             case BAR -> "/v2/local/search/keyword.json?query="
                     + URLEncoder.encode("술집", StandardCharsets.UTF_8) + common;
         };
+        return call(path, body -> parse(kind, body));
+    }
+
+    /** 검색어 검색 (D-40): 업종을 거르지 않고, 분류는 카카오 분류의 마지막 단계(예: 노래방, 육류,고기)로 보여 준다. */
+    @Override
+    public List<Place> searchKeyword(String query, double lat, double lon, int radiusMeters) {
+        if (!http.configured() || query == null || query.isBlank()) {
+            return List.of();
+        }
+        String path = "/v2/local/search/keyword.json?query=" + URLEncoder.encode(query.trim(), StandardCharsets.UTF_8)
+                + "&x=" + lon + "&y=" + lat + "&radius=" + radiusMeters + "&sort=accuracy&size=15";
+        return call(path, KakaoPlaceSearchClient::parseKeyword);
+    }
+
+    private List<Place> call(String path, java.util.function.Function<JsonNode, List<Place>> parser) {
         try {
             KakaoHttp.Response r = http.get(path);
             if (r.status() >= 400 || r.body() == null) {
                 log.warn("Kakao place search failed: HTTP {}", r.status());
                 return List.of();
             }
-            return parse(kind, r.body());
+            return parser.apply(r.body());
         } catch (KakaoHttp.KakaoCallException e) {
             log.warn("Kakao place search failed: {}", e.getMessage());
             return List.of();
@@ -52,14 +67,23 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
     }
 
     static List<Place> parse(Visit kind, JsonNode body) {
+        return parse(body, categoryName -> fits(kind, categoryName), false);
+    }
+
+    static List<Place> parseKeyword(JsonNode body) {
+        return parse(body, categoryName -> true, true);
+    }
+
+    private static List<Place> parse(JsonNode body, java.util.function.Predicate<String> accept, boolean lastCategory) {
         List<Place> out = new ArrayList<>();
         for (JsonNode d : body.path("documents")) {
             String categoryName = d.path("category_name").asString("");
-            if (!fits(kind, categoryName)) {
+            if (!accept.test(categoryName)) {
                 continue;
             }
             String[] parts = categoryName.split(">");
-            String category = parts.length >= 2 ? parts[1].trim() : categoryName.trim();
+            String category = lastCategory ? parts[parts.length - 1].trim()
+                    : parts.length >= 2 ? parts[1].trim() : categoryName.trim();
             String detail = parts[parts.length - 1].trim();
             String address = d.path("road_address_name").asString("");
             if (address.isBlank()) {

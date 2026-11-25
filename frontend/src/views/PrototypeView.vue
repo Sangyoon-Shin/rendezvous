@@ -70,9 +70,12 @@ const error = computed(() => comparisonGroup.value?.reason ?? store.error)
 const cards = computed(() => result.value?.recommendations ?? [])
 const estimatedWarning = computed(() => result.value?.warnings?.find((w) => w.code === 'TRAVEL_ESTIMATED'))
 const otherWarnings = computed(() => (result.value?.warnings ?? []).filter((w) => w.code !== 'TRAVEL_ESTIMATED'))
-const purposeLabel = computed(
-  () => store.purposes.find((p) => p.code === (result.value?.subpurposeCode ?? store.purpose))?.label ?? '',
-)
+const purposeLabel = computed(() => {
+  const label = store.purposes.find((p) => p.code === (result.value?.subpurposeCode ?? store.purpose))?.label ?? ''
+  const theme = result.value?.customPurpose?.themeLabel
+  return theme ? `${theme} · ${label}` : label
+})
+const customPurpose = computed(() => result.value?.customPurpose ?? null)
 
 async function submit(compare = false) {
   triedSubmit.value = true
@@ -104,6 +107,21 @@ async function submit(compare = false) {
     <fieldset>
       <legend>모임 목적</legend>
       <ChoiceCards v-model="store.purpose" name="purpose" :options="purposeOptions" />
+      <FormField
+        class="custom-purpose"
+        label="직접 입력 (선택)"
+        for="custom-purpose"
+        hint="입력하면 위 선택보다 먼저 봐요. 글은 목적을 알아내는 데만 쓰고 저장하지 않아요. 사전에 없는 말은 AI가 해석해요."
+      >
+        <input
+          id="custom-purpose"
+          v-model="store.customPurposeText"
+          type="text"
+          maxlength="40"
+          autocomplete="off"
+          placeholder="예: 삼겹살, 코인노래방, 조용한 와인바, 방탈출"
+        />
+      </FormField>
     </fieldset>
 
     <fieldset>
@@ -169,6 +187,13 @@ async function submit(compare = false) {
 
     <template v-if="result">
       <BaseAlert v-if="estimatedWarning" tone="warning">{{ estimatedWarning.message }}</BaseAlert>
+      <p v-if="customPurpose" class="interpretation" role="status">
+        <span class="interpretation__tag">{{ customPurpose.source === 'LLM' ? 'AI 해석' : customPurpose.source === 'DICTIONARY' ? '입력 해석' : '해석 못 함' }}</span>
+        {{ customPurpose.message }}
+        <span v-if="customPurpose.themeLabel && !customPurpose.storeBasis" class="muted">
+          ({{ customPurpose.themeLabel }}은 공공 상가 분류로 셀 수 없어 순위에는 반영하지 않았어요.)
+        </span>
+      </p>
 
       <BaseAlert v-if="result.noCandidateWithinLimits" tone="error" :title="result.noCandidateWithinLimits.message">
         <span v-if="!store.comparison.length" class="soft">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
@@ -233,6 +258,26 @@ legend {
 }
 .privacy {
   margin: var(--space-2) 0 0;
+}
+.custom-purpose {
+  margin-top: var(--space-3);
+  max-width: 560px;
+}
+.interpretation {
+  margin: 0;
+  font-size: var(--font-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.interpretation__tag {
+  font-size: var(--font-xs);
+  font-weight: 800;
+  color: var(--color-accent-text);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 var(--space-2);
 }
 .compare {
   align-self: flex-start;

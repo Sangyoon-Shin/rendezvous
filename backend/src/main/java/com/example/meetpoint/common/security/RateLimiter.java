@@ -21,7 +21,9 @@ public class RateLimiter {
         /** 모임 만들기: 시간당 20회 [가설] */
         CREATE_MEETING(20, Duration.ofHours(1)),
         /** 참여자 등록: 시간당 60회 [가설] */
-        JOIN_MEETING(60, Duration.ofHours(1));
+        JOIN_MEETING(60, Duration.ofHours(1)),
+        /** 직접 입력 목적 해석 (LLM 을 부를 수 있음, D-40): 시간당 60회 [가설] */
+        INTERPRET_PURPOSE(60, Duration.ofHours(1));
 
         final int max;
         final Duration window;

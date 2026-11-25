@@ -1,0 +1,114 @@
+package com.example.meetpoint.recommendation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.meetpoint.area.StationData;
+import com.example.meetpoint.location.PlaceSearchClient;
+import com.example.meetpoint.location.PlaceSearchClient.Place;
+import com.example.meetpoint.purpose.Subpurpose;
+import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest;
+import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.CustomPurpose;
+import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.Participant;
+import com.example.meetpoint.recommendation.dto.RecommendationResult;
+import com.example.meetpoint.recommendation.dto.RecommendationResult.Card;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+
+/** 직접 입력 목적 (D-40): 테마 가게가 있는 역만, 테마 백분위를 순위에 반영, 검색어 가게를 방문 후보 앞에. */
+class CustomPurposeRecommendationTest {
+
+    private final RecommendationProperties props = new RecommendationProperties("서울", "kakao", 40, 4);
+    private final AtomicInteger keywordCalls = new AtomicInteger();
+
+    /** 기본 가짜 검색 + 검색어 검색은 "고기집" 2곳 */
+    private final PlaceSearchClient places = new PlaceSearchClient() {
+        @Override
+        public List<Place> search(com.example.meetpoint.purpose.Subpurpose.Visit kind, double lat, double lon,
+                                  int radius) {
+            return Fixtures.places().search(kind, lat, lon, radius);
+        }
+
+        @Override
+        public List<Place> searchKeyword(String query, double lat, double lon, int radius) {
+            keywordCalls.incrementAndGet();
+            int s = Fixtures.index(lon);
+            return List.of(new Place("kakao:kw" + s + "-0", query + "집A", "육류,고기", "육류,고기", "서울", 120, null),
+                    new Place("kakao:kw" + s + "-1", query + "집B", "육류,고기", "육류,고기", "서울", 200, null));
+        }
+    };
+    private final PrototypeRecommendationService service =
+            new PrototypeRecommendationService(null, null, places, props);
+
+    private static Participant p(String name, String origin) {
+        return new Participant(name, origin, 60, null, null);
+    }
+
+    /** 8개 역, 상권은 S6 이 가장 크지만 고깃집은 S2·S5 에만 있고 S5 가 백분위가 높다. */
+    private static StationData city() {
+        double[] restaurants = {50, 80, 120, 200, 210, 300, 900, 60};
+        List<Map<String, Double>> m = new ArrayList<>();
+        for (int i = 0; i < restaurants.length; i++) {
+            Map<String, Double> x = new HashMap<>(Fixtures.metrics(restaurants[i], 15, 12, 10, 4, 15));
+            x.put("theme_meat_500m", i == 2 ? 3.0 : i == 5 ? 40.0 : 0.0);
+            x.put("theme_meat_pct", i == 2 ? 40.0 : i == 5 ? 95.0 : 10.0);
+            m.add(x);
+        }
+        return Fixtures.city(m);
+    }
+
+    private RecommendationResult run(CustomPurpose custom) {
+        var request = new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL, List.of(p("가", "S0"), p("나", "S7")),
+                custom);
+        return service.recommend(request, city(), null);
+    }
+
+    @Test
+    void themeLimitsCandidatesToStationsWithThatKindOfStore() {
+        RecommendationResult r = run(new CustomPurpose("meat", "삼겹살", "DICTIONARY"));
+        List<Card> all = new ArrayList<>(r.recommendations());
+        all.addAll(r.nearbyRecommendations());
+        assertThat(all).isNotEmpty();
+        assertThat(all).extracting(Card::candidateAreaId).allMatch(id -> id.equals("S2") || id.equals("S5"));
+        assertThat(r.recommendations().getFirst().candidateAreaId()).isEqualTo("S5");
+        assertThat(r.recommendations().getFirst().metrics()).extracting(RecommendationResult.Metric::label)
+                .contains("반경 500m 고깃집");
+    }
+
+    @Test
+    void keywordPlacesComeFirstAndResultExplainsInterpretation() {
+        RecommendationResult r = run(new CustomPurpose("meat", "삼겹살", "DICTIONARY"));
+        Card first = r.recommendations().getFirst();
+        assertThat(first.visitCandidates().get(0).name()).isEqualTo("삼겹살집A");
+        assertThat(first.visitCandidates().get(1).name()).isEqualTo("삼겹살집B");
+        assertThat(r.customPurpose().themeLabel()).isEqualTo("고깃집");
+        assertThat(r.customPurpose().storeBasis()).isTrue();
+        assertThat(r.customPurpose().message()).contains("고깃집").contains("식사");
+        // 후보마다 한 번만 (두 보기에 겹쳐도)
+        int cards = (int) java.util.stream.Stream.concat(r.recommendations().stream(),
+                r.nearbyRecommendations().stream()).map(Card::candidateAreaId).distinct().count();
+        assertThat(keywordCalls.get()).isEqualTo(cards);
+    }
+
+    @Test
+    void unknownThemeCodeIsIgnoredAndNoCustomMeansNoKeywordSearch() {
+        RecommendationResult unknown = run(new CustomPurpose("nothing", null, "LLM"));
+        assertThat(unknown.customPurpose().themeCode()).isNull();
+        assertThat(unknown.recommendations()).isNotEmpty();
+        RecommendationResult plain = service.recommend(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0"), p("나", "S7"))), city(), null);
+        assertThat(plain.customPurpose()).isNull();
+        assertThat(keywordCalls.get()).isZero();
+    }
+
+    @Test
+    void storeBasisFalseThemeSearchesOnlyWithoutFiltering() {
+        RecommendationResult r = run(new CustomPurpose("activity", "방탈출", "DICTIONARY"));
+        assertThat(r.recommendations()).extracting(Card::candidateAreaId).contains("S6");
+        assertThat(r.customPurpose().storeBasis()).isFalse();
+        assertThat(r.recommendations().getFirst().visitCandidates().getFirst().name()).isEqualTo("방탈출집A");
+    }
+}

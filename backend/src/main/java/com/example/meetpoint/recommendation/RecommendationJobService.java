@@ -342,6 +342,13 @@ public class RecommendationJobService {
         }
         Map<String, Object> s = new java.util.LinkedHashMap<>();
         s.put("subpurposeCode", request.subpurposeCode().name());
+        if (request.customPurpose() != null) {
+            // 직접 입력 목적 (D-40): 원문·검색어는 남기지 않고 해석 방식과 테마 코드만
+            Map<String, Object> c = new java.util.LinkedHashMap<>();
+            c.put("themeCode", request.customPurpose().themeCode());
+            c.put("source", request.customPurpose().source());
+            s.put("customPurpose", c);
+        }
         s.put("participants", participants);
         s.put("coordinatesStored", false);
         return s;

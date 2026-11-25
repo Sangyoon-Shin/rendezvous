@@ -28,6 +28,15 @@ export async function fetchPurposes() {
 }
 
 /**
+ * 직접 입력한 모임 목적 해석 (D-40): 사전 → 사전에 없으면 AI. 글은 해석에만 쓰고 서버에 저장하지 않는다.
+ * { purpose, purposeLabel, themeCode, themeLabel, keyword, source, storeBasis, message }
+ */
+export async function interpretPurpose(text, selected) {
+  const { data } = await http.post('/api/prototype/purposes/interpret', { text, selected })
+  return data
+}
+
+/**
  * 동기 추천 (기준 결과 도구·디버깅용). 화면은 아래 비동기 작업을 쓴다.
  * @param {{ subpurposeCode: string, participants: Array<{nickname, origin: {label, lat, lng}, maxTravelMinutes, maxTransfers?, maxWalkingMinutes?}> }} request
  */
