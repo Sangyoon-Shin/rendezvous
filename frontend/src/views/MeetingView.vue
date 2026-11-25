@@ -206,10 +206,18 @@ onMounted(() => {
   load()
 })
 onBeforeUnmount(clearJob)
+
+// 직접 입력 목적 (D-40): "고깃집 · 식사"처럼 업종을 앞에
+const purposeText = computed(() => {
+  const m = meeting.value
+  if (!m) return ''
+  return m.customPurpose?.themeLabel ? `${m.customPurpose.themeLabel} · ${m.purposeLabel}` : m.purposeLabel
+})
 </script>
 
 <template>
-  <PageHeader :eyebrow="meeting ? meeting.purposeLabel + ' 모임' : '모임'" :title="meeting?.title || '모임'">
+  <PageHeader :eyebrow="meeting ? purposeText + ' 모임' : '모임'" :title="meeting?.title || '모임'">
+    <p v-if="meeting?.customPurpose" class="interpretation">{{ meeting.customPurpose.message }}</p>
     <p v-if="meeting">
       출발지는 {{ new Date(meeting.locationsDeleteAt).toLocaleDateString('ko-KR') }}에 자동으로 지워져요.
       다른 사람에게는 "○○역 근처"로만 보여요.
@@ -288,7 +296,7 @@ onBeforeUnmount(clearJob)
       <BaseAlert v-if="job?.result?.noCandidateWithinLimits" tone="error" :title="job.result.noCandidateWithinLimits.message" />
       <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
         :nearby-cards="job.result.nearbyRecommendations"
-        :purpose="meeting.purposeLabel" :data-as-of="job.result.versions?.dataAsOf"
+        :purpose="purposeText" :data-as-of="job.result.versions?.dataAsOf"
         :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null" />
       <ul v-else-if="job?.history?.candidates?.length" class="history">
         <li v-for="c in job.history.candidates.filter((x) => x.rank)" :key="c.stationGroupId">{{ c.rank }}. {{ c.name }}</li>

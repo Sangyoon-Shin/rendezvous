@@ -1,5 +1,7 @@
 package com.example.meetpoint.meeting;
 
+import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.CustomPurpose;
+
 import com.example.meetpoint.common.exception.BusinessException;
 import com.example.meetpoint.common.exception.ErrorCode;
 import java.sql.ResultSet;
@@ -35,7 +37,9 @@ public class MeetingRepository {
         this.tx = tm == null ? null : new TransactionTemplate(tm);
     }
 
-    public record Meeting(long id, String title, String subpurposeCode, Instant createdAt, Instant expiresAt) {
+    /** @param customPurpose 직접 입력 목적의 해석 결과 (D-40, 없으면 null). 원문은 저장하지 않는다 */
+    public record Meeting(long id, String title, String subpurposeCode, Instant createdAt, Instant expiresAt,
+                          CustomPurpose customPurpose) {
     }
 
     /** @param shareRoute 다른 참여자에게 이동 경로 공개 동의 (D-35) */
@@ -65,28 +69,37 @@ public class MeetingRepository {
     // ------------------------------------------------------------ 모임
 
     public long createMeeting(String shareHash, String hostHash, String title, String subpurposeCode, Instant expiresAt) {
+        return createMeeting(shareHash, hostHash, title, subpurposeCode, null, expiresAt);
+    }
+
+    public long createMeeting(String shareHash, String hostHash, String title, String subpurposeCode,
+                              CustomPurpose custom, Instant expiresAt) {
         GeneratedKeyHolder key = new GeneratedKeyHolder();
         jdbc().update(con -> {
             var ps = con.prepareStatement("""
-                    INSERT INTO meeting (share_token_hash, host_token_hash, title, subpurpose_code, expires_at)
-                    VALUES (?, ?, ?, ?, ?)""", new String[] {"id"});
+                    INSERT INTO meeting (share_token_hash, host_token_hash, title, subpurpose_code, expires_at,
+                        custom_theme_code, custom_keyword, custom_source)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
             ps.setString(1, shareHash);
             ps.setString(2, hostHash);
             ps.setString(3, title);
             ps.setString(4, subpurposeCode);
             ps.setTimestamp(5, Timestamp.from(expiresAt));
+            ps.setString(6, custom == null ? null : custom.themeCode());
+            ps.setString(7, custom == null ? null : custom.keyword());
+            ps.setString(8, custom == null ? null : custom.source());
             return ps;
         }, key);
         return key.getKey().longValue();
     }
 
     public Optional<Meeting> meetingByShareHash(String shareHash) {
-        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at FROM meeting WHERE share_token_hash = ?",
+        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at, custom_theme_code, custom_keyword, custom_source FROM meeting WHERE share_token_hash = ?",
                 (rs, i) -> meeting(rs), shareHash).stream().findFirst();
     }
 
     public Optional<Meeting> meetingById(long id) {
-        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at FROM meeting WHERE id = ?",
+        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at, custom_theme_code, custom_keyword, custom_source FROM meeting WHERE id = ?",
                 (rs, i) -> meeting(rs), id).stream().findFirst();
     }
 
@@ -108,14 +121,24 @@ public class MeetingRepository {
                     updated_at = now() WHERE id = ?""", title, subpurposeCode, id);
     }
 
+    /** 직접 입력 목적 해석을 바꾼다 (null 이면 지운다, D-40). */
+    public void updateCustomPurpose(long id, CustomPurpose custom) {
+        jdbc().update("""
+                UPDATE meeting SET custom_theme_code = ?, custom_keyword = ?, custom_source = ?, updated_at = now()
+                WHERE id = ?""", custom == null ? null : custom.themeCode(), custom == null ? null : custom.keyword(),
+                custom == null ? null : custom.source(), id);
+    }
+
     /** 모임 삭제: 참여자·원본 좌표·추천 기록까지 함께 (ON DELETE CASCADE). */
     public void deleteMeeting(long id) {
         jdbc().update("DELETE FROM meeting WHERE id = ?", id);
     }
 
     private static Meeting meeting(ResultSet rs) throws SQLException {
+        String source = rs.getString(8);
+        CustomPurpose custom = source == null ? null : new CustomPurpose(rs.getString(6), rs.getString(7), source);
         return new Meeting(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getTimestamp(4).toInstant(),
-                rs.getTimestamp(5).toInstant());
+                rs.getTimestamp(5).toInstant(), custom);
     }
 
     // ------------------------------------------------------------ 참여자

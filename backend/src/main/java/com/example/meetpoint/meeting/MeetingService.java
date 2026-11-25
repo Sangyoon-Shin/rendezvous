@@ -11,11 +11,14 @@ import com.example.meetpoint.meeting.MeetingDtos.CreateMeetingResponse;
 import com.example.meetpoint.meeting.MeetingDtos.JoinRequest;
 import com.example.meetpoint.meeting.MeetingDtos.JoinResponse;
 import com.example.meetpoint.meeting.MeetingDtos.MeetingView;
+import com.example.meetpoint.meeting.MeetingDtos.CustomPurposeView;
 import com.example.meetpoint.meeting.MeetingDtos.ParticipantView;
 import com.example.meetpoint.meeting.MeetingDtos.UpdateMeetingRequest;
 import com.example.meetpoint.meeting.MeetingDtos.UpdateParticipantRequest;
 import com.example.meetpoint.meeting.MeetingRepository.Meeting;
 import com.example.meetpoint.meeting.MeetingRepository.Participant;
+import com.example.meetpoint.purpose.CustomPurposeDictionary;
+import com.example.meetpoint.purpose.PurposeInterpreter;
 import com.example.meetpoint.purpose.Subpurpose;
 import com.example.meetpoint.recommendation.Origins;
 import com.example.meetpoint.recommendation.RecommendationJobService;
@@ -59,13 +62,22 @@ public class MeetingService {
     private final RateLimiter rateLimiter;
     private final Clock clock;
 
+    private final CustomPurposeDictionary dictionary;
+
+    @org.springframework.beans.factory.annotation.Autowired
     public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
-                          RateLimiter rateLimiter) {
+                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary) {
         this.repo = repo;
         this.stations = stations;
         this.jobs = jobs;
         this.rateLimiter = rateLimiter;
+        this.dictionary = dictionary;
         this.clock = Clock.systemUTC();
+    }
+
+    public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
+                          RateLimiter rateLimiter) {
+        this(repo, stations, jobs, rateLimiter, new CustomPurposeDictionary());
     }
 
     // ------------------------------------------------------------ 모임
@@ -76,7 +88,7 @@ public class MeetingService {
         String host = Tokens.newToken();
         Instant now = clock.instant();
         long id = repo.createMeeting(Tokens.hash(share), Tokens.hash(host), blankToNull(req.title()),
-                req.subpurposeCode().name(), now.plus(LOCATION_RETENTION));
+                req.subpurposeCode().name(), knownTheme(req.customPurpose()), now.plus(LOCATION_RETENTION));
         Meeting m = repo.meetingById(id).orElseThrow();
         return new CreateMeetingResponse(share, host, view(m, true, null));
     }
@@ -95,6 +107,9 @@ public class MeetingService {
         requireHost(m, authorization);
         repo.updateMeeting(m.id(), blankToNull(req.title()),
                 req.subpurposeCode() == null ? null : req.subpurposeCode().name());
+        if (req.subpurposeCode() != null) {
+            repo.updateCustomPurpose(m.id(), knownTheme(req.customPurpose()));   // 목적을 바꾸면 해석도 새로 (D-40)
+        }
         return view(repo.meetingById(m.id()).orElseThrow(), true, null);
     }
 
@@ -187,7 +202,8 @@ public class MeetingService {
                     p.maxTravelMinutes(), p.maxTransfers(), p.maxWalkingMinutes(),
                     TransitPreference.valueOf(p.preference())));
         }
-        var request = new PrototypeRecommendationRequest(Subpurpose.valueOf(m.subpurposeCode()), input);
+        var request = new PrototypeRecommendationRequest(Subpurpose.valueOf(m.subpurposeCode()), input,
+                m.customPurpose());
         var ref = new RecommendationJobService.MeetingRef(m.id(), ps.stream().map(Participant::id).toList(),
                 ps.stream().map(Participant::version).toList());
         JobView job = jobs.start(request, method, ref);
@@ -263,7 +279,7 @@ public class MeetingService {
         return new RecommendationResult(r.status(), r.subpurposeCode(), r.versions(),
                 hideCards(r.recommendations(), visible), r.commonSummary(), r.noCandidateWithinLimits(), r.warnings(),
                 r.usage(), r.midpoint(), r.nearbyRecommendations() == null ? null
-                        : hideCards(r.nearbyRecommendations(), visible));
+                        : hideCards(r.nearbyRecommendations(), visible), r.customPurpose());
     }
 
     private static List<RecommendationResult.Card> hideCards(List<RecommendationResult.Card> in, Set<String> visible) {
@@ -319,7 +335,37 @@ public class MeetingService {
     private MeetingView view(Meeting m, boolean host, Long me) {
         List<ParticipantView> ps = repo.participants(m.id()).stream().map(p -> participantView(p, me)).toList();
         return new MeetingView(m.title(), m.subpurposeCode(), Subpurpose.valueOf(m.subpurposeCode()).label(),
-                m.createdAt(), m.expiresAt(), ps, repo.latestRecommendationId(m.id()).orElse(null), host, me);
+                m.createdAt(), m.expiresAt(), ps, repo.latestRecommendationId(m.id()).orElse(null), host, me,
+                customView(m));
+    }
+
+    /** 사전에 없는 테마 코드는 지운다 (검색어·방식은 둔다). */
+    private PrototypeRecommendationRequest.CustomPurpose knownTheme(PrototypeRecommendationRequest.CustomPurpose c) {
+        if (c == null) {
+            return null;
+        }
+        String theme = dictionary.theme(c.themeCode()).map(CustomPurposeDictionary.Theme::code).orElse(null);
+        String keyword = c.keyword() == null || c.keyword().isBlank() ? null : c.keyword().trim();
+        String source = c.source() == null ? PurposeInterpreter.Source.FALLBACK.name() : c.source();
+        return new PrototypeRecommendationRequest.CustomPurpose(theme, keyword, source);
+    }
+
+    private CustomPurposeView customView(Meeting m) {
+        PrototypeRecommendationRequest.CustomPurpose c = m.customPurpose();
+        if (c == null) {
+            return null;
+        }
+        var theme = dictionary.theme(c.themeCode()).orElse(null);
+        PurposeInterpreter.Source source;
+        try {
+            source = PurposeInterpreter.Source.valueOf(c.source());
+        } catch (IllegalArgumentException e) {
+            source = PurposeInterpreter.Source.FALLBACK;
+        }
+        String message = new PurposeInterpreter.Interpretation(Subpurpose.valueOf(m.subpurposeCode()), theme,
+                c.keyword(), source).message();
+        return new CustomPurposeView(theme == null ? null : theme.code(), theme == null ? null : theme.label(),
+                c.keyword(), source.name(), message);
     }
 
     private static ParticipantView participantView(Participant p, Long me) {

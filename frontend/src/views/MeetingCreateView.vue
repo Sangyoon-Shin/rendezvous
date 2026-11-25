@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { createMeeting } from '@/api/meetingApi'
-import { fetchPurposes } from '@/api/prototypeApi'
+import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
 import { saveTokens } from '@/stores/meetingTokens'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -15,6 +15,8 @@ import PageHeader from '@/components/base/PageHeader.vue'
 const purposes = ref([])
 const purpose = ref('DINING_MEAL')
 const title = ref('')
+// 직접 입력 목적 (D-40): 만들기 전에 해석하고, 모임에는 해석 결과만 저장한다 (원문은 보내지 않음)
+const customText = ref('')
 const loading = ref(false)
 const error = ref(null)
 const created = ref(null)
@@ -35,7 +37,17 @@ async function submit() {
   loading.value = true
   error.value = null
   try {
-    const r = await createMeeting({ subpurposeCode: purpose.value, title: title.value.trim() || null })
+    const text = customText.value.trim()
+    const interpretation = text ? await interpretPurpose(text, purpose.value) : null
+    const r = await createMeeting({
+      subpurposeCode: interpretation?.purpose ?? purpose.value,
+      title: title.value.trim() || null,
+      customPurpose: interpretation && {
+        themeCode: interpretation.themeCode,
+        keyword: interpretation.keyword,
+        source: interpretation.source,
+      },
+    })
     saveTokens(r.shareToken, { hostToken: r.hostToken })
     created.value = r
   } catch (e) {
@@ -43,6 +55,10 @@ async function submit() {
   } finally {
     loading.value = false
   }
+}
+
+function sourceTag(source) {
+  return source === 'LLM' ? 'AI 해석' : source === 'DICTIONARY' ? '입력 해석' : '해석 못 함'
 }
 
 async function copy(text, which) {
@@ -66,6 +82,21 @@ async function copy(text, which) {
     <fieldset class="plain">
       <legend>모임 목적</legend>
       <ChoiceCards v-model="purpose" name="purpose" :options="purposes" />
+      <FormField
+        class="custom-purpose"
+        label="직접 입력 (선택)"
+        for="meeting-custom-purpose"
+        hint="입력하면 위 선택보다 먼저 봐요. 글은 목적을 알아내는 데만 쓰고, 모임에는 해석 결과만 저장해요. 사전에 없는 말은 AI가 해석해요."
+      >
+        <input
+          id="meeting-custom-purpose"
+          v-model="customText"
+          type="text"
+          maxlength="40"
+          autocomplete="off"
+          placeholder="예: 삼겹살, 코인노래방, 조용한 와인바, 방탈출"
+        />
+      </FormField>
     </fieldset>
     <FormField label="모임 이름 (선택)" for="meeting-title">
       <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="예: 금요일 저녁" />
@@ -76,6 +107,10 @@ async function copy(text, which) {
   </BasePanel>
 
   <BasePanel v-else padding="lg" title="모임을 만들었어요">
+    <p v-if="created.meeting.customPurpose" class="interpretation" role="status">
+      <span class="interpretation__tag">{{ sourceTag(created.meeting.customPurpose.source) }}</span>
+      {{ created.meeting.customPurpose.message }}
+    </p>
     <FormField label="공유 링크 — 참여자에게 보내세요" for="share-url">
       <div class="copy-row">
         <input id="share-url" type="text" readonly :value="shareUrl" />
@@ -94,6 +129,25 @@ async function copy(text, which) {
 </template>
 
 <style scoped>
+.custom-purpose {
+  margin-top: var(--space-3);
+}
+.interpretation {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.interpretation__tag {
+  font-size: var(--font-xs);
+  font-weight: 800;
+  color: var(--color-accent-text);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 var(--space-2);
+}
 .gap {
   margin-bottom: var(--space-4);
 }

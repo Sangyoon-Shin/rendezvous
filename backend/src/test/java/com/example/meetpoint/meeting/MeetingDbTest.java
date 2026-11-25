@@ -57,6 +57,7 @@ class MeetingDbTest {
     /** 추천을 바로 끝내지 않고 신호를 기다리는 가짜 계산. 각자 경로 구간 하나를 돌려준다. */
     static final class FakeRecommendation extends PrototypeRecommendationService {
         final CountDownLatch release = new CountDownLatch(1);
+        volatile PrototypeRecommendationRequest last;
 
         FakeRecommendation(StationDataRepository s) {
             super(s, null, null, new RecommendationProperties("서울", "kakao", 40, 50, 5), null);
@@ -70,6 +71,7 @@ class MeetingDbTest {
         @Override
         public RecommendationResult recommend(PrototypeRecommendationRequest request, boolean midpoint,
                                               RecommendationProgress progress) {
+            last = request;
             try {
                 release.await(5, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
@@ -227,6 +229,38 @@ class MeetingDbTest {
         s.delete(m.shareToken(), bearer(m.hostToken()));
         assertThatThrownBy(() -> s.get(m.shareToken(), null))
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    @Test
+    void customPurposeInterpretationIsStoredWithoutTextAndUsedForRecommendation() {
+        assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM information_schema.columns "
+                + "WHERE table_name = 'meeting' AND column_name = 'custom_source')", Boolean.class)), "V10 미적용");
+        MeetingService s = service();
+        var custom = new PrototypeRecommendationRequest.CustomPurpose("meat", "삼겹살", "DICTIONARY");
+        var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, null, custom), "10.0.2.1");
+        created.add(m.shareToken());
+        assertThat(m.meeting().customPurpose().themeLabel()).isEqualTo("고깃집");
+        assertThat(m.meeting().customPurpose().message()).isEqualTo("고깃집 · 식사 기준으로 찾을게요.");
+        assertThat(jdbc.queryForMap("SELECT custom_theme_code, custom_keyword, custom_source FROM meeting "
+                + "WHERE share_token_hash = ?", Tokens.hash(m.shareToken())))
+                .containsEntry("custom_theme_code", "meat").containsEntry("custom_keyword", "삼겹살")
+                .containsEntry("custom_source", "DICTIONARY");
+
+        s.join(m.shareToken(), new JoinRequest("가", null, station("강남"), null, null, null, null), "10.0.2.2");
+        s.join(m.shareToken(), new JoinRequest("나", null, station("홍대입구"), null, null, null, null), "10.0.2.3");
+        s.recommend(m.shareToken(), bearer(m.hostToken()), RecommendationJobService.Method.PURPOSE_FIT);
+        fake.release.countDown();
+        await().atMost(Duration.ofSeconds(5)).until(() -> fake.last != null);
+        assertThat(fake.last.customPurpose()).isEqualTo(custom);
+
+        // 목적을 바꾸며 해석을 보내지 않으면 지운다. 모르는 테마 코드는 버린다
+        s.update(m.shareToken(), bearer(m.hostToken()), new MeetingDtos.UpdateMeetingRequest(Subpurpose.CAFE_TALK, null));
+        assertThat(s.get(m.shareToken(), null).customPurpose()).isNull();
+        s.update(m.shareToken(), bearer(m.hostToken()), new MeetingDtos.UpdateMeetingRequest(Subpurpose.CAFE_TALK, null,
+                new PrototypeRecommendationRequest.CustomPurpose("unknown", "독서실", "LLM")));
+        var view = s.get(m.shareToken(), null).customPurpose();
+        assertThat(view.themeCode()).isNull();
+        assertThat(view.keyword()).isEqualTo("독서실");
     }
 
     @Test

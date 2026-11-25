@@ -1,6 +1,7 @@
 package com.example.meetpoint.meeting;
 
 import com.example.meetpoint.purpose.Subpurpose;
+import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.CustomPurpose;
 import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.Origin;
 import com.example.meetpoint.transit.preference.TransitPreference;
 import jakarta.validation.Valid;
@@ -18,10 +19,35 @@ public final class MeetingDtos {
     private MeetingDtos() {
     }
 
-    public record CreateMeetingRequest(@NotNull Subpurpose subpurposeCode, @Size(max = 40) String title) {
+    /**
+     * @param customPurpose 직접 입력 목적의 해석 결과 (D-40, POST /api/prototype/purposes/interpret). 원문은 받지 않는다.
+     *                      subpurposeCode 에는 해석된 목적을 넣어 보낸다
+     */
+    public record CreateMeetingRequest(@NotNull Subpurpose subpurposeCode, @Size(max = 40) String title,
+                                       @Valid CustomPurpose customPurpose) {
+
+        public CreateMeetingRequest(Subpurpose subpurposeCode, String title) {
+            this(subpurposeCode, title, null);
+        }
     }
 
-    public record UpdateMeetingRequest(Subpurpose subpurposeCode, @Size(max = 40) String title) {
+    /** 목적(subpurposeCode)을 바꾸면 직접 입력 해석은 customPurpose 로 새로 받고, 비우면 지운다. */
+    public record UpdateMeetingRequest(Subpurpose subpurposeCode, @Size(max = 40) String title,
+                                       @Valid CustomPurpose customPurpose) {
+
+        public UpdateMeetingRequest(Subpurpose subpurposeCode, String title) {
+            this(subpurposeCode, title, null);
+        }
+    }
+
+    /**
+     * 모임의 직접 입력 목적 (D-40). 원문은 없다.
+     *
+     * @param themeLabel 업종 테마 이름 (없으면 null)
+     * @param message    화면 안내 문장
+     */
+    public record CustomPurposeView(String themeCode, String themeLabel, String keyword, String source,
+                                    String message) {
     }
 
     /**
@@ -97,7 +123,7 @@ public final class MeetingDtos {
      */
     public record MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
                               Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
-                              boolean host, Long myParticipantId) {
+                              boolean host, Long myParticipantId, CustomPurposeView customPurpose) {
     }
 
     /** 모임 생성 응답: 토큰은 이때 한 번만 준다 (DB 에는 해시만). */
