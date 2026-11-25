@@ -1,7 +1,7 @@
 # 작업 기록 (WORKLOG)
 
 작업 단위마다 **무엇을 했는지, 왜 그렇게 정했는지, 남은 것**을 적는다. 최신 항목이 위에 온다.
-설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 임시 결정은 [stage1-decisions.md](stage1-decisions.md), 데이터 품질은 [graph/](graph/) 리포트를 본다.
+설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 임시 결정은 [stage1-decisions.md](stage1-decisions.md), 데이터 품질은 [graph/](graph/) 리포트를 본다. 사용자 요구사항별 처리 결과는 [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## 현재 상태 (2026-11-24)
 
