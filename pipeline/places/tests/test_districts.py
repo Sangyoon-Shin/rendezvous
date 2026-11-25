@@ -92,5 +92,44 @@ class ZoneTest(unittest.TestCase):
         self.assertEqual(dd.cell_label(collections.Counter({"restaurant": 10}), base), "restaurant")
 
 
+def district(stores: int, zones: list[dict], mix: dict | None = None, tags=("대형 번화가",), specialties=()) -> dict:
+    return {"stores": stores, "rank": 3, "tags": list(tags), "zones": zones, "specialties": list(specialties),
+            "mix": mix or {"restaurant": 63, "bar": 11, "cafe": 17, "play": 9}}
+
+
+def zone(kind: str, stores: int, roads=("가로", "나로"), small=("요리 주점", "생맥주 전문")) -> dict:
+    return {"kind": kind, "stores": stores, "roads": list(roads), "topSmall": list(small)}
+
+
+class DescribeTest(unittest.TestCase):
+
+    def test_particle_by_final_consonant(self):
+        self.assertTrue(dd.has_final("오락장"))
+        self.assertFalse(dd.has_final("노래방"[:2]))   # '노래' — 받침 없음
+        self.assertFalse(dd.has_final("PC"))
+
+    def test_bar_and_cafe_zones_suit_both(self):
+        d = district(1000, [zone("bar", 200), zone("cafe", 150, small=("카페", "빵/도넛"))])
+        text = dd.describe(d)
+        self.assertIn("술자리·카페 모임 모두 맞다", text)
+        self.assertIn("요리주점, 호프집 위주 술집 구역(200곳)", text)
+        self.assertTrue(text.startswith("상가 1,000곳(수도권 3위)의 대형 번화가다."))
+
+    def test_small_zone_is_not_evidence(self):
+        # 술집 구역 40곳은 상권(1,500곳)의 5%·60곳 미만 → 쓰임새 근거가 아님, 술집 비율도 낮음
+        d = district(1500, [zone("bar", 40), zone("cafe", 300, small=("카페",))],
+                     mix={"restaurant": 70, "bar": 6, "cafe": 22, "play": 2})
+        self.assertIn("술집이 적어 식사·카페 모임에 더 맞다", dd.describe(d))
+
+    def test_play_zone_adds_second_round(self):
+        d = district(800, [zone("bar", 150), zone("play", 200, small=("노래방",))],
+                     mix={"restaurant": 60, "bar": 14, "cafe": 16, "play": 10})
+        self.assertIn("2차로 갈 노래방·오락장 같은 놀거리 구역도 있다.", dd.describe(d))
+
+    def test_small_district_wording(self):
+        d = district(200, [], tags=())
+        self.assertTrue(dd.describe(d).startswith("상가 200곳(수도권 3위)의 작은 상권이다."))
+
+
 if __name__ == "__main__":
     unittest.main()

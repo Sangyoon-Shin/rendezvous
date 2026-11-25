@@ -279,6 +279,80 @@ def tags_of(d: dict, size_rank_pct: float, base: dict) -> list[str]:
     return tags
 
 
+# ---------------------------------------------------------------- 특징 설명
+
+USE_ZONE_MIN, USE_ZONE_SHARE = 60, 0.05   # 쓰임새 문장의 근거 구역: 60곳 이상이면서 상권의 5% 이상
+ZONE_NOUN = {"bar": "술집 구역", "cafe": "카페 구역", "play": "놀거리 구역", "restaurant": "식당 구역"}
+SMALL_SHORT = {"요리 주점": "요리주점", "생맥주 전문": "호프집", "기타 오락장": "오락장", "전자 게임장": "게임장",
+               "기타 오락관련 서비스업": "기타 오락 서비스", "빵/도넛": "빵집", "아이스크림/빙수": "빙수",
+               "백반/한정식": "백반·한정식", "돼지고기 구이/찜": "고깃집", "김밥/만두/분식": "분식",
+               "일식 회/초밥": "회·초밥", "국/탕/찌개류": "국밥·찌개", "국수/칼국수": "국수", "떡/한과": "떡집"}
+
+
+def short(small: str) -> str:
+    return SMALL_SHORT.get(small, small)
+
+
+def has_final(word: str) -> bool:
+    """마지막 글자에 받침이 있는지 (조사 이/가 고르기). 한글이 아니면 받침 없음으로 본다."""
+    c = word[-1:] if word else ""
+    return "가" <= c <= "힣" and (ord(c) - 0xAC00) % 28 != 0
+
+
+def describe(d: dict) -> str:
+    """나눈 구역을 바탕으로 상권 특징을 문장으로 (규칙 기반, 수치는 공공 상가 데이터 기준).
+
+    1문장: 규모와 전체 성격 · 2문장: 구역별 위치와 주력 업종 · 3문장: 모임에 쓰는 법 · 4문장: 특화 업종
+    """
+    size = "대형 번화가" if "대형 번화가" in d["tags"] else ("중형 번화가" if "중형 번화가" in d["tags"] else "작은 상권")
+    traits = [t for t, k in (("술집 비중이 높은", "술자리 강함"), ("카페가 많은", "카페 많음"),
+                             ("노래방·오락장 같은 놀거리가 많은", "2차 놀거리 많음")) if k in d["tags"]]
+    head = f"상가 {d['stores']:,}곳(수도권 {d['rank']}위)의 " + (", ".join(traits) + " " if traits else "") + size + ("이다." if has_final(size) else "다.")
+
+    # 같은 성격 구역은 하나로 묶어 큰 길 이름과 주력 업종을 모은다 (식당 구역은 가장 큰 하나만)
+    merged: dict[str, dict] = {}
+    for z in d["zones"]:
+        m = merged.setdefault(z["kind"], {"stores": 0, "roads": [], "small": []})
+        if z["kind"] == "restaurant" and m["stores"]:
+            continue
+        m["stores"] += z["stores"]
+        m["roads"] += [r for r in z["roads"][:2] if r not in m["roads"]]
+        m["small"] += [x for x in z["topSmall"][:2] if x not in m["small"]]
+    order = [k for k in ("bar", "play", "cafe", "restaurant") if k in merged]
+    parts = [f"{'·'.join(merged[k]['roads'][:2])} 쪽은 {', '.join(short(x) for x in merged[k]['small'][:2])} 위주 "
+             f"{ZONE_NOUN[k]}({merged[k]['stores']}곳)" for k in order]
+    if len(parts) >= 2:
+        zones = ", ".join(parts[:-1]) + ", " + parts[-1] + "이다."
+    elif parts:
+        zones = parts[0] + "이 중심이고 나머지는 업종이 섞여 있다."
+    else:
+        zones = "뚜렷하게 나뉜 구역 없이 업종이 고르게 섞여 있다."
+
+    # 모임 쓰임새는 충분히 큰 구역만 근거로 (작은 구역 하나로 '술자리 모두 맞다' 고 하지 않게)
+    enough = max(USE_ZONE_MIN, USE_ZONE_SHARE * d["stores"])
+    has = {k for k, m in merged.items() if m["stores"] >= enough}
+    if {"bar", "cafe"} <= has:      # 문장 줄기 (끝에 '다.' 또는 '고, …' 를 붙인다)
+        use = "식사 뒤 술집 구역이나 카페 구역으로 걸어서 옮기기 좋아 술자리·카페 모임 모두 맞"
+    elif "bar" in has:   # 카페 구역이 없을 때: 카페가 평균만큼 있으면 '퍼져 있다', 적으면 '폭이 좁다'
+        use = ("술자리 모임에 맞고, 카페는 한곳에 모이지 않고 상권 곳곳에 퍼져 있" if d["mix"]["cafe"] >= 15
+               else "술자리 모임에 맞지만 카페가 적어 카페 모임이면 고르는 폭이 좁")
+    elif "cafe" in has:
+        use = ("식사·카페 모임에 맞고, 술집은 한곳에 모이지 않고 상권 곳곳에 퍼져 있" if d["mix"]["bar"] >= 10
+               else "술집이 적어 식사·카페 모임에 더 맞")
+    elif d["mix"]["bar"] >= 13:
+        use = "술집이 상권 전체에 퍼져 있어 술자리 모임에 쓸 만하"
+    else:
+        use = "식사 위주 모임에 맞"
+    use += "고, 2차로 갈 노래방·오락장 같은 놀거리 구역도 있다." if "play" in has else "다."
+
+    spec = ""
+    if d["specialties"]:
+        sp = d["specialties"][0]
+        name = short(sp["small"])
+        spec = f" {name}{'이' if has_final(name) else '가'} 수도권 상권 평균보다 {sp['lq']}배 많다."
+    return f"{head} {zones} {use}{spec}"
+
+
 # ---------------------------------------------------------------- 전체
 
 def build() -> dict:
@@ -336,6 +410,7 @@ def build() -> dict:
         d["rank"], d["sizePct"] = rank + 1, round(100 * (n - rank) / n, 1)
         d["tags"] = tags_of(d, d["sizePct"], base)
         d["total"] = n
+        d["description"] = describe(d)
     return {"generatedAt": datetime.now().isoformat(timespec="seconds"),
             "params": {"cellM": CELL_M, "dense": DENSE, "minStores": MIN_STORES, "splitCells": SPLIT_CELLS,
                        "splitStep": SPLIT_STEP, "stationLinkM": STATION_LINK_M, "zoneLq": ZONE_LQ,
@@ -362,6 +437,7 @@ def fmt_district(d: dict) -> list[str]:
     st = ", ".join(f"{s['name']} {s['walkMin']}분" for s in d["stations"]) or "없음 (버스만)"
     sp = ", ".join(f"{s['small']} ×{s['lq']}" for s in d["specialties"]) or "-"
     lines = [f"**{d['name']}** — 상가 {d['stores']}곳 · {d['areaKm2']}km² · 규모 {d['rank']}위/{d['total']}",
+             f"- 특징: {d['description']}",
              f"- 태그: {', '.join(d['tags']) or '-'}",
              f"- 업종 비율(식당/술/카페/놀거리 %): {d['mix']['restaurant']}/{d['mix']['bar']}/{d['mix']['cafe']}/{d['mix']['play']}",
              f"- 특화 업종(수도권 상권 평균 대비 배수): {sp}",
@@ -409,6 +485,9 @@ def report(m: dict) -> str:
         lines.append(f"| {i} | {d['name']} | {d['stores']} | {d['areaKm2']} | "
                      f"{d['mix']['restaurant']}/{d['mix']['bar']}/{d['mix']['cafe']}/{d['mix']['play']} | "
                      f"{len(d['zones'])} | {', '.join(d['tags'])} |")
+    lines += ["", "## 상권별 특징 (큰 상권 50)", ""]
+    for d in ds[:50]:
+        lines.append(f"- **{d['name']}** — {d['description']}")
     lines.append("")
     return "\n".join(lines)
 
