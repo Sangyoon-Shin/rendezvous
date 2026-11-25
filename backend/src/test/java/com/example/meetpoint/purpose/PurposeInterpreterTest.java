@@ -95,12 +95,44 @@ class PurposeInterpreterTest {
     }
 
     @Test
+    void llmKeywordOutsideThemeIsReplacedByThemeWord() {
+        Interpretation i = withLlm(new PurposeLlm.Answer("SOCIAL_GENERAL", "sports", "실내 운동"))
+                .interpret("비 오는 날 몸 쓰는 거", Subpurpose.DINING_MEAL);
+        assertThat(i.theme().code()).isEqualTo("sports");
+        assertThat(i.keyword()).isEqualTo("당구");
+        Interpretation inTheme = withLlm(new PurposeLlm.Answer("SOCIAL_GENERAL", "sports", "볼링"))
+                .interpret("비 오는 날 몸 쓰는 거", Subpurpose.DINING_MEAL);
+        assertThat(inTheme.keyword()).isEqualTo("볼링");
+    }
+
+    @Test
+    void llmKeywordOnlyKeepsSelectedPurposeWithThatKeyword() {
+        Interpretation i = withLlm(new PurposeLlm.Answer(null, null, "독서실"))
+                .interpret("조용히 책 읽을 곳", Subpurpose.CAFE_TALK);
+        assertThat(i.source()).isEqualTo(Source.LLM);
+        assertThat(i.purpose()).isEqualTo(Subpurpose.CAFE_TALK);
+        assertThat(i.theme()).isNull();
+        assertThat(i.keyword()).isEqualTo("독서실");
+        assertThat(i.message()).isEqualTo("카페·대화 기준으로 고르고 '독서실'로 가게를 찾을게요.");
+        assertThat(withLlm(new PurposeLlm.Answer(null, null, null)).interpret("아무 말", Subpurpose.CAFE_TALK)
+                .source()).isEqualTo(Source.FALLBACK);
+    }
+
+    @Test
+    void particleFollowsLastSyllable() {
+        assertThat(PurposeInterpreter.ro("독서실")).isEqualTo("로");     // ㄹ 받침
+        assertThat(PurposeInterpreter.ro("클라이밍")).isEqualTo("으로");
+        assertThat(PurposeInterpreter.ro("카페")).isEqualTo("로");
+        assertThat(PurposeInterpreter.ro("vr")).isEqualTo("로");
+    }
+
+    @Test
     void fallbackUsesSelectedPurposeAndShortTextAsKeyword() {
         PurposeInterpreter none = new PurposeInterpreter(dictionary, null);
         Interpretation shortText = none.interpret("클라이밍", Subpurpose.SOCIAL_GENERAL);
         assertThat(shortText.source()).isEqualTo(Source.FALLBACK);
         assertThat(shortText.keyword()).isEqualTo("클라이밍");
-        assertThat(shortText.message()).contains("친목 기준").contains("'클라이밍'");
+        assertThat(shortText.message()).contains("친목 기준").contains("'클라이밍'으로");
         Interpretation longText = none.interpret("오랜만에 다 같이 모여서 근황 나누기 좋은 곳", Subpurpose.CAFE_TALK);
         assertThat(longText.keyword()).isNull();
         assertThat(longText.purpose()).isEqualTo(Subpurpose.CAFE_TALK);

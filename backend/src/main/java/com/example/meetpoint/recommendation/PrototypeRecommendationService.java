@@ -454,8 +454,15 @@ public class PrototypeRecommendationService {
         List<Card> cards = new ArrayList<>();
         for (int c = 0; c < ranked.size(); c++) {
             Passed<Trip[]> p = ranked.get(c);
-            List<RecommendationResult.VisitCandidate> visits = visits(keywordOf.apply(p.area()),
+            List<Place> keywordPlaces = keywordOf.apply(p.area());
+            List<RecommendationResult.VisitCandidate> visits = visits(keywordPlaces,
                     benefits.get(c).evidence(), inputs.get(c).places(), purpose);
+            if (fit.keyword() != null && keywordPlaces.isEmpty()
+                    && warnings.stream().noneMatch(w -> "KEYWORD_PLACE_NOT_FOUND".equals(w.code())
+                    && p.area().id().equals(w.candidateAreaId()))) {
+                warnings.add(new Warning("KEYWORD_PLACE_NOT_FOUND", p.area().name() + ": '" + fit.keyword()
+                        + "' 가게를 근처에서 찾지 못해 목적에 맞는 다른 가게를 보여 드려요.", p.area().id()));
+            }
             if (visits.isEmpty() && warnings.stream().noneMatch(w -> "PLACE_NOT_FOUND".equals(w.code())
                     && p.area().id().equals(w.candidateAreaId()))) {
                 warnings.add(new Warning("PLACE_NOT_FOUND", p.area().name() + ": 방문 후보 가게를 불러오지 못했어요.",

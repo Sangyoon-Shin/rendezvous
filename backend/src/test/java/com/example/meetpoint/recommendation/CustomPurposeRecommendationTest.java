@@ -105,6 +105,19 @@ class CustomPurposeRecommendationTest {
     }
 
     @Test
+    void cardWithoutKeywordPlacesGetsNotice() {
+        var noKeyword = new PrototypeRecommendationService(null, null, Fixtures.places(), props);   // 검색어 검색은 빈 목록
+        var request = new PrototypeRecommendationRequest(Subpurpose.SOCIAL_GENERAL, List.of(p("가", "S0"), p("나", "S7")),
+                new CustomPurpose("activity", "방탈출", "LLM"));
+        RecommendationResult r = noKeyword.recommend(request, city(), null);
+        var misses = r.warnings().stream().filter(w -> w.code().equals("KEYWORD_PLACE_NOT_FOUND")).toList();
+        assertThat(misses).isNotEmpty();
+        assertThat(misses).extracting(RecommendationResult.Warning::candidateAreaId).doesNotHaveDuplicates();
+        assertThat(misses.getFirst().message()).contains("'방탈출' 가게를 근처에서 찾지 못해");
+        assertThat(r.recommendations().getFirst().visitCandidates()).isNotEmpty();   // 다른 가게는 보여 준다
+    }
+
+    @Test
     void storeBasisFalseThemeSearchesOnlyWithoutFiltering() {
         RecommendationResult r = run(new CustomPurpose("activity", "방탈출", "DICTIONARY"));
         assertThat(r.recommendations()).extracting(Card::candidateAreaId).contains("S6");

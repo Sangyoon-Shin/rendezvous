@@ -40,13 +40,25 @@ public class PurposeInterpreter {
         /** 화면 안내 문장. 원문은 넣지 않는다. */
         public String message() {
             String basis = theme != null ? theme.label() + " · " + purpose.label() + " 기준" : purpose.label() + " 기준";
+            String search = theme == null && keyword != null ? "으로 고르고 '" + keyword + "'" + ro(keyword) + " 가게를 찾을게요."
+                    : "으로 찾을게요.";
             return switch (source) {
-                case DICTIONARY -> basis + "으로 찾을게요.";
-                case LLM -> basis + "으로 찾을게요. (AI 해석)";
+                case DICTIONARY -> basis + search;
+                case LLM -> basis + search;   // AI 해석 표시는 화면 태그로
                 case FALLBACK -> "정확히 맞는 기준이 없어 " + purpose.label() + " 기준으로 고르고, "
-                        + (keyword != null ? "'" + keyword + "'로 가게를 찾을게요." : "목적에 맞는 가게를 보여 드릴게요.");
+                        + (keyword != null ? "'" + keyword + "'" + ro(keyword) + " 가게를 찾을게요." : "목적에 맞는 가게를 보여 드릴게요.");
             };
         }
+    }
+
+    /** 받침이 있으면 "으로", 없거나 ㄹ 받침이면 "로" (영문·숫자는 "로"). */
+    static String ro(String word) {
+        char last = word.charAt(word.length() - 1);
+        if (last < 0xAC00 || last > 0xD7A3) {
+            return "로";
+        }
+        int finalConsonant = (last - 0xAC00) % 28;
+        return finalConsonant == 0 || finalConsonant == 8 ? "로" : "으로";
     }
 
     private final CustomPurposeDictionary dictionary;
@@ -83,7 +95,9 @@ public class PurposeInterpreter {
         return new Interpretation(fallback, null, keyword, Source.FALLBACK);
     }
 
-    /** LLM 답에서 목록에 있는 값만 쓴다. 쓸 값이 하나도 없으면 null. */
+    /**
+     * LLM 답에서 목록에 있는 값만 쓴다. 목적·테마 없이 검색어만 맞으면 고른 목적 + 그 검색어. 쓸 값이 하나도 없으면 null.
+     */
     Interpretation validate(PurposeLlm.Answer a, Subpurpose fallback) {
         Subpurpose purpose = null;
         if (a.purpose() != null) {
@@ -95,13 +109,14 @@ public class PurposeInterpreter {
         }
         Theme theme = dictionary.theme(a.theme()).orElse(null);
         String keyword = a.keyword() != null && KEYWORD.matcher(a.keyword()).matches() ? a.keyword().trim() : null;
-        if (purpose == null && theme == null) {
+        if (purpose == null && theme == null && keyword == null) {
             return null;
         }
         if (purpose == null) {
-            purpose = theme.base();
+            purpose = theme != null ? theme.base() : fallback;
         }
-        if (keyword == null && theme != null) {
+        // 테마가 있으면 검색어는 그 테마의 사전 낱말일 때만 (예: "실내 운동"은 헬스장까지 찾으므로 테마 대표 낱말로)
+        if (theme != null && (keyword == null || dictionary.match(keyword).theme() != theme)) {
             keyword = theme.keywords().getFirst();
         }
         return new Interpretation(purpose, theme, keyword, Source.LLM);

@@ -69,7 +69,13 @@ const result = computed(() => comparisonGroup.value?.value ?? store.result)
 const error = computed(() => comparisonGroup.value?.reason ?? store.error)
 const cards = computed(() => result.value?.recommendations ?? [])
 const estimatedWarning = computed(() => result.value?.warnings?.find((w) => w.code === 'TRAVEL_ESTIMATED'))
-const otherWarnings = computed(() => (result.value?.warnings ?? []).filter((w) => w.code !== 'TRAVEL_ESTIMATED'))
+const otherWarnings = computed(() =>
+  (result.value?.warnings ?? []).filter((w) => w.code !== 'TRAVEL_ESTIMATED' && w.code !== 'KEYWORD_PLACE_NOT_FOUND'),
+)
+// 직접 입력 검색어로 가게를 못 찾은 후보 (D-40): 해석 안내 아래에 보인다
+const keywordMisses = computed(() =>
+  (result.value?.warnings ?? []).filter((w) => w.code === 'KEYWORD_PLACE_NOT_FOUND'),
+)
 const purposeLabel = computed(() => {
   const label = store.purposes.find((p) => p.code === (result.value?.subpurposeCode ?? store.purpose))?.label ?? ''
   const theme = result.value?.customPurpose?.themeLabel
@@ -194,6 +200,9 @@ async function submit(compare = false) {
           ({{ customPurpose.themeLabel }}은 공공 상가 분류로 셀 수 없어 순위에는 반영하지 않았어요.)
         </span>
       </p>
+      <ul v-if="customPurpose && keywordMisses.length" class="keyword-misses muted small">
+        <li v-for="w in keywordMisses" :key="w.candidateAreaId">{{ w.message }}</li>
+      </ul>
 
       <BaseAlert v-if="result.noCandidateWithinLimits" tone="error" :title="result.noCandidateWithinLimits.message">
         <span v-if="!store.comparison.length" class="soft">최대 이동시간을 바꿀지는 참여자끼리 정해 주세요.</span>
@@ -270,6 +279,10 @@ legend {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: baseline;
+}
+.keyword-misses {
+  margin: 0;
+  padding-left: 18px;
 }
 .interpretation__tag {
   font-size: var(--font-xs);
