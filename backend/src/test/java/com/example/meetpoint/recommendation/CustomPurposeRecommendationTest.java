@@ -162,6 +162,15 @@ class CustomPurposeRecommendationTest {
     }
 
     @Test
+    void keywordOnlyPurposeIsWeakWhenThePlaceIsMissing() {
+        var noKeyword = new PrototypeRecommendationService(null, null, Fixtures.places(), props);
+        var request = new PrototypeRecommendationRequest(Subpurpose.SOCIAL_GENERAL, List.of(p("가", "S0"), p("나", "S7")),
+                new CustomPurpose(null, "한강", "LLM"));
+        var cards = noKeyword.recommend(request, city(), null).recommendations();
+        assertThat(cards).isNotEmpty().allSatisfy(c -> assertThat(c.purposeFit().level()).isEqualTo("WEAK"));
+    }
+
+    @Test
     void ranksGiveTopPercent() {
         var ranks = new PurposeFitExplainer.Ranks(new double[] {10, 20, 30, 40, 50, 60, 70, 80, 90, 100});
         assertThat(ranks.topPercent(100)).isEqualTo(10);

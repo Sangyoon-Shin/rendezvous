@@ -72,7 +72,9 @@ final class PurposeFitExplainer {
         int level = top == null ? 1 : top <= GOOD_TOP ? 0 : top <= OK_TOP ? 1 : 2;
         boolean keywordMissed = fit.keyword() != null && keywordFound == 0;
         if (keywordMissed) {
-            level = Math.min(2, level + 1);
+            // 테마 없이 검색어만 있는 목적(한강 산책, 영화 보기)은 그 장소가 핵심이라 못 찾으면 아쉬움 (D-46).
+            // 테마가 있으면 업종 수로 이미 맞는지 본 것이라 한 단계만 내린다
+            level = fit.theme() == null ? 2 : Math.min(2, level + 1);
         }
         String purposeText = fit.theme() == null ? fit.base().label()
                 : fit.theme().label() + " · " + fit.base().label();

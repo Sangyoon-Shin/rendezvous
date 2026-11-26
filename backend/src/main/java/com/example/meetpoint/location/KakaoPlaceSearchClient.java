@@ -49,7 +49,8 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
         }
         String path = "/v2/local/search/keyword.json?query=" + URLEncoder.encode(query.trim(), StandardCharsets.UTF_8)
                 + "&x=" + lon + "&y=" + lat + "&radius=" + radiusMeters + "&sort=accuracy&size=15";
-        return call(path, KakaoPlaceSearchClient::parseKeyword);
+        String q = query.trim();
+        return call(path, body -> parseKeyword(q, body));
     }
 
     private List<Place> call(String path, java.util.function.Function<JsonNode, List<Place>> parser) {
@@ -72,6 +73,72 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
 
     static List<Place> parseKeyword(JsonNode body) {
         return parse(body, categoryName -> true, true);
+    }
+
+    /** 검색어 결과에서 모임 장소가 아닌 곳을 뺀다 (D-46). */
+    static List<Place> parseKeyword(String query, JsonNode body) {
+        List<Place> out = new ArrayList<>();
+        java.util.Map<String, JsonNode> docs = new java.util.HashMap<>();
+        for (JsonNode d : body.path("documents")) {
+            docs.put("kakao:" + d.path("id").asString(""), d);
+        }
+        for (Place p : parse(body, categoryName -> true, true)) {
+            JsonNode d = docs.get(p.id());
+            if (d != null && meetingPlace(query, d.path("place_name").asString(""), d.path("category_name").asString(""))) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** 모임으로 가지 않는 업종 (분류 첫 단계). 분류 이름에 검색어가 들어 있으면 예외 (예: 스터디카페). */
+    private static final java.util.Set<String> NOT_MEETING_TOP = java.util.Set.of(
+            "서비스,산업", "부동산", "금융,보험", "사회,공공기관", "의료,건강", "교통,수송", "교육,학문", "산업");
+    /** 가정,생활 아래에서 모임 장소로 보는 분류 (나머지는 꽃집·편의점·화장실·패션 등 생활 업종) */
+    private static final java.util.Set<String> LIFE_LEISURE = java.util.Set.of("여가시설", "취미", "백화점");
+    /** 문화·예술이어도 모임 장소가 아닌 곳 (분류 어느 단계든) */
+    private static final java.util.Set<String> NOT_MEETING_PART = java.util.Set.of("출판사", "종교");
+    /** 이름 자체가 장소인 분류: 이름에만 검색어가 있어도 맞다 (예: 여의도한강공원, 탑골공원) */
+    private static final java.util.Set<String> DESTINATION_TOP = java.util.Set.of("여행", "문화,예술");
+
+    /**
+     * 검색어 결과가 모임 장소인지 (D-46). 카카오 키워드 검색은 이름에 검색어가 든 곳도 돌려줘서 "한강" → 한강코팅(인쇄),
+     * 한강빌딩(부동산), 한강반점(중식)이 나온다.
+     * <ol>
+     *   <li>분류 이름에 검색어가 있으면 맞다 (노래방 → "여가시설 > 노래방").</li>
+     *   <li>생활·산업·공공 업종이면 뺀다.</li>
+     *   <li>이름에만 검색어가 있으면(분류로는 안 맞음) 공원·관광지·문화시설·여가시설·스포츠 시설일 때만 맞다.
+     *       음식점 이름에만 든 경우(한강반점, 영화관옆 호프집)는 뺀다. 이름에 없으면 카카오가 메뉴·태그로 찾은 것이라 둔다
+     *       (삼겹살 → 시민식당).</li>
+     * </ol>
+     */
+    static boolean meetingPlace(String query, String placeName, String categoryName) {
+        String q = squash(query);
+        if (q.isEmpty()) {
+            return true;
+        }
+        String[] parts = categoryName.split(">");
+        String top = parts[0].trim();
+        String second = parts.length > 1 ? parts[1].trim() : "";
+        boolean notMeetingPart = java.util.Arrays.stream(parts).map(String::trim).anyMatch(NOT_MEETING_PART::contains);
+        if (squash(categoryName).contains(q)) {
+            return true;
+        }
+        boolean leisure = (DESTINATION_TOP.contains(top) && !notMeetingPart)
+                || (top.equals("가정,생활") && LIFE_LEISURE.contains(second))
+                || (top.equals("스포츠,레저") && !second.equals("스포츠용품"));
+        if (NOT_MEETING_TOP.contains(top) || notMeetingPart || (top.equals("가정,생활") && !leisure)
+                || (top.equals("여행") && second.equals("공원시설물"))) {
+            return false;
+        }
+        if (squash(placeName).contains(q)) {
+            return leisure;
+        }
+        return true;
+    }
+
+    private static String squash(String s) {
+        return s == null ? "" : s.replaceAll("[\s,·]", "").toLowerCase(java.util.Locale.ROOT);
     }
 
     private static List<Place> parse(JsonNode body, java.util.function.Predicate<String> accept, boolean lastCategory) {
