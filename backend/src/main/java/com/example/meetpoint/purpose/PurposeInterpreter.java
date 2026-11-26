@@ -82,7 +82,8 @@ public class PurposeInterpreter {
         Match m = dictionary.match(clean);
         if (m.any()) {
             Subpurpose purpose = m.purpose() != null ? m.purpose() : m.theme().base();
-            return new Interpretation(purpose, m.theme(), m.theme() == null ? null : m.keyword(), Source.DICTIONARY);
+            return new Interpretation(purpose, m.theme(), m.theme() == null ? null : m.theme().searchKeywordOr(m.keyword()),
+                    Source.DICTIONARY);
         }
         Optional<PurposeLlm.Answer> answer = llm == null ? Optional.empty() : llm.classify(clean);
         if (answer.isPresent()) {
@@ -118,6 +119,9 @@ public class PurposeInterpreter {
         // 테마가 있으면 검색어는 그 테마의 사전 낱말일 때만 (예: "실내 운동"은 헬스장까지 찾으므로 테마 대표 낱말로)
         if (theme != null && (keyword == null || dictionary.match(keyword).theme() != theme)) {
             keyword = theme.keywords().getFirst();
+        }
+        if (theme != null) {
+            keyword = theme.searchKeywordOr(keyword);
         }
         return new Interpretation(purpose, theme, keyword, Source.LLM);
     }

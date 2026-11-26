@@ -34,6 +34,7 @@ const FIT_LABEL = { GOOD: '잘 맞음', OK: '무난', WEAK: '아쉬움' }
 const unverifiedText = (list) => (list || []).map((k) => UNVERIFIED_LABEL[k] || k).join('·')
 
 const fromLabel = computed(() => (props.card.arrivalPoint?.kind === 'AREA' ? '상권 중심에서' : '역에서'))
+const usesParkData = computed(() => (props.card.metrics || []).some((m) => m.code === 'facility.count.theme.walk'))
 const maxMinutes = computed(() => Math.max(...props.card.participants.map((p) => p.durationMinutes)))
 const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) ? v : v.toFixed(1))
 </script>
@@ -137,6 +138,10 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       </dl>
       <p class="muted small basis-note">상가정보 기준 {{ dataAsOf }} · 반경 500m · 도보는 직선거리로 추정</p>
       <p v-if="card.district" class="muted small basis-note">상권 설명은 공공 상가정보로 수도권 상권들과 비교해 만든 문장이에요.</p>
+      <p v-if="usesParkData" class="muted small basis-note">
+        공원·한강 거리는 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+        데이터로 계산했어요 (걸어서 10분 ≈ 직선 800m).
+      </p>
     </BaseDisclosure>
   </BasePanel>
 </template>

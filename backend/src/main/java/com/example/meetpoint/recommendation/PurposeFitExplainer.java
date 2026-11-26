@@ -94,15 +94,20 @@ final class PurposeFitExplainer {
     private static List<String> reasons(StationArea a, PurposeFit fit, int keywordFound) {
         List<String> out = new ArrayList<>();
         if (fit.keyword() != null) {
-            out.add(keywordFound == 0 ? "근처에서 '" + fit.keyword() + "' 가게는 찾지 못했어요"
-                    : "근처에 '" + fit.keyword() + "' 가게 " + keywordFound + (keywordFound >= KEYWORD_PAGE ? "곳 이상" : "곳"));
+            String noun = fit.theme() == null ? "가게" : fit.theme().nounOrDefault();
+            out.add(keywordFound == 0 ? "근처에서 '" + fit.keyword() + "' " + noun + "는 찾지 못했어요"
+                    : "근처에 '" + fit.keyword() + "' " + noun + " " + keywordFound + (keywordFound >= KEYWORD_PAGE ? "곳 이상" : "곳"));
         }
         if (fit.theme() != null && fit.theme().storeBasis()) {
             Double count = a.metric(fit.theme().countMetric());
             Double pct = a.metric(fit.theme().pctMetric());
             if (count != null) {
-                out.add("반경 500m " + fit.theme().label() + " " + Math.round(count) + "곳"
+                out.add(fit.theme().metricLabelOrDefault() + " " + Math.round(count) + "곳"
                         + (pct == null ? "" : " · 수도권 역 중 상위 " + topOf(pct) + "%"));
+            }
+            Double river = a.metric(RIVER_METRIC);
+            if ("walk".equals(fit.theme().code()) && river != null && river <= RIVER_NEAR_METERS) {
+                out.add("한강까지 걸어서 약 " + walkMinutes(river) + "분");
             }
         }
         Subpurpose.Metric primary = fit.base().weights().get(0).metric();
@@ -115,6 +120,15 @@ final class PurposeFitExplainer {
             out.add("상권 활성도 수도권 역 중 상위 " + topOf(activityPct) + "%");
         }
         return out.size() > MAX_REASONS ? List.copyOf(out.subList(0, MAX_REASONS)) : List.copyOf(out);
+    }
+
+    /** 산책 테마의 한강 거리 지표 (D-47, pipeline/places/green_space.py) */
+    static final String RIVER_METRIC = "walk_river_m";
+    static final int RIVER_NEAR_METERS = 1200;
+
+    /** 직선거리 × 1.3 을 분속 75m 로 */
+    private static long walkMinutes(double meters) {
+        return Math.max(1, Math.round(meters * 1.3 / 75));
     }
 
     /** 백분위(높을수록 좋음) → "상위 N%" */

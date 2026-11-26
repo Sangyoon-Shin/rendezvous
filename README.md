@@ -194,6 +194,8 @@ python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스�
 
 ```powershell
 python -m pipeline.places.station_metrics   # 수도권 역 638곳(서울 308·경기 244·인천 86)의 음식점·주점·카페 지표 → data/build/station_metrics.json, docs/graph/station-metrics-report.md
+python -m pipeline.places.fetch_osm         # 산책·공원(D-47): OpenStreetMap 공원·한강 → data/raw/osm/ (키 없음, 약 2분)
+python -m pipeline.places.green_space       # 역별 걸어서 10분 안 공원 수·면적, 한강 거리 → data/build/green_counts.json
 python -m pipeline.db.load_stage1           # transit_hub·subway_edge·station_area_metric 교체, station_group 갱신(추천 이력이 참조)
 ```
 

@@ -1,6 +1,6 @@
 {
   "_comment": "직접 입력한 모임 목적을 해석하는 사전 (D-40). 백엔드(CustomPurposeDictionary)와 파이프라인(pipeline/places/theme_counts.py)이 같이 읽는다. small 은 공공 상가정보 소분류명과 정확히 같아야 한다. storeBasis=false 는 공공 분류로 셀 수 없어 순위에는 쓰지 않고 가게 검색에만 쓴다. 기준값은 모두 [가설].",
-  "version": "cp1",
+  "version": "cp2",
   "negations": ["빼고", "말고", "없는", "없이", "제외", "싫", "안 마", "못 마"],
   "purposeWords": {
     "DRINKING_GENERAL": ["술자리", "술집", "회식", "한잔", "한 잔", "뒤풀이", "2차", "음주", "술"],
@@ -62,6 +62,12 @@
      "keywords": ["스크린골프", "골프"]},
     {"code": "activity", "label": "방탈출·보드게임·공방", "base": "SOCIAL_GENERAL", "storeBasis": false,
      "small": [],
-     "keywords": ["방탈출", "보드게임", "보드카페", "원데이클래스", "공방", "만화카페", "vr"]}
+     "keywords": ["방탈출", "보드게임", "보드카페", "원데이클래스", "공방", "만화카페", "vr"]},
+    {"code": "walk", "label": "산책·공원", "base": "SOCIAL_GENERAL", "storeBasis": true,
+     "small": [],
+     "keywords": ["산책", "공원", "한강", "피크닉", "소풍", "돗자리", "걷기", "둘레길", "강변", "호수공원", "나들이"],
+     "_comment": "공공 상가정보가 아니라 OpenStreetMap 공원·한강으로 센다 (D-47, pipeline/places/green_space.py)",
+     "searchKeyword": "공원", "searchRadius": 1000, "weight": 0.7,
+     "metricLabel": "걸어서 10분 안 1ha 이상 공원", "noun": "장소"}
   ]
 }

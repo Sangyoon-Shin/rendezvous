@@ -409,7 +409,9 @@ public class PrototypeRecommendationService {
         java.util.function.Function<StationArea, List<Place>> keywordOf = area -> fit.keyword() == null ? List.of()
                 : keywordByArea.computeIfAbsent(area.id(), id -> {
                     placeCalls.incrementAndGet();
-                    return places.searchKeyword(fit.keyword(), area.destLat(), area.destLon(), PLACE_RADIUS_METERS);
+                    int radius = fit.theme() != null && fit.theme().searchRadius() != null
+                            ? fit.theme().searchRadius() : PLACE_RADIUS_METERS;
+                    return places.searchKeyword(fit.keyword(), area.destLat(), area.destLon(), radius);
                 });
         PurposeFitExplainer.Ranks fitRanks = PurposeFitExplainer.Ranks.of(
                 data.all().stream().filter(data::inRegion).toList(), fit);

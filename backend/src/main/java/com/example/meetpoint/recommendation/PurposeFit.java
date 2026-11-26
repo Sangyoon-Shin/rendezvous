@@ -52,7 +52,8 @@ public record PurposeFit(Subpurpose base, Theme theme, String keyword) {
         if (pct == null) {
             return score;
         }
-        return Math.round(((1 - THEME_WEIGHT) * score + THEME_WEIGHT * Math.min(100, Math.max(0, pct))) * 10) / 10.0;
+        double w = theme.weightOr(THEME_WEIGHT);
+        return Math.round(((1 - w) * score + w * Math.min(100, Math.max(0, pct))) * 10) / 10.0;
     }
 
     public List<Metric> metrics(StationArea a) {
@@ -60,7 +61,7 @@ public record PurposeFit(Subpurpose base, Theme theme, String keyword) {
         if (ranksTheme()) {
             Double raw = a.metric(theme.countMetric());
             Double pct = a.metric(theme.pctMetric());
-            out.add(new Metric("facility.count.theme." + theme.code(), "반경 500m " + theme.label(), "A", raw, "곳",
+            out.add(new Metric("facility.count.theme." + theme.code(), theme.metricLabelOrDefault(), "A", raw, "곳",
                     pct, raw == null ? "MISSING" : "AVAILABLE", "DERIVED"));
         }
         return out;

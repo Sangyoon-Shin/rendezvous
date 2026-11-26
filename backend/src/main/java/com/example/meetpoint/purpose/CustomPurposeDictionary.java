@@ -39,9 +39,37 @@ public class CustomPurposeDictionary {
      * @param base       이 테마의 기본 목적 (목적 낱말이 따로 없을 때)
      * @param storeBasis 공공 상가 분류로 셀 수 있는지. false 면 순위에는 쓰지 않고 가게 검색에만 쓴다
      * @param small      공공 상가정보 소분류명
+     * @param searchKeyword 카카오 장소 검색어 (없으면 맞은 사전 낱말). 예: 산책 → "공원"
+     * @param searchRadius  장소 검색 반경 m (없으면 카드 기본 500m). 공원은 역에서 떨어져 있어 넓게 본다
+     * @param weight        순위 A 에서 테마 백분위 비중 (없으면 0.5) [가설]
+     * @param metricLabel   지표 이름 (없으면 "반경 500m {label}")
+     * @param noun          검색 결과를 세는 말 (없으면 "가게"). 예: 공원은 "장소"
      */
     public record Theme(String code, String label, Subpurpose base, boolean storeBasis, List<String> small,
-                        List<String> keywords) {
+                        List<String> keywords, String searchKeyword, Integer searchRadius, Double weight,
+                        String metricLabel, String noun) {
+
+        public Theme(String code, String label, Subpurpose base, boolean storeBasis, List<String> small,
+                     List<String> keywords) {
+            this(code, label, base, storeBasis, small, keywords, null, null, null, null, null);
+        }
+
+        /** 카카오 장소 검색어: 테마에 정한 말이 있으면 그것, 없으면 맞은 낱말 */
+        public String searchKeywordOr(String matched) {
+            return searchKeyword != null ? searchKeyword : matched;
+        }
+
+        public double weightOr(double fallback) {
+            return weight != null ? weight : fallback;
+        }
+
+        public String metricLabelOrDefault() {
+            return metricLabel != null ? metricLabel : "반경 500m " + label;
+        }
+
+        public String nounOrDefault() {
+            return noun != null ? noun : "가게";
+        }
 
         /** station_area_metric 의 가게 수 지표 코드 (반경 500m) */
         public String countMetric() {
@@ -93,9 +121,16 @@ public class CustomPurposeDictionary {
             t.path("keywords").forEach(n -> keywords.add(normalize(n.asString())));
             Theme theme = new Theme(t.path("code").asString(), t.path("label").asString(),
                     Subpurpose.valueOf(t.path("base").asString()), t.path("storeBasis").asBoolean(false),
-                    List.copyOf(small), List.copyOf(keywords));
+                    List.copyOf(small), List.copyOf(keywords), optText(t, "searchKeyword"),
+                    t.hasNonNull("searchRadius") ? t.get("searchRadius").asInt() : null,
+                    t.hasNonNull("weight") ? t.get("weight").asDouble() : null,
+                    optText(t, "metricLabel"), optText(t, "noun"));
             themes.put(theme.code(), theme);
         }
+    }
+
+    private static String optText(JsonNode t, String field) {
+        return t.hasNonNull(field) ? t.get(field).asString() : null;
     }
 
     private static JsonNode load() {

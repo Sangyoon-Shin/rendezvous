@@ -21,7 +21,10 @@ import { RouterLink, RouterView } from 'vue-router'
     </main>
 
     <footer class="layout__footer">
-      <div class="container">MeetPoint · 명세서 v2.5 1단계 프로토타입 (수도권)</div>
+      <div class="container">
+        MeetPoint · 명세서 v2.5 1단계 프로토타입 (수도권) · 공원 데이터
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+      </div>
     </footer>
   </div>
 </template>

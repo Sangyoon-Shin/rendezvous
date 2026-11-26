@@ -35,6 +35,20 @@ class PurposeInterpreterTest {
     }
 
     @Test
+    void walkThemeSearchesParksWhateverWordMatched() {
+        for (String text : new String[] {"한강 산책", "공원에서 피크닉", "돗자리 펴고 놀자"}) {
+            Interpretation i = dict(text);
+            assertThat(i.theme().code()).as(text).isEqualTo("walk");
+            assertThat(i.keyword()).as(text).isEqualTo("공원");
+            assertThat(i.theme().searchRadius()).isEqualTo(1000);
+            assertThat(i.theme().weightOr(0.5)).isEqualTo(0.7);
+        }
+        Interpretation llm = withLlm(new PurposeLlm.Answer(null, "walk", "강변")).interpret("물가 걷고 싶어", Subpurpose.CAFE_TALK);
+        assertThat(llm.theme().code()).isEqualTo("walk");
+        assertThat(llm.keyword()).isEqualTo("공원");
+    }
+
+    @Test
     void dictionaryFindsThemeAndItsBasePurpose() {
         Interpretation i = dict("삼겹살 먹자");
         assertThat(i.source()).isEqualTo(Source.DICTIONARY);

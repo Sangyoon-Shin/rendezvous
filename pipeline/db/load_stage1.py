@@ -33,6 +33,7 @@ GRAPH = ROOT / "data" / "build" / "subway_graph.json"
 METRICS = ROOT / "data" / "build" / "station_metrics.json"
 DISTRICTS = ROOT / "data" / "build" / "districts.json"   # 상권 특징 (D-39). 없으면 카드에 상권 특징 없이 적재
 THEMES = ROOT / "data" / "build" / "theme_counts.json"
+GREEN = ROOT / "data" / "build" / "green_counts.json"   # 산책·공원 (D-47, OpenStreetMap). 없으면 산책 테마 순위 없이 적재
 SQL_OUT = ROOT / "data" / "build" / "load_stage1.sql"
 TABLES = ["station_district_profile", "station_area_metric", "subway_edge", "transit_hub", "station_group"]
 
@@ -104,7 +105,7 @@ def data_as_of(store_source: str) -> str:
 
 
 def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
-              themes: dict | None = None) -> tuple[str, dict]:
+              themes: dict | None = None, green: dict | None = None) -> tuple[str, dict]:
     version = graph["graphVersion"]
     if metrics.get("graphVersion") != version:
         raise SystemExit(f"지표({metrics.get('graphVersion')})와 그래프({version}) 버전이 다름: "
@@ -159,6 +160,21 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
             for code, v in sorted(by_theme.items()):
                 for suffix, value in (("500m", v["count"]), ("pct", v["pct"])):
                     metric_rows.append([lit(gid), lit(f"theme_{code}_{suffix}"), lit(value), lit(False),
+                                        lit(region[gid]), lit(as_of), lit(analysis)])
+
+    # 산책·공원 (D-47): theme_walk_500m (걸어서 약 10분 안 1ha 이상 공원 수), theme_walk_pct, walk_river_m (한강까지 m)
+    if green:
+        if green.get("graphVersion") != version:
+            raise SystemExit(f"공원 지표({green.get('graphVersion')})와 그래프({version}) 버전이 다름: "
+                             "python -m pipeline.places.green_space 를 다시 실행")
+        region = {st["groupId"]: st["region"] for st in metrics["stations"]}
+        for gid, v in sorted(green["stations"].items()):
+            if gid not in region:
+                continue
+            for code, value in (("theme_walk_500m", v["count"]), ("theme_walk_pct", v["pct"]),
+                                ("walk_river_m", v["riverM"])):
+                if value is not None:
+                    metric_rows.append([lit(gid), lit(code), lit(value), lit(False),
                                         lit(region[gid]), lit(as_of), lit(analysis)])
 
     profile_rows = []
@@ -249,7 +265,10 @@ def main() -> None:
     themes = json.loads(THEMES.read_text(encoding="utf-8")) if THEMES.exists() else None
     if themes is None:
         print("data/build/theme_counts.json 없음: 직접 입력 목적의 업종 수 없이 적재 (python -m pipeline.places.theme_counts)")
-    sql, counts = build_sql(graph, metrics, districts, themes)
+    green = json.loads(GREEN.read_text(encoding="utf-8")) if GREEN.exists() else None
+    if green is None:
+        print("data/build/green_counts.json 없음: 산책·공원 지표 없이 적재 (python -m pipeline.places.green_space)")
+    sql, counts = build_sql(graph, metrics, districts, themes, green)
     SQL_OUT.write_text(sql, encoding="utf-8")
     print(f"SQL {SQL_OUT.relative_to(ROOT)} ({counts})")
     if args.sql_only:
