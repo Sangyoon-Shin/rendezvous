@@ -48,7 +48,7 @@ public class PrototypeRecommendationController {
         this.rateLimiter = rateLimiter;
     }
 
-    /** 오늘 외부 API 사용량 (명세서 16.3). limit 은 무료 한도의 90%. 호출 수만 있고 외부 응답 내용은 없다. */
+    /** 오늘 외부 API 사용량 (명세서 16.3). limit 은 무료 한도 × 쓸 비율 (기본 100%). 호출 수만 있고 외부 응답 내용은 없다. */
     @GetMapping("/quota")
     public List<KakaoQuota.Usage> quota() {
         return List.of(quota.usage(KakaoQuota.Api.ROUTE), quota.usage(KakaoQuota.Api.LOCAL));

@@ -34,11 +34,12 @@ app:
     rest-api-key: ${KAKAO_REST_API_KEY:}
     base-url: ${KAKAO_API_BASE_URL:https://dapi.kakao.com}
     timeout-ms: ${EXTERNAL_API_TIMEOUT_MS:5000}
-    # 일일 무료 호출 수와 쓸 비율 (명세서 16.3: 90%). 대중교통 경로는 무료 한도를 넘으면 건당 과금 (Phase 0)
+    # 일일 무료 호출 수와 쓸 비율. 기본 100% (D-44, 명세서 16.3 의 90% 에서 바꿈). 다 쓰면 카카오가 429,
+    # 유료 API 를 켜 두었을 때만 그 뒤로 과금
     route-daily-free: ${KAKAO_ROUTE_DAILY_FREE:1000}
     local-daily-free: ${KAKAO_LOCAL_DAILY_FREE:100000}
-    daily-usage-ratio: 0.9
-    # 테스트 단계 추가 상한 (0 = 없음). 실제 상한 = min(무료 × 0.9, 이 값). 실서비스 전에 올리거나 0 으로
+    daily-usage-ratio: ${KAKAO_DAILY_USAGE_RATIO:1.0}
+    # 추가 하루 상한 (0 = 없음). 실제 상한 = min(무료 × 비율, 이 값)
     route-daily-cap: ${KAKAO_ROUTE_DAILY_CAP:0}
     local-daily-cap: ${KAKAO_LOCAL_DAILY_CAP:0}
   gms:

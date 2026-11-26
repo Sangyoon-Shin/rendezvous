@@ -16,11 +16,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * 카카오 API 일일 사용량과 한도 (명세서 16.3 "제공자별 일일 쿼터: 무료 한도의 90%", D-29).
+ * 카카오 API 일일 사용량과 한도 (명세서 16.3, D-29). 한도 = 무료 한도 × 쓸 비율 (기본 100%, D-44).
  *
  * <ul>
- *   <li>호출할 때마다 먼저 1회를 예약한다. 오늘 사용량이 한도의 90% 에 닿았거나, 제공자가 오늘 한도 초과라고
- *       답한 적이 있으면 예약이 거절되고 호출하지 않는다. (카카오 대중교통은 무료 한도를 넘으면 건당 과금)</li>
+ *   <li>호출할 때마다 먼저 1회를 예약한다. 오늘 사용량이 한도에 닿았거나, 제공자가 오늘 한도 초과라고
+ *       답한 적이 있으면 예약이 거절되고 호출하지 않는다. (유료 API 를 켜 두면 무료 한도를 넘는 순간 과금)</li>
  *   <li>날짜는 한국 시간 기준. DB 가 있으면 external_api_usage 에 원자적으로 더하고, 없으면 메모리에서 센다.</li>
  * </ul>
  */
@@ -33,7 +33,7 @@ public class KakaoQuota {
 
     public enum Api { ROUTE, LOCAL }
 
-    /** @param limit 오늘 쓸 수 있는 최대 호출 수 (무료 한도 × 0.9) */
+    /** @param limit 오늘 쓸 수 있는 최대 호출 수 (무료 한도 × 쓸 비율) */
     public record Usage(Api api, LocalDate date, int calls, int limit, boolean quotaHit) {
 
         public int remaining() {
@@ -60,7 +60,7 @@ public class KakaoQuota {
         this.clock = clock;
     }
 
-    /** 오늘 쓸 수 있는 최대 호출 수 = min(무료 한도 × 90%, 테스트 단계 상한). */
+    /** 오늘 쓸 수 있는 최대 호출 수 = min(무료 한도 × 쓸 비율, 추가 상한). */
     public int limit(Api api) {
         int free = api == Api.ROUTE ? props.routeDailyFree() : props.localDailyFree();
         int cap = api == Api.ROUTE ? props.routeDailyCap() : props.localDailyCap();
