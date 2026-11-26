@@ -5,6 +5,8 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import { arrivalNote } from './arrival'
+import NearbySearch from './NearbySearch.vue'
+import PlaceItem from './PlaceItem.vue'
 
 /**
  * 추천 카드 (명세서 3.5): 지역 이름 → 모임 목적과 맞는 정도(D-41) → 이 상권은 → 이곳을 선택하면 → 실제 방문 후보
@@ -30,6 +32,7 @@ const FIT_TONE = { GOOD: 'good', OK: 'accent', WEAK: 'warning' }
 const FIT_LABEL = { GOOD: '잘 맞음', OK: '무난', WEAK: '아쉬움' }
 const unverifiedText = (list) => (list || []).map((k) => UNVERIFIED_LABEL[k] || k).join('·')
 
+const fromLabel = computed(() => (props.card.arrivalPoint?.kind === 'AREA' ? '상권 중심에서' : '역에서'))
 const maxMinutes = computed(() => Math.max(...props.card.participants.map((p) => p.durationMinutes)))
 const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) ? v : v.toFixed(1))
 </script>
@@ -80,16 +83,13 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
     <section class="visits" aria-label="가볼 만한 곳">
       <h4>가볼 만한 곳</h4>
       <ul v-if="card.visitCandidates.length">
-        <li v-for="v in card.visitCandidates" :key="v.placeId">
-          <a v-if="v.placeUrl" :href="v.placeUrl" target="_blank" rel="noopener noreferrer">{{ v.name }}</a>
-          <span v-else>{{ v.name }}</span>
-          <span class="meta">{{ v.category }} · {{ card.arrivalPoint?.kind === 'AREA' ? '상권 중심에서' : '역에서' }} 도보 {{ v.walkEstimated ? '약 ' : '' }}{{ v.walkMinutes }}분</span>
-        </li>
+        <PlaceItem v-for="v in card.visitCandidates" :key="v.placeId" :place="v" :from="fromLabel" />
       </ul>
       <p v-else class="muted">가게 정보를 불러오지 못했어요.</p>
       <p v-if="card.visitCandidates.length" class="note">
-        {{ unverifiedText(card.visitCandidates[0].unverified) }} 미확인 — 방문 전에 확인해 주세요.
+        {{ unverifiedText(card.visitCandidates[0].unverified) }}은 카카오맵에서 확인해 주세요.
       </p>
+      <NearbySearch :area-id="card.candidateAreaId" :area-name="card.displayName" :from="fromLabel" />
     </section>
 
     <section class="travel" aria-label="각자 이동시간">
@@ -228,23 +228,6 @@ ul {
 .detail {
   font-size: 13px;
   color: var(--color-text-muted);
-}
-.visits li {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
-  padding: 5px 0;
-  border-top: 1px solid var(--color-border);
-}
-.visits li:first-child {
-  border-top: 0;
-}
-.visits a {
-  font-weight: 600;
-  text-decoration: none;
-}
-.visits a:hover {
-  text-decoration: underline;
 }
 .meta {
   font-size: 13px;

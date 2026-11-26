@@ -23,7 +23,9 @@ public class RateLimiter {
         /** 참여자 등록: 시간당 60회 [가설] */
         JOIN_MEETING(60, Duration.ofHours(1)),
         /** 직접 입력 목적 해석 (LLM 을 부를 수 있음, D-40): 시간당 60회 [가설] */
-        INTERPRET_PURPOSE(60, Duration.ofHours(1));
+        INTERPRET_PURPOSE(60, Duration.ofHours(1)),
+        /** 추천 역 근처 장소 검색 (카카오 장소 API, R-43): 시간당 120회 [가설] */
+        SEARCH_NEARBY(120, Duration.ofHours(1));
 
         final int max;
         final Duration window;

@@ -176,7 +176,12 @@ public record RecommendationResult(
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record VisitCandidate(String placeId, String name, String category, String address, int walkMinutes,
-                                 boolean walkEstimated, String placeUrl, List<String> unverified) {
+                                 boolean walkEstimated, String placeUrl, List<String> unverified, String phone) {
+
+        public VisitCandidate(String placeId, String name, String category, String address, int walkMinutes,
+                              boolean walkEstimated, String placeUrl, List<String> unverified) {
+            this(placeId, name, category, address, walkMinutes, walkEstimated, placeUrl, unverified, null);
+        }
     }
 
     public record Scores(double activity) {

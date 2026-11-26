@@ -21,6 +21,15 @@ export async function searchLocations(query) {
   return data
 }
 
+/**
+ * 추천 역 근처(반경 500m) 장소 검색 (R-43). 검색어는 서버 로그에 남지 않는다.
+ * { areaId, areaName, status: OK|NONE|UNAVAILABLE, radiusMeters, places: [{ placeId, name, category, address, walkMinutes, placeUrl, phone }] }
+ */
+export async function searchNearbyPlaces(areaId, query) {
+  const { data } = await http.get('/api/locations/nearby', { params: { areaId, query } })
+  return data
+}
+
 /** 세부 목적. [{ code, label }] */
 export async function fetchPurposes() {
   const { data } = await http.get('/api/prototype/purposes')

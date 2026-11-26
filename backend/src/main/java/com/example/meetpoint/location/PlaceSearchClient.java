@@ -16,8 +16,14 @@ public interface PlaceSearchClient {
 
     /**
      * @param distanceMeters 검색 기준점(역)에서의 직선거리
+     * @param phone          카카오에 등록된 전화번호 (없으면 null)
      */
     record Place(String id, String name, String category, String detailCategory, String address,
-                 double distanceMeters, String placeUrl) {
+                 double distanceMeters, String placeUrl, String phone) {
+
+        public Place(String id, String name, String category, String detailCategory, String address,
+                     double distanceMeters, String placeUrl) {
+            this(id, name, category, detailCategory, address, distanceMeters, placeUrl, null);
+        }
     }
 }

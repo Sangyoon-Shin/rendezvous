@@ -844,7 +844,7 @@ public class PrototypeRecommendationService {
             cursor.put(k, i);
         }
         return chosen.values().stream().map(p -> new RecommendationResult.VisitCandidate(p.id(), p.name(),
-                p.category(), p.address(), walkMinutes(p.distanceMeters()), true, p.placeUrl(), UNVERIFIED)).toList();
+                p.category(), p.address(), walkMinutes(p.distanceMeters()), true, p.placeUrl(), UNVERIFIED, p.phone())).toList();
     }
 
     static int walkMinutes(double meters) {
