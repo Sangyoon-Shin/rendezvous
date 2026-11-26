@@ -15,6 +15,8 @@ const props = defineProps({
   origins: { type: Object, required: true },
   sharedMeeting: { type: Boolean, default: false },
   viewerNickname: { type: String, default: null },
+  /** 카드에서 근처 검색한 결과 { query, places } (R-44). 있으면 번호 표시하고 그 주변으로 확대 */
+  places: { type: Object, default: null },
 })
 defineEmits(['select'])
 
@@ -31,6 +33,10 @@ let resizeObserver
 let disposed = false
 
 const validPoint = (point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lng)
+const PLACE_COLOR = '#d9480f'
+const placePoints = computed(() => (props.places?.places ?? [])
+  .map((place, i) => ({ ...place, number: i + 1 }))
+  .filter(validPoint))
 const pointKey = ({ lat, lng }) => lat + ',' + lng
 // 공유 모임: 서버가 본인과 경로 공개에 동의한 참여자의 구간만 보낸다 (D-35). 구간이 없으면(null) 비공개.
 const routes = computed(() => props.card.participants.map((participant, index) => {
@@ -57,6 +63,37 @@ function clearMap() {
   polylines.forEach(({ line }) => line.setMap(null))
   overlays = []
   polylines = []
+}
+
+/** 검색한 가게: 번호 원. 누르면 이름이 펼쳐진다. */
+function addPlaceMarker(place) {
+  const content = document.createElement('button')
+  content.type = 'button'
+  content.title = place.name
+  content.setAttribute('aria-label', place.number + '. ' + place.name)
+  Object.assign(content.style, {
+    display: 'block',
+    minWidth: '22px',
+    height: '22px',
+    padding: '0 6px',
+    border: '2px solid white',
+    borderRadius: '11px',
+    backgroundColor: PLACE_COLOR,
+    color: 'white',
+    font: '700 12px/18px sans-serif',
+    whiteSpace: 'nowrap',
+    boxShadow: '0 0 3px rgba(0,0,0,0.5)',
+    cursor: 'pointer',
+  })
+  content.textContent = String(place.number)
+  let open = false
+  content.addEventListener('click', () => {
+    open = !open
+    content.textContent = open ? place.number + '. ' + place.name : String(place.number)
+    overlay.setZIndex(open ? 5 : 4)
+  })
+  const overlay = new sdk.CustomOverlay({ map, position: position(place), content, yAnchor: 0.5, zIndex: 4 })
+  overlays.push(overlay)
 }
 
 function position(point) {
@@ -173,10 +210,17 @@ function renderMap() {
   const atDestination = origins.get(pointKey(destination))?.map((route) => route.nickname) ?? []
   const sameStationNote = atDestination.length ? ' · 출발 ' + atDestination.join(' · ') : ''
   addLabel(destination, '도착 ' + arrivalLabel(props.card) + sameStationNote, '#1f2937', true)
+  placePoints.value.forEach(addPlaceMarker)
 
   updateHighlight()
   map.relayout()
-  if (locations.size === 1) {
+  if (placePoints.value.length) {
+    // 검색한 가게가 있으면 도착점과 가게 주변으로 확대 (반경 500m)
+    const bounds = new sdk.LatLngBounds()
+    bounds.extend(position(destination))
+    for (const place of placePoints.value) bounds.extend(position(place))
+    map.setBounds(bounds, 40, 40, 40, 40)
+  } else if (locations.size === 1) {
     map.setCenter(position(destination))
     map.setLevel(4)
   } else {
@@ -210,6 +254,7 @@ watch([() => props.card, routes], () => {
   activeRoute.value = null
   renderMap()
 })
+watch(() => props.places, renderMap)
 watch(activeRoute, updateHighlight)
 onMounted(connect)
 onBeforeUnmount(() => {
@@ -245,6 +290,10 @@ onBeforeUnmount(() => {
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
+    <p v-if="mapState === 'ready' && placePoints.length" class="muted route-note place-note">
+      <span class="place-dot" aria-hidden="true"></span>
+      “{{ places.query }}” 검색 결과 {{ placePoints.length }}곳을 카드 목록과 같은 번호로 표시했어요. 번호를 누르면 이름이 보여요.
+    </p>
     <div v-if="mapState === 'ready'" class="legend" aria-label="지도 범례">
       <span v-for="m in legendModes" :key="m.mode" class="legend__item">
         <svg width="28" height="10" aria-hidden="true">
@@ -376,6 +425,14 @@ onBeforeUnmount(() => {
   font-size: 0.875rem;
 }
 .legend__item { display: inline-flex; align-items: center; gap: 6px; }
+.place-note { display: flex; align-items: center; gap: 6px; }
+.place-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d9480f;
+}
 .mode-chip {
   display: inline-block;
   padding: 0 6px;

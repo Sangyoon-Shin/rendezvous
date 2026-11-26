@@ -17,6 +17,7 @@ const props = defineProps({
   card: { type: Object, required: true },
   dataAsOf: { type: String, default: '' },
 })
+defineEmits(['places', 'show-map'])
 
 const UNVERIFIED_LABEL = { openingHours: '영업시간', reservation: '예약' }
 const PREFERENCE_LABEL = { SUBWAY_FIRST: '지하철 우선', BUS_FIRST: '버스 우선', MIN_TRANSFER: '최소 환승' }
@@ -89,7 +90,8 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       <p v-if="card.visitCandidates.length" class="note">
         {{ unverifiedText(card.visitCandidates[0].unverified) }}은 카카오맵에서 확인해 주세요.
       </p>
-      <NearbySearch :area-id="card.candidateAreaId" :area-name="card.displayName" :from="fromLabel" />
+      <NearbySearch :area-id="card.candidateAreaId" :area-name="card.displayName" :from="fromLabel"
+        @results="$emit('places', $event)" @show-map="$emit('show-map')" />
     </section>
 
     <section class="travel" aria-label="각자 이동시간">

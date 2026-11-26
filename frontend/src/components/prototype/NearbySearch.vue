@@ -13,6 +13,8 @@ const props = defineProps({
   areaName: { type: String, required: true },
   from: { type: String, default: '역에서' },
 })
+/** results: { areaId, query, places } 또는 null(지움) — 지도에 번호로 표시. showMap: 지도로 이동 */
+const emit = defineEmits(['results', 'show-map'])
 
 const SUGGESTIONS = ['카페', '술집', '디저트', '노래방', '방탈출', '보드게임']
 const FIRST_SHOWN = 5
@@ -37,8 +39,10 @@ async function run(q) {
   showAll.value = false
   try {
     result.value = await searchNearbyPlaces(props.areaId, text)
+    emit('results', { areaId: props.areaId, query: text, places: result.value.places })
   } catch (e) {
     result.value = null
+    emit('results', null)
     error.value = e?.message || '검색하지 못했어요. 잠시 후 다시 시도해 주세요.'
   } finally {
     loading.value = false
@@ -49,6 +53,7 @@ function clear() {
   query.value = ''
   result.value = null
   error.value = ''
+  emit('results', null)
 }
 </script>
 
@@ -80,13 +85,14 @@ function clear() {
         <p class="nearby__msg">
           <template v-if="result.status === 'OK'">
             “{{ query }}” 반경 {{ result.radiusMeters }}m 안 {{ result.places.length }}곳
+            <button v-if="result.places.some((p) => p.lat != null)" type="button" class="link" @click="emit('show-map')">지도에서 보기</button>
             <button type="button" class="link" @click="clear">지우기</button>
           </template>
           <template v-else-if="result.status === 'NONE'">“{{ query }}” — 반경 {{ result.radiusMeters }}m 안에서 찾지 못했어요.</template>
           <template v-else>오늘은 장소 검색을 더 할 수 없어요. 내일 다시 시도해 주세요.</template>
         </p>
         <ul v-if="shown.length" class="nearby__list">
-          <PlaceItem v-for="p in shown" :key="p.placeId" :place="p" :from="from" />
+          <PlaceItem v-for="(p, i) in shown" :key="p.placeId" :place="p" :from="from" :number="i + 1" />
         </ul>
         <button v-if="hidden > 0" type="button" class="link more" @click="showAll = true">{{ hidden }}곳 더 보기</button>
       </template>

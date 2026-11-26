@@ -84,7 +84,8 @@ class SubwayGraphAndKakaoParseTest {
         JsonNode body = mapper.readTree("""
                 {"documents":[
                   {"id":"1","place_name":"가","category_name":"음식점 > 한식 > 냉면","road_address_name":"서울 1",
-                   "distance":"120","place_url":"http://place.map.kakao.com/1","phone":"02-123-4567"},
+                   "distance":"120","place_url":"http://place.map.kakao.com/1","phone":"02-123-4567",
+                   "x":"126.9784","y":"37.5665"},
                   {"id":"2","place_name":"나","category_name":"음식점 > 술집 > 호프,요리주점","address_name":"서울 2",
                    "distance":"200"}]}""");
         Method m = KakaoPlaceSearchClient.class.getDeclaredMethod("parse", Visit.class, JsonNode.class);
@@ -102,6 +103,9 @@ class SubwayGraphAndKakaoParseTest {
         assertThat(bars.get(0).address()).isEqualTo("서울 2");
         assertThat(restaurants.get(0).phone()).isEqualTo("02-123-4567");
         assertThat(bars.get(0).phone()).isNull();
+        assertThat(restaurants.get(0).lat()).isEqualTo(37.5665);
+        assertThat(restaurants.get(0).lng()).isEqualTo(126.9784);
+        assertThat(bars.get(0).lat()).isNull();
     }
 
     private static TransitRouteClient.RouteResult parseRoute(int status, JsonNode body) throws Exception {

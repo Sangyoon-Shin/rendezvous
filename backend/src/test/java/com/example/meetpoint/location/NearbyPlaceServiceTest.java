@@ -42,7 +42,7 @@ class NearbyPlaceServiceTest {
     @Test
     void searchesAroundTheStationAndKeepsPhoneAndLink() {
         Place p = new Place("kakao:1", "코인노래방", "노래방", "노래방", "인천 부평구 1", 300, "http://place.map.kakao.com/1",
-                "032-000-0000");
+                "032-000-0000", 37.491, 126.723);
         var service = new NearbyPlaceService(() -> DATA, client(List.of(p)), () -> true);
 
         var r = service.search("A", "  노래방 ");
@@ -55,6 +55,8 @@ class NearbyPlaceServiceTest {
             assertThat(x.phone()).isEqualTo("032-000-0000");
             assertThat(x.placeUrl()).isEqualTo("http://place.map.kakao.com/1");
             assertThat(x.walkMinutes()).isEqualTo(5);
+            assertThat(x.lat()).isEqualTo(37.491);
+            assertThat(x.lng()).isEqualTo(126.723);
         });
     }
 

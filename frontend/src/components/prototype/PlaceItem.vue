@@ -7,6 +7,8 @@ const props = defineProps({
   place: { type: Object, required: true },
   /** "역에서" | "상권 중심에서" */
   from: { type: String, default: '역에서' },
+  /** 지도 표시 번호 (없으면 표시 안 함) */
+  number: { type: Number, default: null },
 })
 
 const page = computed(() => placePageUrl(props.place))
@@ -17,7 +19,7 @@ const tel = computed(() => telHref(props.place.phone))
 <template>
   <li class="place">
     <div class="place__head">
-      <strong class="place__name">{{ place.name }}</strong>
+      <strong class="place__name"><span v-if="number" class="place__num" aria-hidden="true">{{ number }}</span>{{ place.name }}</strong>
       <span class="meta">
         {{ place.category }} · {{ from }} 도보 {{ place.walkEstimated === false ? '' : '약 ' }}{{ place.walkMinutes }}분
       </span>
@@ -49,6 +51,20 @@ const tel = computed(() => telHref(props.place.phone))
 }
 .place__name {
   font-weight: 600;
+}
+.place__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--color-place, #d9480f);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
 }
 .meta,
 .place__info {

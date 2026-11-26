@@ -6,6 +6,7 @@ import com.example.meetpoint.area.StationDataRepository;
 import com.example.meetpoint.common.exception.BusinessException;
 import com.example.meetpoint.common.exception.ErrorCode;
 import com.example.meetpoint.common.kakao.KakaoQuota;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -29,9 +30,13 @@ public class NearbyPlaceService {
                                List<NearbyPlace> places) {
     }
 
-    /** @param phone 카카오에 등록된 전화번호 (없으면 null) */
+    /**
+     * @param phone 카카오에 등록된 전화번호 (없으면 null)
+     * @param lat   지도 표시용 가게 좌표 (모르면 null). 가게 위치라 사람 위치가 아니며, 저장·로그하지 않는다
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record NearbyPlace(String placeId, String name, String category, String address, int walkMinutes,
-                              String placeUrl, String phone) {
+                              String placeUrl, String phone, Double lat, Double lng) {
     }
 
     private final Supplier<StationData> stations;
@@ -61,7 +66,7 @@ public class NearbyPlaceService {
         }
         List<NearbyPlace> found = places.searchKeyword(query, area.destLat(), area.destLon(), RADIUS_METERS).stream()
                 .map(p -> new NearbyPlace(p.id(), p.name(), p.category(), p.address(), walkMinutes(p.distanceMeters()),
-                        p.placeUrl(), p.phone()))
+                        p.placeUrl(), p.phone(), p.lat(), p.lng()))
                 .toList();
         String status = !found.isEmpty() ? "OK" : quotaLeft.getAsBoolean() ? "NONE" : "UNAVAILABLE";
         return new NearbyPlaces(area.id(), area.name(), status, RADIUS_METERS, found);

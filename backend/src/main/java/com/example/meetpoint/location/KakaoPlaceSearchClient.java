@@ -97,9 +97,19 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
             }
             String phone = d.path("phone").asString("");
             out.add(new Place("kakao:" + d.path("id").asString(""), d.path("place_name").asString(""), category,
-                    detail, address, distance, d.path("place_url").asString(null), phone.isBlank() ? null : phone));
+                    detail, address, distance, d.path("place_url").asString(null), phone.isBlank() ? null : phone,
+                    coordinate(d.path("y").asString("")), coordinate(d.path("x").asString(""))));
         }
         return out;
+    }
+
+    private static Double coordinate(String raw) {
+        try {
+            double v = Double.parseDouble(raw);
+            return Double.isFinite(v) ? v : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**
