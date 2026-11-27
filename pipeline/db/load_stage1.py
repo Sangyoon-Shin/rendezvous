@@ -34,6 +34,7 @@ METRICS = ROOT / "data" / "build" / "station_metrics.json"
 DISTRICTS = ROOT / "data" / "build" / "districts.json"   # 상권 특징 (D-39). 없으면 카드에 상권 특징 없이 적재
 THEMES = ROOT / "data" / "build" / "theme_counts.json"
 GREEN = ROOT / "data" / "build" / "green_counts.json"   # 산책·공원 (D-47, OpenStreetMap). 없으면 산책 테마 순위 없이 적재
+GROUP = ROOT / "data" / "build" / "group_counts.json"   # 회식·단체 (D-50, 일반음식점 인허가). 있으면 업종 수 대신 넓은 가게 수
 SQL_OUT = ROOT / "data" / "build" / "load_stage1.sql"
 TABLES = ["station_district_profile", "station_area_metric", "subway_edge", "transit_hub", "station_group"]
 
@@ -105,7 +106,8 @@ def data_as_of(store_source: str) -> str:
 
 
 def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
-              themes: dict | None = None, green: dict | None = None) -> tuple[str, dict]:
+              themes: dict | None = None, green: dict | None = None,
+              group: dict | None = None) -> tuple[str, dict]:
     version = graph["graphVersion"]
     if metrics.get("graphVersion") != version:
         raise SystemExit(f"지표({metrics.get('graphVersion')})와 그래프({version}) 버전이 다름: "
@@ -158,6 +160,8 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
             if gid not in region:
                 continue
             for code, v in sorted(by_theme.items()):
+                if group and code == "group":     # 인허가 넓은 가게 수가 있으면 업종 수(대용)는 쓰지 않는다 (D-50)
+                    continue
                 # 조용한 곳 테마 (D-48): theme_<code>_noisy_pct (술집·노래방 같은 시끄러운 가게 비율 %)
                 for suffix, value in (("500m", v["count"]), ("pct", v["pct"]), ("noisy_pct", v.get("noisyPct"))):
                     if value is None:
@@ -179,6 +183,20 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
                 if value is not None:
                     metric_rows.append([lit(gid), lit(code), lit(value), lit(False),
                                         lit(region[gid]), lit(as_of), lit(analysis)])
+
+    # 회식·단체 (D-50): theme_group_500m (반경 500m 넓은 회식 업태 가게 수), theme_group_pct, group_large_share (%)
+    if group:
+        if group.get("graphVersion") != version:
+            raise SystemExit(f"회식 지표({group.get('graphVersion')})와 그래프({version}) 버전이 다름: "
+                             "python -m pipeline.places.restaurant_size 를 다시 실행")
+        region = {st["groupId"]: st["region"] for st in metrics["stations"]}
+        for gid, v in sorted(group["stations"].items()):
+            if gid not in region:
+                continue
+            for code, value in (("theme_group_500m", v["count"]), ("theme_group_pct", v["pct"]),
+                                ("group_large_share", v["largeShare"])):
+                metric_rows.append([lit(gid), lit(code), lit(value), lit(False),
+                                    lit(region[gid]), lit(as_of), lit(analysis)])
 
     profile_rows = []
     if districts:
@@ -271,7 +289,10 @@ def main() -> None:
     green = json.loads(GREEN.read_text(encoding="utf-8")) if GREEN.exists() else None
     if green is None:
         print("data/build/green_counts.json 없음: 산책·공원 지표 없이 적재 (python -m pipeline.places.green_space)")
-    sql, counts = build_sql(graph, metrics, districts, themes, green)
+    group = json.loads(GROUP.read_text(encoding="utf-8")) if GROUP.exists() else None
+    if group is None:
+        print("data/build/group_counts.json 없음: 회식은 업종 수(대용)로 적재 (python -m pipeline.places.restaurant_size)")
+    sql, counts = build_sql(graph, metrics, districts, themes, green, group)
     SQL_OUT.write_text(sql, encoding="utf-8")
     print(f"SQL {SQL_OUT.relative_to(ROOT)} ({counts})")
     if args.sql_only:

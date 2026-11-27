@@ -89,6 +89,21 @@ class BuildSqlTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ld.build_sql(GRAPH, METRICS, None, {**themes, "graphVersion": "old"})
 
+    def test_group_counts_replace_theme_proxy(self):
+        """D-50: 인허가 넓은 가게 수가 있으면 업종 수(대용) theme_group 은 넣지 않고 인허가 값을 넣는다."""
+        themes = {"graphVersion": "v1", "stations": {"G1": {"meat": {"count": 12, "pct": 80.5},
+                                                            "group": {"count": 99, "pct": 99.0}}}}
+        group = {"graphVersion": "v1", "stations": {"G1": {"count": 7, "pct": 65.0, "largeShare": 31}}}
+        sql, _ = ld.build_sql(GRAPH, METRICS, None, themes, None, group)
+        self.assertIn("'theme_group_500m', 7, FALSE", sql)
+        self.assertIn("'group_large_share', 31, FALSE", sql)
+        self.assertNotIn("'theme_group_500m', 99", sql)
+        self.assertIn("'theme_meat_500m', 12, FALSE", sql)
+        sql, _ = ld.build_sql(GRAPH, METRICS, None, themes)            # 인허가가 없으면 대용 값
+        self.assertIn("'theme_group_500m', 99, FALSE", sql)
+        with self.assertRaises(SystemExit):
+            ld.build_sql(GRAPH, METRICS, None, themes, None, {**group, "graphVersion": "old"})
+
     def test_quotes_escaped(self):
         self.assertEqual(ld.lit("O'Neil"), "'O''Neil'")
 

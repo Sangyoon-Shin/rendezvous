@@ -192,6 +192,26 @@ class CustomPurposeRecommendationTest {
     }
 
     @Test
+    void groupThemeExplainsLargeRestaurants() {
+        double[] restaurants = {50, 80, 120, 200, 210, 300, 900, 60};
+        List<Map<String, Double>> m = new ArrayList<>();
+        for (int i = 0; i < restaurants.length; i++) {
+            Map<String, Double> x = new HashMap<>(Fixtures.metrics(restaurants[i], 15, 12, 10, 4, 15));
+            x.put("theme_group_500m", 30.0);
+            x.put("theme_group_pct", 10.0 * i + 5);
+            x.put("group_large_share", 28.0);
+            m.add(x);
+        }
+        var request = new PrototypeRecommendationRequest(Subpurpose.DRINKING_GENERAL,
+                List.of(p("가", "S0"), p("나", "S7")), new CustomPurpose("group", "회식", "DICTIONARY"));
+        var reasons = service.recommend(request, Fixtures.city(m), null).recommendations().getFirst()
+                .purposeFit().reasons();
+        assertThat(reasons).hasSize(3);
+        assertThat(reasons.get(1)).startsWith("반경 500m 100㎡ 이상 넓은 식당·주점 30곳 · 수도권 역 중 상위 ");
+        assertThat(reasons.get(2)).isEqualTo("주변 식당·주점 중 넓은 곳(100㎡ 이상) 28%");
+    }
+
+    @Test
     void noisyShareWords() {
         assertThat(PurposeFitExplainer.noisyText(19)).isEqualTo("술집·노래방·PC방 비율 19% (조용한 편)");
         assertThat(PurposeFitExplainer.noisyText(38)).endsWith("(보통)");

@@ -113,6 +113,14 @@ Copy-Item frontend/.env.example frontend/.env.local
 
 `.env`의 `POSTGRES_PASSWORD`와 `backend/.env`의 `DB_PASSWORD`를 **같은 값**으로 바꾼다. 이 파일들은 `.gitignore`로 커밋되지 않는다.
 
+**다른 PC로 옮길 때:** 실제 키가 든 세 파일은 암호를 걸어 `secrets.enc` 한 파일로 저장소에 올려 둔다 (암호 모르면 못 읽음).
+Git Bash 에서 실행하고, 암호는 직접 입력한다.
+
+```bash
+bash scripts/secrets.sh unlock   # pull 받은 뒤: .env · backend/.env · frontend/.env.local 복원
+bash scripts/secrets.sh lock     # 키를 바꾼 뒤: secrets.enc 다시 만들어 커밋
+```
+
 ### 2. DB 실행
 
 ```powershell

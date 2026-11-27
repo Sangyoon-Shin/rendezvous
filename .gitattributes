@@ -14,3 +14,6 @@
 *.png binary
 *.ico binary
 *.xlsx binary
+
+# 암호화한 비밀값 묶음 (scripts/secrets.sh): 줄바꿈을 바꾸면 복호화가 깨진다
+secrets.enc binary

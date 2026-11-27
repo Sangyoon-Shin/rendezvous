@@ -113,6 +113,10 @@ final class PurposeFitExplainer {
             if ("walk".equals(fit.theme().code()) && river != null && river <= RIVER_NEAR_METERS) {
                 out.add("한강까지 걸어서 약 " + walkMinutes(river) + "분");
             }
+            Double large = a.metric(LARGE_SHARE_METRIC);
+            if ("group".equals(fit.theme().code()) && large != null) {
+                out.add("주변 식당·주점 중 넓은 곳(100㎡ 이상) " + Math.round(large) + "%");
+            }
         }
         Subpurpose.Metric primary = fit.base().weights().get(0).metric();
         Double raw = a.metric(primary.source());
@@ -135,6 +139,9 @@ final class PurposeFitExplainer {
         String feel = p < QUIET_BELOW ? "조용한 편" : p >= NOISY_FROM ? "술집이 많은 편" : "보통";
         return "술집·노래방·PC방 비율 " + p + "% (" + feel + ")";
     }
+
+    /** 회식 테마 (D-50, pipeline/places/restaurant_size.py): 반경 500m 회식 업태 중 시설총규모 100㎡ 이상 비율 % */
+    static final String LARGE_SHARE_METRIC = "group_large_share";
 
     /** 산책 테마의 한강 거리 지표 (D-47, pipeline/places/green_space.py) */
     static final String RIVER_METRIC = "walk_river_m";
