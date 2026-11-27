@@ -20,22 +20,48 @@ const props = defineProps({
   sharedMeeting: { type: Boolean, default: false },
   viewerNickname: { type: String, default: null },
   commonSummary: { type: String, default: '' },
+  /**
+   * 모임 투표·확정 (D-54). null 이면 표시하지 않는다.
+   * { tallies[{stationGroupId,count,voters}], myVote, confirmedId, canVote, canConfirm, busy }
+   */
+  decision: { type: Object, default: null },
+  /** D-57: 후보 빼고 다시 받기 (빠른 추천, 모임 주최자). 다시 받으면 경로 조회를 새로 쓴다 */
+  canExclude: { type: Boolean, default: false },
 })
 
 const MODES = [
   { value: 'busy', label: '큰 번화가 위주' },
   { value: 'nearby', label: '가까운 곳 위주' },
 ]
+const emit = defineEmits(['vote', 'unvote', 'confirm', 'unconfirm', 'exclude', 'others'])
+
+function pickFor(card) {
+  const d = props.decision
+  if (!d) return null
+  const tally = d.tallies.find((t) => t.stationGroupId === card.candidateAreaId)
+  return {
+    votes: tally?.count ?? 0,
+    voters: tally?.voters ?? [],
+    mine: d.myVote === card.candidateAreaId,
+    confirmed: d.confirmedId === card.candidateAreaId,
+    canVote: d.canVote,
+    canConfirm: d.canConfirm,
+    busy: d.busy,
+  }
+}
+
 const id = useId()
 const mode = ref('busy')
+// 후보 비교만 펼치는 패널. 지도·경로·이동수단 그래프는 결과 맨 위에 항상 보인다 (D-60)
 const view = ref(null)
 const heading = ref(null)
+const mapPanel = ref(null)
 const selected = ref(null)
-const mapSection = ref(null)
 // 카드에서 근처 검색한 결과 (R-44). 가장 최근 검색 하나만 지도에 번호로 보인다
 const placeSearch = ref(null)
 const hasNearby = computed(() => Boolean(props.nearbyCards?.length))
 const shown = computed(() => (mode.value === 'nearby' && hasNearby.value ? props.nearbyCards : props.cards))
+const allWithin = computed(() => shown.value.every((card) => card.travel.allWithinLimits))
 const mapCard = computed(() => shown.value.find((card) => card.candidateAreaId === selected.value) ?? shown.value[0])
 const shortestMax = computed(() => Math.min(...shown.value.map((card) => card.travel.maxMinutes)))
 const lead = computed(() => mode.value === 'nearby' && hasNearby.value
@@ -54,10 +80,6 @@ function onPlaces(areaId, search) {
   } else if (placeSearch.value?.areaId === areaId) {
     placeSearch.value = null
   }
-}
-function showMap(areaId) {
-  selected.value = areaId
-  mapSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 watch(() => props.cards, () => { mode.value = 'busy' })
 const sections = [
@@ -86,11 +108,17 @@ function caveats(card) {
   return notes
 }
 
-async function openPanel(next, candidateId) {
-  if (candidateId) selected.value = candidateId
+async function openPanel(next) {
   view.value = next
   await nextTick()
   heading.value?.focus()
+}
+
+/** 카드의 "경로 보기": 위 지도를 그 후보로 바꾸고 지도로 스크롤 */
+async function showRoute(candidateId) {
+  selected.value = candidateId
+  await nextTick()
+  mapPanel.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 </script>
 
@@ -101,15 +129,25 @@ async function openPanel(next, candidateId) {
         <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ shown.length }}곳</p>
         <h2 :id="id + '-title'">이번 모임, 어디에서 만날까요?</h2>
         <p>{{ lead }}</p>
+        <p v-if="allWithin && mode === 'busy'" class="guide-note">모두 각자의 최대 이동시간 안에 있어요. 목적에 맞는 순서예요.</p>
         <ToggleGroup v-if="hasNearby" v-model="mode" class="mode-toggle" label="추천 기준" :options="MODES" />
       </div>
       <div class="guide-actions">
         <BaseButton v-if="shown.length > 1" :pressed="view === 'compare'"
           @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
+        <BaseButton v-if="canExclude" variant="ghost" @click="emit('others')">다른 후보 보기</BaseButton>
       </div>
     </header>
 
-    <section v-if="view" class="guide-panel" :aria-labelledby="id + '-panel'">
+    <!-- 지도·참여자별 경로·이동수단 비율 그래프: 결과 맨 위에 항상 (D-60) -->
+    <section v-if="mapCard?.arrivalPoint" ref="mapPanel" class="guide-panel map-panel" :aria-labelledby="id + '-map'">
+      <h3 :id="id + '-map'">이동 경로와 이동 수단</h3>
+      <CandidateRouteMap :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
+        :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname" :places="mapPlaces"
+        @select="selected = $event" />
+    </section>
+
+    <section v-if="view === 'compare'" class="guide-panel" :aria-labelledby="id + '-panel'">
       <h3 :id="id + '-panel'" ref="heading" tabindex="-1">후보별 차이</h3>
       <template v-if="view === 'compare'">
         <section v-for="section in sections" :key="section.key" class="comparison-group">
@@ -141,15 +179,16 @@ async function openPanel(next, candidateId) {
       </template>
     </section>
 
-    <section v-if="mapCard?.arrivalPoint" ref="mapSection" class="guide-panel map-section" aria-label="지도에서 이동 경로 보기">
-      <CandidateRouteMap :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
-        :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname" :places="mapPlaces"
-        @select="selected = $event" />
-    </section>
-
+    <header class="cards-head">
+      <h3 :id="id + '-cards'">장소별 특징</h3>
+      <p>후보마다 모임에 좋은 점과 가볼 만한 곳이에요. 각자의 이동 수단·경로는 위 지도에서 볼 수 있어요.</p>
+    </header>
     <div class="guide-cards">
       <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
-        @places="onPlaces(card.candidateAreaId, $event)" @show-map="showMap(card.candidateAreaId)" />
+        :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
+        @places="onPlaces(card.candidateAreaId, $event)" @route="showRoute(card.candidateAreaId)"
+        @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
+        @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
     </div>
   </section>
 </template>
@@ -165,13 +204,17 @@ async function openPanel(next, candidateId) {
 .guide-header h2 { margin: 3px 0 8px; font: 700 clamp(24px, 4vw, 38px)/1.2 var(--font-editorial); letter-spacing: -.06em; }
 .guide-header p { margin: 0; color: var(--color-text-muted); }
 .guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
+.guide-header .guide-note { margin-top: 4px; font-size: var(--font-sm); }
+.map-panel { scroll-margin-top: 16px; }
+.cards-head { margin-top: var(--space-2); }
+.cards-head h3 { margin: 0; font: 700 23px/1.3 var(--font-editorial); }
+.cards-head p { margin: 4px 0 0; color: var(--color-text-muted); font-size: var(--font-sm); }
 .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .mode-toggle { margin-top: 12px; }
 .guide-actions :deep(button) { min-height: 44px; }
 .guide-actions :deep([aria-pressed='true']) { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; align-items: start; }
 .guide-panel { background: var(--color-surface); border: 1px solid var(--color-border); padding: clamp(12px, 2.5vw, 20px); border-radius: var(--radius-lg); }
-.map-section { scroll-margin-top: 12px; }
 .guide-panel > h3 { margin: 0 0 12px; font: 700 23px/1.3 var(--font-editorial); scroll-margin-top: 16px; }
 .comparison-group + .comparison-group { margin-top: 14px; }
 .comparison-group h4 { margin: 0 0 6px; color: var(--color-accent-text); }

@@ -1,23 +1,32 @@
 <script setup>
 import { computed } from 'vue'
-import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import { directionsUrl, stationLabel } from '@/config/kakaoLinks'
 import { arrivalNote } from './arrival'
 import NearbySearch from './NearbySearch.vue'
 import PlaceItem from './PlaceItem.vue'
 
 /**
- * 추천 카드 (명세서 3.5): 지역 이름 → 모임 목적과 맞는 정도(D-41) → 이 상권은 → 이곳을 선택하면 → 실제 방문 후보
- * → 각자 이동시간(참고) → 상세 보기(접힘).
- * 점수·백분위 같은 내부 수치는 상세 보기에만 둔다.
+ * 추천 카드 (명세서 3.5): 지역 이름 → 이동 요약(한 줄) → 모임 목적과 맞는 정도(D-41) → 이 상권은
+ * → 장소 특징(이곳을 선택하면·가볼 만한 곳·근처 검색) → 투표·길찾기 → 상세 보기(접힘).
+ * D-60: 사람별 이동 수단·경로는 결과 맨 위 지도 패널이 맡고, 카드는 장소 특징 위주로 둔다.
+ * 사람별 환승·도보 같은 세부 이동 정보와 점수·백분위는 상세 보기에만 둔다.
  */
 const props = defineProps({
   card: { type: Object, required: true },
   dataAsOf: { type: String, default: '' },
+  /**
+   * 모임 투표·확정 (D-54). 없으면(빠른 추천) 표시하지 않는다.
+   * { votes, voters[], mine, confirmed, canVote, canConfirm, busy }
+   */
+  pick: { type: Object, default: null },
+  /** D-57: "이 후보 빼고 다시" 버튼을 보일지 (빠른 추천, 모임 주최자) */
+  canExclude: { type: Boolean, default: false },
 })
-defineEmits(['places', 'show-map'])
+defineEmits(['places', 'route', 'vote', 'unvote', 'confirm', 'unconfirm', 'exclude'])
 
 const UNVERIFIED_LABEL = { openingHours: '영업시간', reservation: '예약' }
 const PREFERENCE_LABEL = { SUBWAY_FIRST: '지하철 우선', BUS_FIRST: '버스 우선', MIN_TRANSFER: '최소 환승' }
@@ -28,6 +37,10 @@ const BENEFIT_LABEL = {
   NEAR_EXIT: '역에서 가까움',
   ONE_RIDE_FOR_ALL: '환승 없음',
   CAFE_STAY: '카페 선택지',
+  KARAOKE_CHOICE: '노래방 선택지',
+  STUDY_CHOICE: '스터디카페 선택지',
+  SPORTS_CHOICE: '실내 스포츠 선택지',
+  GAME_CHOICE: '보드게임·방탈출 선택지',
 }
 const FIT_TONE = { GOOD: 'good', OK: 'accent', WEAK: 'warning' }
 const FIT_LABEL = { GOOD: '잘 맞음', OK: '무난', WEAK: '아쉬움' }
@@ -36,19 +49,68 @@ const unverifiedText = (list) => (list || []).map((k) => UNVERIFIED_LABEL[k] || 
 const fromLabel = computed(() => (props.card.arrivalPoint?.kind === 'AREA' ? '상권 중심에서' : '역에서'))
 const usesParkData = computed(() => (props.card.metrics || []).some((m) => m.code === 'facility.count.theme.walk'))
 const maxMinutes = computed(() => Math.max(...props.card.participants.map((p) => p.durationMinutes)))
+const minMinutes = computed(() => Math.min(...props.card.participants.map((p) => p.durationMinutes)))
+const approx = computed(() => (props.card.travel.estimated ? '약 ' : ''))
+const hasPhone = computed(() => props.card.visitCandidates.some((v) => v.phone))
+
+/**
+ * 카드 머리의 각자 시간 요약 (D-53): 후보를 고를 때 가장 먼저 보는 "나는 몇 분?"을 맨 위에.
+ * 4명까지는 사람별, 5명 이상은 가장 긴·짧은 시간만 (머리가 여러 줄로 늘지 않게).
+ */
+const GLANCE_MAX_PEOPLE = 4
+const glance = computed(() => {
+  const ps = props.card.participants
+  if (ps.length <= GLANCE_MAX_PEOPLE) {
+    return ps.map((p) => ({ key: p.nickname, label: p.nickname, minutes: p.durationMinutes,
+      far: ps.length > 1 && p.durationMinutes === maxMinutes.value }))
+  }
+  return [
+    { key: 'max', label: '가장 긴 사람', minutes: maxMinutes.value, far: true },
+    { key: 'min', label: '가장 짧은 사람', minutes: minMinutes.value, far: false },
+  ]
+})
+/** 카드에서 바로 보여야 하는 이동 주의점 (조건 초과·도보·시간 차이). 나머지 이동 정보는 지도 패널에. */
+const tripWarnings = computed(() => {
+  const out = []
+  const over = props.card.participants.filter((p) => !p.withinLimit).map((p) => p.nickname)
+  if (over.length) out.push(`${over.join(', ')}: 설정한 이동 조건 초과`)
+  for (const p of props.card.participants) if (p.walkNote) out.push(`${p.nickname}: ${p.walkNote}`)
+  if (props.card.travel.spreadNote) out.push(props.card.travel.spreadNote)
+  return out
+})
 const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) ? v : v.toFixed(1))
 </script>
 
 <template>
   <BasePanel as="article" padding="lg" class="card">
     <header class="card__head">
-      <div>
+      <span class="rank" :aria-label="card.rank + '순위'">{{ card.rank }}</span>
+      <div class="card__title">
         <p class="lines">{{ card.lines.join(' · ') }}</p>
         <h3>{{ card.displayName }}</h3>
         <p v-if="arrivalNote(card)" class="arrival-note">{{ arrivalNote(card) }}</p>
       </div>
-      <span class="card-max">최대 {{ card.travel.estimated ? '약 ' : '' }}{{ card.travel.maxMinutes }}분</span>
+      <BaseBadge v-if="pick?.confirmed" tone="good">만날 곳으로 확정</BaseBadge>
     </header>
+
+    <div class="trip">
+    <p class="glance" :aria-label="`각자 이동시간 요약${card.travel.estimated ? ' (추정)' : ''}`">
+      <span class="trip__label" aria-hidden="true">이동</span>
+      <span v-for="g in glance" :key="g.key" class="glance__item" :class="{ 'glance__item--far': g.far }">
+        <span class="glance__who">{{ g.label }}</span>
+        <strong>{{ approx }}{{ g.minutes }}분</strong>
+      </span>
+      <span v-if="card.participants.length > 1" class="glance__item glance__spread"
+            :class="{ 'glance__spread--big': card.travel.spreadNote }">
+        <span class="glance__who">차이</span>
+        <strong>{{ card.travel.spreadMinutes }}분</strong>
+      </span>
+      <BaseBadge v-if="card.travel.estimated" tone="warning">추정</BaseBadge>
+    </p>
+    <ul v-if="tripWarnings.length" class="trip__warn">
+      <li v-for="w in tripWarnings" :key="w">{{ w }}</li>
+    </ul>
+    </div>
 
     <section v-if="card.purposeFit" class="fit" :class="'fit--' + card.purposeFit.level" aria-label="모임 목적과 맞는 정도">
       <h4>
@@ -72,8 +134,11 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       </p>
     </section>
 
+    <div class="place">
+    <h4 class="place__title">장소 특징</h4>
+
     <section v-if="card.selectionBenefits.length" class="benefits" aria-label="이곳을 선택하면">
-      <h4>이곳을 선택하면</h4>
+      <h5>이곳을 선택하면</h5>
       <ul>
         <li v-for="b in card.selectionBenefits" :key="b.code">
           <strong>{{ b.text }}</strong>
@@ -83,41 +148,64 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
     </section>
 
     <section class="visits" aria-label="가볼 만한 곳">
-      <h4>가볼 만한 곳</h4>
+      <h5>가볼 만한 곳</h5>
       <ul v-if="card.visitCandidates.length">
         <PlaceItem v-for="v in card.visitCandidates" :key="v.placeId" :place="v" :from="fromLabel" />
       </ul>
       <p v-else class="muted">가게 정보를 불러오지 못했어요.</p>
       <p v-if="card.visitCandidates.length" class="note">
-        {{ unverifiedText(card.visitCandidates[0].unverified) }}은 카카오맵에서 확인해 주세요.
+        {{ unverifiedText(card.visitCandidates[0].unverified) }} 미확인 —
+        {{ hasPhone ? '방문 전에 전화나 카카오맵에서 확인해 주세요.' : '방문 전에 카카오맵에서 확인해 주세요.' }}
       </p>
       <NearbySearch :area-id="card.candidateAreaId" :area-name="card.displayName" :from="fromLabel"
-        @results="$emit('places', $event)" @show-map="$emit('show-map')" />
+        @results="$emit('places', $event)" @show-map="$emit('route')" />
     </section>
 
-    <section class="travel" aria-label="각자 이동시간">
-      <h4>
-        각자 이동시간 <span class="muted">(참고)</span>
-        <BaseBadge v-if="card.travel.estimated" tone="warning">추정</BaseBadge>
-      </h4>
-      <ul>
-        <li v-for="p in card.participants" :key="p.nickname" :class="{ far: p.durationMinutes === maxMinutes }">
-          <span class="who">
-            {{ p.nickname }}
-            <span v-if="p.originNear" class="from">{{ p.originNear }}</span>
-          </span>
-          <span class="time">{{ card.travel.estimated ? '약 ' : '' }}{{ p.durationMinutes }}분</span>
+    </div>
+
+    <section v-if="pick" class="pick" :aria-label="card.displayName + ' 투표'">
+      <p class="pick__count" role="status">
+        <strong>{{ pick.votes }}표</strong>
+        <span v-if="pick.voters.length" class="muted"> · {{ pick.voters.join(', ') }}</span>
+      </p>
+      <div class="pick__actions">
+        <BaseButton v-if="pick.canVote" :pressed="pick.mine" :disabled="pick.busy"
+          :aria-label="pick.mine ? card.displayName + ' 투표 취소' : card.displayName + '에 투표'"
+          @click="$emit(pick.mine ? 'unvote' : 'vote')">
+          {{ pick.mine ? '내가 고른 곳 ✓' : '여기 좋아요' }}
+        </BaseButton>
+        <template v-if="pick.canConfirm">
+          <BaseButton v-if="!pick.confirmed" variant="primary" :disabled="pick.busy" @click="$emit('confirm')">
+            이곳으로 확정
+          </BaseButton>
+          <BaseButton v-else variant="ghost" :disabled="pick.busy" @click="$emit('unconfirm')">확정 취소</BaseButton>
+        </template>
+      </div>
+    </section>
+
+    <div v-if="card.arrivalPoint" class="route-actions">
+      <BaseButton class="route-button" :aria-label="card.displayName + ' 경로 보기'"
+        @click="$emit('route')">경로 보기 <span aria-hidden="true">↗</span></BaseButton>
+      <a class="directions" :href="directionsUrl(card.displayName, card.arrivalPoint.lat, card.arrivalPoint.lng)"
+         target="_blank" rel="noopener noreferrer"
+         :aria-label="stationLabel(card.displayName) + ' 카카오맵 길찾기 (새 창)'">카카오맵 길찾기</a>
+      <BaseButton v-if="canExclude" variant="link" class="exclude" @click="$emit('exclude')">
+        이 후보 빼고 다시
+      </BaseButton>
+    </div>
+
+    <BaseDisclosure summary="상세 보기" class="more">
+      <h5>각자 이동 <span class="muted">(참고)</span></h5>
+      <ul class="travel">
+        <li v-for="p in card.participants" :key="p.nickname">
+          <span class="who">{{ p.nickname }}<span v-if="p.originNear" class="from">{{ p.originNear }}</span></span>
+          <span class="time">{{ approx }}{{ p.durationMinutes }}분</span>
           <span class="meta">
             환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template><template v-if="PREFERENCE_LABEL[p.preference]"> · {{ PREFERENCE_LABEL[p.preference] }}</template>
           </span>
-          <BaseBadge v-if="!p.withinLimit" tone="warning" class="row-note">설정한 이동 조건 초과</BaseBadge>
-          <span v-if="p.walkNote" class="walk-note row-note">{{ p.walkNote }}</span>
         </li>
       </ul>
-      <BaseAlert v-if="card.travel.spreadNote" tone="warning" class="spread">{{ card.travel.spreadNote }}</BaseAlert>
-    </section>
-
-    <BaseDisclosure summary="상세 보기" class="more">
+      <h5>점수·근거</h5>
       <dl>
         <div>
           <dt>목적 적합도</dt>
@@ -151,8 +239,84 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
   gap: var(--space-4);
   border-top: 3px solid var(--color-accent);
 }
-.card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; }
-.card-max { color: var(--color-text-muted); font-size: var(--font-sm); }
+.card__head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
+.card__title { flex: 1; min-width: 0; }
+/* 순위 배지 (9355b1f 에 있던 것) */
+.rank {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.pick__count { margin: 0; font-size: var(--font-sm); }
+.pick__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pick__actions :deep(.btn) { min-height: 44px; }
+.trip { display: grid; gap: 6px; margin-top: calc(-1 * var(--space-2)); }
+.trip__label { align-self: center; font-size: 12px; font-weight: 700; color: var(--color-text-muted); margin-right: 2px; }
+.trip__warn { display: grid; gap: 2px; font-size: 12px; color: var(--color-warn); }
+.trip__warn li::before { content: '! '; font-weight: 700; }
+.place {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.place__title { margin: 0; font-size: 14px; color: var(--color-text); }
+h5 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
+.more h5 { margin: var(--space-2) 0 4px; }
+.glance {
+  margin: 0;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.glance__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--font-sm);
+  max-width: 100%;
+}
+.glance__who {
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 9em;
+}
+.glance__item--far { border-color: var(--color-accent); }
+.glance__spread { background: var(--color-bg); }
+.glance__spread--big { border-color: var(--color-accent); color: var(--color-accent-text); }
+.route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.route-button { min-height: 44px; color: var(--color-accent-text); }
+.exclude { min-height: 44px; margin-left: auto; color: var(--color-text-muted); }
+.directions {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
 h3 {
   margin: 0;
   font: 700 clamp(24px, 3vw, 34px)/1.2 var(--font-editorial);
@@ -222,7 +386,7 @@ ul {
   border-radius: 10px;
   padding: 12px 14px;
 }
-.benefits h4 {
+.benefits h5 {
   color: var(--color-accent-text);
 }
 .benefits li + li {
@@ -239,6 +403,18 @@ ul {
 .meta {
   font-size: 13px;
   color: var(--color-text-muted);
+}
+.visit-extra {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.visits .phone {
+  font-weight: 400;
+  color: var(--color-accent-text);
 }
 .note {
   margin: 6px 0 0;
@@ -259,25 +435,9 @@ ul {
   font-size: 12px;
   color: var(--color-text-muted);
 }
-.row-note {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-.walk-note {
-  font-size: 12px;
-  color: var(--color-warn);
-}
 .time {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-.travel li.far .time {
-  color: var(--color-text);
-}
-.spread {
-  margin-top: 6px;
-  padding: 6px 10px;
-  font-size: var(--font-sm);
 }
 .more dl {
   margin: 0;

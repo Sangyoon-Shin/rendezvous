@@ -21,7 +21,7 @@ const tel = computed(() => telHref(props.place.phone))
     <div class="place__head">
       <strong class="place__name"><span v-if="number" class="place__num" aria-hidden="true">{{ number }}</span>{{ place.name }}</strong>
       <span class="meta">
-        {{ place.category }} · {{ from }} 도보 {{ place.walkEstimated === false ? '' : '약 ' }}{{ place.walkMinutes }}분
+        {{ place.category }}<template v-if="place.detailCategory"> · {{ place.detailCategory }}</template> · {{ from }} 도보 {{ place.walkEstimated === false ? '' : '약 ' }}{{ place.walkMinutes }}분
       </span>
     </div>
     <p v-if="place.address || place.phone" class="place__info">

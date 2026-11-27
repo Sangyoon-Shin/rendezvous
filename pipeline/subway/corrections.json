@@ -113,5 +113,11 @@
     "GTXA:킨텍스": {"lat": 37.665243, "lon": 126.748257, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "킨텍스역 GTX-A", "place_name": "킨텍스역 GTX-A", "address": "경기도 고양시 (Kakao 검색 결과 기준)"},
     "L4:이촌": {"lat": 37.522373, "lon": 126.97452, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "이촌역 4호선", "place_name": "이촌역 4호선", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)"},
     "L5:마곡": {"lat": 37.560229, "lon": 126.824697, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "마곡역 5호선", "place_name": "마곡역 5호선", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)", "address": "서울특별시 강서구 (Kakao 검색 결과 기준)"}
+  },
+  "_address_prefix_doc": "역사정보 파일의 주소가 시·도 없이 동부터 시작하는 역에 앞부분을 붙인다 (지역 범위 판정용, 2026-11-20). 키는 노드 id, 값은 앞에 붙일 문자열.",
+  "address_prefix": {
+    "L8:구리": "경기도 구리시 ",
+    "L8:동구릉": "경기도 구리시 ",
+    "L8:장자호수공원": "경기도 구리시 "
   }
 }

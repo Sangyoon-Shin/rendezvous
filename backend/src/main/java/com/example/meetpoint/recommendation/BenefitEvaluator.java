@@ -163,7 +163,23 @@ public final class BenefitEvaluator {
             });
             case NEAR_EXIT -> nearExit(card, others);
             case ONE_RIDE_FOR_ALL -> oneRide(card, others);
+            // 여가 목적 (D-58). 기준값은 수도권 638역 도보 5분 분포의 75~90% [가설]
+            case KARAOKE_CHOICE -> choice(card, others, "karaoke_5min", 10, "노래방", Visit.KARAOKE);
+            case STUDY_CHOICE -> choice(card, others, "study_5min", 5, "스터디카페", Visit.STUDY);
+            case SPORTS_CHOICE -> choice(card, others, "sports_5min", 8, "볼링·당구·탁구장", Visit.BILLIARDS);
+            case GAME_CHOICE -> choice(card, others, "boardgame_5min", 3, "보드게임카페·방탈출", Visit.BOARDGAME);
         };
+    }
+
+    /** "○○ 선택지가 많아요": 도보 5분 안 해당 업소가 기준 이상이고 다른 후보보다 25% 이상 많을 때. */
+    private static Candidate choice(CardInput card, List<CardInput> others, String metric, double threshold,
+                                    String what, Visit evidenceKind) {
+        return more(card, others, metric, threshold, c -> {
+            c.text = what + " 선택지가 많아요";
+            c.detail = "도보 약 5분 안 " + what + " " + fmt(c.value) + "곳";
+            c.unit = "곳";
+            places(c, evidenceKind, FIVE_MIN_METERS);
+        });
     }
 
     private static void places(Candidate c, Visit kind, double radius) {

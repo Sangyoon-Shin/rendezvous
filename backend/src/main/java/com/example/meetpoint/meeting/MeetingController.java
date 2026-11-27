@@ -6,12 +6,14 @@ import com.example.meetpoint.meeting.MeetingDtos.JoinRequest;
 import com.example.meetpoint.meeting.MeetingDtos.JoinResponse;
 import com.example.meetpoint.meeting.MeetingDtos.MeetingView;
 import com.example.meetpoint.meeting.MeetingDtos.ParticipantView;
+import com.example.meetpoint.meeting.MeetingDtos.PickRequest;
 import com.example.meetpoint.meeting.MeetingDtos.UpdateMeetingRequest;
 import com.example.meetpoint.meeting.MeetingDtos.UpdateParticipantRequest;
 import com.example.meetpoint.recommendation.RecommendationJobService;
 import com.example.meetpoint.recommendation.RecommendationJobService.JobView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -77,6 +79,15 @@ public class MeetingController {
                 .body(service.join(shareToken, req, http.getRemoteAddr()));
     }
 
+    /** 주최자가 참여자를 직접 추가 (주최자 토큰, D-56). 그 사람의 토큰은 돌려주지 않는다. */
+    @PostMapping("/api/meetings/{shareToken}/participants/by-host")
+    public ResponseEntity<ParticipantView> addByHost(@PathVariable String shareToken,
+                                                     @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
+                                                     @Valid @RequestBody JoinRequest req, HttpServletRequest http) {
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(service.addByHost(shareToken, auth, req, http.getRemoteAddr()));
+    }
+
     @PatchMapping("/api/participants/{id}")
     public ResponseEntity<ParticipantView> updateParticipant(
             @PathVariable long id, @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
@@ -91,21 +102,54 @@ public class MeetingController {
         return ResponseEntity.noContent().build();
     }
 
+    // ------------------------------------------------------------ 투표·확정 (D-54)
+
+    /** 참여자 투표 (참여자 토큰). 가장 최근 추천의 결과 카드 후보만. 다시 보내면 바뀐다. */
+    @PostMapping("/api/meetings/{shareToken}/vote")
+    public ResponseEntity<MeetingView> vote(@PathVariable String shareToken,
+                                            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
+                                            @Valid @RequestBody PickRequest req) {
+        return ok(service.vote(shareToken, auth, req));
+    }
+
+    @DeleteMapping("/api/meetings/{shareToken}/vote")
+    public ResponseEntity<MeetingView> unvote(@PathVariable String shareToken,
+                                              @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth) {
+        return ok(service.unvote(shareToken, auth));
+    }
+
+    /** 주최자 확정 (주최자 토큰). 다시 보내면 바뀐다. */
+    @PostMapping("/api/meetings/{shareToken}/confirmation")
+    public ResponseEntity<MeetingView> confirm(@PathVariable String shareToken,
+                                               @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
+                                               @Valid @RequestBody PickRequest req) {
+        return ok(service.confirm(shareToken, auth, req));
+    }
+
+    @DeleteMapping("/api/meetings/{shareToken}/confirmation")
+    public ResponseEntity<MeetingView> unconfirm(@PathVariable String shareToken,
+                                                 @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth) {
+        return ok(service.unconfirm(shareToken, auth));
+    }
+
     /** 주최자가 추천 실행 → 202. 실행 중이면 그 작업 (14.3). */
     @PostMapping("/api/meetings/{shareToken}/recommendations")
     public ResponseEntity<JobView> recommend(
             @PathVariable String shareToken,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
-            @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method) {
+            @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method,
+            @Valid @RequestBody(required = false) MeetingDtos.RecommendRequest body) {
         return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
-                .body(service.recommend(shareToken, auth, method));
+                .body(service.recommend(shareToken, auth, method,
+                        body == null || body.excludeStationIds() == null ? List.of() : body.excludeStationIds()));
     }
 
     /** 추천 상태·결과 (X-Share-Token 필수, 참여자 토큰이 있으면 본인 경로 상세 포함). */
     @GetMapping("/api/recommendations/{id}")
     public ResponseEntity<JobView> recommendation(
             @PathVariable String id, @RequestHeader(value = "X-Share-Token", required = false) String shareToken,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth) {
-        return ok(service.recommendation(id, shareToken, auth));
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
+            @RequestHeader(value = "X-Host-Token", required = false) String hostToken) {
+        return ok(service.recommendation(id, shareToken, auth, hostToken));
     }
 }

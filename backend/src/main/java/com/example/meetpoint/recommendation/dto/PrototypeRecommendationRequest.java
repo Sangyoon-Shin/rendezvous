@@ -23,11 +23,29 @@ import java.util.List;
 public record PrototypeRecommendationRequest(
         @NotNull Subpurpose subpurposeCode,
         @NotNull @Size(min = 2, max = 8) List<@Valid @NotNull Participant> participants,
-        @Valid CustomPurpose customPurpose) {
+        @Valid CustomPurpose customPurpose,
+        @Size(max = 30) List<@NotBlank @Size(max = 16) String> excludeStationIds) {
 
-    /** 직접 입력 목적 없는 형식. */
+    /** 직접 입력 목적 있고 제외 없는 형식. */
+    public PrototypeRecommendationRequest(Subpurpose subpurposeCode, List<Participant> participants,
+                                          CustomPurpose customPurpose) {
+        this(subpurposeCode, participants, customPurpose, null);
+    }
+
+    /** 제외만 있는 형식 (D-57). */
+    public PrototypeRecommendationRequest(Subpurpose subpurposeCode, List<Participant> participants,
+                                          List<String> excludeStationIds) {
+        this(subpurposeCode, participants, null, excludeStationIds);
+    }
+
+    /** 직접 입력 목적·제외 없는 형식. */
     public PrototypeRecommendationRequest(Subpurpose subpurposeCode, List<Participant> participants) {
-        this(subpurposeCode, participants, null);
+        this(subpurposeCode, participants, null, null);
+    }
+
+    /** 후보에서 뺄 역 묶음 id (D-57 "이 후보 빼고 다시"·"다른 후보 보기"). 없으면 빈 목록. */
+    public List<String> excluded() {
+        return excludeStationIds == null ? List.of() : excludeStationIds;
     }
 
     /**
@@ -47,7 +65,7 @@ public record PrototypeRecommendationRequest(
     /**
      * @param origin            실제 출발 장소 (GET /api/locations/search 결과). origin 과 originStationId 중 하나
      * @param originStationId   출발 역 id (GET /api/prototype/stations)
-     * @param maxTravelMinutes  최대 이동시간. 비우면 60분 [가설] (명세서 4.1)
+     * @param maxTravelMinutes  최대 이동시간. 비우면 45분 [가설] (명세서 4.1, D-52)
      * @param maxTransfers      최대 환승 (선택)
      * @param maxWalkingMinutes 최대 도보 (선택, 명세서 10.5)
      * @param preference        대중교통 선호 (선택, 비우면 OPTIMAL — 명세서 4.2)
@@ -61,7 +79,7 @@ public record PrototypeRecommendationRequest(
             @Min(0) @Max(60) Integer maxWalkingMinutes,
             TransitPreference preference) {
 
-        public static final int DEFAULT_MAX_TRAVEL_MINUTES = 60;
+        public static final int DEFAULT_MAX_TRAVEL_MINUTES = 45;   // D-52 (기존 60)
 
         /** 선호 없는 형식 (OPTIMAL). */
         public Participant(String nickname, Origin origin, String originStationId, Integer maxTravelMinutes,

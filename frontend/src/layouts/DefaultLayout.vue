@@ -7,11 +7,9 @@ import { RouterLink, RouterView } from 'vue-router'
     <header class="layout__header">
       <div class="container layout__bar">
         <RouterLink to="/" class="brand">MeetPoint</RouterLink>
-        <nav class="nav">
+        <nav class="nav" aria-label="주 메뉴">
           <RouterLink to="/meetings/new">모임 만들기</RouterLink>
           <RouterLink to="/prototype">추천 받기</RouterLink>
-          <RouterLink to="/evaluation">평가 집계</RouterLink>
-          <RouterLink to="/">상태</RouterLink>
         </nav>
       </div>
     </header>
@@ -21,9 +19,16 @@ import { RouterLink, RouterView } from 'vue-router'
     </main>
 
     <footer class="layout__footer">
-      <div class="container">
-        MeetPoint · 명세서 v2.5 1단계 프로토타입 (수도권) · 공원 데이터
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+      <div class="container layout__footer-row">
+        <span>
+          MeetPoint · 명세서 v2.5 1단계 프로토타입 (수도권) · 공원 데이터
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+        </span>
+        <!-- 평가·운영 도구: 참여자용 주 메뉴와 섞지 않는다 -->
+        <nav class="tools" aria-label="평가·운영 도구">
+          <RouterLink to="/evaluation">평가 집계</RouterLink>
+          <RouterLink to="/status">시스템 상태</RouterLink>
+        </nav>
       </div>
     </footer>
   </div>
@@ -92,10 +97,27 @@ import { RouterLink, RouterView } from 'vue-router'
   color: var(--color-text-muted);
   padding: 16px 0;
 }
+.layout__footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.tools {
+  display: flex;
+  gap: 4px 14px;
+}
+.tools a {
+  color: var(--color-text-muted);
+}
+.tools a.router-link-exact-active {
+  color: var(--color-accent-text);
+  font-weight: 700;
+}
 @media (max-width: 600px) {
   .layout__bar { flex-wrap: wrap; gap: 4px; }
   .nav { width: 100%; gap: 4px 14px; }
-  .nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .nav a, .tools a { display: inline-flex; align-items: center; min-height: 44px; }
   .layout__main { padding-top: 21px; }
 }
 @media (prefers-color-scheme: dark) {

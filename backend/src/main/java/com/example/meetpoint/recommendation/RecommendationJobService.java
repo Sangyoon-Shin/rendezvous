@@ -350,6 +350,9 @@ public class RecommendationJobService {
             s.put("customPurpose", c);
         }
         s.put("participants", participants);
+        if (!request.excluded().isEmpty()) {
+            s.put("excludeStationIds", request.excluded());   // D-57: 재현용 (역 id 만, 개인정보 아님)
+        }
         s.put("coordinatesStored", false);
         return s;
     }

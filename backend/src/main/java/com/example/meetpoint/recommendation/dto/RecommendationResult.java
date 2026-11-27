@@ -175,12 +175,17 @@ public record RecommendationResult(
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
+    /**
+     * @param detailCategory 카카오 분류의 마지막 단계 (예: 냉면, 이탈리안). category 와 같으면 null
+     * @param phone          카카오 장소 전화번호 (없으면 null). 영업시간·예약은 제공되지 않아 전화로 확인하도록 안내
+     */
     public record VisitCandidate(String placeId, String name, String category, String address, int walkMinutes,
-                                 boolean walkEstimated, String placeUrl, List<String> unverified, String phone) {
+                                 boolean walkEstimated, String placeUrl, List<String> unverified,
+                                 String detailCategory, String phone) {
 
         public VisitCandidate(String placeId, String name, String category, String address, int walkMinutes,
                               boolean walkEstimated, String placeUrl, List<String> unverified) {
-            this(placeId, name, category, address, walkMinutes, walkEstimated, placeUrl, unverified, null);
+            this(placeId, name, category, address, walkMinutes, walkEstimated, placeUrl, unverified, null, null);
         }
     }
 
@@ -205,7 +210,24 @@ public record RecommendationResult(
     public record ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
                                     int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
                                     boolean walkingEstimated, String walkNote, String originNear,
-                                    String preference, Double preferenceScore) {
+                                    String preference, Double preferenceScore,
+                                    NearPoint nearPoint, String routeScope) {
+
+        /** 근처 역 좌표·경로 범위 없이 (기존 호출 형식). */
+        public ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
+                                 int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
+                                 boolean walkingEstimated, String walkNote, String originNear,
+                                 String preference, Double preferenceScore) {
+            this(nickname, durationMinutes, transferCount, walkingMinutes, limitMinutes, withinLimit, legs,
+                    walkingEstimated, walkNote, originNear, preference, preferenceScore, null, null);
+        }
+    }
+
+    /**
+     * 지도에 출발 표시를 찍는 점: 공유용 "○○역 근처"의 역 좌표 (실제 출발 좌표가 아님, D-59).
+     * routeScope (모임 결과에서만): FULL = 전체 구간, TRANSIT_ONLY = 처음·마지막 도보를 뺀 탑승 구간만
+     */
+    public record NearPoint(double lat, double lng) {
     }
 
     public record NoCandidate(List<String> blockingParticipants, Integer nearestMaxMinutes, String message) {

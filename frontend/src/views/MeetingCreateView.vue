@@ -6,8 +6,10 @@ import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
 import { saveTokens } from '@/stores/meetingTokens'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
-import ChoiceCards from '@/components/base/ChoiceCards.vue'
+import PurposePicker from '@/components/prototype/PurposePicker.vue'
+import CopyField from '@/components/base/CopyField.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 
@@ -20,11 +22,10 @@ const customText = ref('')
 const loading = ref(false)
 const error = ref(null)
 const created = ref(null)
-const copied = ref('')
 
 onMounted(async () => {
   try {
-    purposes.value = (await fetchPurposes()).map((p) => ({ value: p.code, label: p.label }))
+    purposes.value = await fetchPurposes()
   } catch (e) {
     error.value = e
   }
@@ -60,20 +61,11 @@ async function submit() {
 function sourceTag(source) {
   return source === 'LLM' ? 'AI 해석' : source === 'DICTIONARY' ? '입력 해석' : '해석 못 함'
 }
-
-async function copy(text, which) {
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = which
-  } catch {
-    copied.value = ''
-  }
-}
 </script>
 
 <template>
   <PageHeader eyebrow="모임 만들기" title="어떤 모임인가요?">
-    <p>모임을 만들면 공유 링크가 생겨요. 참여자는 링크로 들어와 각자 출발지와 최대 이동시간을 적어요.</p>
+    <p>모임을 만든 뒤 함께할 사람의 출발지와 최대 이동시간을 직접 넣어요. 스스로 입력하고 싶은 사람에게는 링크를 보낼 수도 있어요.</p>
   </PageHeader>
 
   <BaseAlert v-if="error" tone="error" title="모임을 만들지 못했어요." class="gap">{{ error.message }}</BaseAlert>
@@ -81,7 +73,7 @@ async function copy(text, which) {
   <BasePanel v-if="!created" as="form" padding="lg" @submit.prevent="submit">
     <fieldset class="plain">
       <legend>모임 목적</legend>
-      <ChoiceCards v-model="purpose" name="purpose" :options="purposes" />
+      <PurposePicker v-model="purpose" :purposes="purposes" />
       <FormField
         class="custom-purpose"
         label="직접 입력 (선택)"
@@ -94,7 +86,7 @@ async function copy(text, which) {
           type="text"
           maxlength="40"
           autocomplete="off"
-          placeholder="예: 삼겹살, 코인노래방, 조용한 와인바, 방탈출"
+          placeholder="예: 삼겹살, 회식, 조용한 와인바, 소개팅"
         />
       </FormField>
     </fieldset>
@@ -111,20 +103,17 @@ async function copy(text, which) {
       <span class="interpretation__tag">{{ sourceTag(created.meeting.customPurpose.source) }}</span>
       {{ created.meeting.customPurpose.message }}
     </p>
-    <FormField label="공유 링크 — 참여자에게 보내세요" for="share-url">
-      <div class="copy-row">
-        <input id="share-url" type="text" readonly :value="shareUrl" />
-        <BaseButton @click="copy(shareUrl, 'share')">{{ copied === 'share' ? '복사됨' : '복사' }}</BaseButton>
-      </div>
-    </FormField>
+    <p class="plain">다음으로 모임 페이지에서 함께할 사람을 추가해 주세요.</p>
+    <RouterLink :to="'/m/' + created.shareToken" class="go">참여자 추가하러 가기 →</RouterLink>
     <FormField label="주최자 링크 — 다른 기기에서 주최자로 들어갈 때만. 남에게 보내지 마세요" for="host-url">
-      <div class="copy-row">
-        <input id="host-url" type="text" readonly :value="hostUrl" />
-        <BaseButton @click="copy(hostUrl, 'host')">{{ copied === 'host' ? '복사됨' : '복사' }}</BaseButton>
-      </div>
+      <CopyField id="host-url" :value="hostUrl" name="주최자 링크" />
     </FormField>
     <BaseAlert tone="warning">주최자 링크는 지금만 보여 드려요. 이 브라우저에는 저장해 두었어요.</BaseAlert>
-    <RouterLink :to="'/m/' + created.shareToken" class="go">모임 페이지로 가기 →</RouterLink>
+    <BaseDisclosure summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)">
+      <FormField label="공유 링크 — 받은 사람이 자기 출발지와 조건을 스스로 입력해요" for="share-url">
+        <CopyField id="share-url" :value="shareUrl" name="공유 링크" />
+      </FormField>
+    </BaseDisclosure>
   </BasePanel>
 </template>
 
@@ -162,14 +151,16 @@ legend {
   margin-bottom: var(--space-2);
   padding: 0;
 }
-.copy-row {
-  display: flex;
-  gap: var(--space-2);
-}
-.copy-row input {
-  flex: 1;
-}
 .go {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 700;
+  text-decoration: none;
 }
 </style>

@@ -42,16 +42,26 @@ public class MeetingRepository {
                           CustomPurpose customPurpose) {
     }
 
-    /** @param shareRoute 다른 참여자에게 이동 경로 공개 동의 (D-35) */
+    /**
+     * @param shareRoute  다른 참여자에게 이동 경로 공개 동의 (D-35)
+     * @param addedByHost 주최자가 직접 추가한 참여자 (본인 토큰 없음, 주최자가 고치고 뺀다 — D-56)
+     */
     public record Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
                               int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
-                              boolean hasLocation, boolean shareRoute) {
+                              boolean hasLocation, boolean shareRoute, boolean addedByHost) {
 
         public Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
                            int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
                            boolean hasLocation) {
             this(id, meetingId, nickname, displayLocation, preference, maxTravelMinutes, maxTransfers,
-                    maxWalkingMinutes, version, hasLocation, false);
+                    maxWalkingMinutes, version, hasLocation, false, false);
+        }
+
+        public Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
+                           int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
+                           boolean hasLocation, boolean shareRoute) {
+            this(id, meetingId, nickname, displayLocation, preference, maxTravelMinutes, maxTransfers,
+                    maxWalkingMinutes, version, hasLocation, shareRoute, false);
         }
     }
 
@@ -145,7 +155,7 @@ public class MeetingRepository {
 
     private static final String PARTICIPANT_COLUMNS = """
             p.id, p.meeting_id, p.nickname, p.display_location, p.preference, p.max_travel_minutes, p.max_transfers,
-            p.max_walking_minutes, p.version, (l.participant_id IS NOT NULL), p.share_route""";
+            p.max_walking_minutes, p.version, (l.participant_id IS NOT NULL), p.share_route, p.added_by_host""";
 
     public List<Participant> participants(long meetingId) {
         return jdbc().query("SELECT " + PARTICIPANT_COLUMNS + """
@@ -168,7 +178,7 @@ public class MeetingRepository {
     private static Participant participant(ResultSet rs) throws SQLException {
         return new Participant(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getString(5),
                 rs.getInt(6), (Integer) rs.getObject(7), (Integer) rs.getObject(8), rs.getInt(9), rs.getBoolean(10),
-                rs.getBoolean(11));
+                rs.getBoolean(11), rs.getBoolean(12));
     }
 
     public int countParticipants(long meetingId) {
@@ -188,19 +198,19 @@ public class MeetingRepository {
                                String preference, int maxTravel, Integer maxTransfers, Integer maxWalking,
                                double lat, double lng, Instant deleteAfter) {
         return addParticipant(meetingId, tokenHash, nickname, displayLocation, preference, maxTravel, maxTransfers,
-                maxWalking, false, lat, lng, deleteAfter);
+                maxWalking, false, lat, lng, deleteAfter, false);
     }
 
     public long addParticipant(long meetingId, String tokenHash, String nickname, String displayLocation,
                                String preference, int maxTravel, Integer maxTransfers, Integer maxWalking,
-                               boolean shareRoute, double lat, double lng, Instant deleteAfter) {
+                               boolean shareRoute, double lat, double lng, Instant deleteAfter, boolean addedByHost) {
         return tx.execute(s -> {
             GeneratedKeyHolder key = new GeneratedKeyHolder();
             jdbc().update(con -> {
                 var ps = con.prepareStatement("""
                         INSERT INTO participant (meeting_id, token_hash, nickname, display_location, preference,
-                            max_travel_minutes, max_transfers, max_walking_minutes, share_route)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
+                            max_travel_minutes, max_transfers, max_walking_minutes, share_route, added_by_host)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
                 ps.setLong(1, meetingId);
                 ps.setString(2, tokenHash);
                 ps.setString(3, nickname);
@@ -210,6 +220,7 @@ public class MeetingRepository {
                 ps.setObject(7, maxTransfers);
                 ps.setObject(8, maxWalking);
                 ps.setBoolean(9, shareRoute);
+                ps.setBoolean(10, addedByHost);
                 return ps;
             }, key);
             long id = key.getKey().longValue();
@@ -288,5 +299,78 @@ public class MeetingRepository {
     public Optional<Long> meetingOfRecommendation(String recommendationId) {
         return jdbc().queryForList("SELECT meeting_id FROM recommendation WHERE id = ? AND meeting_id IS NOT NULL",
                 Long.class, recommendationId).stream().findFirst();
+    }
+
+    // ------------------------------------------------------------ 투표·확정 (Flyway V11, D-54)
+
+    /** 투표 한 표: 누가 어느 후보에. */
+    public record Vote(long participantId, String nickname, String stationGroupId) {
+    }
+
+    /** 주최자가 확정한 곳. 역 이름은 확정 시점 값 (역 데이터를 다시 적재해도 유지). */
+    public record Confirmation(String stationGroupId, String stationName, String recommendationId, Instant confirmedAt) {
+    }
+
+    /**
+     * 그 추천의 결과 카드에 나온 후보면 역 이름, 아니면 빈 값.
+     * 결과 카드는 추천이 끝날 때 recommendation_candidate 에 display_rank 와 함께 기록된다 (D-28).
+     */
+    public Optional<String> displayedCandidateName(String recommendationId, String stationGroupId) {
+        return jdbc().queryForList("""
+                SELECT g.name FROM recommendation_candidate c JOIN station_group g ON g.id = c.station_group_id
+                WHERE c.recommendation_id = ? AND c.station_group_id = ? AND c.display_rank IS NOT NULL""",
+                String.class, recommendationId, stationGroupId).stream().findFirst();
+    }
+
+    /** 참여자의 표를 넣거나 다른 후보로 바꾼다. */
+    public void upsertVote(String recommendationId, long participantId, String stationGroupId, Instant now) {
+        jdbc().update("""
+                INSERT INTO meeting_vote (recommendation_id, participant_id, station_group_id, voted_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (recommendation_id, participant_id)
+                DO UPDATE SET station_group_id = EXCLUDED.station_group_id, voted_at = EXCLUDED.voted_at""",
+                recommendationId, participantId, stationGroupId, Timestamp.from(now));
+    }
+
+    public void deleteVote(String recommendationId, long participantId) {
+        jdbc().update("DELETE FROM meeting_vote WHERE recommendation_id = ? AND participant_id = ?",
+                recommendationId, participantId);
+    }
+
+    /** 그 추천에 대한 표 (참여자 이름 순). 나간 참여자의 표는 participant 삭제와 함께 지워진다. */
+    public List<Vote> votes(String recommendationId) {
+        return jdbc().query("""
+                SELECT v.participant_id, p.nickname, v.station_group_id
+                FROM meeting_vote v JOIN participant p ON p.id = v.participant_id
+                WHERE v.recommendation_id = ? ORDER BY p.nickname""",
+                (rs, i) -> new Vote(rs.getLong(1), rs.getString(2), rs.getString(3)), recommendationId);
+    }
+
+    public void confirm(long meetingId, String stationGroupId, String stationName, String recommendationId, Instant now) {
+        jdbc().update("""
+                UPDATE meeting SET confirmed_station_group_id = ?, confirmed_station_name = ?,
+                    confirmed_recommendation_id = ?, confirmed_at = ?, updated_at = now()
+                WHERE id = ?""", stationGroupId, stationName, recommendationId, Timestamp.from(now), meetingId);
+    }
+
+    public void clearConfirmation(long meetingId) {
+        jdbc().update("""
+                UPDATE meeting SET confirmed_station_group_id = NULL, confirmed_station_name = NULL,
+                    confirmed_recommendation_id = NULL, confirmed_at = NULL, updated_at = now()
+                WHERE id = ?""", meetingId);
+    }
+
+    public Optional<Confirmation> confirmation(long meetingId) {
+        return jdbc().query("""
+                SELECT confirmed_station_group_id, confirmed_station_name, confirmed_recommendation_id, confirmed_at
+                FROM meeting WHERE id = ? AND confirmed_station_group_id IS NOT NULL""",
+                (rs, i) -> new Confirmation(rs.getString(1), rs.getString(2), rs.getString(3),
+                        rs.getTimestamp(4).toInstant()), meetingId).stream().findFirst();
+    }
+
+    /** 추천 작업 상태 (투표는 끝난 결과에만). */
+    public Optional<String> recommendationStatus(String recommendationId) {
+        return jdbc().queryForList("SELECT status FROM recommendation WHERE id = ?", String.class, recommendationId)
+                .stream().findFirst();
     }
 }

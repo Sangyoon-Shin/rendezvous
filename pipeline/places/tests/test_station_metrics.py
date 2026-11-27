@@ -39,6 +39,27 @@ class RegionOfTest(unittest.TestCase):
         self.assertEqual(sm.region_of("경기도 수원시"), "경기")
         self.assertIsNone(sm.region_of("충청남도 천안시"))
         self.assertIsNone(sm.region_of(None))
+class ClassifyLeisureTest(unittest.TestCase):
+    """D-58 여가 업종. 음식 지표와 따로 센다."""
+
+    def test_small_categories(self):
+        self.assertEqual(sm.classify_leisure("예술·스포츠", "노래방", "슈퍼스타코인노래방"), "karaoke")
+        self.assertEqual(sm.classify_leisure("예술·스포츠", "독서실/스터디 카페", "작심스터디카페"), "study")
+        self.assertEqual(sm.classify_leisure("예술·스포츠", "당구장", "올리브당구장"), "billiards")
+        self.assertEqual(sm.classify_leisure("예술·스포츠", "볼링장", "코오롱볼링"), "bowling")
+        self.assertEqual(sm.classify_leisure("예술·스포츠", "PC방", "어딘가PC"), "pcGame")
+
+    def test_games_by_name(self):
+        # 보드게임·방탈출은 "기타 오락장"이나 카페로 등록돼 있어 이름으로 고른다
+        self.assertEqual(sm.classify_leisure("예술·스포츠", "기타 오락장", "레드버튼 강남점"), "boardgame")
+        self.assertEqual(sm.classify_leisure("예술·스포츠", "기타 오락관련 서비스업", "키이스케이프 강남점"), "boardgame")
+        self.assertEqual(sm.classify_leisure("음식", "카페", "보드게임카페 다이스"), "boardgame")
+        self.assertIsNone(sm.classify_leisure("예술·스포츠", "기타 오락장", "동네 오락실"))
+
+    def test_not_meeting_places(self):
+        for small in ("헬스장", "수영장", "테니스장", "복권 발행/판매업"):
+            self.assertIsNone(sm.classify_leisure("예술·스포츠", small, "x"), small)
+        self.assertIsNone(sm.classify_leisure("음식", "카페", "스타벅스"))
 
 
 class StationMetricsTest(unittest.TestCase):
@@ -91,6 +112,21 @@ class StationMetricsTest(unittest.TestCase):
         """구리시 8호선 연장 역은 원천 주소에 시·도가 없다 → 경기로 보정."""
         self.assertEqual(self.by_name["동구릉"]["region"], "경기")
         self.assertEqual(self.by_name["장자호수공원"]["region"], "경기")
+    def test_only_regions(self):
+        self.assertTrue(self.m["stations"])
+        for s in self.m["stations"]:
+            self.assertTrue(s["address"].startswith(sm.REGIONS), s["name"])
+        names = list(self.by_name)
+        # 그래프 이름은 원천 그대로("수원역", "구리(구리전통시장)")라 앞부분으로 확인한다
+        for prefix in ("강남", "부평", "수원", "구리"):   # 서울 · 인천 · 경기 · 주소가 동부터 적힌 역 (address_prefix)
+            self.assertTrue(any(x.startswith(prefix) for x in names), prefix)
+
+    def test_leisure_counts_present(self):
+        gangnam = next(s for s in self.m["stations"] if s["name"].startswith("강남"))
+        self.assertGreater(gangnam["leisure500"]["karaoke"], 10)
+        self.assertGreater(gangnam["leisure500"]["boardgame"], 0)
+        for s in self.m["stations"]:
+            self.assertLessEqual(s["leisure5min"]["karaoke"], s["leisure500"]["karaoke"], s["name"])
 
     def test_transfer_station_counted_once(self):
         self.assertEqual(sum(1 for s in self.m["stations"] if s["name"] == "홍대입구"), 1)

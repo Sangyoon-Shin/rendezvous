@@ -70,7 +70,7 @@ class PrototypeRecommendationServiceTest {
                 origin.lat(), origin.lon(), origin.address(), Map.of());
         var data = new StationData(city.graph(), Map.of(origin.id(), origin, other.id(), other),
                 city.region(), city.dataAsOf(), city.analysisVersion());
-        var o = new Origins.Origin(origin.lat(), origin.lon(), "역0역 근처", List.of());
+        var o = new Origins.Origin(origin.lat(), origin.lon(), "역0역 근처", List.of(), origin.lat(), origin.lon());
         assertThat(PrototypeRecommendationService.midpointStation(data, List.of(o, o)).id()).isEqualTo("A");
     }
 
@@ -265,6 +265,131 @@ class PrototypeRecommendationServiceTest {
             }
         }
         assertThat(r.recommendations()).anySatisfy(c -> assertThat(c.travel().spreadMinutes()).isGreaterThan(25));
+    }
+
+    @Test
+    void d34_fairRankDeductsOnePointPerMinuteOfSpreadOverTen() {
+        assertThat(RecommendationRules.fairRank(80.0, 0)).isEqualTo(80.0);
+        assertThat(RecommendationRules.fairRank(80.0, 10)).isEqualTo(80.0);
+        assertThat(RecommendationRules.fairRank(80.0, 11)).isEqualTo(79.0);
+        assertThat(RecommendationRules.fairRank(78.1, 24)).isEqualTo(64.1);
+    }
+
+    @Test
+    void d34_someonesHomeStationNoLongerWinsTheTieBreak() {
+        // 시뮬레이션 SEOUL-01 (신도림·강남): 강남은 한 사람 0분·다른 사람 24분, 종각은 22·28분
+        StationData data = city();
+        var home = new RecommendationRules.Passed<Object>(data.area("S0"), 78.1, 24, "home");
+        var fair = new RecommendationRules.Passed<Object>(data.area("S4"), 81.4, 28, "fair");
+        // 감점 없이는 5점 이내 동점 → 최장 시간이 짧은 "누군가의 동네"가 1위였다
+        assertThat(RecommendationRules.rank(List.of(home, fair)).getFirst().payload()).isEqualTo("home");
+
+        var homeFair = new RecommendationRules.Passed<Object>(data.area("S0"),
+                RecommendationRules.fairRank(78.1, 24), 24, "home");
+        var fairFair = new RecommendationRules.Passed<Object>(data.area("S4"),
+                RecommendationRules.fairRank(81.4, 6), 28, "fair");
+        assertThat(RecommendationRules.rank(List.of(homeFair, fairFair))).extracting(p -> p.payload())
+                .containsExactly("fair", "home");
+    }
+
+    @Test
+    void d34_cardsShowPureActivityButRankByFairScore() {
+        RecommendationResult r = run(city(), Fixtures.routes(9, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 90), p("나", "S7", 90));
+        assertThat(r.versions().scoringVersion()).isEqualTo("s5");
+        assertThat(r.recommendations()).isNotEmpty().allSatisfy(c -> assertThat(c.finalScore())
+                .isEqualTo(RecommendationRules.fairRank(c.scores().activity(), c.travel().spreadMinutes())));
+    }
+
+    @Test
+    void d40_excludedStationsNeverComeBack() {
+        RecommendationResult first = run(city(), Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 60), p("나", "S1", 60));
+        String top = first.recommendations().get(0).candidateAreaId();
+
+        // "이 후보 빼고 다시"
+        RecommendationResult again = service.recommend(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60)), List.of(top)), city(), Fixtures.routes(4, Map.of(), Map.of()));
+        assertThat(again.recommendations()).isNotEmpty()
+                .noneSatisfy(c -> assertThat(c.candidateAreaId()).isEqualTo(top));
+
+        // "다른 후보 보기": 보여 준 곳을 모두 빼면 겹치지 않는 후보만
+        List<String> shown = first.recommendations().stream().map(Card::candidateAreaId).toList();
+        RecommendationResult others = service.recommend(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60)), shown), city(), Fixtures.routes(4, Map.of(), Map.of()));
+        assertThat(others.recommendations()).extracting(Card::candidateAreaId).doesNotContainAnyElementsOf(shown);
+    }
+
+    @Test
+    void d40_snapshotRecordsExclusions() {
+        var request = new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60)), List.of("S6"));
+        var snap = RecommendationJobService.snapshot(request, List.of("S0역 근처", "S1역 근처"), null);
+        assertThat(snap.get("excludeStationIds")).isEqualTo(List.of("S6"));
+        var none = RecommendationJobService.snapshot(new PrototypeRecommendationRequest(Subpurpose.DINING_MEAL,
+                List.of(p("가", "S0", 60), p("나", "S1", 60))), List.of("a", "b"), null);
+        assertThat(none).doesNotContainKey("excludeStationIds");
+    }
+
+    @Test
+    void d41_leisurePurposeOnlyRecommendsStationsWithThatFacility() {
+        List<Map<String, Double>> m = new ArrayList<>();
+        double[] study = {0, 0, 5, 0, 0, 12, 0, 0};
+        for (int i = 0; i < 8; i++) {
+            Map<String, Double> x = Fixtures.metrics(300 + i * 10, 15, 12, 10, 4, 15);
+            x.put("study_500m", study[i]);
+            x.put("study_5min", study[i] / 2);
+            m.add(x);
+        }
+        StationData data = Fixtures.city(m);
+        RecommendationResult r = run(data, Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.STUDY_GROUP,
+                p("가", "S0", 90), p("나", "S7", 90));
+        assertThat(r.recommendations()).isNotEmpty()
+                .allSatisfy(c -> assertThat(c.candidateAreaId()).isIn("S2", "S5"));
+        // 상권 목적(식사)은 그대로 모든 역이 후보
+        RecommendationResult dining = run(data, Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
+                p("가", "S0", 90), p("나", "S7", 90));
+        assertThat(dining.recommendations()).extracting(Card::candidateAreaId).isNotEmpty()
+                .anySatisfy(id -> assertThat(id).isNotIn("S2", "S5"));
+    }
+
+    @Test
+    void d41_everyPurposeFitsThePlaceSearchBudget() {
+        for (Subpurpose purpose : Subpurpose.values()) {
+            Set<Subpurpose.Visit> kinds = new HashSet<>(purpose.visitMix());
+            for (Subpurpose.Benefit b : purpose.benefits()) {
+                switch (b) {   // PrototypeRecommendationService 의 이점 → 검색 분류와 같은 규칙
+                    case CAFE_AFTER, CAFE_STAY -> kinds.add(Subpurpose.Visit.CAFE);
+                    case SECOND_ROUND -> kinds.add(Subpurpose.Visit.BAR);
+                    case MENU_CHOICE -> kinds.add(Subpurpose.Visit.RESTAURANT);
+                    default -> { }
+                }
+            }
+            assertThat(3 * kinds.size()).as(purpose.name())
+                    .isLessThanOrEqualTo(PrototypeRecommendationService.PLACE_CALLS_PER_JOB);
+            assertThat(purpose.weights().stream().mapToDouble(Subpurpose.Weighted::weight).sum())
+                    .as(purpose.name()).isCloseTo(1.0, org.assertj.core.data.Offset.offset(1e-9));
+        }
+    }
+
+    @Test
+    void d41_primaryKindPlacesComeBeforeEvidenceOfOtherKinds() {
+        var cafe = new com.example.meetpoint.location.PlaceSearchClient.Place("c1", "카페A", "카페", "카페", "주소", 50, null);
+        var study1 = new com.example.meetpoint.location.PlaceSearchClient.Place("s1", "스터디A", "스터디카페", null, "주소", 80, null);
+        var study2 = new com.example.meetpoint.location.PlaceSearchClient.Place("s2", "스터디B", "스터디카페", null, "주소", 90, null);
+        // "카페 선택지" 이점의 근거 카페가 먼저 들어와도, 스터디 목적이면 스터디카페가 앞에 온다
+        var visits = PrototypeRecommendationService.visits(List.of(cafe),
+                Map.of(Subpurpose.Visit.STUDY, List.of(study1, study2), Subpurpose.Visit.CAFE, List.of(cafe)),
+                Subpurpose.STUDY_GROUP);
+        assertThat(visits).extracting(RecommendationResult.VisitCandidate::placeId).containsExactly("s1", "s2", "c1");
+    }
+
+    @Test
+    void d41_leisureMetricScores() {
+        assertThat(Subpurpose.Metric.KARAOKE.score(15.0)).isEqualTo(50.0);
+        assertThat(Subpurpose.Metric.BOARDGAME.score(0.0)).isZero();
+        assertThat(Subpurpose.Metric.SPORTS_KINDS.score(2.0)).isEqualTo(50.0);
+        assertThat(Subpurpose.Metric.SPORTS_KINDS.score(6.0)).isEqualTo(100.0);
     }
 
     @Test
