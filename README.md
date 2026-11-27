@@ -103,6 +103,14 @@ git config core.hooksPath .githooks
 
 `backend/.env` 등에 있는 실제 키 값이 커밋에 섞이면 커밋을 막는다(`tools/git/check_secrets.py`, Python 3.9+ 필요).
 
+### 새 PC 한 번에 설정
+
+```bash
+bash scripts/setup.sh         # Windows 는 Git Bash. 키 암호 입력 → DB → 마이그레이션 → 데이터 적재 → npm install
+```
+
+아래 1~2 와 데이터 적재를 대신 해 준다. 자세한 단계는 [docs/PROGRESS.md 7절](docs/PROGRESS.md). Claude Code 로 열면 CLAUDE.md 안내대로 이 스크립트를 띄워 준다.
+
 ### 1. 환경 변수 파일 만들기
 
 ```powershell

@@ -37,5 +37,8 @@ data/raw/
 # ---- 로컬 전용 분석 데이터 (외부 제공자 값 포함, 약관 확인 전 저장소 금지: 명세서 17.4) ----
 data/private/
 
-# ---- 파이프라인 산출물 (다시 만들 수 있음) ----
-data/build/
+# ---- 파이프라인 산출물 ----
+# 가공 JSON 은 올린다: 새 PC 에서 원천 데이터(상가 CSV 1.5GB·TAGO 호출) 없이 바로 적재하려고 (scripts/setup.sh).
+# 모두 공공데이터·OpenStreetMap 에서 만든 값이고 카카오·TMAP 응답은 들어 있지 않다 (명세서 17.4).
+data/build/*
+!data/build/*.json

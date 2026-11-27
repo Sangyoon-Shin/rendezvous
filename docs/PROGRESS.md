@@ -3,7 +3,7 @@
 > **처음 보는 사람·다른 PC·AI 도구(Codex, Claude)는 이 문서부터 읽는다.** 지금의 목표, 어디까지 됐는지, 진행 중인 작업, 다음 할 일을 한 장으로 둔다.
 > 작업 단위가 끝날 때마다 이 문서를 고친다. 날짜별 자세한 기록은 [WORKLOG.md](WORKLOG.md), 결정 근거는 [stage1-decisions.md](stage1-decisions.md), 설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md).
 
-마지막 갱신: 2026-11-20
+마지막 갱신: 2026-11-27
 
 ---
 
@@ -11,7 +11,7 @@
 
 - **지금 단계:** 명세서 v2.5 **1단계 "선택 가능성 프로토타입"** — 일행이 이 서비스가 고른 후보로 실제 모임을 잡을지 확인한다 (명세서 21.2).
 - **1단계 완료 기준:** §22.9 선택 의향 평가 1회 실시·결과 보고, 지도상 중간 역(비교 버전 A)과 비교, 22.6d 이점 문구 테스트 통과, baseline 저장.
-- **범위:** 서울·경기·인천 (D-55), 대중교통(카카오 실경로), 목적 8개.
+- **범위:** 서울·경기·인천 (D-34·D-55), 대중교통(카카오 실경로), 목적 8개 + 직접 입력 목적(D-40).
 
 ## 2. 단계별 현황
 
@@ -27,26 +27,30 @@
 ## 3. 지금 들어가 있는 기능 (요약)
 
 - 목적 8개: 식사·술자리·카페·친목 / 노래방·놀거리·보드게임·방탈출·실내 스포츠·스터디 (D-58)
-- 출발지: 역·장소·주소 검색 (D-25), 서울·경기·인천 (D-55)
-- 순위: 목적 적합도 − 이동시간 차이 감점 (D-51, `s5`), 기본 최대 이동 45분 (D-52)
-- 결과: 맨 위 "이동 경로와 이동 수단"(지도·참여자별 경로·수단 비율 그래프), 그 아래 "장소별 특징" 카드(이동 요약 한 줄·이곳을 선택하면·가볼 만한 곳·전화·주소) (D-53, D-60)
-- 모임: 주최자가 참여자 추가(D-56), 링크 참여(선택), 투표·확정(D-54), 카카오톡 공유·길찾기·후보 빼고 다시·자동 갱신(D-57), 지도에 모든 참여자 경로(D-59)
+- 직접 입력 목적 (D-40): 사전 → 사전에 없으면 GMS(AI). 업종 테마(고깃집·와인바 등)와 검색어. 산책(공원·한강, D-47), 소개팅(조용한 곳, D-48), 회식(단체석, D-49·D-50) 테마
+- 출발지: 역·장소·주소 검색 (D-25), 서울·경기·인천 (D-34·D-55)
+- 순위: 목적 적합도(직접 입력 테마 포함) − 이동시간 차이 감점 (D-51), 확연히 가까운 곳 우선 (D-37), 기본 최대 이동 45분 (D-52)
+- 결과: 두 보기 "큰 번화가 위주 / 가까운 곳 위주" (D-38). 맨 위 지도·참여자별 경로·수단 그래프, 그 아래 장소별 카드: 이동 요약 · 목적과 맞는 정도(D-41) · 이 상권은(D-39) · 이곳을 선택하면 · 가볼 만한 곳(주소·전화·리뷰·길찾기, D-45) · 근처 검색(지도 번호, R-44) (D-53, D-60)
+- 모임: 주최자가 참여자 추가(D-56), 링크 참여(선택), 투표·확정(D-54), 카카오톡 공유·길찾기·후보 빼고 다시·자동 갱신(D-57), 경로 공개 동의(D-35)와 공개 범위(D-59, D-61), 모임 목적 바꾸기
 
 ## 4. 진행 중인 작업
 
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
-- 없음. 2026-11-20 결과 화면 정리(D-59, D-60)·진행 기록 체계·추천 오류 안내 위치 수정까지 커밋·push 완료.
-- 확인이 남은 것: 카카오 경로 한도가 초기화되면(다음 날) 실제 경로로 결과 화면 다시 보기. 테스트 상한 300회는 하루에 추천 약 15~20번이면 다 찬다.
+- **D-50 회식 = 넓은 식당 수 (행정안전부 일반음식점 인허가)** — 코드는 커밋됨(`fetch_restaurants.py`, `restaurant_size.py`, 적재·설명 문구). 남은 것:
+  1. 원본 받기 `python -m pipeline.places.fetch_restaurants [seoul gyeonggi incheon]` (공공데이터포털 "행정안전부_식품_일반음식점 조회서비스" 활용 승인된 `DATA_GO_KR_SERVICE_KEY`, 약 2,950회, 504 가 잦아 끊기면 다시 실행하면 이어 받음). 11-27 기준 서울·인천 완료, 경기 진행 중 (원본은 `data/raw/localdata/`, git 제외)
+  2. 업태 분포 확인 후 `python -m pipeline.places.restaurant_size` → `data/build/group_counts.json` (git 에 올림) → `load_stage1`
+  3. 홍대입구+잠실 회식 결과를 D-49(충무로·신림·종로3가)와 비교, D-50/R-49 문서
+- 11-27 두 PC 작업 병합(D-61). 다른 PC 의 로컬 DB 는 `bash scripts/setup.sh --reset-db` 로 다시 만들어야 한다.
 
 ## 5. 다음 할 일 (우선순위)
 
 1. **배포** — 다른 사람이 휴대폰으로 쓰려면 실제 주소 필요. 그 주소를 카카오 콘솔 [JavaScript SDK 도메인]·[제품 링크 관리 > 웹 도메인]에 추가
 2. **§22.9 선택 의향 평가** — 실제 모임 10곳 이상, 결과 보고 (1단계 완료 기준)
-3. **팀 검토** — D-51~D-59 의 [가설] 값과 명세서 변경(10.0 예외, 3.5 카드, 7.2 표, 22.9 범위)
-4. **여러 PC 환경** — API 키·가공 데이터 옮기는 방법 결정 (추천: SOPS+age, `data/build` 공유)
+3. **팀 검토** — D-34~D-61 의 [가설] 값과 명세서 변경(10.0 예외, 3.5 카드, 7.2 표, 22.9 범위)
+4. 직접 입력 사전과 여가 목적(D-58) 정리: "노래방" 같은 말을 여가 목적으로 보낼지 테마로 둘지 (지금은 둘 다 있음)
 5. 한도가 부족할 때 추정 모드로 대신 보여 줄지 결정 (지금은 "내일 다시" 안내만)
-6. GMS(AI) 기능 후보: 자연어 모임 입력, 평가 응답 분류
+6. 전체 프론트 디자인 (AGENTS.md "사용자와 정한 작업 방식"의 7단계, 기능 마무리 뒤)
 
 ## 6. 사용자·팀 확인이 필요한 것
 
@@ -57,22 +61,27 @@
 
 ## 7. 새 PC에서 시작하기
 
-1. `git pull` (브랜치 `master`)
-2. **키**: `backend/.env.example` → `backend/.env`, `frontend/.env.example` → `frontend/.env.local` 복사 후 키 입력. 앱 실행에는 `KAKAO_REST_API_KEY`(백엔드)·`VITE_KAKAO_MAP_APP_KEY`(프론트) 2개면 됨. 나머지(TMAP·ODsay·공공데이터·GMS)는 파이프라인·검증 스크립트용
-3. **DB**: Docker(macOS 는 `brew install colima docker docker-compose` → `colima start`), 루트 `.env.example` → `.env`, `docker compose up -d db`
-4. **백엔드**: `cd backend && ./gradlew bootRun` (Flyway 가 V1~V12 적용)
-5. **데이터 적재** (둘 중 하나)
-   - 가공 데이터(`data/build/subway_graph.json`, `station_metrics.json`, 약 1.4MB)를 받았으면 → `python3 -m pipeline.db.load_stage1`
-   - 없으면 원천 데이터부터: [README 지하철 그래프·상가 지표 절](../README.md) (상가정보 CSV 1.5GB 내려받기 + TAGO 약 2,250회 호출)
-   - 추천 기록이 있으면 적재가 멈춘다 → 개발 DB 면 `--reset-history`
-6. **프론트**: `cd frontend && npm install && npm run dev` → http://localhost:5173
+```bash
+git pull                      # 브랜치 master
+bash scripts/setup.sh         # Windows 는 Git Bash 에서. 키 암호를 한 번 입력
+```
+
+`scripts/setup.sh` 가 하는 일 (여러 번 실행해도 됨):
+1. 커밋 전 비밀값 검사 훅 켜기 (`git config core.hooksPath .githooks`)
+2. **키**: `.env`·`backend/.env`·`frontend/.env.local` 이 없으면 `secrets.enc` 를 풂 (`bash scripts/secrets.sh unlock`, 암호 입력)
+3. **DB**: `docker compose up -d db` (macOS 는 `brew install colima docker docker-compose` → `colima start`)
+4. **마이그레이션**: 백엔드를 `--migrate-only` 로 한 번 띄워 Flyway V1~V12 적용. 예전 번호로 만든 DB 면 `--reset-db` 로 다시 (모임·추천 기록 지워짐, D-61)
+5. **데이터**: `data/build/*.json`(git 에 있음) → `python -m pipeline.db.load_stage1`. 원천부터 다시 만들려면 [README 지하철 그래프·상가 지표 절](../README.md)
+6. **프론트 패키지**: `npm install`
+
+그다음 서버: `cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'`, `cd frontend && npm run dev` → http://localhost:5173
 
 ## 8. 테스트
 
 ```bash
 cd backend && ./gradlew test                                   # 백엔드 (DB 테스트는 로컬 DB 있을 때)
-python3 -m unittest discover -s pipeline -t . -p "test_*.py"   # 파이프라인 (프로젝트 루트에서)
-cd frontend && npm run build && node --test tests/             # 프론트
+python -m unittest discover -s pipeline -t .                   # 파이프라인 (프로젝트 루트에서)
+cd frontend && npm run build && node --test tests/*.test.js    # 프론트
 ```
 
-마지막 확인 (2026-11-20): 백엔드 94 · 파이프라인 34 · 프론트 9 통과.
+마지막 확인 (2026-11-27, 병합 후): 백엔드 145 전부 통과 · 파이프라인 68 · 프론트 빌드·테스트 9.
