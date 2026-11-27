@@ -24,6 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
  *       ("회 먹자", "술이랑") 찾는다. "회식"의 "회"처럼 다른 낱말 안에 든 것은 무시한다.</li>
  *   <li>키워드 바로 뒤에 "빼고·말고·없는" 같은 부정이 오면 그 키워드는 쓰지 않는다.</li>
  *   <li>여러 개가 맞으면 더 긴 키워드, 같으면 앞에 나온 것을 고른다.</li>
+ *   <li>보조 테마(사전 "fallback": true, 예: 회식·단체)는 다른 테마가 하나도 맞지 않을 때만 쓴다.
+ *       "회식 고기"는 고깃집 테마 + 술자리 목적, "회식"만 쓰면 회식·단체 테마 (D-49).</li>
  * </ul>
  */
 @Component
@@ -103,6 +105,7 @@ public class CustomPurposeDictionary {
     private final List<String> negations;
     private final Map<Subpurpose, List<String>> purposeWords;
     private final Map<String, Theme> themes;
+    private final Set<String> fallbackThemes = new java.util.HashSet<>();
 
     public CustomPurposeDictionary() {
         this(load());
@@ -131,6 +134,9 @@ public class CustomPurposeDictionary {
                     t.hasNonNull("weight") ? t.get("weight").asDouble() : null,
                     optText(t, "metricLabel"), optText(t, "noun"));
             themes.put(theme.code(), theme);
+            if (t.path("fallback").asBoolean(false)) {
+                fallbackThemes.add(theme.code());
+            }
         }
     }
 
@@ -165,13 +171,20 @@ public class CustomPurposeDictionary {
     public Match match(String text) {
         String norm = normalize(text);
         Hit bestTheme = null;
+        Hit bestFallback = null;
         for (Theme t : themes.values()) {
+            boolean fallback = fallbackThemes.contains(t.code());
             for (String k : t.keywords()) {
                 Hit h = find(norm, k, t);
-                if (h != null && h.better(bestTheme)) {
+                if (h != null && fallback && h.better(bestFallback)) {
+                    bestFallback = h;
+                } else if (h != null && !fallback && h.better(bestTheme)) {
                     bestTheme = h;
                 }
             }
+        }
+        if (bestTheme == null) {
+            bestTheme = bestFallback;
         }
         Hit bestPurpose = null;
         for (Map.Entry<Subpurpose, List<String>> e : purposeWords.entrySet()) {

@@ -82,8 +82,20 @@ class PurposeInterpreterTest {
     }
 
     @Test
+    void groupThemeOnlyWhenNoOtherThemeMatches() {
+        for (String text : new String[] {"회식", "팀 송년회", "단체석 있는 곳"}) {
+            Interpretation i = dict(text);
+            assertThat(i.theme().code()).as(text).isEqualTo("group");
+            assertThat(i.keyword()).as(text).isEqualTo("회식");
+            assertThat(i.purpose()).as(text).isEqualTo(Subpurpose.DRINKING_GENERAL);
+        }
+        assertThat(dict("회식 삼겹살").theme().code()).isEqualTo("meat");      // 업종을 말하면 그 업종
+        assertThat(dict("단체로 중식").theme().code()).isEqualTo("chinese");
+    }
+
+    @Test
     void singleCharKeywordOnlyAsItsOwnWord() {
-        assertThat(dict("회식").theme()).isNull();                    // "회식"의 "회"는 회가 아님
+        assertThat(dict("회식").theme().code()).isEqualTo("group");    // "회식"의 "회"는 회(seafood)가 아님
         assertThat(dict("회식").purpose()).isEqualTo(Subpurpose.DRINKING_GENERAL);
         assertThat(dict("회 먹을 사람").theme().code()).isEqualTo("seafood");
         assertThat(dict("술이랑 노래").purpose()).isEqualTo(Subpurpose.DRINKING_GENERAL);
