@@ -121,6 +121,28 @@ bash scripts/secrets.sh unlock   # pull 받은 뒤: .env · backend/.env · fron
 bash scripts/secrets.sh lock     # 키를 바꾼 뒤: secrets.enc 다시 만들어 커밋
 ```
 
+**DB 다시 만들기 (Flyway 오류로 백엔드가 안 뜰 때):** 2026-11-27 두 PC 작업을 합치면서 마이그레이션 번호를 바꿨다
+(다른 PC의 V6·V7 → V11·V12, stage1-decisions D-61). 그 전에 만든 DB 는 같은 번호에 다른 내용이 들어 있어
+Flyway 검증(validate) 오류로 백엔드가 뜨지 않는다. 로컬 DB 는 지우고 다시 만든다
+(모임·추천 기록도 함께 지워진다).
+
+```powershell
+docker compose down -v          # DB 컨테이너와 데이터(볼륨 meetpoint-db-data) 삭제
+docker compose up -d db         # 빈 DB 로 다시 시작 (healthy 될 때까지 기다림)
+cd backend; ./gradlew bootRun --args='--spring.profiles.active=local'   # Flyway V1~V12 적용, 뜨면 그대로 둠
+```
+
+다른 터미널에서 (프로젝트 루트) 역 데이터를 다시 넣는다. `data/build/` 는 git 에 없으므로 없거나 오래됐으면 먼저 만든다
+(필요한 원본은 아래 "지하철 그래프"·"역 주변 상가 지표" 절 참고).
+
+```powershell
+python -m pipeline.places.station_metrics   # 역 지표 (여가 업소 수 포함, D-58)
+python -m pipeline.places.districts         # 상권 특징 (D-39)
+python -m pipeline.places.theme_counts      # 직접 입력 목적의 업종 수 (D-40)
+python -m pipeline.places.green_space       # 산책·공원 (D-47, data/raw/osm/ 필요: fetch_osm)
+python -m pipeline.db.load_stage1           # DB 적재
+```
+
 ### 2. DB 실행
 
 ```powershell
