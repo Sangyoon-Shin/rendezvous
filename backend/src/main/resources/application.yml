@@ -42,7 +42,7 @@ app:
     route-daily-cap: ${KAKAO_ROUTE_DAILY_CAP:300}
     local-daily-cap: ${KAKAO_LOCAL_DAILY_CAP:1000}
   recommendation:
-    region: 서울,경기,인천   # 추천 범위 (역 주소 앞부분, D-38). pipeline.places.station_metrics.REGIONS 와 맞춘다
+    region: 서울,경기,인천   # 추천 범위 (역 주소 앞부분, D-55). pipeline.places.station_metrics.REGIONS 와 맞춘다
     # kakao | estimate
     transit-provider: ${TRANSIT_PROVIDER:kakao}
     # 추천 1회 경로 조회 상한 (명세서 8.4, 21.2)

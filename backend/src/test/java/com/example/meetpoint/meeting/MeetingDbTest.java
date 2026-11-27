@@ -199,7 +199,7 @@ class MeetingDbTest {
         var travels = asMinsu.result().recommendations().get(0).participants();
         assertThat(travels.get(0).nickname()).isEqualTo("민수");
         assertThat(travels.get(0).legs()).isNotEmpty();
-        // 다른 사람은 탑승 구간만 (가짜 계산은 지하철 구간 하나라 그대로 남는다, D-42)
+        // 다른 사람은 탑승 구간만 (가짜 계산은 지하철 구간 하나라 그대로 남는다, D-59)
         assertThat(travels.get(1).routeScope()).isEqualTo("TRANSIT_ONLY");
         assertThat(travels.get(1).legs()).allSatisfy(l -> assertThat(l.mode()).isNotEqualTo(TransitRouteClient.Mode.WALKING));
         assertThat(travels.get(1).walkingMinutes()).isNull();
@@ -261,7 +261,7 @@ class MeetingDbTest {
     @Test
     void d37_votesAndHostConfirmationFollowTheLatestRecommendation() {
         assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass('meeting_vote') IS NOT NULL",
-                Boolean.class)), "V6 미적용");
+                Boolean.class)), "V11 미적용");
         MeetingService s = service();
         var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, null), "10.0.1.1");
         created.add(m.shareToken());
@@ -328,7 +328,7 @@ class MeetingDbTest {
     void d39_hostAddsParticipantsDirectlyAndLinkJoinStaysOptional() {
         assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT count(*) > 0 FROM information_schema.columns
-                WHERE table_name = 'participant' AND column_name = 'added_by_host'""", Boolean.class)), "V7 미적용");
+                WHERE table_name = 'participant' AND column_name = 'added_by_host'""", Boolean.class)), "V12 미적용");
         MeetingService s = service();
         var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, null), "10.0.2.1");
         created.add(m.shareToken());
@@ -389,7 +389,7 @@ class MeetingDbTest {
         assertThatThrownBy(() -> s.join(m.shareToken(), new JoinRequest("부산", new PrototypeRecommendationRequest.Origin(
                 "해운대", 35.1587, 129.1604), null, null, null, null, null), "z"))
                 .satisfies(e -> assertThat(e.getMessage()).contains("추천 범위").contains("서울·경기·인천"));
-        // D-38: 경기·인천 출발지도 받는다 (수원역 근처 좌표, 부평역 id)
+        // D-55: 경기·인천 출발지도 받는다 (수원역 근처 좌표, 부평역 id)
         assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT count(*) > 0 FROM station_area_metric WHERE region LIKE '%경기%'", Boolean.class)), "수도권 지표 미적재");
         var suwon = s.join(m.shareToken(), new JoinRequest("수원", new PrototypeRecommendationRequest.Origin(

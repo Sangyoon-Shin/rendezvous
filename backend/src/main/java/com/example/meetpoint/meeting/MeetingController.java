@@ -79,7 +79,7 @@ public class MeetingController {
                 .body(service.join(shareToken, req, http.getRemoteAddr()));
     }
 
-    /** 주최자가 참여자를 직접 추가 (주최자 토큰, D-39). 그 사람의 토큰은 돌려주지 않는다. */
+    /** 주최자가 참여자를 직접 추가 (주최자 토큰, D-56). 그 사람의 토큰은 돌려주지 않는다. */
     @PostMapping("/api/meetings/{shareToken}/participants/by-host")
     public ResponseEntity<ParticipantView> addByHost(@PathVariable String shareToken,
                                                      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
@@ -102,7 +102,7 @@ public class MeetingController {
         return ResponseEntity.noContent().build();
     }
 
-    // ------------------------------------------------------------ 투표·확정 (D-37)
+    // ------------------------------------------------------------ 투표·확정 (D-54)
 
     /** 참여자 투표 (참여자 토큰). 가장 최근 추천의 결과 카드 후보만. 다시 보내면 바뀐다. */
     @PostMapping("/api/meetings/{shareToken}/vote")

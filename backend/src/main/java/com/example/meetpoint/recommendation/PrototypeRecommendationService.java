@@ -197,7 +197,7 @@ public class PrototypeRecommendationService {
         Set<String> excludedIds = Set.copyOf(request.excluded());
         for (StationArea a : candidates) {
             if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !RecommendationRules.meetsPurpose(a, purpose)
-                    || excludedIds.contains(a.id()))) {   // D-40: 사용자가 뺀 후보
+                    || excludedIds.contains(a.id()))) {   // D-57: 사용자가 뺀 후보
                 continue;
             }
             double[] est = new double[n];
@@ -733,7 +733,7 @@ public class PrototypeRecommendationService {
             cursor.put(k, i);
         }
         // 목적의 주 분류(visitMix 첫 칸) 장소를 앞에 둔다: 스터디에서 "카페 선택지" 근거 카페가 스터디카페보다
-        // 먼저 나오던 문제 (D-41). 근거 장소는 그대로 목록 안에 남는다 (10.11)
+        // 먼저 나오던 문제 (D-58). 근거 장소는 그대로 목록 안에 남는다 (10.11)
         Set<String> primary = found.getOrDefault(purpose.visitMix().get(0), List.of()).stream()
                 .map(Place::id).collect(java.util.stream.Collectors.toSet());
         List<Place> ordered = new ArrayList<>(chosen.values());

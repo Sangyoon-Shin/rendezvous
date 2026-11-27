@@ -18,7 +18,7 @@
 ## 지켜야 할 것
 
 - **API 키·비밀번호는 `backend/.env`, `frontend/.env.local` 에만.** `.env.example` 은 git 에 올라가는 양식이라 비워 둔다. 커밋 전 `python3 tools/git/check_secrets.py` (훅: `git config core.hooksPath .githooks`).
-- 원본 출발 좌표는 응답·로그·스냅샷에 넣지 않는다 (명세서 15.2). 다른 참여자는 "○○역 근처"와 탑승 구간까지만 (D-42).
+- 원본 출발 좌표는 응답·로그·스냅샷에 넣지 않는다 (명세서 15.2). 다른 참여자는 "○○역 근처"와 탑승 구간까지만 (D-59).
 - 카카오 응답(경로·장소)은 저장하지 않는다 (명세서 17.4, 약관 확인 전).
-- `station_group` 을 다른 테이블에서 외래 키로 참조하지 않는다 — `pipeline.db.load_stage1` 이 TRUNCATE 로 다시 채운다 (D-37).
+- `station_group` 을 다른 테이블에서 외래 키로 참조하지 않는다 — `pipeline.db.load_stage1` 이 TRUNCATE 로 다시 채운다 (D-54).
 - 테스트: [docs/PROGRESS.md 8절](docs/PROGRESS.md#8-테스트).

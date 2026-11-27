@@ -4,7 +4,7 @@ import ChoiceCards from '@/components/base/ChoiceCards.vue'
 import { groupPurposes } from '@/config/purposes'
 
 /**
- * 모임 목적 고르기 (D-41). 묶음별 카드 라디오를 같은 name 으로 그려 하나의 선택으로 동작한다.
+ * 모임 목적 고르기 (D-58). 묶음별 카드 라디오를 같은 name 으로 그려 하나의 선택으로 동작한다.
  * purposes: 서버 목적 목록 [{ code, label }]
  */
 const props = defineProps({

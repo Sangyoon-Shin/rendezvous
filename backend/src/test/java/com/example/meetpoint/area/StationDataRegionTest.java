@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** D-38: 추천 범위를 시·도 여러 개로 (서울·경기·인천). */
+/** D-55: 추천 범위를 시·도 여러 개로 (서울·경기·인천). */
 class StationDataRegionTest {
 
     private static StationData data(String region) {

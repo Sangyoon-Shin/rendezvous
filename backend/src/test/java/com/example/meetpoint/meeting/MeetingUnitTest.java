@@ -84,7 +84,7 @@ class MeetingUnitTest {
         assertThat(asMe.get(0).legs()).containsExactlyElementsOf(legs);
         assertThat(asMe.get(0).routeScope()).isEqualTo("FULL");
         assertThat(asMe.get(0).walkingMinutes()).isEqualTo(7);
-        // 다른 사람: 처음·마지막 도보(집·도착 좌표)를 빼고 탑승 구간과 그 사이 환승 도보만 (D-42)
+        // 다른 사람: 처음·마지막 도보(집·도착 좌표)를 빼고 탑승 구간과 그 사이 환승 도보만 (D-59)
         assertThat(asMe.get(1).legs()).containsExactly(subway, transfer, bus);
         assertThat(asMe.get(1).routeScope()).isEqualTo("TRANSIT_ONLY");
         assertThat(asMe.get(1).walkingMinutes()).isNull();

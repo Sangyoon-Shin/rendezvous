@@ -8,7 +8,7 @@
   - docs/graph/station-metrics-report.md             (분포와 상위 역, 이점 기준값 조정용)
 
 거리: 직선거리 × 1.3 ÷ 시속 4.5km 를 도보 시간으로 본다 (명세서 4.3). 도보 5분 = 직선 약 288m.
-범위: 서울·경기·인천 (REGIONS, D-38). 상권 활성도 백분위도 이 범위의 역끼리 비교한다.
+범위: 서울·경기·인천 (REGIONS, D-55). 상권 활성도 백분위도 이 범위의 역끼리 비교한다.
 
 실행 (프로젝트 루트):  python -m pipeline.places.station_metrics
 """
@@ -29,7 +29,7 @@ GRAPH = ROOT / "data" / "build" / "subway_graph.json"
 OUT = ROOT / "data" / "build" / "station_metrics.json"
 REPORT = ROOT / "docs" / "graph" / "station-metrics-report.md"
 
-REGIONS = ("서울", "경기", "인천")         # 추천 범위 (역 주소 앞부분, D-38). 백엔드 app.recommendation.region 과 맞춘다
+REGIONS = ("서울", "경기", "인천")         # 추천 범위 (역 주소 앞부분, D-55). 백엔드 app.recommendation.region 과 맞춘다
 REGION_LABEL = "·".join(REGIONS)
 WALK_FACTOR, WALK_M_PER_MIN = 1.3, 75     # 명세서 4.3
 AREA_M = 500                              # 목적 적합도 A 를 세는 역 반경 (명세서 21.2 1단계)
@@ -60,7 +60,7 @@ def classify(mid: str, small: str) -> str | None:
     return "restaurant"
 
 
-# ---------------------------------------------------------------- 여가 업종 (D-41: 노래방·스터디·실내 스포츠·보드게임)
+# ---------------------------------------------------------------- 여가 업종 (D-58: 노래방·스터디·실내 스포츠·보드게임)
 
 # 예술·스포츠 대분류 소분류 → 종류. 헬스장·수영장·테니스장은 모임 장소로 고르는 경우가 드물어 뺀다
 LEISURE_SMALL = {
@@ -135,7 +135,7 @@ def store_files() -> list[Path]:
 
 
 def load_stores() -> tuple[list[dict], str, list[dict]]:
-    """음식 상가와 여가 업소(D-41)를 따로 돌려준다."""
+    """음식 상가와 여가 업소(D-58)를 따로 돌려준다."""
     files = store_files()
     stores, leisure = [], []
     for f in files:
@@ -184,7 +184,7 @@ def entropy(counter: collections.Counter) -> float:
 
 
 def leisure_for(st: dict, index: GridIndex) -> dict:
-    """여가 업소 수: 반경 500m(목적 적합도 A)와 도보 5분(이점 문구 "선택지가 많아요") (D-41)."""
+    """여가 업소 수: 반경 500m(목적 적합도 A)와 도보 5분(이점 문구 "선택지가 많아요") (D-58)."""
     x, y = to_xy(st["lat"], st["lon"])
     area = list(index.within(x, y, AREA_M))
     k500 = collections.Counter(s["kind"] for s, _ in area)
@@ -302,7 +302,7 @@ def report(m: dict) -> str:
         f"| 역 → 밀집 지점 도보(분) | {quantiles(bi('walkToFoodClusterMin'))} | `NEAR_EXIT` ≤ 3 |",
         f"| 도보 5분 카페 | {quantiles(bi('cafes5min'))} | `CAFE_STAY` ≥ 25 |",
         "",
-        "## 여가 업소 (D-41) — 반경 500m, 0곳 역 비율",
+        "## 여가 업소 (D-58) — 반경 500m, 0곳 역 비율",
         "",
         f"- 업소 수: {', '.join(f'{k} {v:,}' for k, v in sorted(m['leisureCount'].items()))}",
         "",

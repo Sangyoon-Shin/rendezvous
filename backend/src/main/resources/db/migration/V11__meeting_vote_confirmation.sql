@@ -1,4 +1,4 @@
--- 후보 투표·확정 (stage1-decisions D-37, 명세서 3.1 "모두 결과 확인" 다음 단계를 앞당김).
+-- 후보 투표·확정 (stage1-decisions D-54, 명세서 3.1 "모두 결과 확인" 다음 단계를 앞당김).
 --
 -- station_group 을 외래 키로 참조하지 않는다: pipeline.db.load_stage1 이 station_group 을 TRUNCATE 로 다시 채우므로
 -- 참조가 있으면 적재가 막힌다(recommendation_candidate 와 같은 문제). 대신 투표는 추천 작업에 묶고,

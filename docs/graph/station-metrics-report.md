@@ -18,7 +18,7 @@
 | 역 → 밀집 지점 도보(분) | 1.8 / 2.9 / 4.9 / 6.8 / 7.8 / 9.1 | `NEAR_EXIT` ≤ 3 |
 | 도보 5분 카페 | 1 / 6 / 15 / 28 / 45 / 112 | `CAFE_STAY` ≥ 25 |
 
-## 여가 업소 (D-41) — 반경 500m, 0곳 역 비율
+## 여가 업소 (D-58) — 반경 500m, 0곳 역 비율
 
 - 업소 수: billiards 5,688, boardgame 490, bowling 414, golf 5,283, karaoke 13,109, pcGame 4,883, squash 129, study 6,218, tableTennis 851
 

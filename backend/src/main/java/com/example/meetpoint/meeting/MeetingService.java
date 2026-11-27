@@ -133,7 +133,7 @@ public class MeetingService {
     }
 
     /**
-     * 주최자가 참여자를 직접 추가한다 (D-39, 기본 흐름). 토큰은 만들지만 돌려주지 않는다 — 그 사람은 링크로 본인 확인을 할 수 없고,
+     * 주최자가 참여자를 직접 추가한다 (D-56, 기본 흐름). 토큰은 만들지만 돌려주지 않는다 — 그 사람은 링크로 본인 확인을 할 수 없고,
      * 주최자가 고치고 뺀다. 원하는 사람은 공유 링크로 직접 참여(join)할 수 있다.
      */
     public ParticipantView addByHost(String shareToken, String authorization, JoinRequest req, String clientIp) {
@@ -177,7 +177,7 @@ public class MeetingService {
         return participantView(updated, updated.addedByHost() ? null : p.id());
     }
 
-    /** 본인이거나, 주최자가 직접 추가한 참여자를 그 모임의 주최자가 고치는 경우 (D-39). 링크로 들어온 사람은 본인만. */
+    /** 본인이거나, 주최자가 직접 추가한 참여자를 그 모임의 주최자가 고치는 경우 (D-56). 링크로 들어온 사람은 본인만. */
     private Participant editable(long id, String authorization) {
         Participant p = repo.participantById(id).orElseThrow(this::participantNotFound);
         String hash = Tokens.hash(requireBearer(authorization));
@@ -206,7 +206,7 @@ public class MeetingService {
         return recommend(shareToken, authorization, method, List.of());
     }
 
-    /** @param excludeStationIds 후보에서 뺄 역 (D-40 "이 후보 빼고 다시"). 빈 목록이면 제외 없음 */
+    /** @param excludeStationIds 후보에서 뺄 역 (D-57 "이 후보 빼고 다시"). 빈 목록이면 제외 없음 */
     public JobView recommend(String shareToken, String authorization, RecommendationJobService.Method method,
                              List<String> excludeStationIds) {
         Meeting m = meeting(shareToken);
@@ -246,7 +246,7 @@ public class MeetingService {
     }
 
     /**
-     * @param hostToken 주최자 토큰 (선택, X-Host-Token). 맞으면 주최자가 직접 추가한 참여자의 경로도 전체를 보여 준다 (D-42)
+     * @param hostToken 주최자 토큰 (선택, X-Host-Token). 맞으면 주최자가 직접 추가한 참여자의 경로도 전체를 보여 준다 (D-59)
      */
     public JobView recommendation(String recommendationId, String shareToken, String authorization, String hostToken) {
         if (shareToken == null || shareToken.isBlank()) {
@@ -290,7 +290,7 @@ public class MeetingService {
     }
 
     /**
-     * 다른 참여자의 경로는 집 근처를 가린다 (명세서 15.2, D-42).
+     * 다른 참여자의 경로는 집 근처를 가린다 (명세서 15.2, D-59).
      * <ul>
      *   <li>FULL: 본인, 그리고 주최자가 볼 때 주최자가 직접 추가한 참여자(출발지를 주최자가 넣었음)</li>
      *   <li>TRANSIT_ONLY: 그 밖의 참여자 — 처음·마지막 도보 구간을 빼 실제 출발·도착 좌표가 드러나지 않게 하고,
@@ -343,7 +343,7 @@ public class MeetingService {
         return List.copyOf(legs.subList(from, to));
     }
 
-    // ------------------------------------------------------------ 투표·확정 (D-37)
+    // ------------------------------------------------------------ 투표·확정 (D-54)
 
     /** 참여자가 가장 최근 추천의 후보 중 한 곳에 투표한다 (다시 누르면 다른 후보로 바뀜). */
     public MeetingView vote(String shareToken, String authorization, PickRequest req) {

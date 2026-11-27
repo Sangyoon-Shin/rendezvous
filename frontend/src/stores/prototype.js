@@ -13,7 +13,7 @@ let currentToken = { cancelled: false }
 const DRAFT_KEY = 'meetpoint.prototype.draft'
 export const MIN_PARTICIPANTS = 2
 export const MAX_PARTICIPANTS = 8
-export const DEFAULT_LIMIT = 45 // D-35: 60분이면 서울 안 거의 모든 후보가 통과해 제한이 의미 없음
+export const DEFAULT_LIMIT = 45 // D-52: 60분이면 서울 안 거의 모든 후보가 통과해 제한이 의미 없음
 
 function emptyParticipant(index) {
   return {
@@ -76,7 +76,7 @@ export const usePrototypeStore = defineStore('prototype', {
       midpointGroup: null,
       submittedOrigins: {},
       evaluationContext: null,
-      // D-40: 이번 추천에서 뺀 후보 [{ id, name }]. "추천 받기"로 새로 시작하면 비운다
+      // D-57: 이번 추천에서 뺀 후보 [{ id, name }]. "추천 받기"로 새로 시작하면 비운다
       excluded: [],
       // 비동기 작업 진행 (명세서 14장): [{ label, status, stage, routesDone, routesTotal }]
       progress: [],
@@ -177,14 +177,14 @@ export const usePrototypeStore = defineStore('prototype', {
         },
       )
     },
-    /** D-40: 이 후보를 빼고 같은 조건으로 다시 */
+    /** D-57: 이 후보를 빼고 같은 조건으로 다시 */
     excludeAndRetry(card) {
       if (!this.excluded.some((x) => x.id === card.candidateAreaId)) {
         this.excluded.push({ id: card.candidateAreaId, name: card.displayName })
       }
       return this.recommend(false, true)
     },
-    /** D-40: 지금 보이는 후보를 모두 빼고 다른 후보 보기 */
+    /** D-57: 지금 보이는 후보를 모두 빼고 다른 후보 보기 */
     showOthers() {
       for (const c of this.result?.recommendations ?? []) {
         if (!this.excluded.some((x) => x.id === c.candidateAreaId)) {

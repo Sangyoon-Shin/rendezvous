@@ -21,7 +21,7 @@ export async function deleteMeeting(shareToken, hostToken) {
   await http.delete(path(shareToken), { headers: auth(hostToken) })
 }
 
-/** 주최자가 참여자를 직접 추가 (D-39). 그 사람의 토큰은 돌려받지 않는다 → participant */
+/** 주최자가 참여자를 직접 추가 (D-56). 그 사람의 토큰은 돌려받지 않는다 → participant */
 export async function addParticipantByHost(shareToken, hostToken, body) {
   const { data } = await http.post(path(shareToken) + '/participants/by-host', body, { headers: auth(hostToken) })
   return data
@@ -45,7 +45,7 @@ export async function removeParticipant(id, token) {
 
 /** 주최자: 추천 실행 → { jobId, status } (실행 중이면 그 작업) */
 export async function startMeetingRecommendation(shareToken, hostToken, excludeStationIds = []) {
-  const body = excludeStationIds.length ? { excludeStationIds } : null   // D-40: 뺄 후보
+  const body = excludeStationIds.length ? { excludeStationIds } : null   // D-57: 뺄 후보
   const { data } = await http.post(path(shareToken) + '/recommendations', body, { headers: auth(hostToken) })
   return data
 }
@@ -53,13 +53,13 @@ export async function startMeetingRecommendation(shareToken, hostToken, excludeS
 /** 추천 상태·결과. 참여자 토큰이 있으면 본인 경로 상세가 포함된다 */
 export async function fetchMeetingRecommendation(id, shareToken, participantToken, hostToken) {
   const { data } = await http.get('/api/recommendations/' + encodeURIComponent(id), {
-    // 주최자 토큰(선택): 주최자가 직접 넣은 참여자의 경로를 전체로 받는다 (D-42)
+    // 주최자 토큰(선택): 주최자가 직접 넣은 참여자의 경로를 전체로 받는다 (D-59)
     headers: { 'X-Share-Token': shareToken, ...auth(participantToken), ...(hostToken ? { 'X-Host-Token': hostToken } : {}) },
   })
   return data
 }
 
-// ------------------------------------------------------------ 투표·확정 (D-37). 모두 갱신된 모임 정보를 돌려준다
+// ------------------------------------------------------------ 투표·확정 (D-54). 모두 갱신된 모임 정보를 돌려준다
 
 /** 참여자: 가장 최근 추천의 후보 한 곳에 투표 (다시 보내면 바뀜) */
 export async function voteCandidate(shareToken, participantToken, recommendationId, stationGroupId) {

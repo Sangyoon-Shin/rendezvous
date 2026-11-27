@@ -3,7 +3,7 @@ package com.example.meetpoint.purpose;
 import java.util.List;
 
 /**
- * 1단계에서 공개하는 세부 목적과 그 정책 (명세서 10.7). 상권 기반 4개(p1-stage1) + 여가 업소 기반 4개(D-41, p2).
+ * 1단계에서 공개하는 세부 목적과 그 정책 (명세서 10.7). 상권 기반 4개(p1-stage1) + 여가 업소 기반 4개(D-58, p2).
  * 3단계에서 purpose_policy 테이블로 옮긴다. 가중치·기준값은 모두 [가설].
  *
  * <p>A 지표 원값은 역 반경 500m 기준 (명세서 21.2 1단계). 순위 Rank = A (wA = 100, wC = 0).
@@ -28,7 +28,7 @@ public enum Subpurpose {
             List.of(Benefit.CAFE_STAY, Benefit.NEAR_EXIT, Benefit.ONE_RIDE_FOR_ALL),
             List.of(Visit.CAFE, Visit.CAFE, Visit.CAFE, Visit.CAFE, Visit.CAFE)),
 
-    // ---- 여가 업소 기반 (D-41). 상가정보 예술·스포츠 업종을 역 반경으로 센다. 방문 후보 분류는 목적당 3가지 이하
+    // ---- 여가 업소 기반 (D-58). 상가정보 예술·스포츠 업종을 역 반경으로 센다. 방문 후보 분류는 목적당 3가지 이하
     //      (장소 검색 예산: 카드 3장 × 3 = 9회, PLACE_CALLS_PER_JOB)
     HOBBY_KARAOKE("노래방·놀거리", "karaoke_500m",
             List.of(w(Metric.KARAOKE, 0.5), w(Metric.PC_GAME, 0.15), w(Metric.FOOD_ALL, 0.15), w(Metric.ACTIVITY, 0.2)),
@@ -103,7 +103,7 @@ public enum Subpurpose {
         FOOD_ALL("facility.count.food_all", "반경 500m 음식점·주점·카페", "곳", "food_all_500m", 480),
         DIVERSITY("commercial.diversity", "반경 500m 음식점 업종 수", "가지", "restaurant_small_kinds_500m", 40),
         ACTIVITY("commercial.activity_pct", "수도권(서울·경기·인천) 역 중 상권 활성도 백분위", "%", "commercial_activity_pct", 0),
-        // 여가 업소 (D-41). 기준값은 수도권 638역 분포의 75~90% 사이 [가설]
+        // 여가 업소 (D-58). 기준값은 수도권 638역 분포의 75~90% 사이 [가설]
         KARAOKE("facility.count.karaoke", "반경 500m 노래방", "곳", "karaoke_500m", 15),
         PC_GAME("facility.count.pc_game", "반경 500m PC방·게임장", "곳", "pc_game_500m", 6),
         STUDY("facility.count.study", "반경 500m 스터디카페·독서실", "곳", "study_500m", 6),
@@ -158,11 +158,11 @@ public enum Subpurpose {
 
     public enum Benefit {
         MENU_CHOICE, CAFE_AFTER, SECOND_ROUND, NEAR_EXIT, ONE_RIDE_FOR_ALL, CAFE_STAY,
-        // 여가 목적 (D-41): 도보 5분 안 해당 업소가 많을 때 "○○ 선택지가 많아요"
+        // 여가 목적 (D-58): 도보 5분 안 해당 업소가 많을 때 "○○ 선택지가 많아요"
         KARAOKE_CHOICE, STUDY_CHOICE, SPORTS_CHOICE, GAME_CHOICE
     }
 
-    /** 방문 후보 분류 (Kakao 장소 검색). 음식 3종은 카테고리 검색, 여가는 키워드 검색 (D-41). */
+    /** 방문 후보 분류 (Kakao 장소 검색). 음식 3종은 카테고리 검색, 여가는 키워드 검색 (D-58). */
     public enum Visit {
         RESTAURANT, BAR, CAFE, KARAOKE, STUDY, BILLIARDS, BOWLING, BOARDGAME, ESCAPE
     }

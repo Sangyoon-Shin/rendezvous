@@ -13,11 +13,11 @@ const props = defineProps({
   viewerNickname: { type: String, default: null },
   commonSummary: { type: String, default: '' },
   /**
-   * 모임 투표·확정 (D-37). null 이면 표시하지 않는다.
+   * 모임 투표·확정 (D-54). null 이면 표시하지 않는다.
    * { tallies[{stationGroupId,count,voters}], myVote, confirmedId, canVote, canConfirm, busy }
    */
   decision: { type: Object, default: null },
-  /** D-40: 후보 빼고 다시 받기 (빠른 추천, 모임 주최자). 다시 받으면 경로 조회를 새로 쓴다 */
+  /** D-57: 후보 빼고 다시 받기 (빠른 추천, 모임 주최자). 다시 받으면 경로 조회를 새로 쓴다 */
   canExclude: { type: Boolean, default: false },
 })
 

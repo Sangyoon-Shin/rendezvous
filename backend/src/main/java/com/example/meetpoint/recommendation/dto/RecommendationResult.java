@@ -112,7 +112,7 @@ public record RecommendationResult(
     }
 
     /**
-     * 지도에 출발 표시를 찍는 점: 공유용 "○○역 근처"의 역 좌표 (실제 출발 좌표가 아님, D-42).
+     * 지도에 출발 표시를 찍는 점: 공유용 "○○역 근처"의 역 좌표 (실제 출발 좌표가 아님, D-59).
      * routeScope (모임 결과에서만): FULL = 전체 구간, TRANSIT_ONLY = 처음·마지막 도보를 뺀 탑승 구간만
      */
     public record NearPoint(double lat, double lng) {

@@ -163,7 +163,7 @@ public final class BenefitEvaluator {
             });
             case NEAR_EXIT -> nearExit(card, others);
             case ONE_RIDE_FOR_ALL -> oneRide(card, others);
-            // 여가 목적 (D-41). 기준값은 수도권 638역 도보 5분 분포의 75~90% [가설]
+            // 여가 목적 (D-58). 기준값은 수도권 638역 도보 5분 분포의 75~90% [가설]
             case KARAOKE_CHOICE -> choice(card, others, "karaoke_5min", 10, "노래방", Visit.KARAOKE);
             case STUDY_CHOICE -> choice(card, others, "study_5min", 5, "스터디카페", Visit.STUDY);
             case SPORTS_CHOICE -> choice(card, others, "sports_5min", 8, "볼링·당구·탁구장", Visit.BILLIARDS);

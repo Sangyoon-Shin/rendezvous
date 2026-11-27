@@ -30,7 +30,7 @@ class ClassifyTest(unittest.TestCase):
 
 
 class ClassifyLeisureTest(unittest.TestCase):
-    """D-41 여가 업종. 음식 지표와 따로 센다."""
+    """D-58 여가 업종. 음식 지표와 따로 센다."""
 
     def test_small_categories(self):
         self.assertEqual(sm.classify_leisure("예술·스포츠", "노래방", "슈퍼스타코인노래방"), "karaoke")

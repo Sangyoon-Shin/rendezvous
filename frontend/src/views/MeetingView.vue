@@ -63,7 +63,7 @@ const PREF_LABEL = Object.fromEntries(PREFERENCE_OPTIONS.map((o) => [o.value, o.
 const isHost = computed(() => Boolean(tokens.value.hostToken))
 const me = computed(() => meeting.value?.participants.find((p) => p.me) ?? null)
 /**
- * 양식이 하는 일 (D-39). 기본은 주최자가 참여자를 직접 추가하고, 원하는 사람만 링크로 들어와 스스로 입력한다.
+ * 양식이 하는 일 (D-56). 기본은 주최자가 참여자를 직접 추가하고, 원하는 사람만 링크로 들어와 스스로 입력한다.
  * - null: 주최자면 "참여자 추가", 링크로 들어온 사람이면 "참여하기"
  * - { kind: 'self' }: 내 정보 고치기 (링크로 참여한 본인)
  * - { kind: 'host', id, nickname }: 주최자가 추가한 사람 고치기
@@ -219,7 +219,7 @@ const kick = (p) =>
     await load()
   })
 
-// D-40: 주최자가 뺀 후보 [{ id, name }] (이 화면에서만 기억, "추천 받기"로 새로 시작하면 비움)
+// D-57: 주최자가 뺀 후보 [{ id, name }] (이 화면에서만 기억, "추천 받기"로 새로 시작하면 비움)
 const excluded = ref([])
 
 // 추천 시작 오류(한도 초과 등)는 페이지 맨 위가 아니라 "추천 받기" 버튼 옆에 보여 준다.
@@ -265,7 +265,7 @@ const progressItems = computed(() =>
 )
 const cards = computed(() => job.value?.result?.recommendations ?? [])
 
-// ------------------------------------------------------------ 투표·확정 (D-37)
+// ------------------------------------------------------------ 투표·확정 (D-54)
 // 가장 최근 추천이 끝났을 때만 고를 수 있다 (서버도 같은 조건을 확인)
 const decision = computed(() => meeting.value?.decision ?? null)
 const pickable = computed(() => !!job.value?.finishedAt && ['DONE', 'PARTIAL'].includes(job.value.status)
@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
     </div>
 
-    <!-- 링크 참여는 선택 (D-39). 공유 링크는 이 페이지 주소와 같다. 주최자 링크는 보여 주지 않는다 -->
+    <!-- 링크 참여는 선택 (D-56). 공유 링크는 이 페이지 주소와 같다. 주최자 링크는 보여 주지 않는다 -->
     <BaseDisclosure v-if="isHost" summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)" class="gap">
       <p class="muted small plain">
         링크로 들어온 사람은 자기 출발지와 조건을 스스로 입력하고, 결과에서 후보에 투표할 수 있어요.

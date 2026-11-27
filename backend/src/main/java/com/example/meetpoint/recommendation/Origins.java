@@ -64,7 +64,7 @@ public final class Origins {
     /**
      * @param near    공유용 표시 ("홍대입구역 근처")
      * @param access  도보 15분 안의 역 (가까운 순, 최대 3). 없으면 버스로 갈 가까운 역
-     * @param nearLat 공유용 표시 역의 위도 (지도에 "○○역 근처"로 찍는 점 — 실제 출발 좌표가 아님, D-42)
+     * @param nearLat 공유용 표시 역의 위도 (지도에 "○○역 근처"로 찍는 점 — 실제 출발 좌표가 아님, D-59)
      * @param nearLng 공유용 표시 역의 경도
      */
     public record Origin(double lat, double lng, String near, List<Access> access, double nearLat, double nearLng) {

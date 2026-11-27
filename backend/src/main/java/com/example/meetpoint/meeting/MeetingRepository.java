@@ -38,7 +38,7 @@ public class MeetingRepository {
     public record Meeting(long id, String title, String subpurposeCode, Instant createdAt, Instant expiresAt) {
     }
 
-    /** @param addedByHost 주최자가 직접 추가한 참여자 (본인 토큰 없음, 주최자가 고치고 뺀다 — D-39) */
+    /** @param addedByHost 주최자가 직접 추가한 참여자 (본인 토큰 없음, 주최자가 고치고 뺀다 — D-56) */
     public record Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
                               int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
                               boolean hasLocation, boolean addedByHost) {
@@ -248,7 +248,7 @@ public class MeetingRepository {
                 Long.class, recommendationId).stream().findFirst();
     }
 
-    // ------------------------------------------------------------ 투표·확정 (Flyway V6, D-37)
+    // ------------------------------------------------------------ 투표·확정 (Flyway V11, D-54)
 
     /** 투표 한 표: 누가 어느 후보에. */
     public record Vote(long participantId, String nickname, String stationGroupId) {

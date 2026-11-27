@@ -8,18 +8,18 @@ import { directionsUrl, stationLabel } from '@/config/kakaoLinks'
 
 /**
  * 추천 카드 (명세서 3.5): 지역 이름 → 이동 요약(한 줄) → 장소 특징(이곳을 선택하면·가볼 만한 곳) → 투표·길찾기 → 상세 보기(접힘).
- * D-43: 사람별 이동 수단·경로는 결과 맨 위 지도 패널이 맡고, 카드는 장소 특징 위주로 둔다.
+ * D-60: 사람별 이동 수단·경로는 결과 맨 위 지도 패널이 맡고, 카드는 장소 특징 위주로 둔다.
  * 사람별 환승·도보 같은 세부 이동 정보와 점수는 상세 보기에만 둔다.
  */
 const props = defineProps({
   card: { type: Object, required: true },
   dataAsOf: { type: String, default: '' },
   /**
-   * 모임 투표·확정 (D-37). 없으면(빠른 추천) 표시하지 않는다.
+   * 모임 투표·확정 (D-54). 없으면(빠른 추천) 표시하지 않는다.
    * { votes, voters[], mine, confirmed, canVote, canConfirm, busy }
    */
   pick: { type: Object, default: null },
-  /** D-40: "이 후보 빼고 다시" 버튼을 보일지 (빠른 추천, 모임 주최자) */
+  /** D-57: "이 후보 빼고 다시" 버튼을 보일지 (빠른 추천, 모임 주최자) */
   canExclude: { type: Boolean, default: false },
 })
 
@@ -47,7 +47,7 @@ const approx = computed(() => (props.card.travel.estimated ? '약 ' : ''))
 const hasPhone = computed(() => props.card.visitCandidates.some((v) => v.phone))
 
 /**
- * 카드 머리의 각자 시간 요약 (D-36): 후보를 고를 때 가장 먼저 보는 "나는 몇 분?"을 맨 위에.
+ * 카드 머리의 각자 시간 요약 (D-53): 후보를 고를 때 가장 먼저 보는 "나는 몇 분?"을 맨 위에.
  * 4명까지는 사람별, 5명 이상은 가장 긴·짧은 시간만 (머리가 여러 줄로 늘지 않게).
  */
 const GLANCE_MAX_PEOPLE = 4

@@ -94,7 +94,7 @@ METRIC_PATHS = {
     "bars_near_food_cluster_5min": ("benefitInputs", "barsNearFoodCluster5min"),
     "walk_to_food_cluster_min": ("benefitInputs", "walkToFoodClusterMin"),
     "cafes_5min": ("benefitInputs", "cafes5min"),
-    # 여가 업소 (D-41)
+    # 여가 업소 (D-58)
     "karaoke_500m": ("leisure500", "karaoke"),
     "pc_game_500m": ("leisure500", "pcGame"),
     "study_500m": ("leisure500", "study"),

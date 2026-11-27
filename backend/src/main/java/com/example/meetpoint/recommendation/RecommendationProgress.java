@@ -18,7 +18,7 @@ public interface RecommendationProgress {
      * @param rank             결과 카드 순위. 제외면 null
      * @param excludedReason   BLOCKED_BY_LIMIT · ROUTE_NOT_FOUND 등 경로 실패 코드 · NOT_SELECTED. 결과에 있으면 null
      * @param benefitCodes     우리 지표만으로 판정한 이점 문구 코드 (카카오 환승 수로 정한 ONE_RIDE_FOR_ALL 제외)
-     * @param finalScore       순위에 쓴 Rank (A − 이동시간 차이 감점, D-34). 제한을 통과하지 못해 순위에 들지 않았으면 null
+     * @param finalScore       순위에 쓴 Rank (A − 이동시간 차이 감점, D-51). 제한을 통과하지 못해 순위에 들지 않았으면 null
      */
     record CandidateOutcome(String stationGroupId, double[] estimatedMinutes, double scoreA, Integer rank,
                             String excludedReason, List<String> benefitCodes, Double finalScore) {

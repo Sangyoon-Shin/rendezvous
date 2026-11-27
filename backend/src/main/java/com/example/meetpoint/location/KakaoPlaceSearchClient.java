@@ -36,7 +36,7 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
             case RESTAURANT -> "/v2/local/search/category.json?category_group_code=FD6" + common;
             case CAFE -> "/v2/local/search/category.json?category_group_code=CE7" + common;
             case BAR -> keyword("술집", common);
-            // 여가 (D-41): 카카오에 카테고리 코드가 없어 키워드로 찾고 category_name 으로 거른다
+            // 여가 (D-58): 카카오에 카테고리 코드가 없어 키워드로 찾고 category_name 으로 거른다
             case KARAOKE -> keyword("노래방", common);
             case STUDY -> keyword("스터디카페", common);
             case BILLIARDS -> keyword("당구장", common);
@@ -65,7 +65,7 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
                 continue;
             }
             String[] parts = categoryName.split(">");
-            // 여가 업소는 카카오 2단계 분류("여가시설", "전문대행")가 막연해 종류 이름으로 보여 준다 (D-41)
+            // 여가 업소는 카카오 2단계 분류("여가시설", "전문대행")가 막연해 종류 이름으로 보여 준다 (D-58)
             String category = LEISURE_LABEL.containsKey(kind) ? LEISURE_LABEL.get(kind)
                     : parts.length >= 2 ? parts[1].trim() : categoryName.trim();
             String detail = parts[parts.length - 1].trim();
@@ -99,7 +99,7 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
     }
 
     static boolean fits(Visit kind, String categoryName) {
-        switch (kind) {   // 여가 (D-41): 카카오 분류 이름으로 확인 (예: "가정,생활 > 여가시설 > 노래방")
+        switch (kind) {   // 여가 (D-58): 카카오 분류 이름으로 확인 (예: "가정,생활 > 여가시설 > 노래방")
             case KARAOKE -> {
                 return categoryName.contains("노래방");
             }

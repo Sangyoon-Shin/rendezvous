@@ -56,7 +56,7 @@ public final class MeetingDtos {
      *
      * @param hasLocation 출발지가 아직 있는지 (14일이 지나면 삭제돼 false)
      * @param me          요청한 참여자 본인인지
-     * @param addedByHost 주최자가 직접 추가했는지 (주최자가 고치고 뺀다, 투표는 못 함 — D-39)
+     * @param addedByHost 주최자가 직접 추가했는지 (주최자가 고치고 뺀다, 투표는 못 함 — D-56)
      */
     public record ParticipantView(long id, String nickname, String displayLocation, boolean hasLocation,
                                   String preference, int maxTravelMinutes, Integer maxTransfers,
@@ -67,18 +67,18 @@ public final class MeetingDtos {
      * @param host                     요청한 사람이 주최자 토큰을 가졌는지
      * @param locationsDeleteAt        원본 좌표가 지워지는 시각 (명세서 15.2)
      * @param latestRecommendationId   가장 최근 추천 작업 (없으면 null)
-     * @param decision                 가장 최근 추천에 대한 투표와 주최자 확정 (D-37)
+     * @param decision                 가장 최근 추천에 대한 투표와 주최자 확정 (D-54)
      */
     public record MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
                               Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
                               boolean host, Long myParticipantId, Decision decision) {
     }
 
-    /** 추천 실행 옵션 (본문 없이 보내도 된다). excludeStationIds: 후보에서 뺄 역 묶음 id (D-40) */
+    /** 추천 실행 옵션 (본문 없이 보내도 된다). excludeStationIds: 후보에서 뺄 역 묶음 id (D-57) */
     public record RecommendRequest(@Size(max = 30) List<@NotBlank @Size(max = 16) String> excludeStationIds) {
     }
 
-    // ------------------------------------------------------------ 투표·확정 (D-37)
+    // ------------------------------------------------------------ 투표·확정 (D-54)
 
     /** 참여자 투표 또는 주최자 확정. 대상은 가장 최근 추천의 결과 카드에 나온 후보만. */
     public record PickRequest(@NotBlank @Size(max = 32) String recommendationId,

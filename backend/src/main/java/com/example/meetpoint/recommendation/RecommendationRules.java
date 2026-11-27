@@ -22,9 +22,9 @@ public final class RecommendationRules {
     public static final double TIE_POINTS = 5;              // 명세서 10.0
     public static final int MAX_RESULTS = 3;
     public static final int SPREAD_NOTE_MINUTES = 25;       // 명세서 10.0
-    /** 공평함 감점 (D-34): 이동시간 차이(최장 − 최단)가 이 값까지는 감점 없음 [가설]. */
+    /** 공평함 감점 (D-51): 이동시간 차이(최장 − 최단)가 이 값까지는 감점 없음 [가설]. */
     public static final int SPREAD_FREE_MINUTES = 10;
-    /** 공평함 감점 (D-34): 차이가 SPREAD_FREE_MINUTES 를 넘는 1분마다 Rank 에서 빼는 점수 [가설]. */
+    /** 공평함 감점 (D-51): 차이가 SPREAD_FREE_MINUTES 를 넘는 1분마다 Rank 에서 빼는 점수 [가설]. */
     public static final double SPREAD_PENALTY_PER_MINUTE = 1.0;
 
     private RecommendationRules() {
@@ -133,7 +133,7 @@ public final class RecommendationRules {
     }
 
     /**
-     * 목적 적합도 A 에서 이동시간 차이 감점을 뺀 Rank (D-34, 점수 s5).
+     * 목적 적합도 A 에서 이동시간 차이 감점을 뺀 Rank (D-51, 점수 s5).
      * 차이가 10분을 넘는 1분마다 1점: 한 사람만 0분인 "누군가의 동네"가 동점 처리(최장 시간 우선)로 1위에 오르던 문제를 막는다.
      * 고정 시나리오 13건 시뮬레이션에서 1위 차이 평균 11.5 → 9.7분, 1위 목적 점수 −0.6점, 최장 시간 변화 없음.
      *

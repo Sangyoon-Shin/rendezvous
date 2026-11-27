@@ -32,7 +32,7 @@ let disposed = false
 const validPoint = (point) => Number.isFinite(point?.lat) && Number.isFinite(point?.lng)
 const pointKey = ({ lat, lng }) => lat + ',' + lng
 /**
- * 참여자별 출발 표시와 경로 (D-42).
+ * 참여자별 출발 표시와 경로 (D-59).
  * - 빠른 추천: 이 브라우저에서 넣은 실제 출발지 + 전체 구간
  * - 모임 FULL(본인, 주최자가 볼 때 주최자가 넣은 참여자): 첫 구간 시작점에 출발 표시 + 전체 구간
  * - 모임 TRANSIT_ONLY(그 밖): "○○역 근처"의 역 좌표에 출발 표시 + 탑승 구간. 집 근처 도보는 서버가 빼서 보낸다
