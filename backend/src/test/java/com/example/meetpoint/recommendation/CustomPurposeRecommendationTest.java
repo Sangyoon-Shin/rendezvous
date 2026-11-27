@@ -171,6 +171,34 @@ class CustomPurposeRecommendationTest {
     }
 
     @Test
+    void quietThemeExplainsTheShareOfBarsAndKaraoke() {
+        double[] restaurants = {50, 80, 120, 200, 210, 300, 900, 60};
+        List<Map<String, Double>> m = new ArrayList<>();
+        for (int i = 0; i < restaurants.length; i++) {
+            Map<String, Double> x = new HashMap<>(Fixtures.metrics(restaurants[i], 15, 12, 10, 4, 15));
+            x.put("theme_date_500m", 200.0);
+            x.put("theme_date_pct", 10.0 * i + 5);
+            x.put("theme_date_noisy_pct", 19.0);
+            m.add(x);
+        }
+        var request = new PrototypeRecommendationRequest(Subpurpose.CAFE_TALK, List.of(p("가", "S0"), p("나", "S7")),
+                new CustomPurpose("date", "소개팅", "DICTIONARY"));
+        Card card = service.recommend(request, Fixtures.city(m), null).recommendations().getFirst();
+        assertThat(card.purposeFit().reasons()).hasSize(3);
+        assertThat(card.purposeFit().reasons().get(1)).isEqualTo("반경 500m 카페·양식·디저트 200곳");
+        assertThat(card.purposeFit().reasons().get(2))
+                .startsWith("술집·노래방·PC방 비율 19% (조용한 편) · 조용함 수도권 역 중 상위 ");
+        assertThat(card.metrics()).anySatisfy(x -> assertThat(x.code()).isEqualTo("facility.share.noisy.date"));
+    }
+
+    @Test
+    void noisyShareWords() {
+        assertThat(PurposeFitExplainer.noisyText(19)).isEqualTo("술집·노래방·PC방 비율 19% (조용한 편)");
+        assertThat(PurposeFitExplainer.noisyText(38)).endsWith("(보통)");
+        assertThat(PurposeFitExplainer.noisyText(50)).endsWith("(술집이 많은 편)");
+    }
+
+    @Test
     void ranksGiveTopPercent() {
         var ranks = new PurposeFitExplainer.Ranks(new double[] {10, 20, 30, 40, 50, 60, 70, 80, 90, 100});
         assertThat(ranks.topPercent(100)).isEqualTo(10);

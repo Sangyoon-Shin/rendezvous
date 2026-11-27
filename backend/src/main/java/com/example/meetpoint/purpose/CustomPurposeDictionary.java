@@ -76,9 +76,14 @@ public class CustomPurposeDictionary {
             return "theme_" + code + "_500m";
         }
 
-        /** 수도권 역 중 백분위 지표 코드 */
+        /** 수도권 역 중 백분위 지표 코드. 조용한 곳 테마는 가게 수가 아니라 조용함 점수의 백분위 (D-48) */
         public String pctMetric() {
             return "theme_" + code + "_pct";
+        }
+
+        /** 조용한 곳 테마 (D-48): 반경 500m 술집·노래방·PC방 비율 % 지표 코드. 사전에 noisySmall 이 있는 테마만 값이 있다 */
+        public String noisyPctMetric() {
+            return "theme_" + code + "_noisy_pct";
         }
     }
 

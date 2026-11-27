@@ -158,7 +158,10 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
             if gid not in region:
                 continue
             for code, v in sorted(by_theme.items()):
-                for suffix, value in (("500m", v["count"]), ("pct", v["pct"])):
+                # 조용한 곳 테마 (D-48): theme_<code>_noisy_pct (술집·노래방 같은 시끄러운 가게 비율 %)
+                for suffix, value in (("500m", v["count"]), ("pct", v["pct"]), ("noisy_pct", v.get("noisyPct"))):
+                    if value is None:
+                        continue
                     metric_rows.append([lit(gid), lit(f"theme_{code}_{suffix}"), lit(value), lit(False),
                                         lit(region[gid]), lit(as_of), lit(analysis)])
 

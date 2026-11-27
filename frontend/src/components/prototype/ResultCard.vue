@@ -127,7 +127,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         <div v-for="m in card.metrics" :key="m.code">
           <dt>{{ m.label }}</dt>
           <dd>{{ m.status === 'MISSING' ? '데이터 없음' : `${fmt(m.rawValue)}${m.unit}` }}
-            <span class="muted">({{ fmt(m.score) }}점)</span></dd>
+            <span v-if="m.score != null" class="muted">({{ fmt(m.score) }}점)</span></dd>
         </div>
         <div v-for="b in card.selectionBenefits" :key="'basis-' + b.code">
           <dt>근거 · {{ BENEFIT_LABEL[b.code] || b.code }}</dt>

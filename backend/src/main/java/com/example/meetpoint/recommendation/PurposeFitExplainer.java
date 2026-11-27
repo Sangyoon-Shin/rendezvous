@@ -101,9 +101,13 @@ final class PurposeFitExplainer {
         if (fit.theme() != null && fit.theme().storeBasis()) {
             Double count = a.metric(fit.theme().countMetric());
             Double pct = a.metric(fit.theme().pctMetric());
+            Double noisy = a.metric(fit.theme().noisyPctMetric());
             if (count != null) {
                 out.add(fit.theme().metricLabelOrDefault() + " " + Math.round(count) + "곳"
-                        + (pct == null ? "" : " · 수도권 역 중 상위 " + topOf(pct) + "%"));
+                        + (pct == null || noisy != null ? "" : " · 수도권 역 중 상위 " + topOf(pct) + "%"));
+            }
+            if (noisy != null) {
+                out.add(noisyText(noisy) + (pct == null ? "" : " · 조용함 수도권 역 중 상위 " + topOf(pct) + "%"));
             }
             Double river = a.metric(RIVER_METRIC);
             if ("walk".equals(fit.theme().code()) && river != null && river <= RIVER_NEAR_METERS) {
@@ -120,6 +124,16 @@ final class PurposeFitExplainer {
             out.add("상권 활성도 수도권 역 중 상위 " + topOf(activityPct) + "%");
         }
         return out.size() > MAX_REASONS ? List.copyOf(out.subList(0, MAX_REASONS)) : List.copyOf(out);
+    }
+
+    /** 조용한 곳 테마 (D-48): 이 비율 미만이면 조용한 편, 이상이면 술집이 많은 편 [가설]. 수도권 역 중앙값은 약 39% */
+    static final int QUIET_BELOW = 25;
+    static final int NOISY_FROM = 45;
+
+    static String noisyText(double noisyPct) {
+        long p = Math.round(noisyPct);
+        String feel = p < QUIET_BELOW ? "조용한 편" : p >= NOISY_FROM ? "술집이 많은 편" : "보통";
+        return "술집·노래방·PC방 비율 " + p + "% (" + feel + ")";
     }
 
     /** 산책 테마의 한강 거리 지표 (D-47, pipeline/places/green_space.py) */

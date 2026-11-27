@@ -49,6 +49,22 @@ class PurposeInterpreterTest {
     }
 
     @Test
+    void dateThemeLooksForQuietPlacesAndSearchesBlindDateSpots() {
+        for (String text : new String[] {"소개팅", "주말에 데이트", "조용한 곳에서 얘기"}) {
+            Interpretation i = dict(text);
+            assertThat(i.theme().code()).as(text).isEqualTo("date");
+            assertThat(i.keyword()).as(text).isEqualTo("소개팅");
+            assertThat(i.theme().weightOr(0.5)).isEqualTo(0.7);
+            assertThat(i.theme().noisyPctMetric()).isEqualTo("theme_date_noisy_pct");
+        }
+        assertThat(dict("소개팅").purpose()).isEqualTo(Subpurpose.CAFE_TALK);
+        Interpretation bar = dict("조용한 술집");      // 목적 낱말이 있으면 그 목적에 조용한 곳 기준
+        assertThat(bar.purpose()).isEqualTo(Subpurpose.DRINKING_GENERAL);
+        assertThat(bar.theme().code()).isEqualTo("date");
+        assertThat(dict("분위기 좋은 와인바").theme().code()).isEqualTo("pub");
+    }
+
+    @Test
     void dictionaryFindsThemeAndItsBasePurpose() {
         Interpretation i = dict("삼겹살 먹자");
         assertThat(i.source()).isEqualTo(Source.DICTIONARY);

@@ -37,6 +37,27 @@ class ThemeCountsTest(unittest.TestCase):
         self.assertEqual(out["A"]["korean"]["count"], 1)
         self.assertEqual(out["A"]["meat"]["pct"], 50.0)
 
+    def test_quiet_theme_ranks_by_share_of_noisy_stores(self):
+        """조용한 곳 테마 (D-48): 가게가 더 많아도 술집 비율이 높으면 백분위가 낮다."""
+        lat0, lon0 = 37.5, 127.0
+        far = sm.from_xy(*(v + 5000 for v in sm.to_xy(lat0, lon0)))
+        stations = [{"groupId": "Busy", "lat": lat0, "lon": lon0, "areaCenter": None},
+                    {"groupId": "Calm", "lat": far[0], "lon": far[1], "areaCenter": None}]
+        stores = ([(lat0, lon0, ["date"])] * 10 + [(lat0, lon0, ["date" + tc.NOISE])] * 10
+                  + [(far[0], far[1], ["date"])] * 8 + [(far[0], far[1], ["date" + tc.NOISE])] * 1)
+        out = tc.count(stations, stores, ["date"], ["date"])
+        self.assertEqual(out["Busy"]["date"], {"count": 10, "pct": 25.0, "noisyPct": 50})
+        self.assertEqual(out["Calm"]["date"]["count"], 8)
+        self.assertEqual(out["Calm"]["date"]["noisyPct"], 11)
+        self.assertGreater(out["Calm"]["date"]["pct"], out["Busy"]["date"]["pct"])
+        self.assertNotIn("date~noise", out["Busy"])
+
+    def test_dictionary_noise_only_for_quiet_theme(self):
+        noise = tc.load_noise()
+        self.assertEqual(set(noise), {"date"})
+        self.assertIn("노래방", noise["date"])
+        self.assertTrue(noise["date"].isdisjoint(tc.load_themes()["date"]))
+
 
 if __name__ == "__main__":
     unittest.main()
