@@ -138,7 +138,7 @@ public class RecommendationHistoryRepository {
             ps.setString(2, o.stationGroupId());
             ps.setObject(3, o.rank());
             ps.setDouble(4, o.scoreA());
-            // Rank = A − 이동시간 차이 감점 (D-51). 순위에 들지 못한 후보는 감점을 매기지 않아 A 그대로
+            // 큰 번화가 기준 최종 점수 (D-62). 제한을 통과하지 못한 후보도 목적 점수를 기록한다.
             ps.setDouble(5, o.finalScore() != null ? o.finalScore() : o.scoreA());
             ps.setString(6, estimates);
             ps.setString(7, String.join(",", o.benefitCodes()));

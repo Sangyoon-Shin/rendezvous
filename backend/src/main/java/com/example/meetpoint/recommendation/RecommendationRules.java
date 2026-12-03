@@ -19,13 +19,6 @@ public final class RecommendationRules {
     public static final double SEARCH_SLACK_MINUTES = 15;
     public static final int MAX_SHORTLIST = 8;
     public static final double MIN_SPACING_METERS = 1000;   // 명세서 10.8
-    public static final double TIE_POINTS = 5;              // 명세서 10.0
-    /**
-     * 확연히 가까운 곳 우선 (D-37) [가설]: 목적 적합도 차이가 이 안이고 가장 먼 사람의 시간이 {@link #CLEAR_TIME_GAIN}분
-     * 이상 짧으면, 5점 동점 구간 밖이라도 가까운 곳을 먼저 둔다.
-     */
-    public static final double NEAR_POINTS = 10;
-    public static final int CLEAR_TIME_GAIN = 15;
     public static final int MAX_RESULTS = 3;
     /**
      * "가까운 곳" 보기 (D-38) [가설]: 축소 단계에 가까운 순 후보를 최대 4곳 더하고(호출 예산 안), 결과는 가장 먼 사람의
@@ -177,6 +170,10 @@ public final class RecommendationRules {
                 .sorted(Comparator.comparingInt((Passed<T> p) -> p.maxMinutes()).thenComparingDouble(p -> -p.rank())
                         .thenComparing(p -> p.area().id()))
                 .toList();
+        return spacedResults(ordered);
+    }
+
+    private static <T> List<Passed<T>> spacedResults(List<Passed<T>> ordered) {
         List<Passed<T>> out = new ArrayList<>();
         for (Passed<T> p : ordered) {
             if (out.size() >= MAX_RESULTS) {
@@ -217,7 +214,7 @@ public final class RecommendationRules {
 
     // ------------------------------------------------------------ 순위 (명세서 10.0, 10.8)
 
-    /** 실제 경로로 모든 참여자의 제한을 통과한 후보. rank 는 {@link #fairRank} 를 거친 값. */
+    /** 실제 경로로 모든 참여자의 제한을 통과한 후보. rank 는 보기별 순위 점수. */
     public record Passed<T>(StationArea area, double rank, int maxMinutes, T payload) {
     }
 
@@ -232,31 +229,12 @@ public final class RecommendationRules {
         return round1(activity - SPREAD_PENALTY_PER_MINUTE * Math.max(0, spreadMinutes - SPREAD_FREE_MINUTES));
     }
 
-    /**
-     * Rank 순으로 최대 3곳. 남은 후보 중 1위와 5점 이내인 후보들 가운데 가장 먼 사람의 시간이 작은 쪽을 고른다.
-     * 그보다 목적 적합도가 10점 안으로 낮아도 가장 먼 사람이 15분 이상 덜 걸리는 곳이 있으면 그곳을 먼저 둔다 (D-37).
-     * 이미 고른 후보와 1km 안이면 건너뛴다.
-     */
+    /** 큰 번화가(D-62): 목적 적합도 순, 동점이면 최장 시간이 짧은 순. */
     public static <T> List<Passed<T>> rank(List<Passed<T>> passed) {
-        List<Passed<T>> remaining = new ArrayList<>(passed);
-        remaining.sort(Comparator.comparingDouble((Passed<T> p) -> -p.rank()).thenComparing(p -> p.area().id()));
-        List<Passed<T>> out = new ArrayList<>();
-        Comparator<Passed<T>> closerFirst = Comparator.comparingInt((Passed<T> p) -> p.maxMinutes())
-                .thenComparingDouble(p -> -p.rank())
-                .thenComparing(p -> p.area().id());
-        while (!remaining.isEmpty() && out.size() < MAX_RESULTS) {
-            double top = remaining.get(0).rank();
-            Passed<T> tie = remaining.stream().filter(p -> top - p.rank() <= TIE_POINTS).min(closerFirst).orElseThrow();
-            Passed<T> choice = remaining.stream()
-                    .filter(p -> top - p.rank() <= NEAR_POINTS && p.maxMinutes() <= tie.maxMinutes() - CLEAR_TIME_GAIN)
-                    .min(closerFirst)
-                    .orElse(tie);
-            remaining.remove(choice);
-            if (out.stream().allMatch(o -> o.area().distanceMeters(choice.area()) >= MIN_SPACING_METERS)) {
-                out.add(choice);
-            }
-        }
-        return out;
+        return spacedResults(passed.stream()
+                .sorted(Comparator.comparingDouble((Passed<T> p) -> -p.rank())
+                        .thenComparingInt(Passed::maxMinutes).thenComparing(p -> p.area().id()))
+                .toList());
     }
 
     static double round1(double v) {

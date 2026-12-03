@@ -222,8 +222,10 @@ class MeetingDbTest {
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
 
         // 보관 기간이 지나면 좌표 삭제 → 추천 실행 시 안내
-        int purged = repo.purgeExpiredLocations(Instant.now().plus(Duration.ofDays(15)));
-        assertThat(purged).isGreaterThanOrEqualTo(2);
+        // 테스트 모임의 두 행만 과거로 옮겨 실제 모임의 보관 기한을 침범하지 않는다.
+        jdbc.update("UPDATE participant_location SET delete_after = TIMESTAMPTZ '1899-12-31' WHERE participant_id IN (?, ?)",
+                a.participant().id(), c.participant().id());
+        assertThat(repo.purgeExpiredLocations(Instant.parse("1900-01-01T00:00:00Z"))).isEqualTo(2);
         assertThat(s.get(m.shareToken(), null).participants()).allSatisfy(p -> assertThat(p.hasLocation()).isFalse());
         assertThatThrownBy(() -> s.recommend(m.shareToken(), bearer(m.hostToken()),
                 RecommendationJobService.Method.PURPOSE_FIT))

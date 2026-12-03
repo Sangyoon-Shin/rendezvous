@@ -314,6 +314,7 @@ public class PrototypeRecommendationService {
         }
 
         List<Passed<Trip[]>> passed = new ArrayList<>();
+        List<Passed<Trip[]>> nearbyPassed = new ArrayList<>();
         List<Candidate> complete = new ArrayList<>();
         Map<String, String> excluded = new java.util.HashMap<>();
         Map<String, Double> finalScores = new java.util.HashMap<>();
@@ -338,10 +339,12 @@ public class PrototypeRecommendationService {
             int max = maxMinutes(rs);
             complete.add(new Candidate(e.area(), rs, blocked, max));
             if (midpoint || blocked.isEmpty()) {
-                // 중간 역 버전은 순위를 매기지 않으므로 감점 없이 A 그대로
-                double rankScore = midpoint ? e.activity() : RecommendationRules.fairRank(e.activity(), max - minMinutes(rs));
-                finalScores.put(e.area().id(), rankScore);
-                passed.add(new Passed<>(e.area(), rankScore, max, rs));
+                finalScores.put(e.area().id(), e.activity());
+                passed.add(new Passed<>(e.area(), e.activity(), max, rs));
+                if (!midpoint) {
+                    double nearbyScore = RecommendationRules.fairRank(e.activity(), max - minMinutes(rs));
+                    nearbyPassed.add(new Passed<>(e.area(), nearbyScore, max, rs));
+                }
             } else {
                 excluded.put(e.area().id(), "BLOCKED_BY_LIMIT");
             }
@@ -373,7 +376,7 @@ public class PrototypeRecommendationService {
 
         // 4. 순위: 큰 번화가 보기(목적 적합도 우선)와 가까운 곳 보기 (D-38)
         List<Passed<Trip[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
-        List<Passed<Trip[]>> nearbyRanked = midpoint ? List.of() : RecommendationRules.rankNearby(passed);
+        List<Passed<Trip[]>> nearbyRanked = midpoint ? List.of() : RecommendationRules.rankNearby(nearbyPassed);
         if (ranked.isEmpty()) {
             progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of(), List.of()));
             // 명세서 14장: 완전한 후보(모든 참여자 경로 확인)가 0개면 FAILED. 제한 때문에 없는 것은 DONE + 안내

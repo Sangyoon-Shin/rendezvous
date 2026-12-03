@@ -145,7 +145,7 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
-    void e5_travelNotInRank_butTieWithinFivePointsPrefersSmallerTmax() {
+    void busyOrdersByActivityEvenWithinFivePoints() {
         // S6 는 상권이 압도적이라 멀어도 1위 (Rank 차이 > 5)
         RecommendationResult r = run(city(), Fixtures.routes(4, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
                 p("가", "S0", 60), p("나", "S1", 60));
@@ -154,28 +154,14 @@ class PrototypeRecommendationServiceTest {
         List<Passed> tie = List.of(
                 passed("S0", 80, 40), passed("S2", 77, 30), passed("S4", 60, 10));
         List<RecommendationRules.Passed<Object>> ranked = RecommendationRules.rank(asPassed(tie));
-        assertThat(ranked).extracting(x -> x.area().id()).containsExactly("S2", "S0", "S4");
+        assertThat(ranked).extracting(x -> x.area().id()).containsExactly("S0", "S2", "S4");
     }
 
     @Test
-    void d37_clearlyCloserPlaceWinsWhenScoreGapIsSmall() {
-        // 송도 두 사람 식사 (2026-11-24 실측 기록): 5점 밖이던 연수(6·20분)가 부평(27·40분)보다 앞으로
-        List<Passed> songdo = List.of(passed("S0", 72.7, 40), passed("S2", 70.0, 32), passed("S4", 67.5, 20),
-                passed("S6", 66.2, 39));
-        assertThat(RecommendationRules.rank(asPassed(songdo))).extracting(x -> x.area().id())
-                .containsExactly("S2", "S4", "S0");
-        // SEOUL-06: 신논현(74.8, 25분)이 종로3가(80.6, 47분)·신림(76.2, 42분)보다 앞으로
-        List<Passed> seoul06 = List.of(passed("S0", 80.6, 47), passed("S2", 76.2, 42), passed("S4", 74.8, 25));
-        assertThat(RecommendationRules.rank(asPassed(seoul06))).extracting(x -> x.area().id())
-                .containsExactly("S4", "S2", "S0");
-        // 10점보다 크게 낮으면 아무리 가까워도 앞서지 않는다 (목적 적합도 우선 유지)
-        List<Passed> far = List.of(passed("S0", 80, 45), passed("S2", 69, 10));
-        assertThat(RecommendationRules.rank(asPassed(far))).extracting(x -> x.area().id())
-                .containsExactly("S0", "S2");
-        // 15분 미만으로만 짧으면 그대로
-        List<Passed> small = List.of(passed("S0", 80, 40), passed("S2", 72, 26));
-        assertThat(RecommendationRules.rank(asPassed(small))).extracting(x -> x.area().id())
-                .containsExactly("S0", "S2");
+    void busyUsesShorterMaxTimeOnlyForEqualScores() {
+        var candidates = List.of(passed("S0", 71, 45), passed("S2", 70, 40), passed("S4", 70, 20));
+        assertThat(RecommendationRules.rank(asPassed(candidates))).extracting(x -> x.area().id())
+                .containsExactly("S0", "S4", "S2");
     }
 
     @Test
@@ -276,28 +262,13 @@ class PrototypeRecommendationServiceTest {
     }
 
     @Test
-    void d34_someonesHomeStationNoLongerWinsTheTieBreak() {
-        // 시뮬레이션 SEOUL-01 (신도림·강남): 강남은 한 사람 0분·다른 사람 24분, 종각은 22·28분
-        StationData data = city();
-        var home = new RecommendationRules.Passed<Object>(data.area("S0"), 78.1, 24, "home");
-        var fair = new RecommendationRules.Passed<Object>(data.area("S4"), 81.4, 28, "fair");
-        // 감점 없이는 5점 이내 동점 → 최장 시간이 짧은 "누군가의 동네"가 1위였다
-        assertThat(RecommendationRules.rank(List.of(home, fair)).getFirst().payload()).isEqualTo("home");
-
-        var homeFair = new RecommendationRules.Passed<Object>(data.area("S0"),
-                RecommendationRules.fairRank(78.1, 24), 24, "home");
-        var fairFair = new RecommendationRules.Passed<Object>(data.area("S4"),
-                RecommendationRules.fairRank(81.4, 6), 28, "fair");
-        assertThat(RecommendationRules.rank(List.of(homeFair, fairFair))).extracting(p -> p.payload())
-                .containsExactly("fair", "home");
-    }
-
-    @Test
-    void d34_cardsShowPureActivityButRankByFairScore() {
+    void busyCardsUseActivityAndNearbyCardsKeepFairScore() {
         RecommendationResult r = run(city(), Fixtures.routes(9, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
                 p("가", "S0", 90), p("나", "S7", 90));
-        assertThat(r.versions().scoringVersion()).isEqualTo("s5");
+        assertThat(r.versions().scoringVersion()).isEqualTo("s6");
         assertThat(r.recommendations()).isNotEmpty().allSatisfy(c -> assertThat(c.finalScore())
+                .isEqualTo(c.scores().activity()));
+        assertThat(r.nearbyRecommendations()).isNotEmpty().allSatisfy(c -> assertThat(c.finalScore())
                 .isEqualTo(RecommendationRules.fairRank(c.scores().activity(), c.travel().spreadMinutes())));
     }
 
