@@ -229,9 +229,17 @@ public class MeetingService {
         return recommend(shareToken, authorization, method, List.of());
     }
 
-    /** @param excludeStationIds 후보에서 뺄 역 (D-57 "이 후보 빼고 다시"). 빈 목록이면 제외 없음 */
     public JobView recommend(String shareToken, String authorization, RecommendationJobService.Method method,
                              List<String> excludeStationIds) {
+        return recommend(shareToken, authorization, method, excludeStationIds, null);
+    }
+
+    /**
+     * @param excludeStationIds 후보에서 뺄 역 (D-57 "이 후보 빼고 다시"). 빈 목록이면 제외 없음
+     * @param clientIp          요청 IP (IP 당 추천 제한, 2026-12-02 점검 B-5). null 이면 제한하지 않음 (내부 호출·테스트)
+     */
+    public JobView recommend(String shareToken, String authorization, RecommendationJobService.Method method,
+                             List<String> excludeStationIds, String clientIp) {
         Meeting m = meeting(shareToken);
         requireHost(m, authorization);
         List<Participant> ps = repo.participants(m.id());
@@ -255,6 +263,10 @@ public class MeetingService {
         var request = new PrototypeRecommendationRequest(Subpurpose.valueOf(m.subpurposeCode()), input,
                 m.customPurpose(),
                 excludeStationIds == null || excludeStationIds.isEmpty() ? null : List.copyOf(excludeStationIds));
+        // 주최자·출발지 확인을 통과한 요청만 센다 (잘못된 요청으로 제한이 차지 않게)
+        if (clientIp != null) {
+            rateLimiter.check(RateLimiter.Action.RECOMMEND, clientIp);
+        }
         var ref = new RecommendationJobService.MeetingRef(m.id(), ps.stream().map(Participant::id).toList(),
                 ps.stream().map(Participant::version).toList());
         JobView job = jobs.start(request, method, ref);

@@ -105,7 +105,9 @@ public class PrototypeRecommendationController {
     }
 
     @PostMapping("/recommendations/midpoint")
-    public ResponseEntity<RecommendationResult> midpoint(@Valid @RequestBody PrototypeRecommendationRequest request) {
+    public ResponseEntity<RecommendationResult> midpoint(@Valid @RequestBody PrototypeRecommendationRequest request,
+                                                         jakarta.servlet.http.HttpServletRequest http) {
+        rateLimiter.check(RateLimiter.Action.RECOMMEND, http.getRemoteAddr());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.recommendMidpoint(request));
     }
 
@@ -116,7 +118,9 @@ public class PrototypeRecommendationController {
     @PostMapping("/recommendation-jobs")
     public ResponseEntity<RecommendationJobService.JobView> startJob(
             @Valid @RequestBody PrototypeRecommendationRequest request,
-            @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method) {
+            @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method,
+            jakarta.servlet.http.HttpServletRequest http) {
+        rateLimiter.check(RateLimiter.Action.RECOMMEND, http.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
                 .body(jobs.start(request, method));
     }
@@ -127,7 +131,9 @@ public class PrototypeRecommendationController {
     }
 
     @PostMapping("/recommendations")
-    public ResponseEntity<RecommendationResult> recommend(@Valid @RequestBody PrototypeRecommendationRequest request) {
+    public ResponseEntity<RecommendationResult> recommend(@Valid @RequestBody PrototypeRecommendationRequest request,
+                                                          jakarta.servlet.http.HttpServletRequest http) {
+        rateLimiter.check(RateLimiter.Action.RECOMMEND, http.getRemoteAddr());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.recommend(request));
     }
 }

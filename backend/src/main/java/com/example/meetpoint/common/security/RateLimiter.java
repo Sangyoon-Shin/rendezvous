@@ -8,11 +8,14 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
  * IP 당 요청 제한 (명세서 15.1 "링크 생성·참여 엔드포인트에 IP당 요청 제한"). 메모리, 슬라이딩 윈도.
  * IP 는 메모리에만 잠깐 두고 로그·DB 에 남기지 않는다.
+ * 프록시 뒤에서는 Tomcat 이 X-Forwarded-For 로 실제 IP 를 넣어 준다 (server.forward-headers-strategy, 2026-12-02 점검 B-6).
  */
 @Component
 public class RateLimiter {
@@ -25,7 +28,15 @@ public class RateLimiter {
         /** 직접 입력 목적 해석 (LLM 을 부를 수 있음, D-40): 시간당 60회 [가설] */
         INTERPRET_PURPOSE(60, Duration.ofHours(1)),
         /** 추천 역 근처 장소 검색 (카카오 장소 API, R-43): 시간당 120회 [가설] */
-        SEARCH_NEARBY(120, Duration.ofHours(1));
+        SEARCH_NEARBY(120, Duration.ofHours(1)),
+        /**
+         * 추천 시작 (빠른 추천·비교 버전·모임 추천 공통, 카카오 경로 약 16회씩): 시간당 8회 [가설].
+         * 한 사람이 하루 경로 한도를 다 써서 모두가 "내일 다시"를 보는 것을 막는다 (2026-12-02 점검 B-5).
+         * 개발 PC 에서 자주 시험할 때는 RATE_LIMIT_RECOMMEND_PER_HOUR 로 올린다.
+         */
+        RECOMMEND(8, Duration.ofHours(1)),
+        /** 출발지 검색 (역 목록 → 카카오 장소·주소, 입력 250ms 뒤 호출): 시간당 300회 [가설] */
+        SEARCH_LOCATION(300, Duration.ofHours(1));
 
         final int max;
         final Duration window;
@@ -38,13 +49,28 @@ public class RateLimiter {
 
     private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
     private final Clock clock;
+    private final int recommendMax;
 
     public RateLimiter() {
         this(Clock.systemUTC());
     }
 
+    @Autowired
+    public RateLimiter(@Value("${app.rate-limit.recommend-per-hour:8}") int recommendPerHour) {
+        this(Clock.systemUTC(), recommendPerHour);
+    }
+
     RateLimiter(Clock clock) {
+        this(clock, Action.RECOMMEND.max);
+    }
+
+    RateLimiter(Clock clock, int recommendPerHour) {
         this.clock = clock;
+        this.recommendMax = Math.max(1, recommendPerHour);
+    }
+
+    private int max(Action action) {
+        return action == Action.RECOMMEND ? recommendMax : action.max;
     }
 
     public void check(Action action, String clientIp) {
@@ -55,13 +81,22 @@ public class RateLimiter {
             while (!q.isEmpty() && q.peekFirst() < since) {
                 q.pollFirst();
             }
-            if (q.size() >= action.max) {
-                throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, "요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.");
+            if (q.size() >= max(action)) {
+                long waitMinutes = Math.max(1, (q.peekFirst() + action.window.toMillis() - now + 59_999) / 60_000);
+                throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, message(action, max(action), waitMinutes));
             }
             q.addLast(now);
         }
         if (hits.size() > 10_000) {
             hits.entrySet().removeIf(e -> e.getValue().isEmpty());
         }
+    }
+
+    static String message(Action action, int max, long waitMinutes) {
+        if (action == Action.RECOMMEND) {
+            return "추천을 너무 자주 요청했어요. 한 시간에 " + max + "번까지 받을 수 있어요. 약 "
+                    + waitMinutes + "분 뒤 다시 시도해 주세요.";
+        }
+        return "요청이 너무 잦아요. 약 " + waitMinutes + "분 뒤 다시 시도해 주세요.";
     }
 }

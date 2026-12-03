@@ -33,7 +33,8 @@ public class LocationController {
 
     @GetMapping("/search")
     public ResponseEntity<List<LocationSearchService.LocationOption>> search(
-            @RequestParam("query") @Size(min = 1, max = 60) String query) {
+            @RequestParam("query") @Size(min = 1, max = 60) String query, HttpServletRequest http) {
+        rateLimiter.check(RateLimiter.Action.SEARCH_LOCATION, http.getRemoteAddr());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.search(query));
     }
 

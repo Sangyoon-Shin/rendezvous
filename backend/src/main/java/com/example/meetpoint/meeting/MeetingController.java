@@ -138,10 +138,12 @@ public class MeetingController {
             @PathVariable String shareToken,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
             @RequestParam(name = "method", defaultValue = "PURPOSE_FIT") RecommendationJobService.Method method,
-            @Valid @RequestBody(required = false) MeetingDtos.RecommendRequest body) {
+            @Valid @RequestBody(required = false) MeetingDtos.RecommendRequest body,
+            HttpServletRequest http) {
         return ResponseEntity.status(HttpStatus.ACCEPTED).cacheControl(CacheControl.noStore())
                 .body(service.recommend(shareToken, auth, method,
-                        body == null || body.excludeStationIds() == null ? List.of() : body.excludeStationIds()));
+                        body == null || body.excludeStationIds() == null ? List.of() : body.excludeStationIds(),
+                        http.getRemoteAddr()));
     }
 
     /** 추천 상태·결과 (X-Share-Token 필수, 참여자 토큰이 있으면 본인 경로 상세 포함). */

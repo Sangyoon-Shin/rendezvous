@@ -19,12 +19,19 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # 프록시(nginx·로드밸런서) 뒤에서 실제 사용자 IP 를 X-Forwarded-For 로 읽는다 (IP 당 요청 제한용, 2026-12-02 점검 B-6).
+  # native = Tomcat RemoteIpValve: 사설망·localhost 에서 온 요청의 헤더만 믿고, 인터넷에서 바로 온 요청의 헤더는 무시한다.
+  # 프록시는 X-Forwarded-For 를 덮어써야 한다 (nginx: proxy_set_header X-Forwarded-For $remote_addr;). 끄려면 none
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:native}
 
 app:
   version: 0.0.1-SNAPSHOT
   cors:
     # 쉼표로 구분한 허용 Origin 목록
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  rate-limit:
+    # IP 당 시간당 추천 시작 횟수 [가설]. 개발 PC 에서 자주 시험할 때만 올린다 (2026-12-02 점검 B-5)
+    recommend-per-hour: ${RATE_LIMIT_RECOMMEND_PER_HOUR:8}
   health:
     # false 면 Health 응답에서 실행 프로필과 구성 요소 상세(오류 코드 등)를 숨긴다. 배포 환경에서 false.
     expose-details: ${HEALTH_EXPOSE_DETAILS:true}
