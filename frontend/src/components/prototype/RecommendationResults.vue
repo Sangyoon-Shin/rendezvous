@@ -201,13 +201,13 @@ async function showRoute(candidateId) {
   border: 1px solid var(--color-border); border-radius: var(--radius-lg);
   background: var(--color-accent-bg);
 }
-.guide-header h2 { margin: 3px 0 8px; font: 700 clamp(24px, 4vw, 38px)/1.2 var(--font-editorial); letter-spacing: -.06em; }
+.guide-header h2 { margin: 3px 0 8px; font: 700 clamp(24px, 4vw, 38px)/1.2 var(--font-heading); letter-spacing: var(--tracking-heading); }
 .guide-header p { margin: 0; color: var(--color-text-muted); }
 .guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
 .guide-header .guide-note { margin-top: 4px; font-size: var(--font-sm); }
 .map-panel { scroll-margin-top: 16px; }
 .cards-head { margin-top: var(--space-2); }
-.cards-head h3 { margin: 0; font: 700 23px/1.3 var(--font-editorial); }
+.cards-head h3 { margin: 0; font: 700 23px/1.3 var(--font-heading); }
 .cards-head p { margin: 4px 0 0; color: var(--color-text-muted); font-size: var(--font-sm); }
 .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .mode-toggle { margin-top: 12px; }
@@ -215,7 +215,7 @@ async function showRoute(candidateId) {
 .guide-actions :deep([aria-pressed='true']) { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; align-items: start; }
 .guide-panel { background: var(--color-surface); border: 1px solid var(--color-border); padding: clamp(12px, 2.5vw, 20px); border-radius: var(--radius-lg); }
-.guide-panel > h3 { margin: 0 0 12px; font: 700 23px/1.3 var(--font-editorial); scroll-margin-top: 16px; }
+.guide-panel > h3 { margin: 0 0 12px; font: 700 23px/1.3 var(--font-heading); scroll-margin-top: 16px; }
 .comparison-group + .comparison-group { margin-top: 14px; }
 .comparison-group h4 { margin: 0 0 6px; color: var(--color-accent-text); }
 .comparison-items {

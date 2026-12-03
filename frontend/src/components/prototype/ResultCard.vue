@@ -237,7 +237,6 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 <style scoped>
 .card {
   gap: var(--space-4);
-  border-top: 3px solid var(--color-accent);
 }
 .card__head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
 .card__title { flex: 1; min-width: 0; }
@@ -319,8 +318,8 @@ h5 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--color-text
 }
 h3 {
   margin: 0;
-  font: 700 clamp(24px, 3vw, 34px)/1.2 var(--font-editorial);
-  letter-spacing: -.055em;
+  font: 700 clamp(24px, 3vw, 34px)/1.2 var(--font-heading);
+  letter-spacing: var(--tracking-heading);
 }
 h4 {
   margin: 0 0 6px;

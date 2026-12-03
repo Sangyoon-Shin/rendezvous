@@ -35,6 +35,7 @@ defineProps({
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 .panel--md {
   padding: var(--space-4);

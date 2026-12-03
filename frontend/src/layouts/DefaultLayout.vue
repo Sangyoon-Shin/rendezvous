@@ -1,5 +1,6 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
+import ThemeToggle from '@/components/base/ThemeToggle.vue'
 </script>
 
 <template>
@@ -10,6 +11,7 @@ import { RouterLink, RouterView } from 'vue-router'
         <nav class="nav" aria-label="주 메뉴">
           <RouterLink to="/meetings/new">모임 만들기</RouterLink>
           <RouterLink to="/prototype">추천 받기</RouterLink>
+          <ThemeToggle class="nav__theme" />
         </nav>
       </div>
     </header>
@@ -35,17 +37,8 @@ import { RouterLink, RouterView } from 'vue-router'
 </template>
 
 <style scoped>
+/* 색·글꼴은 assets/main.css 토큰만 쓴다 (D-64: 화면별 덮어쓰기 없음) */
 .layout {
-  --font-editorial: Georgia, 'Batang', '바탕', serif;
-  --color-bg: #f8f1e6;
-  --color-surface: #fffaf2;
-  --color-text: #322719;
-  --color-text-muted: #665346;
-  --color-border: #ded0c1;
-  --color-accent: #8b3b27;
-  --color-on-accent: #fffaf2;
-  --color-accent-bg: #f0e0d2;
-  --color-accent-text: #7d321f;
   color: var(--color-text);
   background: var(--color-bg);
   min-height: 100vh;
@@ -53,8 +46,12 @@ import { RouterLink, RouterView } from 'vue-router'
   flex-direction: column;
 }
 .layout__header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-header-bg);
+  backdrop-filter: saturate(1.4) blur(8px);
 }
 .layout__bar {
   display: flex;
@@ -65,13 +62,26 @@ import { RouterLink, RouterView } from 'vue-router'
   padding-block: 9px;
 }
 .brand {
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
   font-size: 18px;
+  letter-spacing: var(--tracking-heading);
   color: var(--color-text);
   text-decoration: none;
 }
+.brand::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-bg);
+}
 .nav {
   display: flex;
+  align-items: center;
   gap: 6px 16px;
   flex-wrap: wrap;
   font-size: 14px;
@@ -80,11 +90,20 @@ import { RouterLink, RouterView } from 'vue-router'
   color: var(--color-text-muted);
   text-decoration: none;
 }
+.nav a {
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.nav__theme {
+  margin-left: 6px;
+}
+.nav a:hover {
+  color: var(--color-text);
+}
 .nav a.router-link-exact-active {
   color: var(--color-accent-text);
+  background: var(--color-accent-bg);
   font-weight: 700;
-  text-underline-offset: 4px;
-  text-decoration: underline;
 }
 .layout__main {
   flex: 1;
@@ -115,22 +134,12 @@ import { RouterLink, RouterView } from 'vue-router'
   font-weight: 700;
 }
 @media (max-width: 600px) {
-  .layout__bar { flex-wrap: wrap; gap: 4px; }
-  .nav { width: 100%; gap: 4px 14px; }
+  /* 고정 헤더가 화면을 덜 가리게 한 줄로 */
+  .layout__bar { min-height: 56px; padding-block: 6px; }
+  .brand { font-size: 17px; }
+  .nav { gap: 2px; flex-wrap: nowrap; font-size: 14px; }
+  .nav a { padding: 6px 10px; white-space: nowrap; }
   .nav a, .tools a { display: inline-flex; align-items: center; min-height: 44px; }
   .layout__main { padding-top: 21px; }
-}
-@media (prefers-color-scheme: dark) {
-  .layout {
-    --color-bg: #241c18;
-    --color-surface: #2d241e;
-    --color-text: #faecdd;
-    --color-text-muted: #d1bca9;
-    --color-border: #554437;
-    --color-accent: #efab90;
-    --color-on-accent: #332119;
-    --color-accent-bg: #422e25;
-    --color-accent-text: #f7bc9f;
-  }
 }
 </style>

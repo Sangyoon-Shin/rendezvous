@@ -26,8 +26,8 @@ defineProps({
 }
 .page-header__title {
   margin: 0 0 var(--space-2);
-  font: 700 clamp(25px, 4.4vw, 40px)/1.25 var(--font-editorial, inherit);
-  letter-spacing: -.045em;
+  font: 700 clamp(25px, 4.4vw, 40px)/1.25 var(--font-heading);
+  letter-spacing: var(--tracking-heading);
   text-wrap: balance;
 }
 .page-header__lead {

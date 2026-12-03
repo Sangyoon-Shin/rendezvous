@@ -35,9 +35,15 @@ defineProps({
   padding: 6px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  background: var(--color-hover-bg);
   text-align: center;
 }
 .btn:focus-visible {
@@ -79,7 +85,12 @@ defineProps({
   font-size: 18px;
   line-height: 1;
 }
-.btn[aria-pressed='true'] {
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+.btn[aria-pressed='true'],
+.btn[aria-pressed='true']:hover:not(:disabled) {
   border-color: var(--color-accent);
   background: var(--color-accent-bg);
   color: var(--color-accent-text);

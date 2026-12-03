@@ -1,26 +1,46 @@
+/*
+ * 디자인 토큰 — 밝고 깔끔한 톤 (D-64) + 다크 모드 (D-65, 2026-12-03).
+ * 흰 바탕 + 옅은 회색 배경, 강조색 하나, 고딕(Pretendard) 한 가지 글꼴.
+ * 테마는 <html data-theme="light|dark"> 로 정한다 (index.html 첫 스크립트, composables/useTheme.js).
+ * 사용자가 고른 값(자동·라이트·다크)은 브라우저에 저장, 자동이면 운영체제 설정을 따른다.
+ * 색은 화면 파일에 직접 쓰지 않고 여기 토큰만 쓴다 (지도·경로·수단 색 같은 데이터 색은 예외).
+ */
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+
 :root {
-  --color-bg: #f7f7f5;
+  color-scheme: light;
+
+  --color-bg: #f4f6f9;
   --color-surface: #ffffff;
-  --color-text: #1f2328;
-  --color-text-muted: #5f6670;
-  --color-border: #e3e3df;
-  --color-good: #1a7f37;
-  --color-good-bg: #dcf3e2;
-  --color-warn: #8a5a00;
-  --color-warn-bg: #fbefd5;
-  --color-bad: #b42318;
-  --color-bad-bg: #fde4e1;
-  --color-neutral: #4b5563;
-  --color-neutral-bg: #eceef1;
-  --color-accent: #2f5bd3;
+  --color-text: #191f28;
+  --color-text-muted: #5b6573;
+  --color-border: #e3e7ec;
+  --color-good: #12805c;
+  --color-good-bg: #e3f6ee;
+  --color-warn: #8f5400;
+  --color-warn-bg: #fff3dc;
+  --color-bad: #c4320a;
+  --color-bad-bg: #ffe9e2;
+  --color-neutral: #4e5968;
+  --color-neutral-bg: #eef1f5;
+  --color-accent: #2f6bff;
   --color-on-accent: #ffffff;
-  --color-accent-bg: #eaf0fd;
-  --color-accent-text: #2448ad;
+  --color-accent-bg: #edf3ff;
+  --color-accent-text: #1f53d6;
+  --color-accent-hover: #1f5ae6;
+  --color-hover-bg: #f8fafc;
+  --color-border-strong: #cfd6df;
+  --color-header-bg: rgb(255 255 255 / 0.92);
+
+  /* 글꼴: 본문·제목 모두 고딕. 제목은 굵기와 자간으로만 구분한다 */
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-heading: var(--font-sans);
+  --tracking-heading: -0.02em;
 
   /* 공통 크기 (components/base/*) */
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -31,30 +51,43 @@
   --font-sm: 13px;
   --font-md: 15px;
   --font-lg: 18px;
-  --control-height: 38px;
-  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.12);
+  --control-height: 40px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 10px 28px rgb(16 24 40 / 0.12);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #15171a;
-    --color-surface: #1d2024;
-    --color-text: #e8eaed;
-    --color-text-muted: #a3a9b1;
-    --color-border: #31353b;
-    --color-good: #6fd68a;
-    --color-good-bg: #173322;
-    --color-warn: #f0c46b;
-    --color-warn-bg: #3a2e14;
-    --color-bad: #ff8a80;
-    --color-bad-bg: #3d1a17;
-    --color-neutral: #c3c8cf;
-    --color-neutral-bg: #2a2e34;
-    --color-accent: #7c9cf0;
-    --color-on-accent: #0f1420;
-    --color-accent-bg: #1d2640;
-    --color-accent-text: #a9bdf5;
-  }
+/* 다크 모드: 배경은 거의 검정에 가까운 남색 회색, 카드는 한 단계 밝게, 강조색은 밝게 (글자 대비 4.5:1 이상) */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #0f1216;
+  --color-surface: #171b21;
+  --color-text: #e8ebef;
+  --color-text-muted: #9aa4b2;
+  --color-border: #2a313b;
+  --color-good: #5fd4a0;
+  --color-good-bg: #12291f;
+  --color-warn: #f2c063;
+  --color-warn-bg: #30250f;
+  --color-bad: #ff8f75;
+  --color-bad-bg: #3a1a14;
+  --color-neutral: #c3cad3;
+  --color-neutral-bg: #20262e;
+  --color-accent: #7aa2ff;
+  --color-on-accent: #0b1220;
+  --color-accent-bg: #17223a;
+  --color-accent-text: #a8c1ff;
+  --color-accent-hover: #93b4ff;
+  --color-hover-bg: #1d222a;
+  --color-border-strong: #3a4350;
+  --color-header-bg: rgb(23 27 33 / 0.9);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 10px 28px rgb(0 0 0 / 0.45);
+}
+
+/* 고정 헤더(높이 약 62px) 아래로 스크롤 위치를 맞춘다 */
+html {
+  scroll-padding-top: 76px;
 }
 
 *,
@@ -67,8 +100,8 @@ body {
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family:
-    system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
   font-size: 15px;
   line-height: 1.6;
   /* 한국어를 어절 단위로 줄바꿈 (긴 단어는 overflow-wrap 으로 끊음) */
@@ -93,7 +126,7 @@ input[type='text'],
 select {
   font: inherit;
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   padding: 7px 10px;
@@ -108,9 +141,9 @@ select:focus {
 button {
   font: inherit;
   border: 1px solid var(--color-border);
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 6px 12px;
   cursor: pointer;
 }
