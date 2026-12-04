@@ -5,7 +5,7 @@
 - 최종 목표 구조(3~5단계: 후보 지역 다각형, 산책·영화 등 목적 확장)는 [명세서 v2.5](MeetPoint_spec_v2.5.md) 5장을 본다.
 - 기술별 버전·선택 이유는 [기술 명세서](tech-stack.md)와 [기술 선택·요구사항](REQUIREMENTS.md) 1부를 본다.
 - 개별 규칙의 근거는 [결정 기록](stage1-decisions.md)의 D-번호를 본다.
-- 기준일: 2026-11-25 (Flyway V8, 커밋 `fa8949a` 이후)
+- 기준일: 2026-11-25 (Flyway V8, 커밋 `fa8949a` 이후). 2026-12-04 갱신: Flyway V12, 요청 제한·클라이언트 IP(D-63), 화면 테마(D-64·D-65)
 
 ---
 
@@ -323,7 +323,9 @@ flowchart LR
 
 | 장치 | 규칙 | 근거 |
 |---|---|---|
-| 일일 한도 | 호출마다 먼저 DB에 1회 예약(`INSERT … ON CONFLICT`). 무료 한도 90%와 테스트 상한(경로 300·장소 1,000) 중 작은 값에서 멈춤 | D-29, D-30 |
+| 일일 한도 | 호출마다 먼저 DB에 1회 예약(`INSERT … ON CONFLICT`). 무료 한도 × 쓸 비율(기본 100%)과 테스트 상한(경로 300·장소 1,000) 중 작은 값에서 멈춤 | D-29, D-30, D-44 |
+| 사람별 제한 | 추천 시작 IP당 시간당 8회, 출발지 검색 300회, 근처 검색 120회, 목적 해석 60회. 넘으면 429 "약 N분 뒤" | D-63 |
+| 클라이언트 IP | `server.forward-headers-strategy: native` — 사설망·localhost 프록시가 보낸 `X-Forwarded-For` 만 믿음. 배포 프록시는 이 헤더를 덮어써야 함 | D-63 |
 | 시작 전 확인 | 이번 작업의 최대 호출 수가 남아 있지 않으면 시작하지 않음 | D-29 |
 | 작업 예산 | 첫 조회 ≤ 40, 재시도 포함 ≤ 50, 동시 5. 재시도는 일시적 장애만 1회 | D-29 |
 | 중복 제거 | 같은 출발 좌표·같은 후보는 작업 안에서 한 번만(메모리 공유) | D-31 |
@@ -358,7 +360,7 @@ sequenceDiagram
 | 결과 공개 범위 | 경로 상세(구간·도보)는 본인 + 공개 동의자(D-35), 동의자 경로는 모임 참여자·주최자에게만 | 경로 시작점이 출발 위치를 드러내므로 본인 선택 |
 | 버전 확인 | 실행 때 참여자별 입력 버전을 기록. 지금 버전과 다르면 `stale`, 경로 상세도 그 버전일 때만 | 바뀐 출발지·같은 이름의 다른 사람에게 옛 경로를 보이지 않음 |
 | 동시 실행 | 모임당 실행 중 작업 1개(DB 부분 유일 인덱스) | 중복 실행으로 호출 낭비 방지 |
-| 요청 제한 | IP당 모임 생성 20회/시간, 참여 60회/시간 | 링크 기반 서비스의 남용 방지 |
+| 요청 제한 | IP당 시간당 모임 생성 20, 참여 60, 추천 시작 8(모임 추천은 주최자·출발지 확인 통과 뒤 셈) | 링크 기반 서비스의 남용 방지, 한 사람이 하루 카카오 한도를 다 쓰는 것 방지(D-63) |
 
 ---
 
@@ -408,6 +410,10 @@ erDiagram
 | V6 | `participant.share_route` (경로 공개 동의) | 백엔드 |
 | V7 | `station_group.area_point`, `area_walk_minutes` (상권 중심) | 파이프라인 → 백엔드 |
 | V8 | `recommendation_candidate.nearby_rank` | 백엔드 |
+| V9 | `station_district_profile` (상권 이름·설명·추천 목적) | 파이프라인 → 백엔드 |
+| V10 | `meeting.custom_theme_code`·`custom_keyword` 등 (직접 입력 목적의 해석 결과, 원문 미저장) | 백엔드 |
+| V11 | `meeting_vote`, 모임 확정 열 (투표·확정, `station_group` 외래 키 없음) | 백엔드 |
+| V12 | `participant.added_by_host` (주최자가 넣은 참여자) | 백엔드 |
 
 공간 자료형(`geometry(Point, 4326)`)과 GiST 인덱스는 역 좌표·상권 중심·원본 좌표에 쓴다. 입력 스냅샷과 원천 id 묶음은 JSONB다.
 
@@ -431,7 +437,7 @@ flowchart TB
         MAP["CandidateRouteMap"]
         TF["TravelFlow"]
     end
-    BASE["components/base<br/>공통 UI 10개 + CSS 토큰"]
+    BASE["components/base<br/>공통 UI 13개 + CSS 토큰<br/>(라이트·다크, useTheme)"]
     ST["stores (Pinia)<br/>prototype · meetingTokens · health"]
     API["api<br/>http · prototypeApi · meetingApi<br/>recommendationJob(1초 조회) · apiError"]
     PV & MV --> RR --> RC & MAP
@@ -448,7 +454,7 @@ flowchart TB
 |---|---|---|
 | views | 화면 흐름과 상태 연결 | 빠른 추천과 공유 모임이 **같은 결과 컴포넌트**(`RecommendationResults`)를 씀 |
 | components/prototype | 결과 카드, 지도, 진행, 출발지 입력 | 지도·흐름 그래프는 `routeColors.js`로 같은 수단 색. 도착 안내는 `arrival.js` |
-| components/base | 버튼·패널·알림·선택 상자 등 | UI 라이브러리 없이 모양·접근성 통일(D-26) |
+| components/base | 버튼·패널·알림·선택 상자·공유·테마 버튼 등 | UI 라이브러리 없이 모양·접근성 통일(D-26). 색은 `main.css` 토큰만, `<html data-theme>` 로 라이트·다크(D-64·D-65) |
 | stores | 입력 초안, 결과, 모임 토큰 | 토큰은 모임별로 브라우저에 보관. 초안에는 역 출발지만(좌표 미저장) |
 | api | 서버 호출, 작업 조회 | 오류를 `ApiError` 하나로. 작업 조회는 일시 오류 3회 재시도, 새 요청이 오면 이전 조회 중단 |
 
@@ -461,7 +467,7 @@ flowchart TB
 | 지금 | 바꿀 때 | 영향 범위 |
 |---|---|---|
 | 후보 = 역(환승 묶음) + 상권 중심 하나 | 3단계 후보 지역(다각형), 밀집 지점 여러 개, 출구 안내 | `area` 패키지, V2·V7 테이블 → `candidate_area` |
-| 상권 4개 목적 | 산책·영화·운동 등 | `purpose` 정책 + 새 지표 파이프라인 |
+| 목적 8개 + 직접 입력 테마(산책·소개팅·회식 등) | 영화·피크닉·복합 목적 | `purpose` 정책 + 새 지표 파이프라인 |
 | 버스는 출발지 쪽 근사만 | 버스로만 가는 후보 | 버스 정류장 데이터, 후보 생성 |
 | 서버 1대, 메모리 작업·요청 제한 | 여러 대 운영 | `RecommendationJobService`, `RateLimiter` → 공유 저장소 |
 | 카카오 결과 미저장 | 약관 확인 후 캐시 | `fetchRoutes` 앞에 캐시 층 |

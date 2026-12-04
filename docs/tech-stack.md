@@ -3,7 +3,7 @@
 이 문서는 MeetPoint 프로젝트에서 **실제로 선택해 쓰고 있는 기술**과 그 버전, 선택 이유를 정리한다.
 요구사항·설계의 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 개별 결정의 근거는 [stage1-decisions.md](stage1-decisions.md)(D-xx)에 있다. 구성 요소가 어떻게 이어지는지(추천 흐름, 작업, 권한, 데이터 경계)는 [ARCHITECTURE.md](ARCHITECTURE.md)를 본다.
 
-- 기준일: 2026-11-24 (빌드 파일과 실제로 해석된 의존성 버전 기준)
+- 기준일: 2026-11-24 (빌드 파일과 실제로 해석된 의존성 버전 기준), 요청 제한·화면 스타일·환경 변수는 2026-12-04 갱신
 - 범위: 백엔드, 데이터베이스, 데이터 파이프라인, 프론트엔드, 외부 API·데이터, 테스트, 개발 환경
 
 ---
@@ -131,8 +131,9 @@ flowchart LR
 | HTTP | Axios | 1.21.1 | 명세서 지정. 오류를 `ApiError` 하나로 정규화 |
 | 언어 | JavaScript | ES 모듈 | TypeScript 미사용 (D-03) |
 | 지도 | 카카오맵 JavaScript SDK | 동적 로드 (`autoload=false`) | 키 `VITE_KAKAO_MAP_APP_KEY`, 키 없으면 "미연결" 표시 |
-| 스타일 | 일반 CSS + 디자인 토큰 | — | `main.css` 의 색·간격·모서리·글자 크기 변수, 라이트/다크 대응. UI 라이브러리 없음 |
-| 공통 컴포넌트 | 자체 `components/base` 10개 | — | Button·Panel·Alert·Badge·FormField·Select·ToggleGroup·ChoiceCards·Disclosure·PageHeader (D-26) |
+| 스타일 | 일반 CSS + 디자인 토큰 | — | `main.css` 의 색·간격·모서리·글자 크기·그림자 변수. 밝은 톤(D-64)과 다크(`<html data-theme>`, D-65). 테마는 `composables/useTheme.js` + 헤더 `ThemeToggle`, 첫 그림 전 `index.html` 스크립트로 적용. UI 라이브러리 없음 |
+| 글꼴 | Pretendard Variable (jsdelivr CDN) | v1.3.9 | 한글 고딕 하나로 통일(D-64). 명세서 스택 밖의 외부 파일이라 이유를 남김: 시스템 글꼴은 OS 마다 달라 화면이 크게 달라짐. 받지 못하면 시스템 고딕으로 대체 |
+| 공통 컴포넌트 | 자체 `components/base` 13개 | — | Button·Panel·Alert·Badge·FormField·Select·ToggleGroup·ChoiceCards·Disclosure·PageHeader (D-26), CopyField·ShareButton(D-57), ThemeToggle(D-65) |
 | 차트 | SVG 직접 그림 | — | 이동 흐름 그래프 (차트 라이브러리 없음) |
 | 런타임 | Node.js | 24.18 (지원 `^22.18.0 \|\| >=24.12.0`), npm 11.16 | |
 
@@ -166,7 +167,7 @@ flowchart LR
 | 실제 DB 테스트 | 로컬 PostGIS 직접 연결 | — | 기록 저장, 한도 동시성, 모임 흐름. DB 가 없으면 자동 건너뜀 |
 | 파이프라인 | Python `unittest` | 3.12 | 그래프 G1~G10, 지표, 적재 SQL |
 | 프론트 로직 | Node `node:test` | Node 24 | 평가 집계, 작업 조회 (라이브러리 없이) |
-| 화면 확인 | 브라우저 수동 확인 | — | 데스크톱·모바일 375px·라이트/다크 |
+| 화면 확인 | 브라우저 수동 확인 | — | 1440×900·768×1024·390×844, 라이트/다크 |
 | 비밀값 | Git pre-commit 훅 (`.githooks`) | — | `.env` 의 키 값이 커밋에 들어가면 차단 |
 
 화면 단위 자동 테스트(컴포넌트·E2E)는 아직 없다. 4단계 본격 프론트 작업 때 도구를 정한다.
@@ -177,12 +178,12 @@ flowchart LR
 
 | 항목 | 값 |
 |---|---|
-| OS | Windows 11 (Git Bash·PowerShell) |
+| OS | Windows 11 (Git Bash·PowerShell), macOS (Docker 는 Colima) — 두 PC, `scripts/setup.sh` 로 같은 절차 |
 | JDK | Zulu OpenJDK 21.0.13 |
 | 컨테이너 | Docker Compose (`docker compose up -d db`) |
 | 포트 | 백엔드 8080, 프론트 5173, DB 127.0.0.1:5432 |
 | 설정 파일 | `backend/.env` (백엔드), `frontend/.env.local` (프론트, `VITE_` 만 — 비밀값 금지), 루트 `.env` (Docker) |
-| 주요 환경 변수 | `DB_URL`·`DB_USERNAME`·`DB_PASSWORD`, `KAKAO_REST_API_KEY`, `TRANSIT_PROVIDER`(kakao/estimate), `KAKAO_ROUTE_DAILY_CAP`·`KAKAO_LOCAL_DAILY_CAP`, `CORS_ALLOWED_ORIGINS`, `SWAGGER_ENABLED`, `HEALTH_EXPOSE_DETAILS`, `VITE_API_BASE_URL`, `VITE_KAKAO_MAP_APP_KEY` |
+| 주요 환경 변수 | `DB_URL`·`DB_USERNAME`·`DB_PASSWORD`, `KAKAO_REST_API_KEY`, `TRANSIT_PROVIDER`(kakao/estimate), `KAKAO_ROUTE_DAILY_CAP`·`KAKAO_LOCAL_DAILY_CAP`, `CORS_ALLOWED_ORIGINS`, `SWAGGER_ENABLED`, `HEALTH_EXPOSE_DETAILS`, `RATE_LIMIT_RECOMMEND_PER_HOUR`, `FORWARD_HEADERS_STRATEGY`, `VITE_API_BASE_URL`, `VITE_KAKAO_MAP_APP_KEY` |
 | 형상 관리 | Git (pre-commit 비밀값 훅, `.gitattributes` 로 훅 파일 LF) |
 
 ---
@@ -195,7 +196,8 @@ flowchart LR
 | 출발 좌표 | `participant_location` 에만, 14일 뒤 배치 삭제·참여자 삭제 시 즉시. 응답에는 "○○역 근처"만, 다른 사람 경로 상세는 가림 |
 | 로그 | 요청 경로·상태·시간만. 쿼리 문자열·본문 미기록, 토큰 형태 경로 구간 마스킹 |
 | 외부 데이터 | 카카오 응답은 메모리에서만. 같은 요청 안 중복 호출만 공유 |
-| 요청 제한 | IP 당 모임 생성 20회/시간, 참여 60회/시간 (메모리) |
+| 요청 제한 | IP 당 시간당: 추천 시작 8(`RATE_LIMIT_RECOMMEND_PER_HOUR`)·출발지 검색 300·모임 생성 20·참여 60·목적 해석 60·근처 검색 120 (메모리, D-63). 넘으면 429 와 "약 N분 뒤" |
+| 클라이언트 IP | `server.forward-headers-strategy: native`(Tomcat RemoteIpValve) — 사설망·localhost 에서 온 요청의 `X-Forwarded-For` 만 믿음. 배포 프록시는 이 헤더를 덮어써야 함 (`FORWARD_HEADERS_STRATEGY`, D-63) |
 | 외부 호출 비용 | 호출마다 일일 사용량 원자적 예약, 무료 한도 × 쓸 비율(기본 100%, 추가 상한을 넣었으면 그 값)에서 중단, 작업당 50회 예산 |
 | CORS | `/api/**` 만, 허용 Origin 은 환경 변수 |
 
@@ -205,7 +207,7 @@ flowchart LR
 
 | 기술 | 상태 | 이유 |
 |---|---|---|
-| Tailwind CSS, shadcn-vue 등 UI 라이브러리 | **보류** | 명세서 스택 밖. 본격 프론트 작업(디자인 시안 비교) 때 도입 여부를 사용자와 확인 |
+| Tailwind CSS, shadcn-vue 등 UI 라이브러리 | **보류** | 명세서 스택 밖. 12-03 톤 변경 때 사용자가 "지금 방식 유지"를 고름(D-64). 전체 디자인 7단계 때 다시 확인 |
 | TypeScript | 미사용 | D-03. 전환하려면 초기에 하는 편이 쌈 |
 | Hibernate Spatial / JPA 엔티티 | 미사용 | 공간 쿼리는 SQL 로 충분. 후보 지역 구조(3단계)에서 다시 판단 |
 | Redis·메시지 큐 | 미사용 | 작업·요청 제한은 서버 1대 메모리로 충분 (1단계). 여러 대로 늘릴 때 필요 |
