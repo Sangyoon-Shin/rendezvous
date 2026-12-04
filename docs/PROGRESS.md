@@ -59,6 +59,12 @@
 7. 전체 프론트 디자인 (AGENTS.md "사용자와 정한 작업 방식"의 7단계, 기능 마무리 뒤. 톤은 D-64·D-65 로 먼저 바꿈)
 8. 나중 단계: 밀집 지점이 둘인 역과 출구 번호 안내, 버스로만 가는 후보, 영화·피크닉·복합 목적, 3단계 정책 엔진
 
+## 공개 포트폴리오 저장소
+
+- GitHub [qkrcjsdlr10/Meet-Point](https://github.com/qkrcjsdlr10/Meet-Point) (공개, 브랜치 `main`). 작업 저장소는 여전히 SSAFY GitLab `origin`.
+- **커밋 기록 없이** 2026-12-04 master(`60f936e`) 상태를 커밋 1개로 올림. 빼고 올린 것: `secrets.enc`, 출처 표시가 있던 시안 사진 `design-preview/ikseon.jpg`(사용자 선택). 공개 사본에서는 `setup.sh` 가 `secrets.enc` 가 없으면 `.env.example` 을 복사, README·PROGRESS·CLAUDE 의 키 안내를 그에 맞게 고침. 작성자는 GitHub noreply 주소.
+- 자동 동기화 없음. 갱신하려면 같은 방법(`git archive` → 위 두 파일 빼기·안내 고치기 → 비밀값·개인정보 검사 → 새 커밋)으로 다시 올린다. 로컬 사본: 작업 폴더 옆 `meetpoint-public/`.
+
 ## 6. 사용자·팀 확인이 필요한 것
 
 - 카카오·TMAP 결과 저장·캐싱 약관 (명세서 17.4)

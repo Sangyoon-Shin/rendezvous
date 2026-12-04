@@ -12,6 +12,13 @@
 
 ## 2026-12-04
 
+### 공개 GitHub 저장소 (포트폴리오)
+
+- **요청**: 개인 GitHub 에 공개로, API 키·개인정보는 빼고. 사용자가 "기록 없는 새 프로젝트로" 고름.
+- **검사**: 커밋 기록 전체에서 실제 키 6종·DB 비밀번호 없음. 기록에 남는 것은 작성자 이메일 3종(gmail·naver·맥북 로컬 주소)과 암호를 건 `secrets.enc`. 파일 안 이름·이메일·내 PC 경로 없음.
+- **한 것**: `git archive` 로 `meetpoint-public/` 에 사본 → `secrets.enc`·시안 사진 삭제, `setup.sh`(없으면 양식 복사)·README·PROGRESS·CLAUDE 키 안내 수정 → 키·개인정보 재검사 0건, 프론트 빌드 통과 → 커밋 1개(작성자 GitHub noreply) → `github.com/qkrcjsdlr10/Meet-Point` `main` push. 확인: 공개, 커밋 1개, `secrets.enc` 404.
+- **참고**: 시안 사진은 출처(Wikimedia Commons, CC BY-SA 4.0) 표시가 화면에 있었음 — 처음에 "출처 없음"이라 잘못 말함. 사용자 선택대로 공개 사본에서는 뺌.
+
 ### md 문서 정리 (R-59)
 
 - **요청**: "md 파일에 더 정리할 건 없어?" → "전부 정리해줘".
