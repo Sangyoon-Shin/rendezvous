@@ -47,14 +47,32 @@ public class StationDataRepository {
     }
 
     /**
-     * 원천 좌표 파일은 한국철도공사 노선 역에 "역"을 붙이고(신도림역) 다른 운영사는 붙이지 않는다(강남).
-     * 화면에는 붙이지 않은 이름으로 통일한다. "서울역"은 그대로 둔다.
+     * 원천 데이터가 같은 이름의 역을 나누려고 붙인 꼬리. 사용자에게는 뜻이 없어 화면에서는 뗀다 (D-66).
+     * "신촌(지하)"(2호선) ↔ "신촌역"(경의중앙선)처럼 같아지는 이름은 카드의 노선 표시로 구분된다.
+     * "잠실(송파구청)" 같은 공식 부역명은 역 안내판에도 있는 이름이라 그대로 둔다.
+     */
+    private static final java.util.regex.Pattern TECHNICAL_TAG = java.util.regex.Pattern.compile("\\((지하|지상|경의선|분당)\\)");
+
+    /**
+     * 화면에 쓰는 역 이름.
+     * - 구분용 꼬리 "(지하)" 등을 뗀다 (D-66)
+     * - 원천 좌표 파일은 한국철도공사 노선 역에 "역"을 붙이고(신도림역) 다른 운영사는 붙이지 않는다(강남).
+     *   화면에는 붙이지 않은 이름으로 통일한다. "서울역"은 그대로 둔다.
      */
     public static String displayName(String raw) {
-        if (raw == null || raw.length() <= 2 || !raw.endsWith("역") || raw.equals("서울역")) {
-            return raw;
+        if (raw == null) {
+            return null;
         }
-        return raw.substring(0, raw.length() - 1);
+        String name = TECHNICAL_TAG.matcher(raw).replaceAll("").strip();
+        if (name.length() <= 2 || !name.endsWith("역") || name.equals("서울역")) {
+            return name;
+        }
+        return name.substring(0, name.length() - 1);
+    }
+
+    /** 상권 이름("신촌(지하)역 일대")에서도 구분용 꼬리를 뗀다 (D-66). */
+    public static String displayDistrictName(String raw) {
+        return raw == null ? null : TECHNICAL_TAG.matcher(raw).replaceAll("").strip();
     }
 
     private StationData load() {
@@ -106,7 +124,7 @@ public class StationDataRepository {
         Map<String, DistrictProfile> profiles = new HashMap<>();
         jdbc.query("SELECT station_group_id, district_name, description, purposes::text FROM station_district_profile",
                 rs -> {
-                    profiles.put(rs.getString(1), new DistrictProfile(rs.getString(2), rs.getString(3),
+                    profiles.put(rs.getString(1), new DistrictProfile(displayDistrictName(rs.getString(2)), rs.getString(3),
                             purposes(rs.getString(4))));
                 });
         log.info("Station data loaded: graph={}, hubs={}, edges={}, areas={}, areasWithMetrics={}, districtProfiles={}",
