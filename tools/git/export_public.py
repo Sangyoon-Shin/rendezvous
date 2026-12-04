@@ -22,7 +22,8 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-REMOVE = ["secrets.enc", "frontend/src/design-preview/ikseon.jpg"]
+REMOVE = ["secrets.enc", "frontend/src/design-preview/ikseon.jpg",
+          "tools/git/export_public.py"]   # 이 스크립트는 작업 저장소용 (검사 문자열 목록이 들어 있음)
 LICENSE = """MIT License
 
 Copyright (c) 2026 박천익
@@ -50,10 +51,11 @@ Data in data/build/ is derived from Korean public data (data.go.kr) and
 OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0). See data/README.md for
 the source and terms of each file. This license covers the code only.
 """
-# 공개 사본에 남으면 안 되는 문자열 (개인 식별·작업 PC·상용 API 표식)
-FORBIDDEN = ["1000ik", "qkrcjsdlr", "박천익", "pcy3083", "bagcheon", "/Users/", "lab.ssafy",
+# 공개 사본에 남으면 안 되는 문자열 (이메일·작업 PC 이름·로컬 경로·내부 저장소·상용 API 표식).
+# GitHub 아이디(저장소 주소)와 LICENSE 저작권자 이름은 사용자가 공개하기로 한 것이라 넣지 않는다.
+FORBIDDEN = ["@gmail.com", "@naver.com", "1000ik", "bagcheon", "/Users/", "lab.ssafy", "aicoreproject",
              "Kakao Local 키워드 검색"]
-FORBIDDEN_ALLOWED_FILES = {"LICENSE"}   # LICENSE 의 저작권자 이름은 사용자가 고른 것
+FORBIDDEN_ALLOWED_FILES: set[str] = set()
 
 
 def replace(path: Path, old: str, new: str) -> None:
@@ -129,7 +131,7 @@ def scan(dst: Path) -> list[str]:
         if ".git" in p.parts or not p.is_file():
             continue
         rel = p.relative_to(dst).as_posix()
-        if rel in REMOVE or rel.endswith(".env") or rel.endswith(".env.local"):
+        if rel in REMOVE or rel.endswith("/.env") or rel == ".env" or rel.endswith(".env.local"):
             problems.append(f"{rel}: 있으면 안 되는 파일")
         text = p.read_bytes().decode("utf-8", "ignore")
         problems += [f"{rel}: {k} 실제 값" for k, v in values.items() if v in text]
