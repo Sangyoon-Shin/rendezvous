@@ -5,7 +5,7 @@
 #   bash scripts/setup.sh --reset-db   # 로컬 DB 를 지우고 처음부터 (Flyway 검증 오류가 날 때, 모임·추천 기록도 지워짐)
 #
 # 필요한 것: Git Bash(Windows) 또는 bash(macOS), Docker, JDK 21, Python 3.9+, Node.js 20+, openssl
-# 키 복원(secrets.enc)은 암호를 직접 입력해야 한다. 끝나면 서버 실행 방법을 출력한다.
+# 키 복원(secrets.enc 가 있을 때)은 암호를 직접 입력해야 한다. 없으면 .env.example 을 복사한다. 끝나면 서버 실행 방법을 출력한다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,9 +24,16 @@ echo "core.hooksPath = .githooks"
 step "2/6 API 키 (.env 세 파일)"
 if [ -f backend/.env ] && [ -f .env ] && [ -f frontend/.env.local ]; then
   echo "이미 있음 (바꾸려면 bash scripts/secrets.sh unlock)"
-else
+elif [ -f secrets.enc ]; then
   echo "secrets.enc 를 풉니다. 암호를 입력하세요."
   bash scripts/secrets.sh unlock
+else
+  # secrets.enc 가 없는 저장소(공개 사본 등): 양식을 복사하고 키는 직접 넣는다
+  [ -f .env ] || cp .env.example .env
+  [ -f backend/.env ] || cp backend/.env.example backend/.env
+  [ -f frontend/.env.local ] || cp frontend/.env.example frontend/.env.local
+  echo "양식(.env.example)을 복사했습니다. 키 없이도 TRANSIT_PROVIDER=estimate 로 추정 추천은 됩니다."
+  echo "카카오 실제 경로·가게·지도는 backend/.env 의 KAKAO_REST_API_KEY 와 frontend/.env.local 의 VITE_KAKAO_MAP_APP_KEY 가 필요합니다."
 fi
 
 step "3/6 DB (Docker, meetpoint-db)"

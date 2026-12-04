@@ -1,5 +1,5 @@
 {
- "graphVersion": "20261119-101253",
+ "graphVersion": "20261204-140920",
  "sources": {
   "routeStations": "route_stations_20251101.json",
   "stationFile": "전체_도시철도역사정보_20260630.xlsx",
@@ -2057,12 +2057,12 @@
    "route_groups": [
     "108"
    ],
-   "lat": 37.606606,
-   "lon": 127.107946,
+   "lat": 37.606582,
+   "lon": 127.107935,
    "coord_source": "SUPPLEMENTED",
    "file_station_id": null,
    "group_id": "G0421",
-   "address": "서울특별시 중랑구 (Kakao 검색 결과 기준)",
+   "address": "서울특별시 중랑구",
    "tago_id": "MTRKRK4K122"
   },
   {
@@ -2726,12 +2726,12 @@
    "route_groups": [
     "325"
    ],
-   "lat": 37.199756,
-   "lon": 127.095494,
+   "lat": 37.200359,
+   "lon": 127.095576,
    "coord_source": "SUPPLEMENTED",
    "file_station_id": null,
    "group_id": "G0177",
-   "address": "경기도 화성시 (Kakao 검색 결과 기준)",
+   "address": "경기도 화성시",
    "tago_id": "MTRSRAX111"
   },
   {
@@ -2845,12 +2845,12 @@
    "route_groups": [
     "325"
    ],
-   "lat": 37.716127,
-   "lon": 126.728145,
+   "lat": 37.716146,
+   "lon": 126.728286,
    "coord_source": "SUPPLEMENTED",
    "file_station_id": null,
    "group_id": "G0481",
-   "address": "경기도 파주시 (Kakao 검색 결과 기준)",
+   "address": "경기도 파주시",
    "tago_id": "MTRGXAX101"
   },
   {
@@ -2865,12 +2865,12 @@
    "route_groups": [
     "325"
    ],
-   "lat": 37.665243,
-   "lon": 126.748257,
+   "lat": 37.665214,
+   "lon": 126.748326,
    "coord_source": "SUPPLEMENTED",
    "file_station_id": null,
    "group_id": "G0590",
-   "address": "경기도 고양시 (Kakao 검색 결과 기준)",
+   "address": "경기도 고양시",
    "tago_id": "MTRGXAX102"
   },
   {
@@ -8807,8 +8807,8 @@
    "route_groups": [
     "004"
    ],
-   "lat": 37.522373,
-   "lon": 126.97452,
+   "lat": 37.522712,
+   "lon": 126.973368,
    "coord_source": "SUPPLEMENTED",
    "file_station_id": null,
    "group_id": "G0506",
@@ -9479,13 +9479,13 @@
    "route_groups": [
     "205"
    ],
-   "lat": 37.560229,
-   "lon": 126.824697,
+   "lat": 37.560249,
+   "lon": 126.824746,
    "coord_source": "SUPPLEMENTED",
    "file_station_id": null,
    "group_id": "G0184",
    "file_transfer": false,
-   "address": "서울특별시 강서구 (Kakao 검색 결과 기준)",
+   "address": "서울특별시 강서구",
    "tago_id": "MTRS152515"
   },
   {
@@ -12296,7 +12296,7 @@
    "file_station_id": "807",
    "group_id": "G0077",
    "file_transfer": false,
-   "address": "인창동 675-1 일원(구리역공원)",
+   "address": "경기도 구리시 인창동 675-1 일원(구리역공원)",
    "tago_id": "MTRGU82805"
   },
   {
@@ -12401,7 +12401,7 @@
    "file_station_id": "806",
    "group_id": "G0161",
    "file_transfer": false,
-   "address": "인창동 679-8 일원(구리도매시장)",
+   "address": "경기도 구리시 인창동 679-8 일원(구리도매시장)",
    "tago_id": "MTRGU82807"
   },
   {
@@ -12695,7 +12695,7 @@
    "file_station_id": "808",
    "group_id": "G0532",
    "file_transfer": false,
-   "address": "수택동 870-3 일원(장자2사거리)",
+   "address": "경기도 구리시 수택동 870-3 일원(장자2사거리)",
    "tago_id": "MTRGU82808"
   },
   {
@@ -18593,7 +18593,7 @@
    "estimated": false,
    "sample_count": 86,
    "origin": "seq:108",
-   "length_m": 3143
+   "length_m": 3144
   },
   {
    "from": "GJ:구리",
@@ -18929,7 +18929,7 @@
    "estimated": false,
    "sample_count": 87,
    "origin": "seq:108",
-   "length_m": 1599
+   "length_m": 1597
   },
   {
    "from": "GJ:문산",
@@ -19301,7 +19301,7 @@
    "estimated": false,
    "sample_count": 87,
    "origin": "seq:108",
-   "length_m": 3143
+   "length_m": 3144
   },
   {
    "from": "GJ:양원",
@@ -19313,7 +19313,7 @@
    "estimated": false,
    "sample_count": 86,
    "origin": "seq:108",
-   "length_m": 1599
+   "length_m": 1597
   },
   {
    "from": "GJ:양정",
@@ -19709,7 +19709,7 @@
    "estimated": true,
    "sample_count": 0,
    "origin": "group",
-   "length_m": 63
+   "length_m": 47
   },
   {
    "from": "GJ:일산",
@@ -20201,7 +20201,7 @@
    "estimated": false,
    "sample_count": 60,
    "origin": "seq:325",
-   "length_m": 11074
+   "length_m": 11006
   },
   {
    "from": "GTXA:구성",
@@ -20261,7 +20261,7 @@
    "estimated": false,
    "sample_count": 141,
    "origin": "seq:325",
-   "length_m": 6613
+   "length_m": 6606
   },
   {
    "from": "GTXA:대곡",
@@ -20297,7 +20297,7 @@
    "estimated": false,
    "sample_count": 40,
    "origin": "seq:325",
-   "length_m": 11074
+   "length_m": 11006
   },
   {
    "from": "GTXA:삼성",
@@ -20549,7 +20549,7 @@
    "estimated": false,
    "sample_count": 140,
    "origin": "seq:325",
-   "length_m": 5928
+   "length_m": 5932
   },
   {
    "from": "GTXA:킨텍스",
@@ -20561,7 +20561,7 @@
    "estimated": false,
    "sample_count": 141,
    "origin": "seq:325",
-   "length_m": 6613
+   "length_m": 6606
   },
   {
    "from": "GTXA:킨텍스",
@@ -20573,7 +20573,7 @@
    "estimated": false,
    "sample_count": 140,
    "origin": "seq:325",
-   "length_m": 5928
+   "length_m": 5932
   },
   {
    "from": "IC1:간석오거리",
@@ -27881,7 +27881,7 @@
    "estimated": false,
    "sample_count": 233,
    "origin": "seq:004",
-   "length_m": 2150
+   "length_m": 2212
   },
   {
    "from": "L4:동작",
@@ -28457,7 +28457,7 @@
    "estimated": false,
    "sample_count": 233,
    "origin": "seq:004",
-   "length_m": 949
+   "length_m": 859
   },
   {
    "from": "L4:쌍문",
@@ -28577,7 +28577,7 @@
    "estimated": true,
    "sample_count": 0,
    "origin": "group",
-   "length_m": 63
+   "length_m": 47
   },
   {
    "from": "L4:이촌",
@@ -28589,7 +28589,7 @@
    "estimated": false,
    "sample_count": 232,
    "origin": "seq:004",
-   "length_m": 2150
+   "length_m": 2212
   },
   {
    "from": "L4:이촌",
@@ -28601,7 +28601,7 @@
    "estimated": false,
    "sample_count": 232,
    "origin": "seq:004",
-   "length_m": 949
+   "length_m": 859
   },
   {
    "from": "L4:인덕원",
@@ -29585,7 +29585,7 @@
    "estimated": false,
    "sample_count": 197,
    "origin": "path:205",
-   "length_m": 1153
+   "length_m": 1149
   },
   {
    "from": "L5:마곡",
@@ -29597,7 +29597,7 @@
    "estimated": false,
    "sample_count": 197,
    "origin": "path:205",
-   "length_m": 1120
+   "length_m": 1124
   },
   {
    "from": "L5:마장",
@@ -29741,7 +29741,7 @@
    "estimated": false,
    "sample_count": 197,
    "origin": "path:205",
-   "length_m": 1153
+   "length_m": 1149
   },
   {
    "from": "L5:발산",
@@ -29861,7 +29861,7 @@
    "estimated": false,
    "sample_count": 197,
    "origin": "path:205",
-   "length_m": 1120
+   "length_m": 1124
   },
   {
    "from": "L5:신금호",
@@ -39010,7 +39010,7 @@
    "GTXA:삼성 ↔ GTXA:서울 (9.6km)",
    "GTXA:성남 ↔ GTXA:수서 (10.4km)",
    "GTXA:구성 ↔ GTXA:성남 (10.7km)",
-   "GTXA:구성 ↔ GTXA:동탄 (11.1km)",
+   "GTXA:구성 ↔ GTXA:동탄 (11.0km)",
    "AREX:디지털미디어시티 ↔ AREX:마곡나루 (6.3km)",
    "AREX:영종 ↔ AREX:청라국제도시 (10.1km)",
    "SBD:청계산입구 ↔ SBD:판교 (7.7km)",

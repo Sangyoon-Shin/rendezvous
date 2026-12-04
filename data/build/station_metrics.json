@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-11-27T17:14:09",
+ "generatedAt": "2026-12-04T14:09:49",
  "region": "서울·경기·인천",
  "regionCounts": {
   "서울": 308,
   "경기": 244,
   "인천": 86
  },
- "graphVersion": "20261119-101253",
+ "graphVersion": "20261204-140920",
  "storeSource": "소상공인시장진흥공단_상가(상권)정보_서울_202609.csv, 소상공인시장진흥공단_상가(상권)정보_경기_202609.csv, 소상공인시장진흥공단_상가(상권)정보_인천_202609.csv",
  "storeCount": 344254,
  "leisureCount": {
@@ -2305,15 +2305,15 @@
    "nodeIds": [
     "L5:마곡"
    ],
-   "lat": 37.560229,
-   "lon": 126.824697,
-   "address": "서울특별시 강서구 (Kakao 검색 결과 기준)",
+   "lat": 37.560249,
+   "lon": 126.824746,
+   "address": "서울특별시 강서구",
    "region": "서울",
    "areaCenter": {
     "lat": 37.560819,
     "lon": 126.829145,
-    "shiftM": 398,
-    "walkMin": 6.9
+    "shiftM": 393,
+    "walkMin": 6.8
    },
    "area500": {
     "restaurant": 546,
@@ -2328,7 +2328,7 @@
     "menuSmallKinds5min": 28,
     "cafesNearFoodCluster5min": 68,
     "barsNearFoodCluster5min": 12,
-    "walkToFoodClusterMin": 6.9,
+    "walkToFoodClusterMin": 6.8,
     "cafes5min": 68,
     "estimated": true
    },
@@ -13792,14 +13792,14 @@
    "nodeIds": [
     "GTXA:킨텍스"
    ],
-   "lat": 37.665243,
-   "lon": 126.748257,
-   "address": "경기도 고양시 (Kakao 검색 결과 기준)",
+   "lat": 37.665214,
+   "lon": 126.748326,
+   "address": "경기도 고양시",
    "region": "경기",
    "areaCenter": {
     "lat": 37.668439,
     "lon": 126.752098,
-    "shiftM": 490,
+    "shiftM": 488,
     "walkMin": 8.5
    },
    "area500": {
@@ -13815,7 +13815,7 @@
     "menuSmallKinds5min": 17,
     "cafesNearFoodCluster5min": 22,
     "barsNearFoodCluster5min": 3,
-    "walkToFoodClusterMin": 12.8,
+    "walkToFoodClusterMin": 12.7,
     "cafes5min": 21,
     "estimated": true
    },
@@ -16060,55 +16060,6 @@
    "commercialActivityPct": 51.8
   },
   {
-   "groupId": "G0177",
-   "name": "동탄",
-   "lines": [
-    "GTX-A"
-   ],
-   "nodeIds": [
-    "GTXA:동탄"
-   ],
-   "lat": 37.199756,
-   "lon": 127.095494,
-   "address": "경기도 화성시 (Kakao 검색 결과 기준)",
-   "region": "경기",
-   "areaCenter": null,
-   "area500": {
-    "restaurant": 238,
-    "bar": 32,
-    "cafe": 41,
-    "dessert": 19,
-    "foodAll": 330
-   },
-   "restaurantSmallKinds500": 24,
-   "restaurantMidEntropy500": 1.398,
-   "benefitInputs": {
-    "menuSmallKinds5min": 18,
-    "cafesNearFoodCluster5min": 19,
-    "barsNearFoodCluster5min": 29,
-    "walkToFoodClusterMin": 8.9,
-    "cafes5min": 11,
-    "estimated": true
-   },
-   "leisure500": {
-    "karaoke": 11,
-    "pcGame": 6,
-    "study": 3,
-    "sports": 6,
-    "sportsKinds": 2,
-    "bowling": 0,
-    "billiards": 2,
-    "boardgame": 0
-   },
-   "leisure5min": {
-    "karaoke": 6,
-    "study": 1,
-    "sports": 2,
-    "boardgame": 0
-   },
-   "commercialActivityPct": 51.6
-  },
-  {
    "groupId": "G0208",
    "name": "명학역",
    "lines": [
@@ -16160,7 +16111,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 51.4
+   "commercialActivityPct": 51.6
   },
   {
    "groupId": "G0021",
@@ -16209,7 +16160,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 51.4
+   "commercialActivityPct": 51.6
   },
   {
    "groupId": "G0199",
@@ -16258,7 +16209,7 @@
     "sports": 3,
     "boardgame": 2
    },
-   "commercialActivityPct": 51.2
+   "commercialActivityPct": 51.3
   },
   {
    "groupId": "G0098",
@@ -16314,7 +16265,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 51.0
+   "commercialActivityPct": 51.2
   },
   {
    "groupId": "G0336",
@@ -16370,7 +16321,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 50.8
+   "commercialActivityPct": 50.9
   },
   {
    "groupId": "G0206",
@@ -16419,7 +16370,7 @@
     "sports": 8,
     "boardgame": 0
    },
-   "commercialActivityPct": 50.8
+   "commercialActivityPct": 50.9
   },
   {
    "groupId": "G0200",
@@ -16473,7 +16424,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 50.5
+   "commercialActivityPct": 50.7
   },
   {
    "groupId": "G0010",
@@ -16527,7 +16478,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 50.2
+   "commercialActivityPct": 50.4
   },
   {
    "groupId": "G0522",
@@ -16576,7 +16527,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 50.2
+   "commercialActivityPct": 50.4
   },
   {
    "groupId": "G0554",
@@ -16630,7 +16581,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 50.2
+   "commercialActivityPct": 50.4
   },
   {
    "groupId": "G0169",
@@ -16684,7 +16635,7 @@
     "sports": 10,
     "boardgame": 0
    },
-   "commercialActivityPct": 49.7
+   "commercialActivityPct": 49.8
   },
   {
    "groupId": "G0532",
@@ -16738,7 +16689,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 49.7
+   "commercialActivityPct": 49.8
   },
   {
    "groupId": "G0559",
@@ -16792,7 +16743,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 49.7
+   "commercialActivityPct": 49.8
   },
   {
    "groupId": "G0294",
@@ -16846,7 +16797,7 @@
     "sports": 11,
     "boardgame": 1
    },
-   "commercialActivityPct": 49.7
+   "commercialActivityPct": 49.8
   },
   {
    "groupId": "G0558",
@@ -16895,7 +16846,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 49.3
+   "commercialActivityPct": 49.5
   },
   {
    "groupId": "G0465",
@@ -16944,7 +16895,7 @@
     "sports": 10,
     "boardgame": 0
    },
-   "commercialActivityPct": 49.1
+   "commercialActivityPct": 49.2
   },
   {
    "groupId": "G0090",
@@ -16993,7 +16944,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 49.1
+   "commercialActivityPct": 49.2
   },
   {
    "groupId": "G0637",
@@ -17042,7 +16993,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 48.8
+   "commercialActivityPct": 49.0
   },
   {
    "groupId": "G0636",
@@ -17093,7 +17044,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 48.7
+   "commercialActivityPct": 48.8
   },
   {
    "groupId": "G0130",
@@ -17142,7 +17093,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 48.5
+   "commercialActivityPct": 48.7
   },
   {
    "groupId": "G0268",
@@ -17191,7 +17142,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 48.3
+   "commercialActivityPct": 48.4
   },
   {
    "groupId": "G0461",
@@ -17247,7 +17198,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 48.3
+   "commercialActivityPct": 48.4
   },
   {
    "groupId": "G0166",
@@ -17301,7 +17252,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 48.0
+   "commercialActivityPct": 48.1
   },
   {
    "groupId": "G0228",
@@ -17350,7 +17301,7 @@
     "sports": 9,
     "boardgame": 0
    },
-   "commercialActivityPct": 48.0
+   "commercialActivityPct": 48.1
   },
   {
    "groupId": "G0176",
@@ -17404,7 +17355,7 @@
     "sports": 0,
     "boardgame": 1
    },
-   "commercialActivityPct": 47.7
+   "commercialActivityPct": 47.9
   },
   {
    "groupId": "G0281",
@@ -17453,7 +17404,7 @@
     "sports": 7,
     "boardgame": 1
    },
-   "commercialActivityPct": 47.6
+   "commercialActivityPct": 47.7
   },
   {
    "groupId": "G0535",
@@ -17507,7 +17458,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 47.4
+   "commercialActivityPct": 47.6
   },
   {
    "groupId": "G0475",
@@ -17556,7 +17507,7 @@
     "sports": 5,
     "boardgame": 1
    },
-   "commercialActivityPct": 47.3
+   "commercialActivityPct": 47.4
   },
   {
    "groupId": "G0240",
@@ -17607,7 +17558,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 47.1
+   "commercialActivityPct": 47.3
   },
   {
    "groupId": "G0454",
@@ -17656,7 +17607,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 46.9
+   "commercialActivityPct": 47.1
   },
   {
    "groupId": "G0595",
@@ -17710,7 +17661,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 46.8
+   "commercialActivityPct": 46.9
   },
   {
    "groupId": "G0236",
@@ -17764,7 +17715,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 46.6
+   "commercialActivityPct": 46.8
   },
   {
    "groupId": "G0097",
@@ -17818,7 +17769,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 46.5
+   "commercialActivityPct": 46.6
   },
   {
    "groupId": "G0310",
@@ -17867,7 +17818,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 46.2
+   "commercialActivityPct": 46.4
   },
   {
    "groupId": "G0573",
@@ -17916,7 +17867,7 @@
     "sports": 19,
     "boardgame": 2
    },
-   "commercialActivityPct": 46.2
+   "commercialActivityPct": 46.4
   },
   {
    "groupId": "G0230",
@@ -17970,7 +17921,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 46.0
+   "commercialActivityPct": 46.2
   },
   {
    "groupId": "G0030",
@@ -18024,7 +17975,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 45.8
+   "commercialActivityPct": 46.0
   },
   {
    "groupId": "G0142",
@@ -18078,7 +18029,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 45.5
+   "commercialActivityPct": 45.7
   },
   {
    "groupId": "G0079",
@@ -18127,7 +18078,7 @@
     "sports": 8,
     "boardgame": 0
    },
-   "commercialActivityPct": 45.5
+   "commercialActivityPct": 45.7
   },
   {
    "groupId": "G0361",
@@ -18181,7 +18132,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 45.5
+   "commercialActivityPct": 45.7
   },
   {
    "groupId": "G0220",
@@ -18230,7 +18181,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 45.2
+   "commercialActivityPct": 45.4
   },
   {
    "groupId": "G0369",
@@ -18284,7 +18235,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 45.1
+   "commercialActivityPct": 45.2
   },
   {
    "groupId": "G0335",
@@ -18333,7 +18284,7 @@
     "sports": 11,
     "boardgame": 0
    },
-   "commercialActivityPct": 44.9
+   "commercialActivityPct": 45.1
   },
   {
    "groupId": "G0313",
@@ -18384,7 +18335,7 @@
     "sports": 7,
     "boardgame": 1
    },
-   "commercialActivityPct": 44.7
+   "commercialActivityPct": 44.9
   },
   {
    "groupId": "G0539",
@@ -18433,7 +18384,7 @@
     "sports": 9,
     "boardgame": 0
    },
-   "commercialActivityPct": 44.5
+   "commercialActivityPct": 44.7
   },
   {
    "groupId": "G0114",
@@ -18487,7 +18438,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 44.5
+   "commercialActivityPct": 44.7
   },
   {
    "groupId": "G0195",
@@ -18536,7 +18487,7 @@
     "sports": 13,
     "boardgame": 0
    },
-   "commercialActivityPct": 44.2
+   "commercialActivityPct": 44.4
   },
   {
    "groupId": "G0150",
@@ -18590,7 +18541,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 44.2
+   "commercialActivityPct": 44.4
   },
   {
    "groupId": "G0115",
@@ -18639,7 +18590,56 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 44.0
+   "commercialActivityPct": 44.1
+  },
+  {
+   "groupId": "G0177",
+   "name": "동탄",
+   "lines": [
+    "GTX-A"
+   ],
+   "nodeIds": [
+    "GTXA:동탄"
+   ],
+   "lat": 37.200359,
+   "lon": 127.095576,
+   "address": "경기도 화성시",
+   "region": "경기",
+   "areaCenter": null,
+   "area500": {
+    "restaurant": 199,
+    "bar": 26,
+    "cafe": 38,
+    "dessert": 16,
+    "foodAll": 279
+   },
+   "restaurantSmallKinds500": 24,
+   "restaurantMidEntropy500": 1.412,
+   "benefitInputs": {
+    "menuSmallKinds5min": 16,
+    "cafesNearFoodCluster5min": 25,
+    "barsNearFoodCluster5min": 29,
+    "walkToFoodClusterMin": 5.3,
+    "cafes5min": 7,
+    "estimated": true
+   },
+   "leisure500": {
+    "karaoke": 11,
+    "pcGame": 6,
+    "study": 4,
+    "sports": 6,
+    "sportsKinds": 2,
+    "bowling": 0,
+    "billiards": 2,
+    "boardgame": 0
+   },
+   "leisure5min": {
+    "karaoke": 0,
+    "study": 0,
+    "sports": 1,
+    "boardgame": 0
+   },
+   "commercialActivityPct": 43.9
   },
   {
    "groupId": "G0279",
@@ -18688,7 +18688,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 43.8
+   "commercialActivityPct": 43.9
   },
   {
    "groupId": "G0486",
@@ -19850,62 +19850,6 @@
    "commercialActivityPct": 40.4
   },
   {
-   "groupId": "G0506",
-   "name": "이촌역",
-   "lines": [
-    "4호선",
-    "경의중앙선"
-   ],
-   "nodeIds": [
-    "GJ:이촌",
-    "L4:이촌"
-   ],
-   "lat": 37.5224245,
-   "lon": 126.97416799999999,
-   "address": "서울시 용산구 이촌로 71길 42",
-   "region": "서울",
-   "areaCenter": {
-    "lat": 37.52374,
-    "lon": 126.968511,
-    "shiftM": 520,
-    "walkMin": 9.0
-   },
-   "area500": {
-    "restaurant": 162,
-    "bar": 11,
-    "cafe": 61,
-    "dessert": 22,
-    "foodAll": 256
-   },
-   "restaurantSmallKinds500": 25,
-   "restaurantMidEntropy500": 1.447,
-   "benefitInputs": {
-    "menuSmallKinds5min": 9,
-    "cafesNearFoodCluster5min": 52,
-    "barsNearFoodCluster5min": 9,
-    "walkToFoodClusterMin": 15.4,
-    "cafes5min": 2,
-    "estimated": true
-   },
-   "leisure500": {
-    "karaoke": 1,
-    "pcGame": 0,
-    "study": 1,
-    "sports": 2,
-    "sportsKinds": 1,
-    "bowling": 0,
-    "billiards": 0,
-    "boardgame": 0
-   },
-   "leisure5min": {
-    "karaoke": 1,
-    "study": 0,
-    "sports": 1,
-    "boardgame": 0
-   },
-   "commercialActivityPct": 40.1
-  },
-  {
    "groupId": "G0350",
    "name": "수락산",
    "lines": [
@@ -19952,7 +19896,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 40.1
+   "commercialActivityPct": 40.2
   },
   {
    "groupId": "G0372",
@@ -20008,7 +19952,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 39.9
+   "commercialActivityPct": 40.0
   },
   {
    "groupId": "G0560",
@@ -20057,7 +20001,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 39.7
+   "commercialActivityPct": 39.9
   },
   {
    "groupId": "G0237",
@@ -20113,7 +20057,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 39.5
+   "commercialActivityPct": 39.7
   },
   {
    "groupId": "G0384",
@@ -20167,7 +20111,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 39.5
+   "commercialActivityPct": 39.7
   },
   {
    "groupId": "G0078",
@@ -20221,7 +20165,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 39.3
+   "commercialActivityPct": 39.4
   },
   {
    "groupId": "G0421",
@@ -20232,15 +20176,15 @@
    "nodeIds": [
     "GJ:양원"
    ],
-   "lat": 37.606606,
-   "lon": 127.107946,
-   "address": "서울특별시 중랑구 (Kakao 검색 결과 기준)",
+   "lat": 37.606582,
+   "lon": 127.107935,
+   "address": "서울특별시 중랑구",
    "region": "서울",
    "areaCenter": {
     "lat": 37.604229,
     "lon": 127.101079,
-    "shiftM": 661,
-    "walkMin": 11.5
+    "shiftM": 659,
+    "walkMin": 11.4
    },
    "area500": {
     "restaurant": 175,
@@ -20275,7 +20219,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 38.9
+   "commercialActivityPct": 39.1
   },
   {
    "groupId": "G0119",
@@ -20329,7 +20273,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 38.9
+   "commercialActivityPct": 39.1
   },
   {
    "groupId": "G0180",
@@ -20383,7 +20327,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 38.9
+   "commercialActivityPct": 39.1
   },
   {
    "groupId": "G0151",
@@ -20437,7 +20381,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 38.6
+   "commercialActivityPct": 38.8
   },
   {
    "groupId": "G0145",
@@ -20491,7 +20435,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 38.4
+   "commercialActivityPct": 38.6
   },
   {
    "groupId": "G0202",
@@ -20545,7 +20489,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 38.4
+   "commercialActivityPct": 38.6
   },
   {
    "groupId": "G0085",
@@ -20599,7 +20543,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 38.2
+   "commercialActivityPct": 38.3
   },
   {
    "groupId": "G0244",
@@ -20653,7 +20597,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 37.9
+   "commercialActivityPct": 38.0
   },
   {
    "groupId": "G0633",
@@ -20704,7 +20648,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 37.9
+   "commercialActivityPct": 38.0
   },
   {
    "groupId": "G0156",
@@ -20758,7 +20702,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 37.9
+   "commercialActivityPct": 38.0
   },
   {
    "groupId": "G0291",
@@ -20812,7 +20756,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 37.5
+   "commercialActivityPct": 37.7
   },
   {
    "groupId": "G0146",
@@ -20866,7 +20810,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 37.2
+   "commercialActivityPct": 37.4
   },
   {
    "groupId": "G0510",
@@ -20920,7 +20864,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 37.2
+   "commercialActivityPct": 37.4
   },
   {
    "groupId": "G0138",
@@ -20976,7 +20920,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 37.2
+   "commercialActivityPct": 37.4
   },
   {
    "groupId": "G0360",
@@ -21025,7 +20969,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 36.9
+   "commercialActivityPct": 37.1
   },
   {
    "groupId": "G0530",
@@ -21074,7 +21018,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 36.6
+   "commercialActivityPct": 36.8
   },
   {
    "groupId": "G0161",
@@ -21128,7 +21072,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 36.6
+   "commercialActivityPct": 36.8
   },
   {
    "groupId": "G0269",
@@ -21182,7 +21126,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 36.6
+   "commercialActivityPct": 36.8
   },
   {
    "groupId": "G0016",
@@ -21231,7 +21175,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 36.2
+   "commercialActivityPct": 36.4
   },
   {
    "groupId": "G0155",
@@ -21285,7 +21229,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 36.2
+   "commercialActivityPct": 36.4
   },
   {
    "groupId": "G0412",
@@ -21339,7 +21283,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 36.0
+   "commercialActivityPct": 36.1
   },
   {
    "groupId": "G0285",
@@ -21388,7 +21332,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 35.8
+   "commercialActivityPct": 36.0
   },
   {
    "groupId": "G0154",
@@ -21442,7 +21386,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 35.7
+   "commercialActivityPct": 35.8
   },
   {
    "groupId": "G0100",
@@ -21496,7 +21440,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 35.5
+   "commercialActivityPct": 35.7
   },
   {
    "groupId": "G0406",
@@ -21545,7 +21489,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 35.3
+   "commercialActivityPct": 35.5
   },
   {
    "groupId": "G0039",
@@ -21594,7 +21538,7 @@
     "sports": 11,
     "boardgame": 0
    },
-   "commercialActivityPct": 35.2
+   "commercialActivityPct": 35.3
   },
   {
    "groupId": "G0537",
@@ -21648,7 +21592,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 35.0
+   "commercialActivityPct": 35.2
   },
   {
    "groupId": "G0470",
@@ -21697,7 +21641,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 34.9
+   "commercialActivityPct": 35.0
   },
   {
    "groupId": "G0604",
@@ -21751,7 +21695,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 34.6
+   "commercialActivityPct": 34.8
   },
   {
    "groupId": "G0328",
@@ -21800,7 +21744,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 34.6
+   "commercialActivityPct": 34.8
   },
   {
    "groupId": "G0549",
@@ -21854,7 +21798,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 34.2
+   "commercialActivityPct": 34.4
   },
   {
    "groupId": "G0308",
@@ -21908,7 +21852,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 34.2
+   "commercialActivityPct": 34.4
   },
   {
    "groupId": "G0344",
@@ -21957,7 +21901,7 @@
     "sports": 9,
     "boardgame": 0
    },
-   "commercialActivityPct": 34.2
+   "commercialActivityPct": 34.4
   },
   {
    "groupId": "G0152",
@@ -22013,7 +21957,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 33.9
+   "commercialActivityPct": 34.1
   },
   {
    "groupId": "G0251",
@@ -22062,7 +22006,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 33.6
+   "commercialActivityPct": 33.8
   },
   {
    "groupId": "G0488",
@@ -22111,7 +22055,7 @@
     "sports": 9,
     "boardgame": 0
    },
-   "commercialActivityPct": 33.6
+   "commercialActivityPct": 33.8
   },
   {
    "groupId": "G0340",
@@ -22165,7 +22109,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 33.6
+   "commercialActivityPct": 33.8
   },
   {
    "groupId": "G0270",
@@ -22219,7 +22163,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 33.2
+   "commercialActivityPct": 33.4
   },
   {
    "groupId": "G0001",
@@ -22268,7 +22212,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 33.2
+   "commercialActivityPct": 33.4
   },
   {
    "groupId": "G0013",
@@ -22317,7 +22261,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 33.0
+   "commercialActivityPct": 33.2
   },
   {
    "groupId": "G0611",
@@ -22371,7 +22315,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 32.8
+   "commercialActivityPct": 32.9
   },
   {
    "groupId": "G0345",
@@ -22420,7 +22364,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 32.8
+   "commercialActivityPct": 32.9
   },
   {
    "groupId": "G0213",
@@ -22474,7 +22418,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 32.4
+   "commercialActivityPct": 32.6
   },
   {
    "groupId": "G0584",
@@ -22532,7 +22476,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 32.4
+   "commercialActivityPct": 32.6
   },
   {
    "groupId": "G0373",
@@ -22588,7 +22532,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 32.2
+   "commercialActivityPct": 32.4
   },
   {
    "groupId": "G0478",
@@ -22637,7 +22581,7 @@
     "sports": 12,
     "boardgame": 1
    },
-   "commercialActivityPct": 32.1
+   "commercialActivityPct": 32.2
   },
   {
    "groupId": "G0390",
@@ -22691,7 +22635,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 31.7
+   "commercialActivityPct": 31.9
   },
   {
    "groupId": "G0567",
@@ -22745,7 +22689,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 31.7
+   "commercialActivityPct": 31.9
   },
   {
    "groupId": "G0241",
@@ -22799,7 +22743,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 31.7
+   "commercialActivityPct": 31.9
   },
   {
    "groupId": "G0191",
@@ -22853,7 +22797,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 31.3
+   "commercialActivityPct": 31.5
   },
   {
    "groupId": "G0245",
@@ -22907,7 +22851,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 31.3
+   "commercialActivityPct": 31.5
   },
   {
    "groupId": "G0170",
@@ -22961,7 +22905,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 31.1
+   "commercialActivityPct": 31.3
   },
   {
    "groupId": "G0586",
@@ -23010,7 +22954,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 31.0
+   "commercialActivityPct": 31.1
   },
   {
    "groupId": "G0342",
@@ -23064,7 +23008,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 30.8
+   "commercialActivityPct": 31.0
   },
   {
    "groupId": "G0038",
@@ -23118,7 +23062,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 30.6
+   "commercialActivityPct": 30.7
   },
   {
    "groupId": "G0638",
@@ -23167,7 +23111,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 30.6
+   "commercialActivityPct": 30.7
   },
   {
    "groupId": "G0082",
@@ -23221,7 +23165,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 30.2
+   "commercialActivityPct": 30.3
   },
   {
    "groupId": "G0460",
@@ -23270,7 +23214,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 30.2
+   "commercialActivityPct": 30.3
   },
   {
    "groupId": "G0469",
@@ -23319,7 +23263,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 30.2
+   "commercialActivityPct": 30.3
   },
   {
    "groupId": "G0371",
@@ -23373,7 +23317,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 29.7
+   "commercialActivityPct": 29.9
   },
   {
    "groupId": "G0569",
@@ -23427,7 +23371,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 29.7
+   "commercialActivityPct": 29.9
   },
   {
    "groupId": "G0260",
@@ -23476,7 +23420,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 29.7
+   "commercialActivityPct": 29.9
   },
   {
    "groupId": "G0353",
@@ -23529,7 +23473,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 29.4
+   "commercialActivityPct": 29.5
   },
   {
    "groupId": "G0455",
@@ -23578,7 +23522,7 @@
     "sports": 8,
     "boardgame": 2
    },
-   "commercialActivityPct": 29.2
+   "commercialActivityPct": 29.4
   },
   {
    "groupId": "G0053",
@@ -23627,7 +23571,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 29.1
+   "commercialActivityPct": 29.2
   },
   {
    "groupId": "G0141",
@@ -23681,7 +23625,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.8
+   "commercialActivityPct": 29.0
   },
   {
    "groupId": "G0617",
@@ -23730,7 +23674,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.8
+   "commercialActivityPct": 29.0
   },
   {
    "groupId": "G0252",
@@ -23784,7 +23728,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.5
+   "commercialActivityPct": 28.7
   },
   {
    "groupId": "G0025",
@@ -23833,7 +23777,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.5
+   "commercialActivityPct": 28.7
   },
   {
    "groupId": "G0007",
@@ -23887,7 +23831,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.1
+   "commercialActivityPct": 28.2
   },
   {
    "groupId": "G0083",
@@ -23936,7 +23880,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.1
+   "commercialActivityPct": 28.2
   },
   {
    "groupId": "G0128",
@@ -23990,7 +23934,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.1
+   "commercialActivityPct": 28.2
   },
   {
    "groupId": "G0225",
@@ -24044,7 +23988,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 28.1
+   "commercialActivityPct": 28.2
   },
   {
    "groupId": "G0591",
@@ -24093,7 +24037,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 27.6
+   "commercialActivityPct": 27.7
   },
   {
    "groupId": "G0557",
@@ -24147,7 +24091,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 27.6
+   "commercialActivityPct": 27.7
   },
   {
    "groupId": "G0015",
@@ -24196,7 +24140,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 27.3
+   "commercialActivityPct": 27.4
   },
   {
    "groupId": "G0383",
@@ -24250,7 +24194,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 27.3
+   "commercialActivityPct": 27.4
   },
   {
    "groupId": "G0276",
@@ -24304,7 +24248,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 27.0
+   "commercialActivityPct": 27.2
   },
   {
    "groupId": "G0121",
@@ -24358,7 +24302,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 26.8
+   "commercialActivityPct": 27.0
   },
   {
    "groupId": "G0491",
@@ -24412,7 +24356,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 26.8
+   "commercialActivityPct": 27.0
   },
   {
    "groupId": "G0198",
@@ -24461,7 +24405,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 26.6
+   "commercialActivityPct": 26.7
   },
   {
    "groupId": "G0504",
@@ -24517,7 +24461,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 26.2
+   "commercialActivityPct": 26.3
   },
   {
    "groupId": "G0543",
@@ -24566,7 +24510,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 26.2
+   "commercialActivityPct": 26.3
   },
   {
    "groupId": "G0375",
@@ -24620,7 +24564,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 26.2
+   "commercialActivityPct": 26.3
   },
   {
    "groupId": "G0064",
@@ -24669,7 +24613,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 26.2
+   "commercialActivityPct": 26.3
   },
   {
    "groupId": "G0172",
@@ -24718,7 +24662,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 25.8
+   "commercialActivityPct": 25.9
   },
   {
    "groupId": "G0607",
@@ -24772,7 +24716,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 25.6
+   "commercialActivityPct": 25.8
   },
   {
    "groupId": "G0403",
@@ -24826,7 +24770,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 25.2
+   "commercialActivityPct": 25.4
   },
   {
    "groupId": "G0238",
@@ -24875,7 +24819,7 @@
     "sports": 2,
     "boardgame": 1
    },
-   "commercialActivityPct": 25.2
+   "commercialActivityPct": 25.4
   },
   {
    "groupId": "G0552",
@@ -24929,7 +24873,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 25.2
+   "commercialActivityPct": 25.4
   },
   {
    "groupId": "G0592",
@@ -24978,7 +24922,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 25.2
+   "commercialActivityPct": 25.4
   },
   {
    "groupId": "G0187",
@@ -25032,7 +24976,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 24.8
+   "commercialActivityPct": 25.0
   },
   {
    "groupId": "G0231",
@@ -25088,7 +25032,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 24.5
+   "commercialActivityPct": 24.7
   },
   {
    "groupId": "G0480",
@@ -25137,7 +25081,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 24.5
+   "commercialActivityPct": 24.7
   },
   {
    "groupId": "G0499",
@@ -25186,7 +25130,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 24.5
+   "commercialActivityPct": 24.7
   },
   {
    "groupId": "G0157",
@@ -25240,7 +25184,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 24.2
+   "commercialActivityPct": 24.4
   },
   {
    "groupId": "G0472",
@@ -25289,7 +25233,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 24.1
+   "commercialActivityPct": 24.2
   },
   {
    "groupId": "G0222",
@@ -25343,7 +25287,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 23.8
+   "commercialActivityPct": 24.0
   },
   {
    "groupId": "G0159",
@@ -25397,7 +25341,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 23.8
+   "commercialActivityPct": 24.0
   },
   {
    "groupId": "G0370",
@@ -25451,7 +25395,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 23.6
+   "commercialActivityPct": 23.7
   },
   {
    "groupId": "G0325",
@@ -25500,7 +25444,7 @@
     "sports": 12,
     "boardgame": 0
    },
-   "commercialActivityPct": 23.4
+   "commercialActivityPct": 23.6
   },
   {
    "groupId": "G0062",
@@ -25554,7 +25498,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 23.2
+   "commercialActivityPct": 23.4
   },
   {
    "groupId": "G0571",
@@ -25608,7 +25552,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 23.2
+   "commercialActivityPct": 23.4
   },
   {
    "groupId": "G0266",
@@ -25662,7 +25606,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 23.0
+   "commercialActivityPct": 23.1
   },
   {
    "groupId": "G0069",
@@ -25713,7 +25657,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 22.7
+   "commercialActivityPct": 22.9
   },
   {
    "groupId": "G0606",
@@ -25762,7 +25706,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 22.7
+   "commercialActivityPct": 22.9
   },
   {
    "groupId": "G0056",
@@ -25816,7 +25760,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 22.5
+   "commercialActivityPct": 22.6
   },
   {
    "groupId": "G0037",
@@ -25872,7 +25816,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 22.2
+   "commercialActivityPct": 22.3
   },
   {
    "groupId": "G0596",
@@ -25921,7 +25865,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 22.2
+   "commercialActivityPct": 22.3
   },
   {
    "groupId": "G0520",
@@ -25975,7 +25919,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 22.2
+   "commercialActivityPct": 22.3
   },
   {
    "groupId": "G0331",
@@ -26029,7 +25973,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 21.9
+   "commercialActivityPct": 22.0
   },
   {
    "groupId": "G0563",
@@ -26078,7 +26022,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 21.6
+   "commercialActivityPct": 21.8
   },
   {
    "groupId": "G0047",
@@ -26127,7 +26071,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 21.6
+   "commercialActivityPct": 21.8
   },
   {
    "groupId": "G0492",
@@ -26181,7 +26125,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 21.4
+   "commercialActivityPct": 21.6
   },
   {
    "groupId": "G0022",
@@ -26235,7 +26179,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 21.2
+   "commercialActivityPct": 21.3
   },
   {
    "groupId": "G0263",
@@ -26284,7 +26228,7 @@
     "sports": 7,
     "boardgame": 0
    },
-   "commercialActivityPct": 21.2
+   "commercialActivityPct": 21.3
   },
   {
    "groupId": "G0581",
@@ -26338,7 +26282,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 20.8
+   "commercialActivityPct": 21.0
   },
   {
    "groupId": "G0066",
@@ -26387,7 +26331,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 20.8
+   "commercialActivityPct": 21.0
   },
   {
    "groupId": "G0609",
@@ -26441,7 +26385,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 20.5
+   "commercialActivityPct": 20.7
   },
   {
    "groupId": "G0247",
@@ -26497,7 +26441,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 20.5
+   "commercialActivityPct": 20.7
   },
   {
    "groupId": "G0283",
@@ -26551,7 +26495,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 20.3
+   "commercialActivityPct": 20.5
   },
   {
    "groupId": "G0019",
@@ -26600,7 +26544,7 @@
     "sports": 11,
     "boardgame": 1
    },
-   "commercialActivityPct": 20.1
+   "commercialActivityPct": 20.3
   },
   {
    "groupId": "G0147",
@@ -26649,7 +26593,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 20.0
+   "commercialActivityPct": 20.1
   },
   {
    "groupId": "G0234",
@@ -26703,7 +26647,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 19.8
+   "commercialActivityPct": 20.0
   },
   {
    "groupId": "G0589",
@@ -26757,7 +26701,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 19.6
+   "commercialActivityPct": 19.7
   },
   {
    "groupId": "G0292",
@@ -26806,7 +26750,7 @@
     "sports": 1,
     "boardgame": 0
    },
-   "commercialActivityPct": 19.6
+   "commercialActivityPct": 19.7
   },
   {
    "groupId": "G0420",
@@ -26860,7 +26804,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 19.2
+   "commercialActivityPct": 19.4
   },
   {
    "groupId": "G0630",
@@ -26909,7 +26853,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 19.2
+   "commercialActivityPct": 19.4
   },
   {
    "groupId": "G0049",
@@ -26958,7 +26902,7 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 19.2
+   "commercialActivityPct": 19.4
   },
   {
    "groupId": "G0036",
@@ -27012,7 +26956,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 18.9
+   "commercialActivityPct": 19.0
   },
   {
    "groupId": "G0032",
@@ -27061,7 +27005,7 @@
     "sports": 2,
     "boardgame": 0
    },
-   "commercialActivityPct": 18.7
+   "commercialActivityPct": 18.9
   },
   {
    "groupId": "G0624",
@@ -27110,7 +27054,58 @@
     "sports": 10,
     "boardgame": 0
    },
-   "commercialActivityPct": 18.6
+   "commercialActivityPct": 18.7
+  },
+  {
+   "groupId": "G0506",
+   "name": "이촌역",
+   "lines": [
+    "4호선",
+    "경의중앙선"
+   ],
+   "nodeIds": [
+    "GJ:이촌",
+    "L4:이촌"
+   ],
+   "lat": 37.522594,
+   "lon": 126.973592,
+   "address": "서울시 용산구 이촌로 71길 42",
+   "region": "서울",
+   "areaCenter": null,
+   "area500": {
+    "restaurant": 93,
+    "bar": 10,
+    "cafe": 17,
+    "dessert": 7,
+    "foodAll": 127
+   },
+   "restaurantSmallKinds500": 16,
+   "restaurantMidEntropy500": 1.413,
+   "benefitInputs": {
+    "menuSmallKinds5min": 13,
+    "cafesNearFoodCluster5min": 9,
+    "barsNearFoodCluster5min": 7,
+    "walkToFoodClusterMin": 5.4,
+    "cafes5min": 5,
+    "estimated": true
+   },
+   "leisure500": {
+    "karaoke": 1,
+    "pcGame": 0,
+    "study": 1,
+    "sports": 2,
+    "sportsKinds": 1,
+    "bowling": 0,
+    "billiards": 0,
+    "boardgame": 0
+   },
+   "leisure5min": {
+    "karaoke": 1,
+    "study": 0,
+    "sports": 1,
+    "boardgame": 0
+   },
+   "commercialActivityPct": 18.5
   },
   {
    "groupId": "G0453",
@@ -27164,7 +27159,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 18.4
+   "commercialActivityPct": 18.5
   },
   {
    "groupId": "G0188",
@@ -27982,60 +27977,6 @@
    "commercialActivityPct": 15.9
   },
   {
-   "groupId": "G0481",
-   "name": "운정중앙",
-   "lines": [
-    "GTX-A"
-   ],
-   "nodeIds": [
-    "GTXA:운정중앙"
-   ],
-   "lat": 37.716127,
-   "lon": 126.728145,
-   "address": "경기도 파주시 (Kakao 검색 결과 기준)",
-   "region": "경기",
-   "areaCenter": {
-    "lat": 37.712753,
-    "lon": 126.721505,
-    "shiftM": 695,
-    "walkMin": 12.0
-   },
-   "area500": {
-    "restaurant": 67,
-    "bar": 4,
-    "cafe": 17,
-    "dessert": 5,
-    "foodAll": 93
-   },
-   "restaurantSmallKinds500": 19,
-   "restaurantMidEntropy500": 1.342,
-   "benefitInputs": {
-    "menuSmallKinds5min": 15,
-    "cafesNearFoodCluster5min": 11,
-    "barsNearFoodCluster5min": 4,
-    "walkToFoodClusterMin": 15.1,
-    "cafes5min": 8,
-    "estimated": true
-   },
-   "leisure500": {
-    "karaoke": 0,
-    "pcGame": 0,
-    "study": 0,
-    "sports": 0,
-    "sportsKinds": 0,
-    "bowling": 0,
-    "billiards": 0,
-    "boardgame": 0
-   },
-   "leisure5min": {
-    "karaoke": 0,
-    "study": 0,
-    "sports": 0,
-    "boardgame": 0
-   },
-   "commercialActivityPct": 15.8
-  },
-  {
    "groupId": "G0635",
    "name": "효자",
    "lines": [
@@ -28082,7 +28023,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 15.6
+   "commercialActivityPct": 15.8
   },
   {
    "groupId": "G0457",
@@ -28131,7 +28072,7 @@
     "sports": 3,
     "boardgame": 0
    },
-   "commercialActivityPct": 15.4
+   "commercialActivityPct": 15.6
   },
   {
    "groupId": "G0153",
@@ -28180,7 +28121,7 @@
     "sports": 6,
     "boardgame": 0
    },
-   "commercialActivityPct": 15.3
+   "commercialActivityPct": 15.4
   },
   {
    "groupId": "G0190",
@@ -28229,7 +28170,7 @@
     "sports": 5,
     "boardgame": 0
    },
-   "commercialActivityPct": 15.1
+   "commercialActivityPct": 15.3
   },
   {
    "groupId": "G0255",
@@ -28285,7 +28226,7 @@
     "sports": 0,
     "boardgame": 0
    },
-   "commercialActivityPct": 14.9
+   "commercialActivityPct": 15.0
   },
   {
    "groupId": "G0027",
@@ -28334,7 +28275,61 @@
     "sports": 4,
     "boardgame": 0
    },
-   "commercialActivityPct": 14.9
+   "commercialActivityPct": 15.0
+  },
+  {
+   "groupId": "G0481",
+   "name": "운정중앙",
+   "lines": [
+    "GTX-A"
+   ],
+   "nodeIds": [
+    "GTXA:운정중앙"
+   ],
+   "lat": 37.716146,
+   "lon": 126.728286,
+   "address": "경기도 파주시",
+   "region": "경기",
+   "areaCenter": {
+    "lat": 37.711849,
+    "lon": 126.723771,
+    "shiftM": 620,
+    "walkMin": 10.7
+   },
+   "area500": {
+    "restaurant": 61,
+    "bar": 4,
+    "cafe": 15,
+    "dessert": 4,
+    "foodAll": 84
+   },
+   "restaurantSmallKinds500": 16,
+   "restaurantMidEntropy500": 1.322,
+   "benefitInputs": {
+    "menuSmallKinds5min": 8,
+    "cafesNearFoodCluster5min": 11,
+    "barsNearFoodCluster5min": 4,
+    "walkToFoodClusterMin": 15.3,
+    "cafes5min": 3,
+    "estimated": true
+   },
+   "leisure500": {
+    "karaoke": 0,
+    "pcGame": 0,
+    "study": 0,
+    "sports": 0,
+    "sportsKinds": 0,
+    "bowling": 0,
+    "billiards": 0,
+    "boardgame": 0
+   },
+   "leisure5min": {
+    "karaoke": 0,
+    "study": 0,
+    "sports": 0,
+    "boardgame": 0
+   },
+   "commercialActivityPct": 14.8
   },
   {
    "groupId": "G0368",

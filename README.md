@@ -14,78 +14,65 @@
 
 ## 현재 상태
 
-**개발 골격 단계(Bootstrap) 완료.** 프론트엔드·백엔드·DB가 연결된 실행 가능한 뼈대와 Health Check만 있다. 추천 알고리즘과 외부 API(Kakao, 대중교통) 연동은 아직 구현하지 않았다.
+명세서 v2.5 **1단계 "선택 가능성 프로토타입"** 구현이 끝났고, 실제 사용자 평가(§22.9)를 앞두고 있다. 범위는 서울·경기·인천 역 638곳, 대중교통. 진행 상황은 [docs/PROGRESS.md](docs/PROGRESS.md).
 
-> 명세서 21.2의 "1단계(동작하는 기본 추천)"와는 다른 작업이다. 자세한 내용은 `docs/stage1-decisions.md` Q-01.
+**들어가 있는 기능**
+
+- **추천:** 참여자마다 최대 이동시간·환승·도보 제한을 넣으면, 모두의 제한을 지키는 역 상권 중 모임 목적에 맞는 곳을 최대 3곳 고른다. "큰 번화가 위주 / 가까운 곳 위주" 두 보기.
+- **목적:** 식사·술자리·카페·친목, 노래방·보드게임·실내 스포츠·스터디, 그리고 직접 입력(사전 → 사전에 없으면 LLM 해석, 예: "삼겹살", "조용한 와인바").
+- **이동:** 지하철 그래프로 후보를 줄인 뒤 카카오 대중교통 경로로 실제 시간 판정. 결과 맨 위 지도에 참여자별 경로와 이동수단 비율 그래프.
+- **장소:** 카드마다 상권 특징, "이곳을 선택하면" 이점, 가볼 만한 가게(주소·전화·길찾기), 근처 검색.
+- **모임:** 링크로 모임을 만들고 주최자가 참여자를 넣거나 링크로 참여, 투표·확정, 카카오톡 공유. 계정 없이 토큰으로 권한 구분, 출발 좌표는 14일 뒤 삭제.
+- **운영:** 비동기 추천과 진행 표시, 추천 기록, 카카오 일일 한도·IP 당 요청 제한, 밝은 톤·다크 모드.
+
+## 빠른 시작
+
+준비물: Docker, JDK 21, Node.js 22.18+ 또는 24.12+, Python 3.9+ (Gradle 은 Wrapper 로 실행).
+
+```bash
+bash scripts/setup.sh    # 훅·.env 준비 → DB(Docker) → 마이그레이션 → 데이터 적재(data/build) → npm install
+cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'    # http://localhost:8080
+cd frontend && npm run dev                                                  # http://localhost:5173
+```
+
+| 키 | 되는 것 |
+|---|---|
+| **키 없이** (`backend/.env` 에 `TRANSIT_PROVIDER=estimate`) | 역으로 출발지 고르기, 지하철 그래프 **추정** 이동시간으로 추천 카드·상권 특징·모임·투표. 가게 목록·장소/주소 검색·지도는 안 나옴 |
+| **카카오 키 2개** (`backend/.env` `KAKAO_REST_API_KEY`, `frontend/.env.local` `VITE_KAKAO_MAP_APP_KEY`) | 위 전부 + 카카오 실제 경로 시간, 가게 정보, 장소·주소 출발지, 지도·경로 표시, 카카오톡 공유 |
+| 그 밖의 키 (TMAP·ODsay·공공데이터·GMS) | 데이터 파이프라인·검증 스크립트, 직접 입력 목적의 LLM 해석(GMS). 없어도 앱은 동작 |
+
+카카오 키는 [카카오 개발자 콘솔](https://developers.kakao.com)에서 앱을 만들어 받는다. JavaScript 키는 [플랫폼 > Web]에 `http://localhost:5173` 을 등록해야 지도가 뜬다.
+
+## 데이터 출처와 라이선스
+
+- **코드:** [MIT](LICENSE)가 있으면 그 조건을 따른다.
+- **`data/build/*.json`:** 공공데이터(전국도시철도역사정보표준데이터, 국토교통부 TAGO, 소상공인시장진흥공단 상가(상권)정보)와 OpenStreetMap(© OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/))을 가공한 값이다. 카카오 등 상용 API 결과는 넣지 않는다. 파일별 출처는 [data/README.md](data/README.md).
+- **카카오·TMAP API 결과**는 저장·재배포하지 않는다 (명세서 17.4). 화면에서 실시간으로만 쓴다.
 
 ## 기술 스택
 
 | 영역 | 기술 | 버전 |
 |---|---|---|
-| Language | Java | 21 (Zulu 21.0.13에서 확인) |
-| Backend | Spring Boot (Web MVC, Data JPA, Validation) | 4.1.2 |
-| Build | Gradle Wrapper | 9.9.1 |
-| DB 마이그레이션 | Flyway (Spring Boot 관리 버전) | — |
-| API 문서 | springdoc-openapi (Swagger UI) | 3.2.0 |
-| Database | PostgreSQL + PostGIS (Docker) | 16.4 + 3.4.3 (`postgis/postgis:16-3.4`) |
-| Test | JUnit 5, Mockito, Spring Boot Test | Spring Boot 관리 버전 |
-| Frontend | Vue 3 + Vite | Vue 3.5.45, Vite 8.3.8 |
-| 상태 관리 / 라우팅 / HTTP | Pinia / Vue Router / Axios | 4.1.0 / 5.5.1 / 1.21.1 |
-| Node.js | — | 24.18.0에서 확인 (`^22.18.0 \|\| >=24.12.0` 필요) |
+| Backend | Java 21, Spring Boot (Web MVC, Data JPA 설정·JdbcTemplate 쿼리, Validation), Flyway, springdoc | Boot 4.1.2 |
+| Database | PostgreSQL + PostGIS (Docker) | 16 + 3.4 |
+| Frontend | Vue 3 + Vite, Pinia, Vue Router, Axios, 카카오맵 JS SDK | Vue 3.5, Vite 8 |
+| 데이터 파이프라인 | Python 표준 라이브러리 (지하철 그래프·상권 지표·DB 적재) | 3.9+ |
+| 외부 API | 카카오 대중교통 경로·장소 검색, (선택) GMS LLM | — |
+| Test | JUnit 5·AssertJ·MockMvc, Python unittest, node:test | — |
+
+자세한 버전과 선택 이유는 [docs/tech-stack.md](docs/tech-stack.md), 구조는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 디렉터리 구조
 
 ```text
-agent project/
-├── README.md
-├── .gitignore
-├── .env.example                 # docker-compose 용 (루트 .env 로 복사)
-├── docker-compose.yml           # PostgreSQL + PostGIS
-├── docs/
-│   ├── MeetPoint_spec_v2.5.md   # 개발 기준 명세서
-│   ├── stage1-decisions.md      # 골격 단계 결정·확인 필요 항목·알려진 문제
-│   ├── tech-stack.md            # 기술 명세서 (스택·버전·선택 이유)
-│   ├── phase0/                  # Phase 0 기술 검증 기록과 results/ (집계 결과만)
-│   └── archive/                 # 이전 명세서
-├── data/                        # 원천 데이터(raw/)·로컬 전용 결과(private/) — README 외 git 제외
-├── pipeline/                    # Python 오프라인 분석 (명세서 5.4)
-│   ├── common/                  # 공통 (XLSX 읽기 등)
-│   └── subway/                  # 지하철 그래프 구축: build_graph.py, corrections.json(보정표), tests/
-├── tools/
-│   └── phase0/                  # 검증 스크립트 (Python 표준 라이브러리)
-├── backend/                     # Spring Boot
-│   ├── .env.example             # backend/.env 로 복사
-│   ├── build.gradle
-│   └── src/
-│       ├── main/java/com/example/meetpoint/
-│       │   ├── MeetpointApplication.java
-│       │   ├── common/
-│       │   │   ├── config/      # AppProperties, CorsConfig, OpenApiConfig
-│       │   │   ├── exception/   # ErrorCode, BusinessException, GlobalExceptionHandler
-│       │   │   ├── logging/     # RequestLoggingFilter (X-Request-Id, 좌표 비기록)
-│       │   │   └── response/    # ErrorResponse (공통 오류 형식)
-│       │   ├── health/          # Controller → Service → DatabaseStatusChecker
-│       │   ├── meeting/  participant/  location/  transit/  place/
-│       │   ├── area/  metric/  purpose/  recommendation/
-│       │   │                    # 명세서 11.2 도메인 패키지 (package-info 에 책임·FR·단계 기록)
-│       ├── main/resources/
-│       │   ├── application.yml          # 공통
-│       │   ├── application-local.yml    # PostGIS 연결
-│       │   ├── application-nodb.yml     # DB 없이 실행
-│       │   └── db/migration/V1__enable_postgis.sql
-│       └── test/java/...                # 컨텍스트, Health API, CORS, 오류 형식 테스트
-└── frontend/                    # Vue 3 + Vite
-    ├── .env.example             # frontend/.env.local 로 복사
-    ├── vite.config.js
-    └── src/
-        ├── main.js  App.vue
-        ├── api/        # http.js (Axios 인스턴스, 오류 정규화), healthApi.js
-        ├── config/     # env.js (환경 변수 단일 진입점)
-        ├── layouts/    # DefaultLayout.vue (공통 헤더·푸터)
-        ├── router/     # index.js (레이아웃 + 자식 라우트, 404)
-        ├── stores/     # health.js (Pinia)
-        ├── views/      # HomeView.vue (초기 화면 + 시스템 상태), NotFoundView.vue
-        └── assets/     # main.css (색상 토큰, 다크 모드)
+├── backend/      # Spring Boot: recommendation(추천·작업·기록), meeting(모임·투표), location(출발지·근처 검색),
+│                 #   transit(지하철 그래프·카카오 경로), area(역·상권), purpose(목적·LLM 해석), common(오류·로그·한도·요청 제한)
+├── frontend/     # Vue 3: views(추천·모임·평가), components/prototype(결과 카드·지도·흐름 그래프), components/base(공통 UI)
+├── pipeline/     # Python: subway(지하철 그래프), places(상권 지표·상권 특징·공원), db(적재)
+├── data/build/   # 파이프라인 산출물 JSON (git 포함, 새 PC 바로 적재)
+├── docs/         # 명세서 v2.5, 결정 기록(D-번호), 진행 현황, 작업 기록, 요구사항, 아키텍처, 평가
+├── scripts/      # setup.sh(새 PC 설정), secrets.sh(키 암호화 묶음)
+└── tools/        # Phase 0 검증 스크립트, 커밋 전 비밀값 검사
 ```
 
 ## 실행 방법
@@ -140,8 +127,8 @@ docker compose up -d db         # 빈 DB 로 다시 시작 (healthy 될 때까�
 cd backend; ./gradlew bootRun --args='--spring.profiles.active=local'   # Flyway V1~V12 적용, 뜨면 그대로 둠
 ```
 
-다른 터미널에서 (프로젝트 루트) 역 데이터를 다시 넣는다. `data/build/` 는 git 에 없으므로 없거나 오래됐으면 먼저 만든다
-(필요한 원본은 아래 "지하철 그래프"·"역 주변 상가 지표" 절 참고).
+다른 터미널에서 (프로젝트 루트) 역 데이터를 다시 넣는다. `data/build/*.json` 은 git 에 있으므로 보통 `load_stage1` 만 하면 된다.
+원천부터 다시 만들 때만 아래 명령을 앞에 돌린다 (필요한 원본은 "지하철 그래프"·"역 주변 상가 지표" 절 참고).
 
 ```powershell
 python -m pipeline.places.station_metrics   # 역 지표 (여가 업소 수 포함, D-58)
@@ -185,7 +172,7 @@ cd frontend; npm install; npm run dev
 | Health Check | `curl http://localhost:8080/api/health` | `local`: `status: UP`, `database: UP (PostGIS x.y.z)` / `nodb`: `status: DEGRADED`, `database: NOT_CONFIGURED` |
 | API 문서 | http://localhost:8080/swagger-ui.html | Swagger UI |
 | 프론트엔드 연동 | http://localhost:5173/status (바닥글 "시스템 상태") | 백엔드·데이터베이스 정상 표시 |
-| 테스트 | `cd backend; ./gradlew test` | 14개 테스트 통과 |
+| 테스트 | `cd backend; ./gradlew test` (DB 테스트는 로컬 DB 있을 때) | 모두 통과 (2026-12-04 기준 150개) |
 
 ## 환경 변수
 
@@ -196,10 +183,13 @@ cd frontend; npm install; npm run dev
 | | `DB_CONNECTION_TIMEOUT_MS` | 커넥션 대기 시간, 기본 3000 |
 | | `SERVER_PORT`, `LOG_LEVEL`, `CORS_ALLOWED_ORIGINS` | 서버 포트, 로그 레벨, CORS 허용 Origin(쉼표 구분) |
 | | `SWAGGER_ENABLED`, `HEALTH_EXPOSE_DETAILS` | 배포 환경에서는 `false`: Swagger 화면 끄기, Health 응답의 프로필·오류 상세 숨기기 |
-| | `KAKAO_REST_API_KEY`, `TMAP_APP_KEY`, `ODSAY_API_KEY`, `DATA_GO_KR_SERVICE_KEY` | 외부 API 키. 지금은 Phase 0 검증 스크립트만 사용 |
-| | `TRANSIT_PROVIDER` | **미연결.** Phase 0 결과로 정하고 2단계에서 사용 |
+| | `KAKAO_REST_API_KEY` | 카카오 경로·장소 검색 (없으면 추정 모드로만) |
+| | `TMAP_APP_KEY`, `ODSAY_API_KEY`, `DATA_GO_KR_SERVICE_KEY` | 파이프라인·검증 스크립트용 |
+| | `GMS_API_KEY` | 직접 입력 목적의 LLM 해석 (없으면 사전만) |
+| | `TRANSIT_PROVIDER` | `kakao`(기본) 또는 `estimate`(외부 경로 호출 없이 지하철 그래프 추정) |
+| | `RATE_LIMIT_RECOMMEND_PER_HOUR`, `FORWARD_HEADERS_STRATEGY` | IP 당 시간당 추천 횟수(기본 8), 프록시 뒤 실제 IP 읽기(기본 native) |
 | `frontend/.env.local` | `VITE_API_BASE_URL`, `VITE_API_TIMEOUT_MS` | 백엔드 주소, 요청 타임아웃 |
-| | `VITE_KAKAO_MAP_APP_KEY` | **미연결.** 비어 있으면 화면에 "미연결" 표시 |
+| | `VITE_KAKAO_MAP_APP_KEY` | 카카오맵·공유용 JavaScript 키. 비어 있으면 지도 자리에 "미연결" 표시 |
 
 백엔드는 OS 환경 변수가 `backend/.env`보다 우선한다. 프로필은 `.env`가 아니라 실행 인자로 고른다.
 `backend/.env`는 실행 위치가 `backend/`이든 프로젝트 루트(IDE 기본)이든 읽힌다.
@@ -226,7 +216,7 @@ python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스�
 - 역간 시간은 열차 탑승 시간만이다(대기 시간 없음). 후보 축소용 추정치이며 화면에 보여주지 않는다(명세서 8.3).
 
 - 입력: `data/raw/api/route_stations_*.json`(경유역 API 캐시), `data/raw/*도시철도역사정보*.xlsx`, `pipeline/subway/corrections.json`(노선 대응·별칭·지선/순환·구간 연결·공유 선로·좌표 보충)
-- 좌표가 없는 역은 `python -m pipeline.subway.supplement_coords`로 Kakao 검색 결과를 보정표에 채운 뒤 다시 빌드한다.
+- 좌표가 없거나 틀린 역은 `python -m pipeline.subway.supplement_coords`로 OpenStreetMap(ODbL) 역 좌표를 보정표에 채운 뒤 다시 빌드한다 (키 필요 없음).
 
 ## 역 주변 상가 지표와 DB 적재 (명세서 1단계 C4·C5, 범위 수도권 D-34)
 
@@ -277,13 +267,10 @@ curl.exe -s http://localhost:8080/api/prototype/purposes       # SOCIAL_GENERAL 
 3. (선택) 스스로 입력하고 싶은 사람에게는 **직접 입력하고 싶은 사람에게 링크 보내기**의 공유 링크를 보냅니다. 링크로 들어온 사람은 **참여하기**로 본인 정보를 넣고, 본인만 고칠 수 있으며, 결과에서 후보에 투표할 수 있습니다. `localhost` 링크는 같은 PC 테스트용이며, 다른 기기에서 열려면 접근 가능한 서비스 주소가 필요합니다.
 4. 출발지가 있는 참여자가 두 명 이상이면 주최자가 **추천 받기**를 누릅니다. 카카오 실제 경로로 추천하려면 백엔드에 `KAKAO_REST_API_KEY`를 설정합니다.
 5. 결과 카드에서 링크로 참여한 사람은 **여기 좋아요**로 투표하고(한 사람 한 곳), 주최자는 **이곳으로 확정**으로 만날 곳을 정합니다. 확정한 곳은 결과 맨 위에 모두에게 보입니다. 다른 사람의 표는 새로고침하면 보입니다.
-6. **지도·경로 보기**에서는 본인 경로 구간만 지도에 보이고, 다른 사람의 이동은 이동시간·환승 횟수까지만 보입니다. 참여 정보가 바뀌면 주최자가 다시 추천을 실행합니다.
+6. 결과 맨 위 지도에는 모든 참여자의 출발 표시("○○역 근처")와 경로가 보입니다. 다른 사람의 경로는 집 근처 도보를 빼고 탑승 구간만 보입니다(D-59). 참여 정보가 바뀌면 주최자가 다시 추천을 실행합니다.
 7. 결과와 확정한 곳은 **카카오톡으로 공유**할 수 있고, 카드·확정 안내의 **카카오맵 길찾기**로 각자 현재 위치에서 길을 찾습니다. 카카오톡 공유 링크가 열리려면 카카오 콘솔 [앱 > 제품 링크 관리 > 웹 도메인]에 서비스 주소(로컬은 `http://localhost:5173`)를 등록해야 합니다. 공유를 못 쓰면 휴대폰 공유 창이나 링크 복사로 대신합니다.
 8. 주최자는 카드의 **이 후보 빼고 다시**나 **다른 후보 보기**로 후보를 바꿔 받을 수 있습니다(다시 받을 때마다 경로 조회를 새로 씁니다). 표는 새 후보 기준으로 다시 모입니다.
 
 ## 다음 단계
 
-명세서 21.2 순서를 따른다.
-
-1. **Phase 0 — 기술 검증:** 카카오 대중교통 API 실제 호출(구간 정보·시각 지정·저장 약관), TMAP·ODsay 비교, 상가정보 적재, 지하철 그래프 데이터 확보 가능성, 공원·산책로 데이터 출처 조사
-2. **명세서 1단계 — 동작하는 기본 추천(외부 API 없음):** `transit.graph`에 지하철 그래프·다익스트라, 역 반경 점포 수 기반 임시 점수, 동기 추천 API, baseline 저장
+[docs/PROGRESS.md](docs/PROGRESS.md) 5절(다음 할 일)과 [전체 점검 결과](docs/evaluation/project-audit-2026-12-02.md)를 본다. 1단계 완료 기준은 실제 모임 10곳 이상의 선택 의향 평가(명세서 §22.9)다.

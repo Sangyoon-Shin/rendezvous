@@ -105,14 +105,14 @@
     {"line": "SH", "via": "GJ", "path": ["일산", "풍산", "백마", "곡산", "대곡", "능곡", "김포공항"], "verify": true}
   ],
 
-  "_supplement_doc": "좌표 파일에 없는 역의 좌표. 채운 출처를 함께 적는다.",
+  "_supplement_doc": "좌표 파일에 없거나 틀린 역의 좌표. OpenStreetMap(ODbL) 역 요소에서 채우고 출처(요소 id)를 적는다 (pipeline.subway.supplement_coords). 주소는 지역 범위 판정용 시·구까지만.",
   "supplement_coords": {
-    "GJ:양원": {"lat": 37.606606, "lon": 127.107946, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "양원역 경의중앙선", "place_name": "양원역 경의중앙선", "address": "서울특별시 중랑구 (Kakao 검색 결과 기준)"},
-    "GTXA:동탄": {"lat": 37.199756, "lon": 127.095494, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "동탄역 GTX-A", "place_name": "동탄역 GTX-A", "address": "경기도 화성시 (Kakao 검색 결과 기준)"},
-    "GTXA:운정중앙": {"lat": 37.716127, "lon": 126.728145, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "운정중앙역 GTX-A", "place_name": "운정중앙역 GTX-A", "address": "경기도 파주시 (Kakao 검색 결과 기준)"},
-    "GTXA:킨텍스": {"lat": 37.665243, "lon": 126.748257, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "킨텍스역 GTX-A", "place_name": "킨텍스역 GTX-A", "address": "경기도 고양시 (Kakao 검색 결과 기준)"},
-    "L4:이촌": {"lat": 37.522373, "lon": 126.97452, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "이촌역 4호선", "place_name": "이촌역 4호선", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)"},
-    "L5:마곡": {"lat": 37.560229, "lon": 126.824697, "source": "Kakao Local 키워드 검색 SW8 (2026-11-19)", "query": "마곡역 5호선", "place_name": "마곡역 5호선", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)", "address": "서울특별시 강서구 (Kakao 검색 결과 기준)"}
+    "GJ:양원": {"lat": 37.606582, "lon": 127.107935, "source": "OpenStreetMap node/355173626 (ODbL, 2026-12-04)", "osm_name": "양원", "osm_operator": "한국철도공사", "address": "서울특별시 중랑구"},
+    "GTXA:동탄": {"lat": 37.200359, "lon": 127.095576, "source": "OpenStreetMap node/5535381367 (ODbL, 2026-12-04)", "osm_name": "동탄", "osm_operator": "한국철도공사", "address": "경기도 화성시"},
+    "GTXA:운정중앙": {"lat": 37.716146, "lon": 126.728286, "source": "OpenStreetMap node/12237749725 (ODbL, 2026-12-04)", "osm_name": "운정중앙", "osm_operator": "지티엑스에이운영주식회사", "address": "경기도 파주시"},
+    "GTXA:킨텍스": {"lat": 37.665214, "lon": 126.748326, "source": "OpenStreetMap node/12455789580 (ODbL, 2026-12-04)", "osm_name": "킨텍스", "osm_operator": "지티엑스에이운영주식회사", "address": "경기도 고양시"},
+    "L4:이촌": {"lat": 37.522712, "lon": 126.973368, "source": "OpenStreetMap node/7238508817 (ODbL, 2026-12-04)", "osm_name": "이촌", "osm_operator": "서울교통공사", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)"},
+    "L5:마곡": {"lat": 37.560249, "lon": 126.824746, "source": "OpenStreetMap node/6039314027 (ODbL, 2026-12-04)", "osm_name": "마곡", "osm_operator": "서울교통공사", "address": "서울특별시 강서구", "override": true, "reason": "좌표 파일 값이 이웃 역과 같음(원천 오류)"}
   },
   "_address_prefix_doc": "역사정보 파일의 주소가 시·도 없이 동부터 시작하는 역에 앞부분을 붙인다 (지역 범위 판정용, 2026-11-20). 키는 노드 id, 값은 앞에 붙일 문자열.",
   "address_prefix": {

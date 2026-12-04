@@ -1,6 +1,6 @@
 # 지하철 그래프 품질 리포트
 
-- 그래프 버전: `20261120-134329`
+- 그래프 버전: `20261204-140920`
 - 입력: `route_stations_20251101.json`, `전체_도시철도역사정보_20260630.xlsx`, `corrections.json`
 - 파라미터: 환승 묶음 반경 300m, 환승 시간 5분 [가설]
 - 생성: `python -m pipeline.subway.build_graph` (명세서 v2.4 8.3)
@@ -124,7 +124,7 @@
 - GTXA:삼성 ↔ GTXA:서울 (9.6km)
 - GTXA:성남 ↔ GTXA:수서 (10.4km)
 - GTXA:구성 ↔ GTXA:성남 (10.7km)
-- GTXA:구성 ↔ GTXA:동탄 (11.1km)
+- GTXA:구성 ↔ GTXA:동탄 (11.0km)
 - AREX:디지털미디어시티 ↔ AREX:마곡나루 (6.3km)
 - AREX:영종 ↔ AREX:청라국제도시 (10.1km)
 - SBD:청계산입구 ↔ SBD:판교 (7.7km)

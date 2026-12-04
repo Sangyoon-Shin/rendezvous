@@ -39,7 +39,7 @@
 
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
-- 12-04 D-66 까지 커밋함. 다음 화면 작업: 역·상권 이름이 다를 때 설명(점검 C-10, "을지로4가" 카드에 "을지로3가역 일대").
+- 12-04 D-67 (상용 API 결과 제거·데이터 출처·공개 사본 스크립트) 작업 중 — 아래 "공개 포트폴리오 저장소". D-66 까지 커밋함. 다음 화면 작업: 역·상권 이름이 다를 때 설명(점검 C-10, "을지로4가" 카드에 "을지로3가역 일대").
 - **D-50 회식 = 넓은 식당 수 (행정안전부 일반음식점 인허가)** — 코드는 커밋됨(`fetch_restaurants.py`, `restaurant_size.py`, 적재·설명 문구). 남은 것:
   1. 원본 받기 `python -m pipeline.places.fetch_restaurants [seoul gyeonggi incheon]` (공공데이터포털 "행정안전부_식품_일반음식점 조회서비스" 활용 승인된 `DATA_GO_KR_SERVICE_KEY`, 약 2,950회, 504 가 잦아 끊기면 다시 실행하면 이어 받음). 11-27 기준 서울·인천 완료, 경기 진행 중 (원본은 `data/raw/localdata/`, git 제외)
   2. 업태 분포 확인 후 `python -m pipeline.places.restaurant_size` → `data/build/group_counts.json` (git 에 올림) → `load_stage1`
@@ -61,9 +61,9 @@
 
 ## 공개 포트폴리오 저장소
 
-- GitHub [qkrcjsdlr10/Meet-Point](https://github.com/qkrcjsdlr10/Meet-Point) (공개, 브랜치 `main`). 작업 저장소는 여전히 SSAFY GitLab `origin`.
-- **커밋 기록 없이** 2026-12-04 master(`60f936e`) 상태를 커밋 1개로 올림. 빼고 올린 것: `secrets.enc`, 출처 표시가 있던 시안 사진 `design-preview/ikseon.jpg`(사용자 선택). 공개 사본에서는 `setup.sh` 가 `secrets.enc` 가 없으면 `.env.example` 을 복사, README·PROGRESS·CLAUDE 의 키 안내를 그에 맞게 고침. 작성자는 GitHub noreply 주소.
-- 자동 동기화 없음. 갱신하려면 같은 방법(`git archive` → 위 두 파일 빼기·안내 고치기 → 비밀값·개인정보 검사 → 새 커밋)으로 다시 올린다. 로컬 사본: 작업 폴더 옆 `meetpoint-public/`.
+- GitHub [qkrcjsdlr10/Meet-Point](https://github.com/qkrcjsdlr10/Meet-Point) (브랜치 `main`). 작업 저장소는 여전히 SSAFY GitLab `origin`.
+- 공개 사본은 **`python3 tools/git/export_public.py ../meetpoint-public`** 로만 만든다 (D-67): 커밋 기록 없이 HEAD 상태, `secrets.enc`·시안 사진 제외, MIT LICENSE, `.gitignore`·커밋 검사에 `secrets.enc`, 끝에 비밀값·개인정보·카카오 표식 검사. 그다음 `meetpoint-public/` 에서 커밋(작성자 GitHub noreply)하고 push.
+- 12-04 첫 공개본(`b68f050`)에 카카오 좌표·경로 시간이 들어 있었다는 검토가 있어, D-67 로 고친 뒤 공개 커밋을 새로 만들어 덮어쓴다(사용자 확인 후).
 
 ## 6. 사용자·팀 확인이 필요한 것
 
@@ -81,7 +81,7 @@ bash scripts/setup.sh         # Windows 는 Git Bash 에서. 키 암호를 한 �
 
 `scripts/setup.sh` 가 하는 일 (여러 번 실행해도 됨):
 1. 커밋 전 비밀값 검사 훅 켜기 (`git config core.hooksPath .githooks`)
-2. **키**: `.env`·`backend/.env`·`frontend/.env.local` 이 없으면 `secrets.enc` 를 풂 (`bash scripts/secrets.sh unlock`, 암호 입력)
+2. **키**: `.env`·`backend/.env`·`frontend/.env.local` 이 없으면 `secrets.enc` 를 풂(`bash scripts/secrets.sh unlock`, 암호 입력). `secrets.enc` 가 없는 저장소(공개 사본)면 `.env.example` 을 복사 — 키 없이도 `TRANSIT_PROVIDER=estimate` 로 추정 추천 가능
 3. **DB**: `docker compose up -d db` (macOS 는 `brew install colima docker docker-compose` → `colima start`)
 4. **마이그레이션**: 백엔드를 `--migrate-only` 로 한 번 띄워 Flyway V1~V12 적용. 예전 번호로 만든 DB 면 `--reset-db` 로 다시 (모임·추천 기록 지워짐, D-61)
 5. **데이터**: `data/build/*.json`(git 에 있음) → `python -m pipeline.db.load_stage1`. 원천부터 다시 만들려면 [README 지하철 그래프·상가 지표 절](../README.md)
