@@ -3,7 +3,7 @@
 > **처음 보는 사람·다른 PC·AI 도구(Codex, Claude)는 이 문서부터 읽는다.** 지금의 목표, 어디까지 됐는지, 진행 중인 작업, 다음 할 일을 한 장으로 둔다.
 > 작업 단위가 끝날 때마다 이 문서를 고친다. 날짜별 자세한 기록은 [WORKLOG.md](WORKLOG.md), 결정 근거는 [stage1-decisions.md](stage1-decisions.md), 설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 수정 요구·개선 과정 전체는 [REVISION-HISTORY.md](REVISION-HISTORY.md).
 
-마지막 갱신: 2026-12-04
+마지막 갱신: 2026-12-09
 
 ---
 
@@ -39,6 +39,7 @@
 
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
+- **12-09 D-68 공개 사본 정리 (작업 저장소 미커밋)** — `export_public.py` 수정·문서 갱신. 교육과정 이름·실명 빼기 모두 GitHub 반영 끝(아래). 남은 것: 작업 저장소 커밋(`tools/git/export_public.py`, 문서).
 - 12-04 D-67 (상용 API 결과 제거·데이터 출처·공개 사본 스크립트) 작업 중 — 아래 "공개 포트폴리오 저장소". D-66 까지 커밋함. 다음 화면 작업: 역·상권 이름이 다를 때 설명(점검 C-10, "을지로4가" 카드에 "을지로3가역 일대").
 - **D-50 회식 = 넓은 식당 수 (행정안전부 일반음식점 인허가)** — 코드는 커밋됨(`fetch_restaurants.py`, `restaurant_size.py`, 적재·설명 문구). 남은 것:
   1. 원본 받기 `python -m pipeline.places.fetch_restaurants [seoul gyeonggi incheon]` (공공데이터포털 "행정안전부_식품_일반음식점 조회서비스" 활용 승인된 `DATA_GO_KR_SERVICE_KEY`, 약 2,950회, 504 가 잦아 끊기면 다시 실행하면 이어 받음). 11-27 기준 서울·인천 완료, 경기 진행 중 (원본은 `data/raw/localdata/`, git 제외)
@@ -63,7 +64,9 @@
 
 - GitHub [qkrcjsdlr10/Meet-Point](https://github.com/qkrcjsdlr10/Meet-Point) (브랜치 `main`). 작업 저장소는 여전히 SSAFY GitLab `origin`.
 - 공개 사본은 **`python3 tools/git/export_public.py ../meetpoint-public`** 로만 만든다 (D-67): 커밋 기록 없이 HEAD 상태, `secrets.enc`·시안 사진 제외, MIT LICENSE, `.gitignore`·커밋 검사에 `secrets.enc`, 끝에 비밀값·개인정보·카카오 표식 검사. 그다음 `meetpoint-public/` 에서 커밋(작성자 GitHub noreply)하고 push.
-- 12-04 첫 공개본(`b68f050`)에 카카오 좌표·경로 시간이 들어 있었다는 검토가 있어, D-67 로 고친 뒤 공개 커밋을 새로 만들어 덮어쓴다(사용자 확인 후).
+- 12-04 첫 공개본(`b68f050`)에 카카오 좌표·경로 시간이 들어 있었다는 검토가 있어 D-67 로 고쳤다.
+- 12-09: 이전 공개 커밋을 남기지 않으려고 저장소를 지우고 같은 이름으로 다시 만들었다(사용자 선택). 같은 날 실명도 빼려고 한 번 더 다시 만들었다. 지금 공개본은 커밋 1개 `f1b7ac7`(D-67·D-68 반영, LICENSE 저작권자 GitHub 아이디). 다음 공개부터는 사본을 다시 만들고 새 커밋을 얹어 push 한다.
+- 12-09 D-68: 공개 사본에서 교육과정 이름과 GMS 기본 주소를 뺀다(`strip_course_marks`, 검사에 이름 대소문자 무관 검사). 공개 사본에 쓰는 문서에는 그 이름을 적지 않는다(검사에 걸림).
 
 ## 6. 사용자·팀 확인이 필요한 것
 

@@ -7,6 +7,9 @@
 - 막는다: .gitignore 와 커밋 전 검사에 secrets.enc 추가, secrets.sh 의 "커밋" 안내를 "비공개 저장소에서만"으로
 - 더한다: LICENSE (MIT, 2026-12-04 사용자 선택)
 - 키 안내: README·CLAUDE.md 의 secrets.enc 안내를 공개 저장소용으로
+- 실명: LICENSE 저작권자는 GitHub 아이디로, 문서 속 "MIT LICENSE(저작권자 실명)"은 "MIT LICENSE"로 (사용자 선택 2026-12-09)
+- 교육과정 표식: GMS 를 이름 없이 "GMS (OpenAI 호환 API)"로, 기본 주소는 비우고 GMS_API_BASE_URL 로만 받는다
+  (사용자 선택 2026-12-09). 주소가 비면 LLM 을 부르지 않는다.
 
 실행:  python3 tools/git/export_public.py ../meetpoint-public
        대상 폴더에 .git 이 있으면 그대로 두고 파일만 바꾼다 (커밋·push 는 사람이 확인 후).
@@ -26,7 +29,7 @@ REMOVE = ["secrets.enc", "frontend/src/design-preview/ikseon.jpg",
           "tools/git/export_public.py"]   # 이 스크립트는 작업 저장소용 (검사 문자열 목록이 들어 있음)
 LICENSE = """MIT License
 
-Copyright (c) 2026 박천익
+Copyright (c) 2026 qkrcjsdlr10
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -51,11 +54,14 @@ Data in data/build/ is derived from Korean public data (data.go.kr) and
 OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0). See data/README.md for
 the source and terms of each file. This license covers the code only.
 """
+REAL_NAME = "박천익"   # 공개 사본에 남기지 않는 실명 (2026-12-09 사용자 선택)
 # 공개 사본에 남으면 안 되는 문자열 (이메일·작업 PC 이름·로컬 경로·내부 저장소·상용 API 표식).
-# GitHub 아이디(저장소 주소)와 LICENSE 저작권자 이름은 사용자가 공개하기로 한 것이라 넣지 않는다.
+# GitHub 아이디(저장소 주소)는 사용자가 공개하기로 한 것이라 넣지 않는다. 실명은 2026-12-09 부터 막는다.
 FORBIDDEN = ["@gmail.com", "@naver.com", "1000ik", "bagcheon", "/Users/", "lab.ssafy", "aicoreproject",
-             "Kakao Local 키워드 검색"]
+             "Kakao Local 키워드 검색", REAL_NAME]
 FORBIDDEN_ALLOWED_FILES: set[str] = set()
+# 대소문자 없이 찾는 표식 (교육과정 이름, 2026-12-09 사용자 선택)
+FORBIDDEN_CI = ["ssafy", "싸피"]
 
 
 def replace(path: Path, old: str, new: str) -> None:
@@ -112,6 +118,62 @@ def export(dst: Path) -> None:
             "공개 저장소에는 `secrets.enc` 가 없다. 키는 `.env.example` 을 복사해 직접 넣는다 (README \"빠른 시작\").")
     (dst / "LICENSE").write_text(LICENSE, encoding="utf-8")
 
+    strip_course_marks(dst)
+    strip_real_name(dst)
+
+
+def strip_real_name(dst: Path) -> None:
+    """문서 속 \"MIT LICENSE(저작권자 실명)\" 표기를 뺀다. LICENSE 는 위 상수가 이미 GitHub 아이디."""
+    pattern = re.compile(r"MIT LICENSE\((?:저작권자 )?" + REAL_NAME + r"\)")
+    for p in dst.rglob("*.md"):
+        if ".git" in p.parts:
+            continue
+        text = p.read_text(encoding="utf-8")
+        new = pattern.sub("MIT LICENSE", text)
+        if new != text:
+            p.write_text(new, encoding="utf-8")
+
+
+GMS_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"
+
+
+def strip_course_marks(dst: Path) -> None:
+    """교육과정 이름과 그 GMS 주소를 뺀다. 주소는 각자 GMS_API_BASE_URL 에 넣는다."""
+    gms = dst / "backend/src/main/java/com/example/meetpoint/purpose/GmsProperties.java"
+    replace(gms, " * SSAFY GMS (OpenAI 호환) 설정", " * GMS (OpenAI 호환 API) 설정")
+    replace(gms, f'        if (baseUrl == null || baseUrl.isBlank()) {{\n            baseUrl = "{GMS_URL}";\n        }}\n', "")
+    replace(gms, " * 키는 backend/.env 의 GMS_API_KEY 에서만 읽는다.\n",
+            " * 키는 backend/.env 의 GMS_API_KEY 에서만 읽는다. 주소(GMS_API_BASE_URL)가 비면 LLM 을 부르지 않는다.\n")
+    replace(gms, "return purposeEnabled && apiKey != null",
+            "return purposeEnabled && baseUrl != null && !baseUrl.isBlank() && apiKey != null")
+    test = dst / "backend/src/test/java/com/example/meetpoint/purpose/PurposeInterpreterTest.java"
+    replace(test, 'assertThat(new GmsProperties("k", null, null, 0, true, 200).configured()).isTrue();',
+            'assertThat(new GmsProperties("k", null, null, 0, true, 200).configured()).isFalse();   // 주소 없음\n'
+            '        assertThat(new GmsProperties("k", "https://llm.example/v1", null, 0, true, 200).configured()).isTrue();')
+
+    yml = dst / "backend/src/main/resources/application.yml"
+    replace(yml, "    # SSAFY GMS (OpenAI 호환).", "    # GMS (OpenAI 호환 API).")
+    replace(yml, "${GMS_API_BASE_URL:" + GMS_URL + "}", "${GMS_API_BASE_URL:}")
+
+    env = dst / "backend/.env.example"
+    replace(env, "# SSAFY GMS (AI 모델 API)", "# GMS (OpenAI 호환 AI 모델 API)")
+    replace(env, f"GMS_API_BASE_URL={GMS_URL}\n", "GMS_API_BASE_URL=\n")
+
+    probe = dst / "tools/phase0/gms_probe.py"
+    replace(probe, '"""Phase 0: SSAFY GMS(AI 모델 API) 연결 확인.', '"""Phase 0: GMS(OpenAI 호환 AI 모델 API) 연결 확인.')
+    replace(probe, "GMS_API_BASE_URL 이 비어 있으면 아래 '후보 주소'를 쓴다. 후보 주소는 공식 문서로 확인하지 못한 값이다.",
+            "GMS_API_BASE_URL 이 비어 있으면 호출하지 않는다.")
+    replace(probe, f'CANDIDATE_BASE = "{GMS_URL}"', 'CANDIDATE_BASE = ""')
+    replace(probe, "    if not key:\n", "    if not key or not base:\n")
+    replace(probe, "GMS_API_KEY 가 비어 있어 호출하지 않음", "GMS_API_KEY 또는 GMS_API_BASE_URL 이 비어 있어 호출하지 않음")
+
+    for rel in ["docs/phase0/results/gms.json", "docs/phase0/results/history/gms-20261118-162528.json"]:
+        replace(dst / rel, f'"baseUrl": "{GMS_URL}"', '"baseUrl": "(GMS_API_BASE_URL)"')
+    replace(dst / "docs/phase0/README.md", "| SSAFY GMS (AI 모델 API) 연결 |", "| GMS (OpenAI 호환 AI 모델 API) 연결 |")
+    replace(dst / "docs/tech-stack.md", "| SSAFY GMS (OpenAI 호환) |", "| GMS (OpenAI 호환 API) |")
+    replace(dst / "docs/WORKLOG.md", "다른 프로젝트(SSAFY vue_ws)", "다른 Vue 프로젝트")
+    replace(dst / "docs/PROGRESS.md", "작업 저장소는 여전히 SSAFY GitLab `origin`.", "작업 저장소는 별도 비공개 GitLab `origin`.")
+
 
 def scan(dst: Path) -> list[str]:
     """비밀값·개인정보·상용 API 표식 검사. 비밀값은 이 PC 의 .env 값으로 찾는다 (값은 출력하지 않음)."""
@@ -137,6 +199,10 @@ def scan(dst: Path) -> list[str]:
         problems += [f"{rel}: {k} 실제 값" for k, v in values.items() if v in text]
         if rel not in FORBIDDEN_ALLOWED_FILES:
             problems += [f"{rel}: '{w}'" for w in FORBIDDEN if w in text]
+            lower = text.lower()
+            problems += [f"{rel}: '{w}' (대소문자 무관)" for w in FORBIDDEN_CI if w in lower]
+        if any(w in rel.lower() for w in FORBIDDEN_CI):
+            problems.append(f"{rel}: 파일 이름에 교육과정 표식")
     return problems
 
 
