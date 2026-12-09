@@ -12,6 +12,13 @@
 
 ## 2026-12-09
 
+### `secrets.enc` 암호 바꾸기
+
+- **요청**: 클론한 PC 에서 키를 풀 때 쓰는 `secrets.enc` 암호를 바꾸고 싶다는 요청.
+- **한 것**: `bash scripts/secrets.sh lock` 으로 이 PC 의 `.env`·`backend/.env`·`frontend/.env.local` 을 새 암호로 다시 묶음. 처음 시도는 한글 입력 상태로 암호가 들어가 다시 묶음.
+- **확인**: `openssl enc -d ... -in secrets.enc | tar -tf -` 에 새 암호(영문 입력)를 넣어 세 파일 목록이 나옴.
+- **주의**: 예전 `secrets.enc` 는 git 이력에 남아 옛 암호로 풀 수 있다. 옛 암호가 새었을 걱정이 있으면 키 자체를 재발급한다.
+
 ### 공개 사본에서 교육과정 이름 빼기 (D-68)
 
 - **요청**: GitHub 공개 저장소(Meet-Point)에 교육과정 이름과 그 GMS 주소가 남아 있어 빼 달라는 요청. 공개 저장소의 내용만 점검한 결과 9개 파일 13줄(GMS 설정·주석, phase0 결과 JSON, 문서 3곳)에 있었고, API 키·비밀번호 실제 값은 없었다.

@@ -39,7 +39,7 @@
 
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
-- **12-09 D-68 공개 사본 정리 (작업 저장소 미커밋)** — `export_public.py` 수정·문서 갱신. 교육과정 이름·실명 빼기 모두 GitHub 반영 끝(아래). 남은 것: 작업 저장소 커밋(`tools/git/export_public.py`, 문서).
+- 12-09 D-68 공개 사본 정리 — 작업 저장소 커밋·GitLab push 끝(`6ccc064`). 같은 날 `secrets.enc` 암호를 바꿔 다시 묶음(새 PC 에서 `unlock` 할 때 새 암호).
 - 12-04 D-67 (상용 API 결과 제거·데이터 출처·공개 사본 스크립트) 작업 중 — 아래 "공개 포트폴리오 저장소". D-66 까지 커밋함. 다음 화면 작업: 역·상권 이름이 다를 때 설명(점검 C-10, "을지로4가" 카드에 "을지로3가역 일대").
 - **D-50 회식 = 넓은 식당 수 (행정안전부 일반음식점 인허가)** — 코드는 커밋됨(`fetch_restaurants.py`, `restaurant_size.py`, 적재·설명 문구). 남은 것:
   1. 원본 받기 `python -m pipeline.places.fetch_restaurants [seoul gyeonggi incheon]` (공공데이터포털 "행정안전부_식품_일반음식점 조회서비스" 활용 승인된 `DATA_GO_KR_SERVICE_KEY`, 약 2,950회, 504 가 잦아 끊기면 다시 실행하면 이어 받음). 11-27 기준 서울·인천 완료, 경기 진행 중 (원본은 `data/raw/localdata/`, git 제외)
