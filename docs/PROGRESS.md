@@ -1,7 +1,7 @@
 # 진행 현황 (PROGRESS)
 
 > **처음 보는 사람·다른 PC·AI 도구(Codex, Claude)는 이 문서부터 읽는다.** 지금의 목표, 어디까지 됐는지, 진행 중인 작업, 다음 할 일을 한 장으로 둔다.
-> 작업 단위가 끝날 때마다 이 문서를 고친다. 날짜별 자세한 기록은 [WORKLOG.md](WORKLOG.md), 결정 근거는 [stage1-decisions.md](stage1-decisions.md), 설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md).
+> 작업 단위가 끝날 때마다 이 문서를 고친다. 날짜별 자세한 기록은 [WORKLOG.md](WORKLOG.md), 결정 근거는 [stage1-decisions.md](stage1-decisions.md), 설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 수정 요구·개선 과정 전체는 [REVISION-HISTORY.md](REVISION-HISTORY.md).
 
 마지막 갱신: 2026-12-04
 

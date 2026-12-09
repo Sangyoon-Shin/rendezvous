@@ -1,7 +1,7 @@
 # 다시 요구한 요구사항의 해결 기록
 
 처음 요청이 충분히 해결되지 않아 **사용자가 다시 요구한 사항**만 모아, 무엇이 부족했고 어떻게 해결했는지 자세히 적는다.
-전체 요구사항 목록은 [REQUIREMENTS.md](REQUIREMENTS.md) 2부, 시스템 구조는 [ARCHITECTURE.md](ARCHITECTURE.md), 규칙 근거는 [결정 기록](stage1-decisions.md)을 본다.
+전체를 시간순으로 한 번에 보려면 [REVISION-HISTORY.md](REVISION-HISTORY.md). 전체 요구사항 목록은 [REQUIREMENTS.md](REQUIREMENTS.md) 2부, 시스템 구조는 [ARCHITECTURE.md](ARCHITECTURE.md), 규칙 근거는 [결정 기록](stage1-decisions.md)을 본다.
 
 - 마지막 갱신: 2026-12-04
 - 항목마다 같은 순서로 쓴다: **처음 요구 → 처음 처리 → 왜 부족했나 → 다시 요구 → 원인 조사 → 해결 → 검증 → 남은 한계**
