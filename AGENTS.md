@@ -5,6 +5,7 @@
 1. **[docs/PROGRESS.md](docs/PROGRESS.md)를 먼저 읽는다.** 목표, 단계별 현황, 진행 중인 작업(미커밋 포함), 다음 할 일이 있다.
 2. 진행 중인 작업이 있으면 그것부터 이어받는다. 자세한 경위는 [docs/WORKLOG.md](docs/WORKLOG.md) 맨 위 항목.
 3. 설계 판단은 [명세서 v2.5](docs/MeetPoint_spec_v2.5.md), 이미 정한 것은 [stage1-decisions.md](docs/stage1-decisions.md)(D-번호)를 따른다.
+4. **랑데부(SSAFY 최종 관통)로 이어서 개발한다.** 통합 방향과 확정 스택은 [docs/planning/](docs/planning/), 원칙은 [헌법](.specify/memory/constitution.md). 새 기능은 spec-kit(`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`)으로 `specs/NNN-기능명/` 에서 진행한다.
 
 ## 작업하면서
 
