@@ -10,8 +10,8 @@ export function stationLabel(name) {
 }
 
 /** 그 지점까지 길찾기 */
-export function directionsUrl(name, lat, lng) {
-  return `https://map.kakao.com/link/to/${encodeURIComponent(stationLabel(name))},${lat},${lng}`
+export function directionsUrl(name, lat, lng, isStation = true) {
+  return `https://map.kakao.com/link/to/${encodeURIComponent(isStation ? stationLabel(name) : name)},${lat},${lng}`
 }
 
 /** 좌표를 모를 때: 이름으로 검색 */

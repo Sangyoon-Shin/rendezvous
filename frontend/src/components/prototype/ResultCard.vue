@@ -46,6 +46,8 @@ const FIT_TONE = { GOOD: 'good', OK: 'accent', WEAK: 'warning' }
 const FIT_LABEL = { GOOD: '잘 맞음', OK: '무난', WEAK: '아쉬움' }
 const unverifiedText = (list) => (list || []).map((k) => UNVERIFIED_LABEL[k] || k).join('·')
 
+const walkCourse = computed(() => props.card.arrivalPoint?.walkCourse)
+const courseShape = { LOOP: '한 바퀴', OUT_AND_BACK: '왕복', ONE_WAY: '편도' }
 const fromLabel = computed(() => (props.card.arrivalPoint?.kind === 'AREA' ? '상권 중심에서' : '역에서'))
 const usesParkData = computed(() => (props.card.metrics || []).some((m) => m.code === 'facility.count.theme.walk'))
 const maxMinutes = computed(() => Math.max(...props.card.participants.map((p) => p.durationMinutes)))
@@ -134,7 +136,14 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
       </p>
     </section>
 
-    <div class="place">
+    <section v-if="walkCourse" class="place" aria-label="산책 코스">
+      <h4 class="place__title">모인 뒤 걷는 코스</h4>
+      <p>{{ courseShape[walkCourse.shape] }}<template v-if="walkCourse.distanceMeters">
+        · {{ walkCourse.distanceMeters / 1000 }}km</template><template v-if="walkCourse.minutes">
+        · 약 {{ walkCourse.minutes }}분</template><template v-else> · 소요시간 미확인</template></p>
+      <a :href="walkCourse.guideUrl" target="_blank" rel="noopener noreferrer">공식 코스 안내</a>
+    </section>
+    <div v-else class="place">
     <h4 class="place__title">장소 특징</h4>
 
     <section v-if="card.selectionBenefits.length" class="benefits" aria-label="이곳을 선택하면">
@@ -186,9 +195,9 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
     <div v-if="card.arrivalPoint" class="route-actions">
       <BaseButton class="route-button" :aria-label="card.displayName + ' 경로 보기'"
         @click="$emit('route')">경로 보기 <span aria-hidden="true">↗</span></BaseButton>
-      <a class="directions" :href="directionsUrl(card.displayName, card.arrivalPoint.lat, card.arrivalPoint.lng)"
+      <a class="directions" :href="directionsUrl(walkCourse?.meetingPoint ?? card.displayName, card.arrivalPoint.lat, card.arrivalPoint.lng, !walkCourse)"
          target="_blank" rel="noopener noreferrer"
-         :aria-label="stationLabel(card.displayName) + ' 카카오맵 길찾기 (새 창)'">카카오맵 길찾기</a>
+         :aria-label="(walkCourse?.meetingPoint ?? stationLabel(card.displayName)) + ' 카카오맵 길찾기 (새 창)'">카카오맵 길찾기</a>
       <BaseButton v-if="canExclude" variant="link" class="exclude" @click="$emit('exclude')">
         이 후보 빼고 다시
       </BaseButton>

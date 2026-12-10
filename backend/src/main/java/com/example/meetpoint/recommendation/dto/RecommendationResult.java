@@ -147,7 +147,11 @@ public record RecommendationResult(
      * @param walkFromStationMinutes AREA 일 때 역에서 상권 중심까지 도보 추정 (분)
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ArrivalPoint(double lat, double lng, String kind, boolean estimated, Double walkFromStationMinutes) {
+    public record ArrivalPoint(double lat, double lng, String kind, boolean estimated, Double walkFromStationMinutes,
+                               WalkCourse walkCourse) {
+        public ArrivalPoint(double lat, double lng, String kind, boolean estimated, Double walkFromStationMinutes) {
+            this(lat, lng, kind, estimated, walkFromStationMinutes, null);
+        }
 
         public ArrivalPoint(double lat, double lng, String kind, boolean estimated) {
             this(lat, lng, kind, estimated, null);
@@ -158,6 +162,11 @@ public record RecommendationResult(
                     ? new ArrivalPoint(a.destLat(), a.destLon(), "AREA", true, a.arrivalWalkMinutes())
                     : new ArrivalPoint(a.lat(), a.lon(), "STATION", false, null);
         }
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record WalkCourse(String name, String meetingPoint, Integer distanceMeters, Integer minutes,
+                             String shape, Boolean connectedPath, String guideUrl) {
     }
 
     /** "이곳을 선택하면" 이점 문구 (명세서 10.11). detail 은 근거 문장. */

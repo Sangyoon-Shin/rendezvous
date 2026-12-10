@@ -138,6 +138,23 @@ class SubwayGraphAndKakaoParseTest {
         assertThat(KakaoPlaceSearchClient.class.getDeclaredMethod("fits", Visit.class, String.class)).isNotNull();
     }
 
+    @Test
+    void transitStepsKeepLineAndEndpointsWithoutInventingMissingValues() throws Exception {
+        var route = parseRoute(200, mapper.readTree("""
+                {"routes":[{"properties":{"totalTime":1500},"steps":[
+                    {"properties":{"type":"WALKING","time":180,"stops":[{"name":"개인 위치"}]}},
+                    {"properties":{"type":"BUS","time":720,"vehicles":[{"name":"123"},{"name":"123"}],
+                         "stops":[{"name":"출발 정류장"},{"name":"중간 정류장"},{"name":"하차 정류장"}]}},
+                    {"properties":{"type":"SUBWAY","time":600,"vehicles":[{"name":"2호선"}]}}
+                ]}]}"""));
+        assertThat(route.legs().get(0).boardingStop()).isNull();
+        assertThat(route.legs().get(1).lineNames()).containsExactly("123");
+        assertThat(route.legs().get(1).boardingStop()).isEqualTo("출발 정류장");
+        assertThat(route.legs().get(1).alightingStop()).isEqualTo("하차 정류장");
+        assertThat(route.legs().get(2).lineNames()).containsExactly("2호선");
+        assertThat(route.legs().get(2).alightingStop()).isNull();
+    }
+
     private static TransitRouteClient.RouteResult parseRoute(int status, JsonNode body) throws Exception {
         Method m = KakaoTransitRouteClient.class.getDeclaredMethod("parse", int.class, JsonNode.class);
         m.setAccessible(true);

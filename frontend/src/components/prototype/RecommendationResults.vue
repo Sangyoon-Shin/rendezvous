@@ -104,7 +104,7 @@ function caveats(card) {
   const extra = card.travel.maxMinutes - shortestMax.value
   if (extra > 0) notes.push(`최장 이동시간이 가장 짧은 후보보다 ${extra}분 길어요.`)
   if (card.travel.estimated) notes.push('이동시간은 그래프 추정값이에요.')
-  if (!card.visitCandidates.length) notes.push('방문 후보 정보를 확인하지 못했어요.')
+  if (!card.arrivalPoint?.walkCourse && !card.visitCandidates.length) notes.push('방문 후보 정보를 확인하지 못했어요.')
   return notes
 }
 
@@ -155,7 +155,14 @@ async function showRoute(candidateId) {
           <ul class="comparison-items" :style="{ '--candidate-count': shown.length }">
             <li v-for="card in shown" :key="card.candidateAreaId">
               <h5>{{ card.displayName }}</h5>
-              <template v-if="section.key === 'benefit'">
+              <template v-if="card.arrivalPoint?.walkCourse && section.key === 'benefit'">
+                <p>{{ card.arrivalPoint.walkCourse.meetingPoint }}에서 만나기</p>
+              </template>
+              <template v-else-if="card.arrivalPoint?.walkCourse && section.key === 'evidence'">
+                <p v-if="card.arrivalPoint.walkCourse.minutes">산책 약 {{ card.arrivalPoint.walkCourse.minutes }}분</p>
+                <p v-else>산책 소요시간 미확인</p>
+              </template>
+              <template v-else-if="section.key === 'benefit'">
                 <p v-for="item in card.selectionBenefits" :key="item.code">{{ item.text }}</p>
                 <p v-if="!card.selectionBenefits.length">다른 후보와 구분되는 장점이 확인되지 않았어요.</p>
               </template>

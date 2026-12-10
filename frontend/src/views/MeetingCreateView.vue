@@ -12,6 +12,7 @@ import PurposePicker from '@/components/prototype/PurposePicker.vue'
 import CopyField from '@/components/base/CopyField.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
+import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 
 /** 모임 만들기 (명세서 3.1-1~2): 목적 고르기 → 공유 링크·주최자 링크 발급. 주최자 링크는 이때 한 번만 보여 준다. */
 const purposes = ref([])
@@ -38,10 +39,11 @@ async function submit() {
   loading.value = true
   error.value = null
   try {
-    const text = customText.value.trim()
-    const interpretation = text ? await interpretPurpose(text, purpose.value) : null
+    const selection = purpose.value
+    const fallback = selection === OTHER_PURPOSE ? OTHER_PURPOSE_FALLBACK : selection
+    const interpretation = selection === OTHER_PURPOSE ? await interpretPurpose(customText.value.trim(), fallback) : null
     const r = await createMeeting({
-      subpurposeCode: interpretation?.purpose ?? purpose.value,
+      subpurposeCode: interpretation?.purpose ?? fallback,
       title: title.value.trim() || null,
       customPurpose: interpretation && {
         themeCode: interpretation.themeCode,
@@ -73,22 +75,7 @@ function sourceTag(source) {
   <BasePanel v-if="!created" as="form" padding="lg" @submit.prevent="submit">
     <fieldset class="plain">
       <legend>모임 목적</legend>
-      <PurposePicker v-model="purpose" :purposes="purposes" />
-      <FormField
-        class="custom-purpose"
-        label="직접 입력 (선택)"
-        for="meeting-custom-purpose"
-        hint="입력하면 위 선택보다 먼저 봐요. 글은 목적을 알아내는 데만 쓰고, 모임에는 해석 결과만 저장해요. 사전에 없는 말은 AI가 해석해요."
-      >
-        <input
-          id="meeting-custom-purpose"
-          v-model="customText"
-          type="text"
-          maxlength="40"
-          autocomplete="off"
-          placeholder="예: 삼겹살, 회식, 조용한 와인바, 소개팅"
-        />
-      </FormField>
+      <PurposePicker v-model="purpose" v-model:custom-text="customText" :purposes="purposes" />
     </fieldset>
     <FormField label="모임 이름 (선택)" for="meeting-title">
       <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="예: 금요일 저녁" />
@@ -118,9 +105,6 @@ function sourceTag(source) {
 </template>
 
 <style scoped>
-.custom-purpose {
-  margin-top: var(--space-3);
-}
 .interpretation {
   margin: 0 0 var(--space-3);
   font-size: var(--font-sm);

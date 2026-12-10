@@ -1,5 +1,7 @@
 package com.example.meetpoint.meeting;
 
+import com.example.meetpoint.recommendation.WalkCourses;
+
 import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.area.StationDataRepository;
 import com.example.meetpoint.common.exception.BusinessException;
@@ -502,7 +504,8 @@ public class MeetingService {
         String myVote = me == null ? null : votes.stream().filter(v -> v.participantId() == me)
                 .map(MeetingRepository.Vote::stationGroupId).findFirst().orElse(null);
         ConfirmedView confirmed = repo.confirmation(meetingId).map(c -> new ConfirmedView(c.stationGroupId(),
-                c.stationName(), c.confirmedAt(), Objects.equals(c.recommendationId(), latest))).orElse(null);
+                c.stationName(), c.confirmedAt(), Objects.equals(c.recommendationId(), latest),
+                WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName()))).orElse(null);
         return new Decision(latest, tallies, myVote, confirmed);
     }
 

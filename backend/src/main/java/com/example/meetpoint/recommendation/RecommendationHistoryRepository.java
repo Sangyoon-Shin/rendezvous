@@ -214,9 +214,13 @@ public class RecommendationHistoryRepository {
             double score = rs.getDouble(4);
             Double scoreA = rs.wasNull() ? null : score;   // wasNull 은 바로 앞에 읽은 열 기준
             String codes = rs.getString(5);
-            return new StoredCandidate(rs.getString(1), StationDataRepository.displayName(rs.getString(2)),
-                    rank, scoreA, codes == null || codes.isEmpty() ? List.of() : List.of(codes.split(",")),
-                    rs.getString(6));
+            List<String> benefits = codes == null || codes.isEmpty() ? List.of() : List.of(codes.split(","));
+            String stationId = rs.getString(1);
+            String name = StationDataRepository.displayName(rs.getString(2));
+            if (benefits.contains(WalkCourses.EVIDENCE_CODE)) {
+                name = WalkCourses.meetingPoint(stationId, name);
+            }
+            return new StoredCandidate(stationId, name, rank, scoreA, benefits, rs.getString(6));
         }, id));
         StoredRecommendation r = rows.get(0);
         return Optional.of(new StoredRecommendation(r.id(), r.method(), r.status(), r.stage(), r.errorCode(),

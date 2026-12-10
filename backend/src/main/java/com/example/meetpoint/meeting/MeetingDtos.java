@@ -158,7 +158,8 @@ public final class MeetingDtos {
      * @param fromLatestRecommendation  가장 최근 추천의 후보인지 (다시 추천받은 뒤면 false — 화면에서 "이전 추천에서 확정" 표시)
      */
     public record ConfirmedView(String stationGroupId, String stationName, Instant confirmedAt,
-                                boolean fromLatestRecommendation) {
+                                boolean fromLatestRecommendation,
+                                com.example.meetpoint.recommendation.dto.RecommendationResult.ArrivalPoint arrivalPoint) {
     }
 
     /** 모임 생성 응답: 토큰은 이때 한 번만 준다 (DB 에는 해시만). */

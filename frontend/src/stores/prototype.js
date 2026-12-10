@@ -7,6 +7,7 @@ import {
   startRecommendationJob,
 } from '@/api/prototypeApi'
 import { runRecommendationJob } from '@/api/recommendationJob'
+import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 
 // 진행 중인 조회를 멈추기 위한 표시 (새 요청이 오면 이전 조회를 그만둔다)
 let currentToken = { cancelled: false }
@@ -114,6 +115,9 @@ export const usePrototypeStore = defineStore('prototype', {
     /** 화면에서 바로 알려 줄 입력 문제. 비어 있으면 요청할 수 있다. */
     problems(state) {
       const out = []
+      if (state.purpose === OTHER_PURPOSE && !state.customPurposeText.trim()) {
+        out.push('기타 모임 목적을 입력해 주세요.')
+      }
       const names = new Set()
       state.participants.forEach((p, i) => {
         const label = p.nickname?.trim() || `${i + 1}번째 참여자`
@@ -158,7 +162,7 @@ export const usePrototypeStore = defineStore('prototype', {
     },
     persist() {
       saveDraft({
-        purpose: this.purpose,
+        purpose: this.purpose === OTHER_PURPOSE ? null : this.purpose,
         participants: this.participants.map((p) => ({ ...p, origin: draftOrigin(p.origin) })),
       })
     },
@@ -203,6 +207,7 @@ export const usePrototypeStore = defineStore('prototype', {
       return this.recommend(false, true)
     },
     async recommend(compare = false, keepExcluded = false) {
+      if (this.problems.length) return
       if (!keepExcluded || compare) this.excluded = []
       this.persist()
       currentToken.cancelled = true
@@ -217,13 +222,15 @@ export const usePrototypeStore = defineStore('prototype', {
       this.progress = []
       this.interpretation = null
       try {
-        const text = this.customPurposeText.trim()
-        // 직접 입력이 있으면 먼저 해석하고, 추천 요청에는 해석 결과(목적·업종·검색어)만 보낸다
-        const interpretation = text ? await interpretPurpose(text, this.purpose) : null
+        const selection = this.purpose
+        const custom = selection === OTHER_PURPOSE
+        const purpose = custom ? OTHER_PURPOSE_FALLBACK : selection
+        // 기타를 선택했을 때만 해석하고 추천에는 해석 결과를 보낸다.
+        const interpretation = custom ? await interpretPurpose(this.customPurposeText.trim(), purpose) : null
         if (token.cancelled) return
         this.interpretation = interpretation
         const request = {
-          subpurposeCode: interpretation?.purpose ?? this.purpose,
+          subpurposeCode: interpretation?.purpose ?? purpose,
           ...(interpretation && {
             customPurpose: {
               themeCode: interpretation.themeCode,

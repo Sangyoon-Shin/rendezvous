@@ -88,8 +88,23 @@ public class KakaoTransitRouteClient implements TransitRouteClient {
             if (mode == Mode.WALKING) {
                 walkSeconds += time.asDouble(0);
             }
-            legs.add(new RouteLeg(mode, time.isIntegralNumber() && time.asInt() >= 0 ? time.asInt() : null,
-                    routePoints(step.path("path").path("points"))));
+            Integer duration = time.isIntegralNumber() && time.asInt() >= 0 ? time.asInt() : null;
+            List<RoutePoint> points = routePoints(step.path("path").path("points"));
+            if (mode == Mode.BUS || mode == Mode.SUBWAY) {
+                List<String> lines = new ArrayList<>();
+                for (JsonNode vehicle : p.path("vehicles")) {
+                    String name = nameOf(vehicle);
+                    if (name != null && !lines.contains(name)) {
+                        lines.add(name);
+                    }
+                }
+                JsonNode stops = p.path("stops");
+                legs.add(new RouteLeg(mode, duration, points, lines,
+                        stops.size() >= 2 ? nameOf(stops.path(0)) : null,
+                        stops.size() >= 2 ? nameOf(stops.path(stops.size() - 1)) : null));
+            } else {
+                legs.add(new RouteLeg(mode, duration, points));
+            }
         }
         JsonNode props = best.path("properties");
         Mode routeMode = mode(props.path("type"));
@@ -98,6 +113,11 @@ public class KakaoTransitRouteClient implements TransitRouteClient {
         }
         return new RouteResult(Status.OK, (int) Math.round(props.path("totalTime").asDouble() / 60),
                 props.path("transfers").asInt(0), (int) Math.round(walkSeconds / 60), null, legs);
+    }
+
+    private static String nameOf(JsonNode node) {
+        JsonNode name = node.path("name");
+        return name.isString() && !name.asString().isBlank() ? name.asString().strip() : null;
     }
 
     private static Mode mode(JsonNode field) {

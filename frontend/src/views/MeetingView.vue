@@ -26,12 +26,13 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
-import ChoiceCards from '@/components/base/ChoiceCards.vue'
 import CopyField from '@/components/base/CopyField.vue'
 import ShareButton from '@/components/base/ShareButton.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
+import PurposePicker from '@/components/prototype/PurposePicker.vue'
+import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 import RecommendationProgress from '@/components/prototype/RecommendationProgress.vue'
 import RecommendationResults from '@/components/prototype/RecommendationResults.vue'
 
@@ -263,17 +264,18 @@ async function startRecommendation(keepExcluded) {
     await load()
 }
 
-// 모임 목적 바꾸기 (주최자, R-39). 직접 입력 원문은 서버에 보내지 않고 해석 결과만 보낸다 (D-40)
+// 모임 목적 바꾸기 (주최자, R-39). 모임에는 직접 입력의 해석 결과만 저장한다 (D-40).
 const purposeEditing = ref(false)
 const purposes = ref([])
-const purposeForm = ref({ purpose: 'DINING_MEAL', text: '', dropCustom: false })
+const purposeForm = ref({ purpose: 'DINING_MEAL', text: '' })
 
 async function startPurposeEdit() {
-  purposeForm.value = { purpose: meeting.value.subpurposeCode, text: '', dropCustom: false }
+  const m = meeting.value
+  purposeForm.value = { purpose: m.customPurpose ? OTHER_PURPOSE : m.subpurposeCode, text: '' }
   purposeEditing.value = true
   if (!purposes.value.length) {
     try {
-      purposes.value = (await fetchPurposes()).map((p) => ({ value: p.code, label: p.label }))
+      purposes.value = await fetchPurposes()
     } catch (e) {
       error.value = e
     }
@@ -283,17 +285,21 @@ async function startPurposeEdit() {
 const savePurpose = () =>
   act(async () => {
     const f = purposeForm.value
-    const text = f.text.trim()
     const current = meeting.value.customPurpose
     let subpurposeCode = f.purpose
     let customPurpose = null
-    if (text) {
-      const i = await interpretPurpose(text, f.purpose)
-      subpurposeCode = i.purpose ?? f.purpose
-      customPurpose = { themeCode: i.themeCode, keyword: i.keyword, source: i.source }
-    } else if (current && !f.dropCustom) {
-      // 비워 두면 지금 해석을 그대로 둔다
-      customPurpose = { themeCode: current.themeCode, keyword: current.keyword, source: current.source }
+    if (f.purpose === OTHER_PURPOSE) {
+      const text = f.text.trim()
+      if (text) {
+        const i = await interpretPurpose(text, OTHER_PURPOSE_FALLBACK)
+        subpurposeCode = i.purpose ?? OTHER_PURPOSE_FALLBACK
+        customPurpose = { themeCode: i.themeCode, keyword: i.keyword, source: i.source }
+      } else if (current) {
+        subpurposeCode = meeting.value.subpurposeCode
+        customPurpose = { themeCode: current.themeCode, keyword: current.keyword, source: current.source }
+      } else {
+        return
+      }
     }
     meeting.value = await updateMeeting(share, tokens.value.hostToken, { subpurposeCode, customPurpose })
     purposeEditing.value = false
@@ -368,7 +374,7 @@ const meetingName = computed(() => meeting.value?.title || `${meeting.value?.pur
 const inviteText = computed(() => `[${meetingName.value}] 출발지와 이동 조건을 입력해 주세요. 모두 편하게 만날 곳을 찾아 드려요.`)
 const resultShareText = computed(() => {
   if (confirmed.value) {
-    return `[${meetingName.value}] 만날 곳은 ${stationLabel(confirmed.value.stationName)}으로 정했어요. 길찾기와 각자 이동시간은 링크에서 볼 수 있어요.`
+    return `[${meetingName.value}] 만날 곳은 ${confirmed.value.arrivalPoint?.walkCourse ? confirmed.value.stationName : stationLabel(confirmed.value.stationName)}으로 정했어요. 길찾기와 각자 이동시간은 링크에서 볼 수 있어요.`
   }
   if (!cards.value.length) return ''
   return `[${meetingName.value}] 추천 후보: ${cards.value.map((c) => c.displayName).join(' · ')}. 마음에 드는 곳에 투표해 주세요.`
@@ -377,7 +383,8 @@ const resultShareText = computed(() => {
 const confirmedLink = computed(() => {
   const c = confirmed.value
   if (!c) return null
-  const card = cards.value.find((x) => x.candidateAreaId === c.stationGroupId && x.arrivalPoint)
+  if (c.arrivalPoint?.walkCourse) return directionsUrl(c.stationName, c.arrivalPoint.lat, c.arrivalPoint.lng, false)
+  const card = c.fromLatestRecommendation && cards.value.find((x) => x.candidateAreaId === c.stationGroupId && x.arrivalPoint)
   return card ? directionsUrl(c.stationName, card.arrivalPoint.lat, card.arrivalPoint.lng) : searchUrl(c.stationName)
 })
 
@@ -553,22 +560,9 @@ onBeforeUnmount(() => {
       <form v-if="purposeEditing" class="purpose-edit" aria-label="모임 목적 바꾸기" @submit.prevent="savePurpose">
         <fieldset>
           <legend>모임 목적</legend>
-          <ChoiceCards v-model="purposeForm.purpose" name="edit-purpose" :options="purposes" />
+          <PurposePicker v-model="purposeForm.purpose" v-model:custom-text="purposeForm.text" name="edit-purpose"
+            :purposes="purposes" :current-custom="meeting.customPurpose" />
         </fieldset>
-        <FormField
-          label="직접 입력 (선택)"
-          for="edit-custom-purpose"
-          :hint="meeting.customPurpose
-            ? `지금은 '${meeting.customPurpose.themeLabel || meeting.customPurpose.keyword}' 기준이에요. 비워 두면 그대로 둬요.`
-            : '입력하면 위 선택보다 먼저 봐요. 모임에는 해석 결과만 저장해요.'"
-        >
-          <input id="edit-custom-purpose" v-model="purposeForm.text" type="text" maxlength="40" autocomplete="off"
-                 placeholder="예: 삼겹살, 코인노래방, 조용한 와인바, 방탈출" />
-        </FormField>
-        <label v-if="meeting.customPurpose && !purposeForm.text.trim()" class="consent">
-          <input v-model="purposeForm.dropCustom" type="checkbox" />
-          <span>직접 입력 기준 빼고 고른 목적만 쓰기</span>
-        </label>
         <div class="row">
           <BaseButton type="submit" variant="primary" :disabled="busy">{{ busy ? '저장 중…' : '목적 저장' }}</BaseButton>
           <BaseButton variant="ghost" :disabled="busy" @click="purposeEditing = false">취소</BaseButton>
@@ -594,7 +588,7 @@ onBeforeUnmount(() => {
         :title="`만날 곳: ${confirmed.stationName}${confirmed.fromLatestRecommendation ? '' : ' (이전 추천에서 확정)'}`">
         주최자가 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
         <a :href="confirmedLink" target="_blank" rel="noopener noreferrer" class="confirmed-link"
-           :aria-label="stationLabel(confirmed.stationName) + ' 카카오맵 길찾기 (새 창)'">카카오맵에서 길찾기</a>
+           :aria-label="(confirmed.arrivalPoint?.walkCourse ? confirmed.stationName : stationLabel(confirmed.stationName)) + ' 카카오맵 길찾기 (새 창)'">카카오맵에서 길찾기</a>
       </BaseAlert>
       <p v-if="isHost && excluded.length" class="muted small plain">
         뺀 후보: {{ excluded.map((x) => x.name).join(', ') }}

@@ -1,5 +1,6 @@
 package com.example.meetpoint.meeting;
 
+import com.example.meetpoint.recommendation.WalkCourses;
 import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.CustomPurpose;
 
 import com.example.meetpoint.common.exception.BusinessException;
@@ -316,10 +317,12 @@ public class MeetingRepository {
      * 결과 카드는 추천이 끝날 때 recommendation_candidate 에 display_rank 와 함께 기록된다 (D-28).
      */
     public Optional<String> displayedCandidateName(String recommendationId, String stationGroupId) {
-        return jdbc().queryForList("""
-                SELECT g.name FROM recommendation_candidate c JOIN station_group g ON g.id = c.station_group_id
+        return jdbc().query("""
+                SELECT g.name, ? = ANY(c.benefit_codes) AS walk_course
+                FROM recommendation_candidate c JOIN station_group g ON g.id = c.station_group_id
                 WHERE c.recommendation_id = ? AND c.station_group_id = ? AND c.display_rank IS NOT NULL""",
-                String.class, recommendationId, stationGroupId).stream().findFirst();
+                (rs, row) -> rs.getBoolean("walk_course") ? WalkCourses.meetingPoint(stationGroupId, rs.getString("name"))
+                        : rs.getString("name"), WalkCourses.EVIDENCE_CODE, recommendationId, stationGroupId).stream().findFirst();
     }
 
     /** 참여자의 표를 넣거나 다른 후보로 바꾼다. */

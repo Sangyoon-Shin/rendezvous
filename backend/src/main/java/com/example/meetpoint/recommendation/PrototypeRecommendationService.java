@@ -210,6 +210,7 @@ public class PrototypeRecommendationService {
         boolean estimated = routeClient == null;
         PurposeFit fit = fit(request);
         Subpurpose purpose = fit.base();
+        boolean walk = !midpoint && fit.theme() != null && "walk".equals(fit.theme().code());
         RecommendationResult.CustomPurposeView custom = customView(request, fit);
         List<Participant> ps = request.participants();
         int n = ps.size();
@@ -243,11 +244,13 @@ public class PrototypeRecommendationService {
             candidates = List.copyOf(data.all());
         }
         Set<String> excludedIds = Set.copyOf(request.excluded());
-        for (StationArea a : candidates) {
-            if (!midpoint && (!data.inRegion(a) || !a.hasMetrics() || !fit.meets(a)
-                    || excludedIds.contains(a.id()))) {   // D-57: 사용자가 뺀 후보
+        for (StationArea station : candidates) {
+            WalkCourses.Entry course = walk ? WalkCourses.entry(station.id()) : null;
+            if (!midpoint && (!data.inRegion(station) || excludedIds.contains(station.id())
+                    || (walk ? course == null : !station.hasMetrics() || !fit.meets(station)))) {
                 continue;
             }
+            StationArea a = course == null ? station : course.destination(station);
             double[] est = new double[n];
             int[] transfers = new int[n];
             boolean reachable = true;
@@ -281,7 +284,7 @@ public class PrototypeRecommendationService {
                 est[i] = Double.isInfinite(best) ? Double.NaN : best;
             }
             if (reachable) {
-                estimates.add(new Estimated(a, est, fit.activity(a)));
+                estimates.add(new Estimated(a, est, course == null ? fit.activity(a) : WalkCourses.score(course.course())));
                 estimatedTransfers.put(a.id(), transfers);
             }
         }
@@ -291,9 +294,14 @@ public class PrototypeRecommendationService {
         } else {
             // 목적 위주 축소 + 가까운 순 후보 추가 (D-38, 호출 예산 안)
             int[] sizes = RecommendationRules.shortlistSizes(n, props.routeBudget());
-            List<Estimated> byPurpose = RecommendationRules.shortlist(estimates, limits, sizes[0]);
-            shortlist = new ArrayList<>(byPurpose);
-            shortlist.addAll(RecommendationRules.shortlistNearby(estimates, limits, sizes[1], byPurpose));
+            if (walk) {
+                shortlist = estimates.stream().sorted(Comparator.comparingDouble(Estimated::maxEstimate)
+                        .thenComparing(e -> e.area().id())).limit(sizes[0] + sizes[1]).toList();
+            } else {
+                List<Estimated> byPurpose = RecommendationRules.shortlist(estimates, limits, sizes[0]);
+                shortlist = new ArrayList<>(byPurpose);
+                shortlist.addAll(RecommendationRules.shortlistNearby(estimates, limits, sizes[1], byPurpose));
+            }
         }
 
         // 3. 실제 경로
@@ -341,7 +349,7 @@ public class PrototypeRecommendationService {
             if (midpoint || blocked.isEmpty()) {
                 finalScores.put(e.area().id(), e.activity());
                 passed.add(new Passed<>(e.area(), e.activity(), max, rs));
-                if (!midpoint) {
+                if (!midpoint && !walk) {
                     double nearbyScore = RecommendationRules.fairRank(e.activity(), max - minMinutes(rs));
                     nearbyPassed.add(new Passed<>(e.area(), nearbyScore, max, rs));
                 }
@@ -375,8 +383,8 @@ public class PrototypeRecommendationService {
         boolean partial = warnings.stream().anyMatch(w -> w.candidateAreaId() != null);
 
         // 4. 순위: 큰 번화가 보기(목적 적합도 우선)와 가까운 곳 보기 (D-38)
-        List<Passed<Trip[]>> ranked = midpoint ? passed : RecommendationRules.rank(passed);
-        List<Passed<Trip[]>> nearbyRanked = midpoint ? List.of() : RecommendationRules.rankNearby(nearbyPassed);
+        List<Passed<Trip[]>> ranked = midpoint ? passed : walk ? WalkCourses.rank(passed) : RecommendationRules.rank(passed);
+        List<Passed<Trip[]>> nearbyRanked = midpoint || walk ? List.of() : RecommendationRules.rankNearby(nearbyPassed);
         if (ranked.isEmpty()) {
             progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of(), List.of()));
             // 명세서 14장: 완전한 후보(모든 참여자 경로 확인)가 0개면 FAILED. 제한 때문에 없는 것은 DONE + 안내
@@ -388,6 +396,23 @@ public class PrototypeRecommendationService {
                     : noCandidate(ps, complete);
             return withCustom(result(status, purpose, data, List.of(), null, none, warnings, estimated, calls.get(), 0,
                     midpointInfo), custom);
+        }
+
+        if (walk) {
+            progress.stage(RecommendationProgress.Stage.PLACES);
+            List<Card> cards = new ArrayList<>();
+            List<BenefitEvaluator.Result> evidence = new ArrayList<>();
+            for (Passed<Trip[]> p : ranked) {
+                var course = WalkCourses.entry(p.area().id()).course();
+                var reason = new RecommendationResult.Benefit(WalkCourses.EVIDENCE_CODE, course.name(),
+                        course.meetingPoint(), null, List.of());
+                evidence.add(new BenefitEvaluator.Result(List.of(reason), List.of(), List.of()));
+                cards.add(card(cards.size() + 1, p, ps, origins, fit, List.of(), List.of(), estimated, course));
+            }
+            progress.candidates(outcomes(shortlist, excluded, finalScores, ranked, evidence, List.of()));
+            return withCustom(result(partial ? "PARTIAL" : "DONE", purpose, data, cards,
+                    "모두의 이동 제한을 지킨 코스 중, 최장 이동시간이 가장 짧은 곳과 15분 이내인 곳을 산책 코스 점수로 정렬했어요.",
+                    null, warnings, estimated, calls.get(), 0, null, null), custom);
         }
 
         // 5. 방문 후보와 이점 문구
@@ -485,7 +510,7 @@ public class PrototypeRecommendationService {
             for (String missing : benefits.get(c).missing()) {
                 log.debug("Benefit {} dropped for {}: no evidence place", missing, p.area().id());
             }
-            cards.add(card(c + 1, p, ps, origins, fit, benefits.get(c).benefits(), visits, estimated)
+            cards.add(card(c + 1, p, ps, origins, fit, benefits.get(c).benefits(), visits, estimated, null)
                     .withPurposeFit(PurposeFitExplainer.explain(p.area(), fit, p.rank(), keywordPlaces.size(),
                             fitRanks)));
         }
@@ -588,8 +613,9 @@ public class PrototypeRecommendationService {
             Trip[] rs = new Trip[origins.size()];
             for (int i = 0; i < rs.length; i++) {
                 boolean walkOnly = origins.get(i).walkTo(e.area()) <= Origins.WALK_ONLY_MINUTES;
-                List<RouteLeg> legs = walkOnly ? List.of() : List.of(new RouteLeg(Mode.SUBWAY, null, List.of()));
                 int minutes = (int) Math.round(walkOnly ? origins.get(i).walkTo(e.area()) : e.estimates()[i]);
+                List<RouteLeg> legs = walkOnly ? List.of(new RouteLeg(Mode.WALKING, minutes * 60, List.of()))
+                        : List.of(new RouteLeg(Mode.SUBWAY, null, List.of()));
                 RouteResult r = new RouteResult(TransitRouteClient.Status.OK, minutes,
                         walkOnly ? 0 : transfers.get(e.area().id())[i], null, null, legs);
                 rs[i] = new Trip(r, walkOnly ? new Origins.Walk(minutes, Origins.WalkQuality.ESTIMATED)
@@ -805,7 +831,8 @@ public class PrototypeRecommendationService {
     private static Card card(int rank, Passed<Trip[]> p, List<Participant> ps, List<Origins.Origin> origins,
                              PurposeFit fit,
                              List<RecommendationResult.Benefit> benefits,
-                             List<RecommendationResult.VisitCandidate> visits, boolean estimated) {
+                             List<RecommendationResult.VisitCandidate> visits, boolean estimated,
+                             RecommendationResult.WalkCourse course) {
         List<ParticipantTravel> travels = new ArrayList<>();
         int min = Integer.MAX_VALUE;
         int max = 0;
@@ -826,10 +853,12 @@ public class PrototypeRecommendationService {
         List<String> blocked = blockedBy(ps, p.payload());
         StationArea a = p.area();
         return new Card(a.id(), a.name(), a.lines(),
-                RecommendationResult.ArrivalPoint.of(a), rank, benefits,
+                course == null ? RecommendationResult.ArrivalPoint.of(a)
+                        : new RecommendationResult.ArrivalPoint(a.destLat(), a.destLon(), "WALK_COURSE", false, null, course),
+                rank, benefits,
                 new RecommendationResult.Travel(max, spread, note, blocked.isEmpty(), blocked, estimated),
-                visits, p.rank(), new RecommendationResult.Scores(fit.activity(a)),
-                fit.metrics(a), travels);
+                visits, p.rank(), new RecommendationResult.Scores(course == null ? fit.activity(a) : p.rank()),
+                course == null ? fit.metrics(a) : List.of(), travels);
     }
 
     /** 근거 장소를 먼저, 이어서 목적의 분류 구성대로 최대 5곳 (명세서 10.11: 근거 장소는 이 목록에 포함). */

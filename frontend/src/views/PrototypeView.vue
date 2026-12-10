@@ -103,22 +103,7 @@ async function submit(compare = false) {
   <BasePanel as="form" padding="lg" novalidate @submit.prevent="submit()">
     <fieldset>
       <legend>모임 목적</legend>
-      <PurposePicker v-model="store.purpose" :purposes="store.purposes" />
-      <FormField
-        class="custom-purpose"
-        label="직접 입력 (선택)"
-        for="custom-purpose"
-        hint="입력하면 위 선택보다 먼저 봐요. 글은 목적을 알아내는 데만 쓰고 저장하지 않아요. 사전에 없는 말은 AI가 해석해요."
-      >
-        <input
-          id="custom-purpose"
-          v-model="store.customPurposeText"
-          type="text"
-          maxlength="40"
-          autocomplete="off"
-          placeholder="예: 삼겹살, 회식, 조용한 와인바, 소개팅"
-        />
-      </FormField>
+      <PurposePicker v-model="store.purpose" v-model:custom-text="store.customPurposeText" :purposes="store.purposes" />
     </fieldset>
 
     <fieldset>
@@ -263,10 +248,6 @@ legend {
 }
 .privacy {
   margin: var(--space-2) 0 0;
-}
-.custom-purpose {
-  margin-top: var(--space-3);
-  max-width: 560px;
 }
 .interpretation {
   margin: 0;

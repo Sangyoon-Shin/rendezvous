@@ -55,8 +55,9 @@ const routes = computed(() => props.card.participants.map((participant, index) =
     : null
   // 공유 모임 FULL 은 origin 없이 경로 첫 지점에 이름표만 단다 (출발 좌표를 받지 않음)
   const origin = !props.sharedMeeting ? props.origins[participant.nickname] : partial ? near : null
-  const sameStation = (origin?.id && origin.id === props.card.candidateAreaId)
-    || (props.sharedMeeting && participant.durationMinutes === 0)
+  const sameStation = props.card.arrivalPoint?.kind === 'STATION'
+    && ((origin?.id && origin.id === props.card.candidateAreaId)
+      || (props.sharedMeeting && participant.durationMinutes === 0))
   return {
     ...participant,
     origin,
@@ -288,7 +289,7 @@ onBeforeUnmount(() => {
   <BasePanel class="route-panel" title="참여자별 이동 경로" aria-label="참여자별 이동 지도">
     <template #subtitle>
       <p class="muted route-note">도착 {{ arrivalLabel(card) }}</p>
-      <p v-if="arrivalNote(card)" class="muted route-note">{{ arrivalNote(card) }}</p>
+      <p v-if="!card.arrivalPoint.walkCourse && arrivalNote(card)" class="muted route-note">{{ arrivalNote(card) }}</p>
     </template>
     <template v-if="cards.length > 1" #actions>
       <ToggleGroup
@@ -336,16 +337,17 @@ onBeforeUnmount(() => {
     <p v-if="mapState === 'ready'" class="muted route-note">
       선은 카카오에서 받은 경로 구간이에요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
       사람 색 점선은 출발 표시·도착역과 이어 주는 위치 표시예요.
-      목록에서 사람을 누르면 그 사람 경로만 강조돼요.
     </p>
+    <p class="muted route-note">참여자를 누르면 이동 구간을 펼쳐 볼 수 있어요.</p>
     <ul class="route-list">
       <li v-for="(route, idx) in routes" :key="route.nickname">
         <button
           type="button"
           class="route-item"
           :style="{ '--route-color': route.color }"
-          :aria-pressed="activeRoute === route.nickname"
-          :disabled="mapState !== 'ready' || route.sameStation || (!route.hasLine && !validPoint(route.origin))"
+          :aria-expanded="route.legs.length && !route.sameStation ? activeRoute === route.nickname : undefined"
+          :aria-pressed="route.legs.length ? undefined : activeRoute === route.nickname"
+          :disabled="route.sameStation || (!route.legs.length && (mapState !== 'ready' || !validPoint(route.origin)))"
           @click="toggleRoute(route.nickname)"
         >
           <span class="route-person">
@@ -366,12 +368,17 @@ onBeforeUnmount(() => {
           <span v-else class="muted">교통수단 미확인 · 환승 {{ route.transferCount }}회</span>
           <span v-if="!route.withinLimit" class="muted">설정한 이동 조건 초과</span>
         </button>
-        <TravelFlow
-          v-if="!route.sameStation && !route.partial && route.legs.length"
-          :participant="route"
-          :estimated-mode="card.travel.estimated"
-          :uid="'flow-' + card.candidateAreaId + '-' + idx"
-        />
+        <div v-if="activeRoute === route.nickname && route.legs.length" class="route-details">
+          <ol class="route-steps">
+            <li v-for="(leg, i) in route.legs" :key="i">
+              <strong>{{ modeStyle(leg.mode).label }}{{ leg.lineNames?.length ? ' ' + leg.lineNames.join(' / ') : '' }}</strong>
+              <span>{{ leg.durationSeconds == null ? '시간 미확인' : leg.durationSeconds < 60 ? '1분 미만' : `약 ${Math.round(leg.durationSeconds / 60)}분` }}</span>
+              <small v-if="leg.boardingStop && leg.alightingStop">{{ leg.boardingStop }} → {{ leg.alightingStop }}</small>
+            </li>
+          </ol>
+          <TravelFlow v-if="!route.partial" :participant="route" :estimated-mode="card.travel.estimated"
+            :uid="'flow-' + card.candidateAreaId + '-' + idx" />
+        </div>
       </li>
     </ul>
     <p v-if="!card.travel.estimated && routes.some((route) => !route.partial && route.legs.length)" class="muted route-note">
@@ -381,6 +388,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.route-details { padding: var(--space-3); }
+.route-steps { margin: 0; padding-inline-start: var(--space-5); }
+.route-steps li { padding: var(--space-1) 0; }
+.route-steps span { margin-inline-start: var(--space-2); color: var(--color-text-muted); }
+.route-steps small { display: block; color: var(--color-text-muted); }
 .route-note { margin: 0; }
 .route-note { font-size: 0.875rem; }
 .map-frame { position: relative; }
@@ -426,7 +438,7 @@ onBeforeUnmount(() => {
 }
 .route-item strong { white-space: nowrap; }
 .route-item span.muted { grid-column: 1 / -1; font-size: 0.875rem; }
-.route-item[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -2px; }
+.route-item[aria-pressed='true'], .route-item[aria-expanded='true'] { outline: 2px solid currentColor; outline-offset: -2px; }
 .route-item:disabled { cursor: default; }
 .person-dot {
   display: inline-block;

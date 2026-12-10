@@ -20,9 +20,15 @@ public interface TransitRouteClient {
     record RoutePoint(double lat, double lng) {
     }
 
-    record RouteLeg(Mode mode, Integer durationSeconds, List<RoutePoint> points) {
+    record RouteLeg(Mode mode, Integer durationSeconds, List<RoutePoint> points,
+                    List<String> lineNames, String boardingStop, String alightingStop) {
+        public RouteLeg(Mode mode, Integer durationSeconds, List<RoutePoint> points) {
+            this(mode, durationSeconds, points, List.of(), null, null);
+        }
+
         public RouteLeg {
             points = List.copyOf(points);
+            lineNames = lineNames == null ? List.of() : List.copyOf(lineNames);
         }
     }
 
