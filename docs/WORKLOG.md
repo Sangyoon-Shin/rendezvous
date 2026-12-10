@@ -12,6 +12,14 @@
 
 ## 2026-12-10
 
+### 랑데부(SSAFY 최종 관통) 시작 준비 — spec-kit · 헌법 · 기획 문서
+
+- MeetPoint 이력을 그대로 랑데부 저장소(GitLab `finalproject/8team/rendezvous`)로 옮겼다(박천익 push). 신상윤의 AI 코어 프로젝트(모임 장소 플래너) 기능을 기능 단위로 옮겨 오기로 했다.
+- spec-kit을 Claude 통합으로 초기화했다(`specify init --here --integration claude`): `.specify/`(템플릿 · 스크립트), `.claude/skills/speckit-*`.
+- 헌법 초안 `.specify/memory/constitution.md` (0.1.0, 팀 합의 전): ARCHITECTURE.md 1장 원칙 5개 + "LLM은 해석만 한다" + 키 없이 동작 + 단순하게.
+- 기획 문서 `docs/planning/`: 통합기획_초안(가져갈 것 · 뺄 것, 기능 목록), 기술스택_아키텍처_확정안(Spring AI 2.0.2 · Spring Security 추가, "더 하고 싶은 말" Agent 설계, 요구조건 점검).
+- 코드는 아직 바꾸지 않았다. 남은 것: 팀 합의 → 헌법 1.0.0, spec 001-member부터 진행.
+
 ### 산책 코스 추천과 참여자별 상세 경로 (D-70·D-71)
 
 - 올림픽공원 호반의 길, 석촌호수, 반포 한강 남단 코스, 송도 센트럴파크에 공개 만남 지점을 연결했다. 코스 안내는 카드에서 열 수 있다. 좌표 확인에는 올림픽공원 [세계평화의 문](https://www.fargos.net/GCCtravel/regionMaps/South_Korea/imageAndMap_D7514154.html), OpenStreetMap의 [송파관광정보센터](https://www.openstreetmap.org/node/10073061167)와 [달빛광장](https://www.openstreetmap.org/node/7616693663), [송도 웨스트보트하우스 도로명주소 좌표](https://findby.co.kr/details/22008-281852152003-st-652b67bf8c641f9e38a57753)를 사용했다.
