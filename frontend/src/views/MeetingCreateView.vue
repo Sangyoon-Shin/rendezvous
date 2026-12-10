@@ -13,8 +13,13 @@ import CopyField from '@/components/base/CopyField.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
+import { useAuthStore } from '@/stores/auth'
 
-/** 모임 만들기 (명세서 3.1-1~2): 목적 고르기 → 공유 링크·주최자 링크 발급. 주최자 링크는 이때 한 번만 보여 준다. */
+/**
+ * 모임 만들기 (명세서 3.1-1~2): 목적 고르기 → 공유 링크 발급.
+ * 001-member: 방장은 회원만. 로그인한 방장은 어느 기기에서든 로그인으로 방장 기능을 쓰므로 주최자 링크를 주지 않는다.
+ */
+const auth = useAuthStore()
 const purposes = ref([])
 const purpose = ref('DINING_MEAL')
 const title = ref('')
@@ -54,6 +59,7 @@ async function submit() {
     saveTokens(r.shareToken, { hostToken: r.hostToken })
     created.value = r
   } catch (e) {
+    if (e.code === 'LOGIN_REQUIRED') await auth.check()   // 로그인이 풀렸으면 로그인 안내로
     error.value = e
   } finally {
     loading.value = false
@@ -72,7 +78,15 @@ function sourceTag(source) {
 
   <BaseAlert v-if="error" tone="error" title="모임을 만들지 못했어요." class="gap">{{ error.message }}</BaseAlert>
 
-  <BasePanel v-if="!created" as="form" padding="lg" @submit.prevent="submit">
+  <BasePanel v-if="auth.checked && !auth.loggedIn && !created" padding="lg" title="모임은 로그인하고 만들어요">
+    <p class="plain">
+      방장은 카카오 로그인으로 모임을 관리해요. 다른 기기에서도 로그인만 하면 이어서 관리할 수 있어요.
+      참여하는 친구들은 로그인 없이도 링크로 들어올 수 있어요.
+    </p>
+    <a :href="auth.loginUrl('/meetings/new')" class="go">카카오로 시작하기</a>
+  </BasePanel>
+
+  <BasePanel v-else-if="!created && auth.checked" as="form" padding="lg" @submit.prevent="submit">
     <fieldset class="plain">
       <legend>모임 목적</legend>
       <PurposePicker v-model="purpose" v-model:custom-text="customText" :purposes="purposes" />
@@ -85,17 +99,20 @@ function sourceTag(source) {
     </BaseButton>
   </BasePanel>
 
-  <BasePanel v-else padding="lg" title="모임을 만들었어요">
+  <BasePanel v-else-if="created" padding="lg" title="모임을 만들었어요">
     <p v-if="created.meeting.customPurpose" class="interpretation" role="status">
       <span class="interpretation__tag">{{ sourceTag(created.meeting.customPurpose.source) }}</span>
       {{ created.meeting.customPurpose.message }}
     </p>
     <p class="plain">다음으로 모임 페이지에서 함께할 사람을 추가해 주세요.</p>
     <RouterLink :to="'/m/' + created.shareToken" class="go">참여자 추가하러 가기 →</RouterLink>
-    <FormField label="주최자 링크 — 다른 기기에서 주최자로 들어갈 때만. 남에게 보내지 마세요" for="host-url">
-      <CopyField id="host-url" :value="hostUrl" name="주최자 링크" />
-    </FormField>
-    <BaseAlert tone="warning">주최자 링크는 지금만 보여 드려요. 이 브라우저에는 저장해 두었어요.</BaseAlert>
+    <template v-if="created.hostToken">
+      <FormField label="주최자 링크 — 다른 기기에서 주최자로 들어갈 때만. 남에게 보내지 마세요" for="host-url">
+        <CopyField id="host-url" :value="hostUrl" name="주최자 링크" />
+      </FormField>
+      <BaseAlert tone="warning">주최자 링크는 지금만 보여 드려요. 이 브라우저에는 저장해 두었어요.</BaseAlert>
+    </template>
+    <p v-else class="muted plain">다른 기기에서도 카카오로 로그인하면 방장으로 이어서 관리할 수 있어요.</p>
     <BaseDisclosure summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)">
       <FormField label="공유 링크 — 받은 사람이 자기 출발지와 조건을 스스로 입력해요" for="share-url">
         <CopyField id="share-url" :value="shareUrl" name="공유 링크" />
@@ -134,6 +151,10 @@ legend {
   font-weight: 700;
   margin-bottom: var(--space-2);
   padding: 0;
+}
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-sm);
 }
 .go {
   align-self: flex-start;

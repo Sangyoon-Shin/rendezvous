@@ -1,6 +1,28 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { computed, onMounted } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import ThemeToggle from '@/components/base/ThemeToggle.vue'
+import BaseAlert from '@/components/base/BaseAlert.vue'
+import { useAuthStore } from '@/stores/auth'
+import { loginNotice } from '@/config/authLinks'
+
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+
+onMounted(() => auth.check())
+
+// 카카오 로그인 취소 · 실패 안내 (?login=..., 001-member US1-3 · US1-4)
+const notice = computed(() => loginNotice(route.query.login))
+function dismissNotice() {
+  const { login, ...rest } = route.query
+  router.replace({ query: rest })
+}
+
+async function signOut() {
+  await auth.logout()
+  router.push('/')
+}
 </script>
 
 <template>
@@ -11,12 +33,22 @@ import ThemeToggle from '@/components/base/ThemeToggle.vue'
         <nav class="nav" aria-label="주 메뉴">
           <RouterLink to="/meetings/new">모임 만들기</RouterLink>
           <RouterLink to="/prototype">추천 받기</RouterLink>
+          <template v-if="auth.checked">
+            <span v-if="auth.loggedIn" class="nav__me">
+              <strong>{{ auth.me.nickname }}</strong>님
+              <button type="button" class="nav__link" @click="signOut">로그아웃</button>
+            </span>
+            <a v-else :href="auth.loginUrl(route.fullPath)" class="nav__login">카카오로 시작하기</a>
+          </template>
           <ThemeToggle class="nav__theme" />
         </nav>
       </div>
     </header>
 
     <main class="layout__main container">
+      <BaseAlert v-if="notice" tone="warning" class="layout__notice" :title="notice">
+        <button type="button" class="nav__link" @click="dismissNotice">닫기</button>
+      </BaseAlert>
       <RouterView />
     </main>
 
@@ -96,6 +128,30 @@ import ThemeToggle from '@/components/base/ThemeToggle.vue'
 }
 .nav__theme {
   margin-left: 6px;
+}
+/* 로그인 (001-member): 카카오 노란색은 쓰지 않고 기존 강조 토큰을 쓴다 (D-64) */
+.nav .nav__login {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  font-weight: 700;
+}
+.nav__me {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+.nav__link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.layout__notice {
+  margin-bottom: 16px;
 }
 .nav a:hover {
   color: var(--color-text);

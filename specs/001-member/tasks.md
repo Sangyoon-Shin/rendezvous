@@ -33,10 +33,10 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 **Purpose**: 의존성 · 설정 · 개발 환경
 
-- [ ] T001 `backend/build.gradle`에 `spring-boot-starter-security`, `spring-boot-starter-oauth2-client`, 테스트용 `spring-security-test` 추가 (plan Technical Context)
-- [ ] T002 `BR/application.yml`에 카카오 OAuth2 client · provider 등록(research R1: scope `profile_nickname`, `client_secret_post`, user-name-attribute `id`), 세션 쿠키(`HttpOnly`, `SameSite=Lax`, 미사용 12h, 쿠키 수명 7d — R2), `app.auth.dev-login-enabled: false`, `app.member.saved-place-limit: 10` 추가
-- [ ] T003 [P] `backend/.env.example`에 `KAKAO_CLIENT_SECRET=`, `KAKAO_ADMIN_KEY=`, `DEV_LOGIN_ENABLED=` 빈 항목과 설명 추가 (값은 넣지 않음)
-- [ ] T004 [P] `frontend/vite.config.js`에 `/api`, `/oauth2`, `/login/oauth2` → `http://localhost:8080` 프록시 추가, `FE/config/env.js` 기본 API 주소를 같은 출처(빈 값)로, `frontend/.env.example` 안내 수정 (R3)
+- [x] T001 `backend/build.gradle`에 `spring-boot-starter-security`, `spring-boot-starter-oauth2-client`, 테스트용 `spring-security-test` 추가 (plan Technical Context)
+- [x] T002 `BR/application.yml`에 카카오 OAuth2 client · provider 등록(research R1: scope `profile_nickname`, `client_secret_post`, user-name-attribute `id`), 세션 쿠키(`HttpOnly`, `SameSite=Lax`, 미사용 12h, 쿠키 수명 7d — R2), `app.auth.dev-login-enabled: false`, `app.member.saved-place-limit: 10` 추가
+- [x] T003 [P] `backend/.env.example`에 `KAKAO_CLIENT_SECRET=`, `KAKAO_ADMIN_KEY=`, `DEV_LOGIN_ENABLED=` 빈 항목과 설명 추가 (값은 넣지 않음)
+- [x] T004 [P] `frontend/vite.config.js`에 `/api`, `/oauth2`, `/login/oauth2` → `http://localhost:8080` 프록시 추가, `FE/config/env.js` 기본 API 주소를 같은 출처(빈 값)로, `frontend/.env.example` 안내 수정 (R3)
 
 ---
 
@@ -46,19 +46,19 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 **⚠️ CRITICAL**: 여기까지 끝나기 전에는 스토리 작업을 시작하지 않는다.
 
-- [ ] T005 `BR/db/migration/V13__member_and_saved_place.sql` 작성: `member`(data-model.md `member.kakao_id` UNIQUE, `member.nickname` VARCHAR(20)), `saved_place`(data-model.md `saved_place.label` VARCHAR(20), `saved_place.display_name` VARCHAR(100), `saved_place.point` geometry(Point,4326), `saved_place.member_id` ON DELETE CASCADE), `meeting.owner_member_id`(data-model.md, ON DELETE SET NULL), `participant.member_id`(data-model.md, ON DELETE SET NULL) + 부분 유일 인덱스 `participant_member_once`
-- [ ] T006 [P] `BE/common/exception/ErrorCode.java`에 `LOGIN_REQUIRED`, `HOSTING_ACTIVE_MEETINGS`, `SAVED_PLACE_LIMIT`, `ALREADY_JOINED_AS_MEMBER` 추가 (contracts/api.md 6절)
-- [ ] T007 [P] `BE/common/security/Actor.java` 작성: `record Actor(String bearer, Long memberId)` + `isHost(meeting)`, `isSelf(participant)` 규칙 (data-model.md "권한 판단")
-- [ ] T008 [P] `BE/common/security/LoginRedirects.java` 작성: `/`로 시작하고 `//` · `\` · 스킴이 없는 내부 경로만 허용 (plan 보안 구현 "오픈 리다이렉트")
-- [ ] T009 [P] `BT/common/security/LoginRedirectsTest.java`: 내부 경로 허용, `https://evil.com` · `//evil.com` · `/\evil.com` 거부
-- [ ] T010 `BE/member/MemberRepository.java` (JdbcTemplate): `upsertByKakaoId`(data-model.md `member.kakao_id` ON CONFLICT), `findById`, `updateNickname`, `delete`
-- [ ] T011 `BE/common/security/SecurityConfig.java`: `oauth2Login`(로그인 시작 시 `redirect` 파라미터를 `LoginRedirects`로 검증해 세션 보관, 성공 → 그 경로 / 취소 · 실패 → `/?login=cancelled|failed`), 세션 고정 방지(`changeSessionId`), CSRF(`CookieCsrfTokenRepository` XSRF-TOKEN — R4, Security 7 API 확인), 경로 권한(`/api/me/**` 인증 필요 → `LOGIN_REQUIRED` JSON 401, 나머지 `/api/**`는 기존처럼 허용), 기존 `CorsConfig`와 충돌 없게 정리
-- [ ] T012 `BE/member/KakaoOAuth2UserService.java`: 카카오 응답에서 `id` · `properties.nickname`만 꺼내 `MemberRepository.upsertByKakaoId`(닉네임 20자 자르기, 없으면 "랑데부 회원"), 세션 principal에는 회원 id만. 카카오 토큰은 보관하지 않도록 `OAuth2AuthorizedClientService`를 저장하지 않는 구현으로 교체 (R1, FR-021)
-- [ ] T013 `BE/common/security/CurrentMember.java`: 컨트롤러에서 세션의 회원 id를 꺼내 `Actor`를 만드는 도우미 (`@AuthenticationPrincipal` 또는 `SecurityContextHolder`)
-- [ ] T014 `BE/member/DevLoginController.java`: `@ConditionalOnProperty(app.auth.dev-login-enabled=true)`일 때만 `POST /api/auth/dev-login` (R7). 가짜 회원번호 `dev-<닉네임 해시>`, 세션 발급
+- [x] T005 `BR/db/migration/V13__member_and_saved_place.sql` 작성: `member`(data-model.md `member.kakao_id` UNIQUE, `member.nickname` VARCHAR(20)), `saved_place`(data-model.md `saved_place.label` VARCHAR(20), `saved_place.display_name` VARCHAR(100), `saved_place.point` geometry(Point,4326), `saved_place.member_id` ON DELETE CASCADE), `meeting.owner_member_id`(data-model.md, ON DELETE SET NULL), `participant.member_id`(data-model.md, ON DELETE SET NULL) + 부분 유일 인덱스 `participant_member_once`
+- [x] T006 [P] `BE/common/exception/ErrorCode.java`에 `LOGIN_REQUIRED`, `HOSTING_ACTIVE_MEETINGS`, `SAVED_PLACE_LIMIT`, `ALREADY_JOINED_AS_MEMBER` 추가 (contracts/api.md 6절)
+- [x] T007 [P] `BE/common/security/Actor.java` 작성: `record Actor(String bearer, Long memberId)` + `isHost(meeting)`, `isSelf(participant)` 규칙 (data-model.md "권한 판단")
+- [x] T008 [P] `BE/common/security/LoginRedirects.java` 작성: `/`로 시작하고 `//` · `\` · 스킴이 없는 내부 경로만 허용 (plan 보안 구현 "오픈 리다이렉트")
+- [x] T009 [P] `BT/common/security/LoginRedirectsTest.java`: 내부 경로 허용, `https://evil.com` · `//evil.com` · `/\evil.com` 거부
+- [x] T010 `BE/member/MemberRepository.java` (JdbcTemplate): `upsertByKakaoId`(data-model.md `member.kakao_id` ON CONFLICT), `findById`, `updateNickname`, `delete`
+- [x] T011 `BE/common/security/SecurityConfig.java`: `oauth2Login`(로그인 시작 시 `redirect` 파라미터를 `LoginRedirects`로 검증해 세션 보관, 성공 → 그 경로 / 취소 · 실패 → `/?login=cancelled|failed`), 세션 고정 방지(`changeSessionId`), CSRF(`CookieCsrfTokenRepository` XSRF-TOKEN — R4, Security 7 API 확인), 경로 권한(`/api/me/**` 인증 필요 → `LOGIN_REQUIRED` JSON 401, 나머지 `/api/**`는 기존처럼 허용), 기존 `CorsConfig`와 충돌 없게 정리
+- [x] T012 `BE/member/KakaoOAuth2UserService.java`: 카카오 응답에서 `id` · `properties.nickname`만 꺼내 `MemberRepository.upsertByKakaoId`(닉네임 20자 자르기, 없으면 "랑데부 회원"), 세션 principal에는 회원 id만. 카카오 토큰은 보관하지 않도록 `OAuth2AuthorizedClientService`를 저장하지 않는 구현으로 교체 (R1, FR-021)
+- [x] T013 `BE/common/security/CurrentMember.java`: 컨트롤러에서 세션의 회원 id를 꺼내 `Actor`를 만드는 도우미 (`@AuthenticationPrincipal` 또는 `SecurityContextHolder`)
+- [x] T014 `BE/member/DevLoginController.java`: `@ConditionalOnProperty(app.auth.dev-login-enabled=true)`일 때만 `POST /api/auth/dev-login` (R7). 가짜 회원번호 `dev-<닉네임 해시>`, 세션 발급
 - [ ] T015 `BE/common/logging/LogSanitizer.java`: 카카오 토큰 형태 · 좌표 소수 값 마스킹 규칙 추가, 보안 사건 로그 형식(`LOGIN_SUCCESS` 등 + 회원 id만, plan "보안 사건 로그") 도우미 추가
-- [ ] T016 테스트 공통 픽스처 `BT/member/MemberFixtures.java`: 개발용 로그인을 켠 MockMvc 세션 · 테스트 회원 생성
-- [ ] T017 `BT/common/security/SecurityBaselineTest.java`: (a) 기본 설정에서 `/api/auth/dev-login` 404, (b) 세션 쿠키 `HttpOnly` · `SameSite=Lax`, (c) CSRF 토큰 없는 세션 POST 403, (d) 로그인 전후 세션 id 다름
+- [x] T016 테스트 공통 픽스처 `BT/member/MemberFixtures.java`: 개발용 로그인을 켠 MockMvc 세션 · 테스트 회원 생성
+- [x] T017 `BT/common/security/SecurityBaselineTest.java`: (a) 기본 설정에서 `/api/auth/dev-login` 404, (b) 세션 쿠키 `HttpOnly` · `SameSite=Lax`, (c) CSRF 토큰 없는 세션 POST 403, (d) 로그인 전후 세션 id 다름
 
 **Checkpoint**: 서버가 뜨고, 기존 테스트 152개가 (모임 생성 관련을 빼고) 통과, 보안 기본 테스트 통과
 
@@ -72,17 +72,17 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 ### Tests for User Story 1
 
-- [ ] T018 [P] [US1] `BT/member/AuthFlowTest.java`: state 불일치 콜백 거부, 같은 카카오 id 두 번 로그인 시 회원 1명, 로그아웃 후 `/api/me` 401(`LOGIN_REQUIRED`), 취소 콜백 → `/?login=cancelled`
-- [ ] T019 [P] [US1] `BT/member/KakaoOAuth2UserServiceTest.java`: 닉네임 20자 자르기, 닉네임 없음 → "랑데부 회원", 응답 · 로그에 토큰 없음
+- [x] T018 [P] [US1] `BT/member/AuthFlowTest.java`: state 불일치 콜백 거부, 같은 카카오 id 두 번 로그인 시 회원 1명, 로그아웃 후 `/api/me` 401(`LOGIN_REQUIRED`), 취소 콜백 → `/?login=cancelled`
+- [x] T019 [P] [US1] `BT/member/KakaoOAuth2UserServiceTest.java`: 닉네임 20자 자르기, 닉네임 없음 → "랑데부 회원", 응답 · 로그에 토큰 없음
 
 ### Implementation for User Story 1
 
-- [ ] T020 [US1] `BE/member/MemberController.java`: `GET /api/me`(MeView, 카카오 회원번호 제외), `POST /api/auth/logout`(세션 무효화, 204) (contracts/api.md 1 · 2절)
-- [ ] T021 [P] [US1] `BE/member/MemberDtos.java`: `MeView`, `UpdateMeRequest`(data-model.md `member.nickname` 1~20자)
-- [ ] T022 [P] [US1] `BE/common/security/RateLimiter.java`에 `LOGIN_START`(시간당 30) 추가, 로그인 시작 요청에 적용 (R8)
-- [ ] T023 [P] [US1] `FE/api/memberApi.js`: `fetchMe`, `logout` (+ 이후 스토리용 함수 자리)
-- [ ] T024 [US1] `FE/stores/auth.js`(Pinia): 앱 시작 시 `/api/me`로 상태 확인, `loginUrl(redirect)` = `/oauth2/authorization/kakao?redirect=…`, `logout`
-- [ ] T025 [US1] `FE/layouts/DefaultLayout.vue`: 헤더에 "카카오로 시작하기" 버튼 / 로그인 시 닉네임 메뉴(내 모임 · 내 장소 · 로그아웃), `?login=cancelled|failed` 안내 표시 (기존 `components/base` 사용)
+- [x] T020 [US1] `BE/member/MemberController.java`: `GET /api/me`(MeView, 카카오 회원번호 제외), `POST /api/auth/logout`(세션 무효화, 204) (contracts/api.md 1 · 2절)
+- [x] T021 [P] [US1] `BE/member/MemberDtos.java`: `MeView`, `UpdateMeRequest`(data-model.md `member.nickname` 1~20자)
+- [x] T022 [P] [US1] `BE/common/security/RateLimiter.java`에 `LOGIN_START`(시간당 30) 추가, 로그인 시작 요청에 적용 (R8)
+- [x] T023 [P] [US1] `FE/api/memberApi.js`: `fetchMe`, `logout` (+ 이후 스토리용 함수 자리)
+- [x] T024 [US1] `FE/stores/auth.js`(Pinia): 앱 시작 시 `/api/me`로 상태 확인, `loginUrl(redirect)` = `/oauth2/authorization/kakao?redirect=…`, `logout`
+- [x] T025 [US1] `FE/layouts/DefaultLayout.vue`: 헤더에 "카카오로 시작하기" 버튼 / 로그인 시 닉네임 메뉴(내 모임 · 내 장소 · 로그아웃), `?login=cancelled|failed` 안내 표시 (기존 `components/base` 사용)
 
 **Checkpoint**: US1 단독으로 시연 가능
 
@@ -96,16 +96,16 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 ### Tests for User Story 2
 
-- [ ] T026 [P] [US2] `BT/meeting/MeetingOwnerTest.java`: 비로그인 `POST /api/meetings` → 401, 회원 생성 시 `owner_member_id` 저장 · 응답 `hostToken` null, 다른 회원 · 비회원의 방장 동작 403, 같은 회원의 다른 세션에서 방장 동작 성공, 예전 모임(owner 없음)은 주최자 토큰으로 계속 관리
-- [ ] T027 [US2] 기존 `BT/meeting/MeetingDbTest.java` · `BT/meeting/MeetingUnitTest.java` 등 모임 생성 테스트의 준비 단계만 회원 `Actor`로 변경, 검증 내용은 유지 (R9, SC-007)
+- [x] T026 [P] [US2] `BT/meeting/MeetingOwnerTest.java`: 비로그인 `POST /api/meetings` → 401, 회원 생성 시 `owner_member_id` 저장 · 응답 `hostToken` null, 다른 회원 · 비회원의 방장 동작 403, 같은 회원의 다른 세션에서 방장 동작 성공, 예전 모임(owner 없음)은 주최자 토큰으로 계속 관리
+- [x] T027 [US2] 기존 `BT/meeting/MeetingDbTest.java` · `BT/meeting/MeetingUnitTest.java` 등 모임 생성 테스트의 준비 단계만 회원 `Actor`로 변경, 검증 내용은 유지 (R9, SC-007)
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] `BE/meeting/MeetingRepository.java`: `createMeeting`에 `ownerMemberId`, 모임 조회에 `owner_member_id` 포함
-- [ ] T029 [US2] `BE/meeting/MeetingService.java`: 메서드 인자를 `String authorization` → `Actor`로 바꾸고 `requireHost` · `isHost`를 `Actor.isHost` 규칙으로 (data-model.md "권한 판단"), `create`는 회원 필수 · 주최자 토큰 미반환 (R5)
-- [ ] T030 [US2] `BE/meeting/MeetingController.java`: 각 엔드포인트에서 `CurrentMember`로 `Actor` 생성해 서비스에 전달, `create`는 비로그인 시 `LOGIN_REQUIRED`
-- [ ] T031 [US2] `FE/router/index.js`: `meeting-create`에 로그인 필요 가드 → 비로그인이면 `auth.loginUrl('/meetings/new')`로 안내 화면
-- [ ] T032 [US2] `FE/views/MeetingCreateView.vue`: 비로그인 안내 상태, 생성 후 주최자 토큰 대신 회원 기준으로 방장 화면 진입 (`FE/stores/meetingTokens.js`의 주최자 토큰 의존 정리)
+- [x] T028 [US2] `BE/meeting/MeetingRepository.java`: `createMeeting`에 `ownerMemberId`, 모임 조회에 `owner_member_id` 포함
+- [x] T029 [US2] `BE/meeting/MeetingService.java`: 메서드 인자를 `String authorization` → `Actor`로 바꾸고 `requireHost` · `isHost`를 `Actor.isHost` 규칙으로 (data-model.md "권한 판단"), `create`는 회원 필수 · 주최자 토큰 미반환 (R5)
+- [x] T030 [US2] `BE/meeting/MeetingController.java`: 각 엔드포인트에서 `CurrentMember`로 `Actor` 생성해 서비스에 전달, `create`는 비로그인 시 `LOGIN_REQUIRED`
+- [x] T031 [US2] `FE/router/index.js`: `meeting-create`에 로그인 필요 가드 → 비로그인이면 `auth.loginUrl('/meetings/new')`로 안내 화면
+- [x] T032 [US2] `FE/views/MeetingCreateView.vue`: 비로그인 안내 상태, 생성 후 주최자 토큰 대신 회원 기준으로 방장 화면 진입 (`FE/stores/meetingTokens.js`의 주최자 토큰 의존 정리)
 
 **Checkpoint**: US1 + US2로 "회원 방장이 모임을 만들고 다른 기기에서 관리" 시연 가능
 
@@ -119,14 +119,14 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 ### Tests for User Story 3
 
-- [ ] T033 [P] [US3] `BT/meeting/MemberParticipationTest.java`: 로그인 참여 시 `participant.member_id` 저장, 같은 회원 재참여 409 `ALREADY_JOINED_AS_MEMBER`, 다른 세션에서 본인 정보 수정 성공, 비회원 토큰 참여는 기존대로, 다른 참여자에게 회원 정보 비노출(FR-025)
+- [x] T033 [P] [US3] `BT/meeting/MemberParticipationTest.java`: 로그인 참여 시 `participant.member_id` 저장, 같은 회원 재참여 409 `ALREADY_JOINED_AS_MEMBER`, 다른 세션에서 본인 정보 수정 성공, 비회원 토큰 참여는 기존대로, 다른 참여자에게 회원 정보 비노출(FR-025)
 
 ### Implementation for User Story 3
 
-- [ ] T034 [US3] `BE/meeting/MeetingService.java` · `BE/meeting/MeetingRepository.java`: `join`에서 로그인 회원이면 `participant.member_id` 채움(data-model.md `participant.member_id`), 본인 판단 · `vote`를 `Actor.isSelf`로, `MeetingView.viewer`에 `isMemberParticipant` 추가 (contracts/api.md 5절)
-- [ ] T035 [US3] `FE/views/MeetingView.vue`: 비로그인 진입 시 "카카오로 로그인하고 이용하기 / 비회원으로 이용하기" 선택 화면(로그인 이점 3줄), 로그인 상태면 닉네임 미리 채운 참여 폼, 이미 회원 참여자면 바로 내 정보로
-- [ ] T036 [P] [US3] `BE/member/MemberController.java` · `BE/member/MemberService.java`: `POST /api/me/participations/claim` (이 브라우저의 비회원 참여를 계정에 연결, spec Edge Cases)
-- [ ] T037 [US3] `FE/views/MeetingView.vue`: 로그인 후 이 모임의 비회원 참여 토큰이 있으면 "내 계정에 연결할까요?" 안내 → claim
+- [x] T034 [US3] `BE/meeting/MeetingService.java` · `BE/meeting/MeetingRepository.java`: `join`에서 로그인 회원이면 `participant.member_id` 채움(data-model.md `participant.member_id`), 본인 판단 · `vote`를 `Actor.isSelf`로, `MeetingView.viewer`에 `isMemberParticipant` 추가 (contracts/api.md 5절)
+- [x] T035 [US3] `FE/views/MeetingView.vue`: 비로그인 진입 시 "카카오로 로그인하고 이용하기 / 비회원으로 이용하기" 선택 화면(로그인 이점 3줄), 로그인 상태면 닉네임 미리 채운 참여 폼, 이미 회원 참여자면 바로 내 정보로
+- [x] T036 [P] [US3] `BE/member/MemberController.java` · `BE/member/MemberService.java`: `POST /api/me/participations/claim` (이 브라우저의 비회원 참여를 계정에 연결, spec Edge Cases)
+- [x] T037 [US3] `FE/views/MeetingView.vue`: 로그인 후 이 모임의 비회원 참여 토큰이 있으면 "내 계정에 연결할까요?" 안내 → claim
 
 **Checkpoint**: P1 스토리(US1~US3) 완료 = MVP
 
@@ -196,6 +196,15 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 - [ ] T055 [P] `README.md` 실행 방법에 카카오 로그인 설정 · 개발용 로그인 안내, `docs/ARCHITECTURE.md` ⑧(계정 없는 링크 방식)에 회원 방장 변경 반영
 - [ ] T056 `docs/PROGRESS.md` · `docs/WORKLOG.md` 갱신, `docs/stage1-decisions.md`에 D-번호(방장 회원 필수, 카카오 로그인 전용, 내 장소 보관 예외) 추가
 - [ ] T057 키를 넣었다면 `bash scripts/secrets.sh lock`으로 `secrets.enc` 갱신 (사람이 실행)
+
+## 구현 메모 (2026-12-10, MVP US1~US3)
+
+- T016: 픽스처는 `BT/member/ApiClient.java`(쿠키 · CSRF 를 들고 다니는 HTTP 클라이언트) + `BT/member/LocalDb.java`로 만들었다.
+- T018 · T026 · T033: `BT/common/security/SecurityBaselineTest.java`(DB 없이 7개)와 `BT/member/MemberFlowTest.java`(로컬 DB, US1 · US2 · US3 · 닉네임)로 묶었다.
+- T027: 기존 테스트를 회원 픽스처로 바꾸는 대신, 서비스에 예전 방식(방장 회원 없음) `create(req, ip)`을 남겨 기존 152개가 그대로 "예전 모임 호환"을 검증하게 했다. API 는 회원 경로만 부른다. 바꾼 것은 `null` 인자 형 변환뿐.
+- T031: 라우터 가드 대신 `MeetingCreateView` 안에서 로그인 안내를 보여 준다 (로그인 상태를 앱 시작 때 비동기로 확인하므로 화면 안 처리가 단순).
+- T015(LogSanitizer 보강)는 아직. 보안 사건 로그는 `SecurityEvents`로 회원 id 만 남긴다.
+- 카카오가 PKCE(code_challenge)를 받아 주는지는 실제 로그인(T054)에서 확인한다.
 
 ---
 
