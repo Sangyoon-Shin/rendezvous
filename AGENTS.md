@@ -19,6 +19,7 @@
 
 - **API 키·비밀번호는 `backend/.env`, `.env`, `frontend/.env.local` 에만.** `.env.example` 은 git 에 올라가는 양식이라 비워 둔다. PC 사이에는 암호를 건 `secrets.enc` 로만 옮긴다 (`scripts/secrets.sh`, 암호는 사람이 입력). 커밋 전 `python3 tools/git/check_secrets.py` (훅: `git config core.hooksPath .githooks`).
 - 원본 출발 좌표는 응답·로그·스냅샷에 넣지 않는다 (명세서 15.2). 다른 참여자는 "○○역 근처"와 탑승 구간까지만 (D-59), 전체 경로는 본인·공개 동의자·주최자가 넣은 참여자(주최자에게만) (D-61). 직접 입력 목적의 원문·검색어도 저장·로그하지 않는다.
+- 탑승 구간의 노선명·승하차 표시는 기존 경로 공개 범위를 그대로 따른다. 초대 링크만 연 방문자에게는 총 이동시간·환승 수만 보인다 (D-71).
 - 카카오 응답(경로·장소)은 저장하지 않는다 (명세서 17.4, 약관 확인 전).
 - `station_group` 은 `pipeline.db.load_stage1` 이 비우지 않고 갱신한다 (추천 기록이 참조). 새 테이블에서는 외래 키로 참조하지 않는다 (D-54).
 - `data/build/*.json` 은 git 에 올린다 (새 PC 바로 적재용). 원천(`data/raw/`)과 카카오·TMAP 값은 올리지 않는다.
