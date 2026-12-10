@@ -79,7 +79,7 @@ public class SecurityConfig {
                                     ? o2.getError().getErrorCode() : "error";
                             boolean cancelled = "access_denied".equals(code);
                             SecurityEvents.record(cancelled ? SecurityEvents.Event.LOGIN_CANCELLED
-                                    : SecurityEvents.Event.LOGIN_FAILURE, null, code);
+                                    : SecurityEvents.Event.LOGIN_FAILURE, null, code + kakaoErrorCode(ex));
                             takeRedirect(req);
                             res.sendRedirect(cancelled ? "/?login=cancelled" : "/?login=failed");
                         }))
@@ -99,6 +99,25 @@ public class SecurityConfig {
     /** 세션 쿠키가 실린 변경 요청만 CSRF 토큰을 요구한다. */
     static RequestMatcher sessionCookieOnUnsafeMethod() {
         return req -> !SAFE_METHODS.contains(req.getMethod()) && req.getRequestedSessionId() != null;
+    }
+
+    private static final java.util.regex.Pattern KAKAO_ERROR =
+            java.util.regex.Pattern.compile("(KOE\\d{3})|\"error\"\\s*:\\s*\"([a-z_]{1,40})\"");
+
+    /**
+     * 카카오가 돌려준 오류 식별자(예: KOE010, invalid_client)만 뽑는다 — 원인 파악용. 메시지 원문 · 토큰 · 코드는 남기지 않는다.
+     */
+    static String kakaoErrorCode(Exception ex) {
+        String message = ex.getMessage();
+        if (message == null) {
+            return "";
+        }
+        var m = KAKAO_ERROR.matcher(message);
+        StringBuilder out = new StringBuilder();
+        while (m.find() && out.length() < 30) {
+            out.append('.').append(m.group(1) != null ? m.group(1) : m.group(2));
+        }
+        return out.toString();
     }
 
     /** 로그인 시작 때 보관한 돌아갈 주소를 꺼내 지운다. 없으면 "/". */
