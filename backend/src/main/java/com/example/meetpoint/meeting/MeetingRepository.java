@@ -38,18 +38,34 @@ public class MeetingRepository {
         this.tx = tm == null ? null : new TransactionTemplate(tm);
     }
 
-    /** @param customPurpose 직접 입력 목적의 해석 결과 (D-40, 없으면 null). 원문은 저장하지 않는다 */
+    /**
+     * @param customPurpose 직접 입력 목적의 해석 결과 (D-40, 없으면 null). 원문은 저장하지 않는다
+     * @param ownerMemberId 방장 회원 (001-member). null 이면 예전 방식 모임 — 주최자 토큰으로 관리한다
+     */
     public record Meeting(long id, String title, String subpurposeCode, Instant createdAt, Instant expiresAt,
-                          CustomPurpose customPurpose) {
+                          CustomPurpose customPurpose, Long ownerMemberId) {
+
+        public Meeting(long id, String title, String subpurposeCode, Instant createdAt, Instant expiresAt,
+                       CustomPurpose customPurpose) {
+            this(id, title, subpurposeCode, createdAt, expiresAt, customPurpose, null);
+        }
     }
 
     /**
      * @param shareRoute  다른 참여자에게 이동 경로 공개 동의 (D-35)
      * @param addedByHost 주최자가 직접 추가한 참여자 (본인 토큰 없음, 주최자가 고치고 뺀다 — D-56)
+     * @param memberId    회원으로 참여했으면 그 회원 (001-member), 비회원 참여는 null
      */
     public record Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
                               int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
-                              boolean hasLocation, boolean shareRoute, boolean addedByHost) {
+                              boolean hasLocation, boolean shareRoute, boolean addedByHost, Long memberId) {
+
+        public Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
+                           int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
+                           boolean hasLocation, boolean shareRoute, boolean addedByHost) {
+            this(id, meetingId, nickname, displayLocation, preference, maxTravelMinutes, maxTransfers,
+                    maxWalkingMinutes, version, hasLocation, shareRoute, addedByHost, null);
+        }
 
         public Participant(long id, long meetingId, String nickname, String displayLocation, String preference,
                            int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, int version,
@@ -85,12 +101,18 @@ public class MeetingRepository {
 
     public long createMeeting(String shareHash, String hostHash, String title, String subpurposeCode,
                               CustomPurpose custom, Instant expiresAt) {
+        return createMeeting(shareHash, hostHash, title, subpurposeCode, custom, expiresAt, null);
+    }
+
+    /** @param ownerMemberId 방장 회원 (001-member, 예전 방식이면 null) */
+    public long createMeeting(String shareHash, String hostHash, String title, String subpurposeCode,
+                              CustomPurpose custom, Instant expiresAt, Long ownerMemberId) {
         GeneratedKeyHolder key = new GeneratedKeyHolder();
         jdbc().update(con -> {
             var ps = con.prepareStatement("""
                     INSERT INTO meeting (share_token_hash, host_token_hash, title, subpurpose_code, expires_at,
-                        custom_theme_code, custom_keyword, custom_source)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
+                        custom_theme_code, custom_keyword, custom_source, owner_member_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
             ps.setString(1, shareHash);
             ps.setString(2, hostHash);
             ps.setString(3, title);
@@ -99,18 +121,19 @@ public class MeetingRepository {
             ps.setString(6, custom == null ? null : custom.themeCode());
             ps.setString(7, custom == null ? null : custom.keyword());
             ps.setString(8, custom == null ? null : custom.source());
+            ps.setObject(9, ownerMemberId);
             return ps;
         }, key);
         return key.getKey().longValue();
     }
 
     public Optional<Meeting> meetingByShareHash(String shareHash) {
-        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at, custom_theme_code, custom_keyword, custom_source FROM meeting WHERE share_token_hash = ?",
+        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at, custom_theme_code, custom_keyword, custom_source, owner_member_id FROM meeting WHERE share_token_hash = ?",
                 (rs, i) -> meeting(rs), shareHash).stream().findFirst();
     }
 
     public Optional<Meeting> meetingById(long id) {
-        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at, custom_theme_code, custom_keyword, custom_source FROM meeting WHERE id = ?",
+        return jdbc().query("SELECT id, title, subpurpose_code, created_at, expires_at, custom_theme_code, custom_keyword, custom_source, owner_member_id FROM meeting WHERE id = ?",
                 (rs, i) -> meeting(rs), id).stream().findFirst();
     }
 
@@ -149,14 +172,15 @@ public class MeetingRepository {
         String source = rs.getString(8);
         CustomPurpose custom = source == null ? null : new CustomPurpose(rs.getString(6), rs.getString(7), source);
         return new Meeting(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getTimestamp(4).toInstant(),
-                rs.getTimestamp(5).toInstant(), custom);
+                rs.getTimestamp(5).toInstant(), custom, (Long) rs.getObject(9, Long.class));
     }
 
     // ------------------------------------------------------------ 참여자
 
     private static final String PARTICIPANT_COLUMNS = """
             p.id, p.meeting_id, p.nickname, p.display_location, p.preference, p.max_travel_minutes, p.max_transfers,
-            p.max_walking_minutes, p.version, (l.participant_id IS NOT NULL), p.share_route, p.added_by_host""";
+            p.max_walking_minutes, p.version, (l.participant_id IS NOT NULL), p.share_route, p.added_by_host,
+            p.member_id""";
 
     public List<Participant> participants(long meetingId) {
         return jdbc().query("SELECT " + PARTICIPANT_COLUMNS + """
@@ -179,7 +203,22 @@ public class MeetingRepository {
     private static Participant participant(ResultSet rs) throws SQLException {
         return new Participant(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getString(5),
                 rs.getInt(6), (Integer) rs.getObject(7), (Integer) rs.getObject(8), rs.getInt(9), rs.getBoolean(10),
-                rs.getBoolean(11), rs.getBoolean(12));
+                rs.getBoolean(11), rs.getBoolean(12), rs.getObject(13, Long.class));
+    }
+
+    /** 이 모임에서 회원의 참여자 (001-member, 한 회원은 한 모임에 하나). */
+    public Optional<Participant> participantByMember(long meetingId, long memberId) {
+        return jdbc().query("SELECT " + PARTICIPANT_COLUMNS + """
+                 FROM participant p LEFT JOIN participant_location l ON l.participant_id = p.id
+                WHERE p.meeting_id = ? AND p.member_id = ?""", (rs, i) -> participant(rs), meetingId, memberId)
+                .stream().findFirst();
+    }
+
+    /** 비회원 참여를 회원에 연결한다 (001-member, 이 브라우저의 참여 가져오기). 이미 다른 회원이면 바꾸지 않는다. */
+    public boolean linkParticipantToMember(long participantId, long memberId) {
+        return jdbc().update("""
+                UPDATE participant SET member_id = ?, updated_at = now()
+                WHERE id = ? AND (member_id IS NULL OR member_id = ?)""", memberId, participantId, memberId) > 0;
     }
 
     public int countParticipants(long meetingId) {
@@ -205,13 +244,22 @@ public class MeetingRepository {
     public long addParticipant(long meetingId, String tokenHash, String nickname, String displayLocation,
                                String preference, int maxTravel, Integer maxTransfers, Integer maxWalking,
                                boolean shareRoute, double lat, double lng, Instant deleteAfter, boolean addedByHost) {
+        return addParticipant(meetingId, tokenHash, nickname, displayLocation, preference, maxTravel, maxTransfers,
+                maxWalking, shareRoute, lat, lng, deleteAfter, addedByHost, null);
+    }
+
+    /** @param memberId 회원 참여면 그 회원 (001-member), 아니면 null */
+    public long addParticipant(long meetingId, String tokenHash, String nickname, String displayLocation,
+                               String preference, int maxTravel, Integer maxTransfers, Integer maxWalking,
+                               boolean shareRoute, double lat, double lng, Instant deleteAfter, boolean addedByHost,
+                               Long memberId) {
         return tx.execute(s -> {
             GeneratedKeyHolder key = new GeneratedKeyHolder();
             jdbc().update(con -> {
                 var ps = con.prepareStatement("""
                         INSERT INTO participant (meeting_id, token_hash, nickname, display_location, preference,
-                            max_travel_minutes, max_transfers, max_walking_minutes, share_route, added_by_host)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
+                            max_travel_minutes, max_transfers, max_walking_minutes, share_route, added_by_host, member_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", new String[] {"id"});
                 ps.setLong(1, meetingId);
                 ps.setString(2, tokenHash);
                 ps.setString(3, nickname);
@@ -222,6 +270,7 @@ public class MeetingRepository {
                 ps.setObject(8, maxWalking);
                 ps.setBoolean(9, shareRoute);
                 ps.setBoolean(10, addedByHost);
+                ps.setObject(11, memberId);
                 return ps;
             }, key);
             long id = key.getKey().longValue();

@@ -36,7 +36,11 @@ public class RateLimiter {
          */
         RECOMMEND(8, Duration.ofHours(1)),
         /** 출발지 검색 (역 목록 → 카카오 장소·주소, 입력 250ms 뒤 호출): 시간당 300회 [가설] */
-        SEARCH_LOCATION(300, Duration.ofHours(1));
+        SEARCH_LOCATION(300, Duration.ofHours(1)),
+        /** 카카오 로그인 시작 (001-member FR-027): 시간당 30회 [가설] */
+        LOGIN_START(30, Duration.ofHours(1)),
+        /** 회원 정보 · 내 장소 변경, 탈퇴 (001-member FR-027): 시간당 120회 [가설] */
+        MEMBER_WRITE(120, Duration.ofHours(1));
 
         final int max;
         final Duration window;

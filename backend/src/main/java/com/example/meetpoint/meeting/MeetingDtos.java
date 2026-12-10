@@ -122,11 +122,20 @@ public final class MeetingDtos {
      * @param locationsDeleteAt        원본 좌표가 지워지는 시각 (명세서 15.2)
      * @param latestRecommendationId   가장 최근 추천 작업 (없으면 null)
      * @param decision                 가장 최근 추천에 대한 투표와 주최자 확정 (D-54)
+     * @param hostIsMember             방장이 회원인 모임인지 (001-member: 방장 기능은 그 회원으로 로그인해야 씀)
+     * @param memberParticipant        요청한 참여자가 로그인 회원에 연결된 참여자인지 (001-member)
      */
     public record MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
                               Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
                               boolean host, Long myParticipantId, CustomPurposeView customPurpose,
-                              Decision decision) {
+                              Decision decision, boolean hostIsMember, boolean memberParticipant) {
+
+        public MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
+                           Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
+                           boolean host, Long myParticipantId, CustomPurposeView customPurpose, Decision decision) {
+            this(title, subpurposeCode, purposeLabel, createdAt, locationsDeleteAt, participants, latestRecommendationId,
+                    host, myParticipantId, customPurpose, decision, false, false);
+        }
     }
 
     /** 추천 실행 옵션 (본문 없이 보내도 된다). excludeStationIds: 후보에서 뺄 역 묶음 id (D-57) */
@@ -167,5 +176,10 @@ public final class MeetingDtos {
     }
 
     public record JoinResponse(String participantToken, ParticipantView participant) {
+    }
+
+    /** 이 브라우저의 비회원 참여를 회원에 연결 (001-member). 참여자 토큰으로 본인임을 보인다. */
+    public record ClaimRequest(@NotBlank @Size(max = 100) String shareToken,
+                               @NotBlank @Size(max = 100) String participantToken) {
     }
 }
