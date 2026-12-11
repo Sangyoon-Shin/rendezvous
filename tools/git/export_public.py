@@ -26,7 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REMOVE = ["secrets.enc", "frontend/src/design-preview/ikseon.jpg",
-          "tools/git/export_public.py"]   # 이 스크립트는 작업 저장소용 (검사 문자열 목록이 들어 있음)
+          "tools/git/export_public.py",   # 이 스크립트는 작업 저장소용 (검사 문자열 목록이 들어 있음)
+          "docs/AI-COMPETITION-PLAN.md"]  # 교육과정 경진대회 준비 문서 (2026-12-09)
 LICENSE = """MIT License
 
 Copyright (c) 2026 qkrcjsdlr10
