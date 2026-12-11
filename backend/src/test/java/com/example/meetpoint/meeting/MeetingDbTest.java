@@ -226,14 +226,14 @@ class MeetingDbTest {
         jdbc.update("UPDATE participant_location SET delete_after = TIMESTAMPTZ '1899-12-31' WHERE participant_id IN (?, ?)",
                 a.participant().id(), c.participant().id());
         assertThat(repo.purgeExpiredLocations(Instant.parse("1900-01-01T00:00:00Z"))).isEqualTo(2);
-        assertThat(s.get(m.shareToken(), null).participants()).allSatisfy(p -> assertThat(p.hasLocation()).isFalse());
+        assertThat(s.get(m.shareToken(), (String) null).participants()).allSatisfy(p -> assertThat(p.hasLocation()).isFalse());
         assertThatThrownBy(() -> s.recommend(m.shareToken(), bearer(m.hostToken()),
                 RecommendationJobService.Method.PURPOSE_FIT))
                 .satisfies(e -> assertThat(e.getMessage()).contains("출발지가 없어요"));
 
         // 주최자가 모임 삭제 → 전부 사라짐
         s.delete(m.shareToken(), bearer(m.hostToken()));
-        assertThatThrownBy(() -> s.get(m.shareToken(), null))
+        assertThatThrownBy(() -> s.get(m.shareToken(), (String) null))
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
@@ -306,7 +306,7 @@ class MeetingDbTest {
         assertThat(confirmed.decision().confirmed().stationName()).startsWith("강남");
         assertThat(confirmed.decision().confirmed().fromLatestRecommendation()).isTrue();
         // 참여자 화면에도 보인다
-        assertThat(s.get(m.shareToken(), null).decision().confirmed()).isNotNull();
+        assertThat(s.get(m.shareToken(), (String) null).decision().confirmed()).isNotNull();
 
         // 다시 추천받으면: 표는 새 추천 기준(비어 있음), 확정은 남되 "이전 추천"으로 표시. 지난 추천에는 못 고른다
         String rec2 = insertRecommendation(m.shareToken(), Instant.now(), List.of(sinchon), gangnam);
@@ -324,7 +324,7 @@ class MeetingDbTest {
         assertThat(s.unvote(m.shareToken(), bearer(a.participantToken())).decision().tallies())
                 .singleElement().satisfies(t -> assertThat(t.voters()).containsExactly("지은"));
         s.deleteParticipant(b.participant().id(), bearer(b.participantToken()));
-        assertThat(s.get(m.shareToken(), null).decision().tallies()).isEmpty();
+        assertThat(s.get(m.shareToken(), (String) null).decision().tallies()).isEmpty();
         assertThat(s.unconfirm(m.shareToken(), bearer(m.hostToken())).decision().confirmed()).isNull();
     }
 
@@ -350,7 +350,7 @@ class MeetingDbTest {
         assertThat(jieun.maxTravelMinutes()).isEqualTo(45);
 
         // 주최자만 추가할 수 있다, 이름 중복 불가
-        assertThatThrownBy(() -> s.addByHost(m.shareToken(), null,
+        assertThatThrownBy(() -> s.addByHost(m.shareToken(), (String) null,
                 new JoinRequest("하늘", null, station("강남"), null, null, null, null), "h3"))
                 .satisfies(e -> assertThat(code(e)).isEqualTo(ErrorCode.UNAUTHORIZED));
         assertThatThrownBy(() -> s.addByHost(m.shareToken(), host,
@@ -409,10 +409,10 @@ class MeetingDbTest {
 
         // 목적을 바꾸며 해석을 보내지 않으면 지운다. 모르는 테마 코드는 버린다
         s.update(m.shareToken(), bearer(m.hostToken()), new MeetingDtos.UpdateMeetingRequest(Subpurpose.CAFE_TALK, null));
-        assertThat(s.get(m.shareToken(), null).customPurpose()).isNull();
+        assertThat(s.get(m.shareToken(), (String) null).customPurpose()).isNull();
         s.update(m.shareToken(), bearer(m.hostToken()), new MeetingDtos.UpdateMeetingRequest(Subpurpose.CAFE_TALK, null,
                 new PrototypeRecommendationRequest.CustomPurpose("unknown", "독서실", "LLM")));
-        var view = s.get(m.shareToken(), null).customPurpose();
+        var view = s.get(m.shareToken(), (String) null).customPurpose();
         assertThat(view.themeCode()).isNull();
         assertThat(view.keyword()).isEqualTo("독서실");
     }
@@ -472,9 +472,9 @@ class MeetingDbTest {
         assertThat(suwon.participant().displayLocation()).startsWith("수원").endsWith("역 근처");
         var bupyeong = s.join(m.shareToken(), new JoinRequest("부평", null, station("부평"), null, null, null, null), "z2");
         assertThat(bupyeong.participant().displayLocation()).startsWith("부평");
-        assertThatThrownBy(() -> s.delete(m.shareToken(), null))
+        assertThatThrownBy(() -> s.delete(m.shareToken(), (String) null))
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
-        assertThatThrownBy(() -> s.get("nope", null))
+        assertThatThrownBy(() -> s.get("nope", (String) null))
                 .satisfies(e -> assertThat(((BusinessException) e).errorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 }

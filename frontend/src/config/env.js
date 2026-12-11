@@ -2,7 +2,8 @@
 const raw = import.meta.env
 
 export const env = Object.freeze({
-  apiBaseUrl: raw.VITE_API_BASE_URL || 'http://localhost:8080',
+  // 비우면 같은 출처(개발 서버는 Vite 프록시로 백엔드에 전달, 001-member research R3)
+  apiBaseUrl: raw.VITE_API_BASE_URL ?? '',
   apiTimeoutMs: Number(raw.VITE_API_TIMEOUT_MS) || 10000,
   kakaoMapAppKey: raw.VITE_KAKAO_MAP_APP_KEY || '',
 })

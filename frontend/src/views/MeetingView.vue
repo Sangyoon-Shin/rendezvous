@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   cancelConfirmation,
@@ -17,6 +17,8 @@ import {
   withdrawVote,
 } from '@/api/meetingApi'
 import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
+import { claimParticipation } from '@/api/memberApi'
+import { useAuthStore } from '@/stores/auth'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
 import { DEFAULT_LIMIT } from '@/stores/prototype'
 import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
@@ -64,7 +66,9 @@ const PREFERENCE_OPTIONS = [
 ]
 const PREF_LABEL = Object.fromEntries(PREFERENCE_OPTIONS.map((o) => [o.value, o.label]))
 
-const isHost = computed(() => Boolean(tokens.value.hostToken))
+const auth = useAuthStore()
+// 방장: 서버가 판단한 값(회원 방장은 로그인으로) + 예전 방식 모임의 주최자 토큰 (001-member research R5)
+const isHost = computed(() => Boolean(meeting.value?.host) || Boolean(tokens.value.hostToken))
 const me = computed(() => meeting.value?.participants.find((p) => p.me) ?? null)
 /**
  * 양식이 하는 일 (D-56). 기본은 주최자가 참여자를 직접 추가하고, 원하는 사람만 링크로 들어와 스스로 입력한다.
@@ -78,7 +82,24 @@ const form = ref(emptyForm())
 const formMode = computed(() => (target.value ? 'edit' : isHost.value ? 'add' : 'join'))
 const formTitle = computed(() => (target.value?.kind === 'host' ? `${target.value.nickname} 고치기`
   : target.value ? '내 정보 고치기' : formMode.value === 'add' ? '참여자 추가' : '참여하기'))
-const showForm = computed(() => editing.value || isHost.value || !me.value)
+// 공유 링크로 온 비로그인 사람: "카카오로 로그인하고 이용하기 / 비회원으로 이용하기" 먼저 (001-member US3)
+const guestChosen = ref(false)
+const showJoinChoice = computed(() => Boolean(meeting.value) && !isHost.value && !me.value && !editing.value
+  && auth.checked && !auth.loggedIn && !guestChosen.value)
+const showForm = computed(() => editing.value || isHost.value || (!me.value && !showJoinChoice.value))
+// 로그인 회원이 참여할 때 이름 칸을 닉네임으로 채워 둔다 (바꿀 수 있음, US3-3)
+watch(() => [auth.me, formMode.value], () => {
+  if (auth.me && formMode.value === 'join' && !form.value.nickname) form.value.nickname = auth.me.nickname
+}, { immediate: true })
+// 이 브라우저의 비회원 참여를 로그인한 계정에 연결할지 (spec Edge Cases)
+const claimDismissed = ref(false)
+const showClaim = computed(() => auth.loggedIn && Boolean(tokens.value.participantToken) && Boolean(meeting.value?.myParticipantId)
+  && !meeting.value?.memberParticipant && !claimDismissed.value)
+const claim = () =>
+  act(async () => {
+    await claimParticipation(share, tokens.value.participantToken)
+    await load()
+  })
 
 function emptyForm() {
   return { nickname: '', origin: null, maxTravelMinutes: DEFAULT_LIMIT, maxTransfers: null, maxWalkingMinutes: null, preference: 'OPTIMAL',
@@ -166,7 +187,14 @@ const toggleShareRoute = () =>
 const join = () =>
   act(async () => {
     if (!form.value.nickname.trim() || !form.value.origin) throw new Error('이름과 출발지를 적어 주세요.')
-    const r = await joinMeeting(share, payload(form.value, false))
+    let r
+    try {
+      r = await joinMeeting(share, payload(form.value, false))
+    } catch (e) {
+      // 다른 기기에서 이미 이 계정으로 참여함: 기존 참여자로 들어간다 (US3-5)
+      if (e.code === 'ALREADY_JOINED_AS_MEMBER') return load()
+      throw e
+    }
     tokens.value = saveTokens(share, { participantToken: r.participantToken, participantId: r.participant.id })
     clearJob()
     form.value = emptyForm()
@@ -492,6 +520,26 @@ onBeforeUnmount(() => {
       </ul>
     </BasePanel>
 
+    <BasePanel v-if="showJoinChoice" title="어떻게 참여할까요?" class="gap">
+      <ul class="perks">
+        <li>저장해 둔 집 · 회사를 출발지로 바로 골라요</li>
+        <li>내가 참여한 모임을 한곳에서 다시 볼 수 있어요</li>
+        <li>다른 기기에서도 이어서 고칠 수 있어요</li>
+      </ul>
+      <div class="row">
+        <a :href="auth.loginUrl(route.fullPath)" class="go">카카오로 로그인하고 이용하기</a>
+        <BaseButton variant="ghost" @click="guestChosen = true">비회원으로 이용하기</BaseButton>
+      </div>
+    </BasePanel>
+
+    <BaseAlert v-if="showClaim" tone="info" class="gap" title="이 브라우저에서 한 참여를 내 계정에 연결할까요?">
+      연결하면 다른 기기에서도 로그인만으로 내 정보를 고칠 수 있어요.
+      <template #actions>
+        <BaseButton variant="primary" :disabled="busy" @click="claim">연결하기</BaseButton>
+        <BaseButton variant="ghost" @click="claimDismissed = true">괜찮아요</BaseButton>
+      </template>
+    </BaseAlert>
+
     <BasePanel v-if="showForm" as="form" :title="formTitle" class="gap" @submit.prevent="submitForm">
       <p v-if="formMode === 'add'" class="muted small plain">
         함께할 사람의 이름과 출발지, 이동 조건을 직접 넣어 주세요. 출발지는 "○○역 근처"로만 보여요.
@@ -621,6 +669,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 참여 방법 고르기 (001-member US3) */
+.perks {
+  margin: 0 0 var(--space-3);
+  padding-left: 1.2em;
+  color: var(--color-text-muted);
+  font-size: var(--font-sm);
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
 .gap {
   margin-bottom: var(--space-4);
 }

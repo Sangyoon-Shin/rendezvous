@@ -12,6 +12,26 @@ spring:
   profiles:
     # local: PostgreSQL/PostGIS 연결 / nodb: DB 없이 실행 (DB 상태는 NOT_CONFIGURED)
     default: local
+  security:
+    oauth2:
+      client:
+        # 카카오 로그인 (001-member, research R1). 카카오는 Spring 기본 제공자가 아니라 주소를 직접 등록한다.
+        # 키가 없어도 서버가 뜨도록 client-id 기본값을 둔다 (헌법 VI). 그 경우 실제 로그인만 실패한다
+        registration:
+          kakao:
+            client-id: ${KAKAO_REST_API_KEY:not-configured}
+            client-secret: ${KAKAO_CLIENT_SECRET:}
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: profile_nickname
+            client-name: Kakao
+        provider:
+          kakao:
+            authorization-uri: https://kauth.kakao.com/oauth/authorize
+            token-uri: https://kauth.kakao.com/oauth/token
+            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-name-attribute: id
   jpa:
     open-in-view: false
     hibernate:
@@ -23,6 +43,16 @@ server:
   # native = Tomcat RemoteIpValve: 사설망·localhost 에서 온 요청의 헤더만 믿고, 인터넷에서 바로 온 요청의 헤더는 무시한다.
   # 프록시는 X-Forwarded-For 를 덮어써야 한다 (nginx: proxy_set_header X-Forwarded-For $remote_addr;). 끄려면 none
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:native}
+  servlet:
+    session:
+      # 로그인 세션 (001-member, research R2): 미사용 12시간이면 만료, 쿠키는 브라우저를 닫아도 7일 유지
+      timeout: ${SESSION_TIMEOUT:12h}
+      cookie:
+        http-only: true
+        same-site: lax
+        # 배포(HTTPS)에서는 true
+        secure: ${SESSION_COOKIE_SECURE:false}
+        max-age: 7d
 
 app:
   version: 0.0.1-SNAPSHOT
@@ -32,6 +62,15 @@ app:
   rate-limit:
     # IP 당 시간당 추천 시작 횟수 [가설]. 개발 PC 에서 자주 시험할 때만 올린다 (2026-12-02 점검 B-5)
     recommend-per-hour: ${RATE_LIMIT_RECOMMEND_PER_HOUR:8}
+  auth:
+    # 개발 · 자동 테스트용 가짜 로그인 (research R7). 배포 환경에서는 반드시 false
+    dev-login-enabled: ${DEV_LOGIN_ENABLED:false}
+    # 탈퇴 시 카카오 연결 끊기 (research R6). 비어 있으면 연결 끊기를 건너뛴다
+    kakao-admin-key: ${KAKAO_ADMIN_KEY:}
+    kakao-api-base-url: ${KAKAO_USER_API_BASE_URL:https://kapi.kakao.com}
+  member:
+    # 회원당 저장 장소 수 [가설] (spec FR-017)
+    saved-place-limit: ${SAVED_PLACE_LIMIT:10}
   health:
     # false 면 Health 응답에서 실행 프로필과 구성 요소 상세(오류 코드 등)를 숨긴다. 배포 환경에서 false.
     expose-details: ${HEALTH_EXPOSE_DETAILS:true}

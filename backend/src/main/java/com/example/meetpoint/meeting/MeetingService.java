@@ -6,6 +6,7 @@ import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.area.StationDataRepository;
 import com.example.meetpoint.common.exception.BusinessException;
 import com.example.meetpoint.common.exception.ErrorCode;
+import com.example.meetpoint.common.security.Actor;
 import com.example.meetpoint.common.security.RateLimiter;
 import com.example.meetpoint.common.security.Tokens;
 import com.example.meetpoint.meeting.MeetingDtos.CreateMeetingRequest;
@@ -44,6 +45,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -54,6 +56,9 @@ import org.springframework.stereotype.Service;
  *   <li>공유 토큰(링크 URL): 조회·참여·결과 조회. 주최자 토큰(Bearer): 추천 실행·모임 수정·삭제·참여자 강제 삭제.
  *       참여자 토큰(Bearer): 본인 수정·삭제·본인 경로 상세.</li>
  *   <li>원본 좌표는 participant_location 에만, 응답에는 "○○역 근처"만. 다른 사람의 경로 상세는 보여 주지 않는다.</li>
+ *   <li>001-member: 요청한 사람은 {@link Actor}(Bearer 토큰 + 로그인 회원). 방장 회원이 있는 모임은 그 회원으로 로그인해야
+ *       방장이고, 회원 참여자는 로그인한 그 회원이 본인이다. 예전 방식 모임 · 비회원 참여자는 토큰으로 판단한다.
+ *       {@code String authorization} 을 받는 메서드는 토큰만 있는 Actor 로 위임한다.</li>
  * </ul>
  */
 @Service
@@ -89,29 +94,52 @@ public class MeetingService {
 
     // ------------------------------------------------------------ 모임
 
+    /**
+     * 예전 방식(방장 회원 없음) 모임 — 주최자 토큰으로 관리한다. V13 이전 모임과 같은 형태로, 서비스 테스트에서 쓴다.
+     * API 는 회원 방장 경로({@link #create(CreateMeetingRequest, String, Long)})만 부른다 (001-member FR-010).
+     */
     public CreateMeetingResponse create(CreateMeetingRequest req, String clientIp) {
+        return create(req, clientIp, null);
+    }
+
+    /**
+     * @param ownerMemberId 방장 회원. 있으면 주최자 토큰을 돌려주지 않는다 — 방장 권한은 그 회원으로 로그인해야 쓴다
+     *                      (001-member research R5). 토큰 해시는 컬럼 제약(NOT NULL · UNIQUE) 때문에 임의 값으로 둔다
+     */
+    public CreateMeetingResponse create(CreateMeetingRequest req, String clientIp, Long ownerMemberId) {
         rateLimiter.check(RateLimiter.Action.CREATE_MEETING, clientIp);
         String share = Tokens.newToken();
         String host = Tokens.newToken();
         Instant now = clock.instant();
-        long id = repo.createMeeting(Tokens.hash(share), Tokens.hash(host), blankToNull(req.title()),
-                req.subpurposeCode().name(), knownTheme(req.customPurpose()), now.plus(LOCATION_RETENTION));
+        long id;
+        try {
+            id = repo.createMeeting(Tokens.hash(share), Tokens.hash(host), blankToNull(req.title()),
+                    req.subpurposeCode().name(), knownTheme(req.customPurpose()), now.plus(LOCATION_RETENTION),
+                    ownerMemberId);
+        } catch (DataIntegrityViolationException e) {
+            // 세션은 남았는데 회원이 지워진 경우 (다른 기기에서 탈퇴)
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
         Meeting m = repo.meetingById(id).orElseThrow();
-        return new CreateMeetingResponse(share, host, view(m, true, null));
+        return new CreateMeetingResponse(share, ownerMemberId == null ? host : null, view(m, true, null));
     }
 
     public MeetingView get(String shareToken, String authorization) {
+        return get(shareToken, Actor.of(authorization, null));
+    }
+
+    public MeetingView get(String shareToken, Actor actor) {
         Meeting m = meeting(shareToken);
-        String bearer = Tokens.bearer(authorization);
-        boolean host = bearer != null && repo.isHost(m.id(), Tokens.hash(bearer));
-        Long me = bearer == null ? null : repo.participantByTokenHash(Tokens.hash(bearer))
-                .filter(p -> p.meetingId() == m.id()).map(Participant::id).orElse(null);
-        return view(m, host, me);
+        return view(m, isHost(m, actor), myParticipantId(m, actor));
     }
 
     public MeetingView update(String shareToken, String authorization, UpdateMeetingRequest req) {
+        return update(shareToken, Actor.of(authorization, null), req);
+    }
+
+    public MeetingView update(String shareToken, Actor actor, UpdateMeetingRequest req) {
         Meeting m = meeting(shareToken);
-        requireHost(m, authorization);
+        requireHost(m, actor);
         repo.updateMeeting(m.id(), blankToNull(req.title()),
                 req.subpurposeCode() == null ? null : req.subpurposeCode().name());
         if (req.subpurposeCode() != null) {
@@ -121,16 +149,31 @@ public class MeetingService {
     }
 
     public void delete(String shareToken, String authorization) {
+        delete(shareToken, Actor.of(authorization, null));
+    }
+
+    public void delete(String shareToken, Actor actor) {
         Meeting m = meeting(shareToken);
-        requireHost(m, authorization);
+        requireHost(m, actor);
         repo.deleteMeeting(m.id());
     }
 
     // ------------------------------------------------------------ 참여자
 
     public JoinResponse join(String shareToken, JoinRequest req, String clientIp) {
+        return join(shareToken, req, clientIp, Actor.NONE);
+    }
+
+    /**
+     * 공유 링크로 참여. 로그인 회원이면 참여자를 그 회원에 연결한다 (001-member FR-013). 한 회원은 한 모임에 하나.
+     * 참여자 토큰은 회원이어도 준다 — 이 브라우저에서는 지금처럼 토큰으로도 본인 확인이 된다.
+     */
+    public JoinResponse join(String shareToken, JoinRequest req, String clientIp, Actor actor) {
         rateLimiter.check(RateLimiter.Action.JOIN_MEETING, clientIp);
         Meeting m = meeting(shareToken);
+        if (actor.memberId() != null && repo.participantByMember(m.id(), actor.memberId()).isPresent()) {
+            throw new BusinessException(ErrorCode.ALREADY_JOINED_AS_MEMBER);
+        }
         if (repo.countParticipants(m.id()) >= MAX_PARTICIPANTS) {
             throw new BusinessException(ErrorCode.CONFLICT, "참여자는 " + MAX_PARTICIPANTS + "명까지예요.");
         }
@@ -145,11 +188,36 @@ public class MeetingService {
             id = repo.addParticipant(m.id(), Tokens.hash(token), nickname, o.near(),
                     pref(req.preference()).name(), limit(req.maxTravelMinutes()), req.maxTransfers(),
                     req.maxWalkingMinutes(), Boolean.TRUE.equals(req.shareRoute()), o.lat(), o.lng(), m.expiresAt(),
-                    false);
+                    false, actor.memberId());
         } catch (DuplicateKeyException e) {
+            if (actor.memberId() != null && repo.participantByMember(m.id(), actor.memberId()).isPresent()) {
+                throw new BusinessException(ErrorCode.ALREADY_JOINED_AS_MEMBER);
+            }
             throw new BusinessException(ErrorCode.CONFLICT, "이미 쓰는 이름이에요. 다른 이름을 적어 주세요.");
         }
         return new JoinResponse(token, participantView(repo.participantById(id).orElseThrow(), id));
+    }
+
+    /**
+     * 이 브라우저의 비회원 참여를 로그인 회원에 연결한다 (001-member spec Edge Cases, contracts 4절 claim).
+     * 참여자 토큰으로 본인임을 확인한 경우에만, 그 모임에 이 회원의 다른 참여자가 없을 때만.
+     */
+    public ParticipantView claim(String shareToken, String participantToken, long memberId) {
+        Meeting m = meeting(shareToken);
+        if (participantToken == null || participantToken.isBlank() || participantToken.length() > 100) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "이 브라우저의 참여 정보가 없어요.");
+        }
+        Participant p = repo.participantByTokenHash(Tokens.hash(participantToken.strip()))
+                .filter(x -> x.meetingId() == m.id())
+                .orElseThrow(() -> new BusinessException(ErrorCode.FORBIDDEN, "이 브라우저의 참여 정보가 없어요."));
+        Optional<Participant> mine = repo.participantByMember(m.id(), memberId);
+        if (mine.isPresent() && mine.get().id() != p.id()) {
+            throw new BusinessException(ErrorCode.ALREADY_JOINED_AS_MEMBER);
+        }
+        if (!repo.linkParticipantToMember(p.id(), memberId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "다른 회원의 참여예요.");
+        }
+        return participantView(repo.participantById(p.id()).orElseThrow(), p.id());
     }
 
     /**
@@ -157,9 +225,13 @@ public class MeetingService {
      * 주최자가 고치고 뺀다. 원하는 사람은 공유 링크로 직접 참여(join)할 수 있다.
      */
     public ParticipantView addByHost(String shareToken, String authorization, JoinRequest req, String clientIp) {
+        return addByHost(shareToken, Actor.of(authorization, null), req, clientIp);
+    }
+
+    public ParticipantView addByHost(String shareToken, Actor actor, JoinRequest req, String clientIp) {
         rateLimiter.check(RateLimiter.Action.JOIN_MEETING, clientIp);
         Meeting m = meeting(shareToken);
-        requireHost(m, authorization);
+        requireHost(m, actor);
         if (repo.countParticipants(m.id()) >= MAX_PARTICIPANTS) {
             throw new BusinessException(ErrorCode.CONFLICT, "참여자는 " + MAX_PARTICIPANTS + "명까지예요.");
         }
@@ -180,7 +252,11 @@ public class MeetingService {
     }
 
     public ParticipantView updateParticipant(long id, String authorization, UpdateParticipantRequest req) {
-        Participant p = editable(id, authorization);
+        return updateParticipant(id, Actor.of(authorization, null), req);
+    }
+
+    public ParticipantView updateParticipant(long id, Actor actor, UpdateParticipantRequest req) {
+        Participant p = editable(id, actor);
         String nickname = req.nickname() == null ? null : req.nickname().strip();
         if (nickname != null && repo.nicknameTaken(p.meetingId(), nickname, p.id())) {
             throw new BusinessException(ErrorCode.CONFLICT, "이미 쓰는 이름이에요. 다른 이름을 적어 주세요.");
@@ -203,22 +279,24 @@ public class MeetingService {
     }
 
     /** 본인이거나, 주최자가 직접 추가한 참여자를 그 모임의 주최자가 고치는 경우 (D-56). 링크로 들어온 사람은 본인만. */
-    private Participant editable(long id, String authorization) {
+    private Participant editable(long id, Actor actor) {
         Participant p = repo.participantById(id).orElseThrow(this::participantNotFound);
-        String hash = Tokens.hash(requireBearer(authorization));
-        if (p.addedByHost() && repo.isHost(p.meetingId(), hash)) {
+        requireIdentified(actor);
+        if (p.addedByHost() && isHost(repo.meetingById(p.meetingId()).orElseThrow(), actor)) {
             return p;
         }
-        return self(id, authorization);
+        return self(p, actor);
     }
 
     /** 본인 또는 주최자가 삭제. 원본 좌표도 즉시 지운다 (15.2). */
     public void deleteParticipant(long id, String authorization) {
+        deleteParticipant(id, Actor.of(authorization, null));
+    }
+
+    public void deleteParticipant(long id, Actor actor) {
         Participant p = repo.participantById(id).orElseThrow(this::participantNotFound);
-        String bearer = requireBearer(authorization);
-        String hash = Tokens.hash(bearer);
-        boolean self = repo.participantByTokenHash(hash).map(x -> x.id() == p.id()).orElse(false);
-        if (!self && !repo.isHost(p.meetingId(), hash)) {
+        requireIdentified(actor);
+        if (!isSelf(p, actor) && !isHost(repo.meetingById(p.meetingId()).orElseThrow(), actor)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "본인이나 주최자만 뺄 수 있어요.");
         }
         repo.deleteParticipant(p.id());
@@ -242,8 +320,13 @@ public class MeetingService {
      */
     public JobView recommend(String shareToken, String authorization, RecommendationJobService.Method method,
                              List<String> excludeStationIds, String clientIp) {
+        return recommend(shareToken, Actor.of(authorization, null), method, excludeStationIds, clientIp);
+    }
+
+    public JobView recommend(String shareToken, Actor actor, RecommendationJobService.Method method,
+                             List<String> excludeStationIds, String clientIp) {
         Meeting m = meeting(shareToken);
-        requireHost(m, authorization);
+        requireHost(m, actor);
         List<Participant> ps = repo.participants(m.id());
         if (ps.size() < 2) {
             throw new BusinessException(ErrorCode.CONFLICT, "참여자가 2명 이상이어야 추천할 수 있어요.");
@@ -289,6 +372,10 @@ public class MeetingService {
      * @param hostToken 주최자 토큰 (선택, X-Host-Token). 맞으면 주최자가 직접 추가한 참여자의 경로도 전체를 보여 준다 (D-59)
      */
     public JobView recommendation(String recommendationId, String shareToken, String authorization, String hostToken) {
+        return recommendation(recommendationId, shareToken, Actor.of(authorization, null), hostToken);
+    }
+
+    public JobView recommendation(String recommendationId, String shareToken, Actor actor, String hostToken) {
         if (shareToken == null || shareToken.isBlank()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "공유 링크 정보가 필요해요.");
         }
@@ -297,11 +384,10 @@ public class MeetingService {
         if (meetingId == null || !repo.shareMatches(meetingId, Tokens.hash(shareToken))) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "추천 결과를 찾을 수 없어요.");
         }
-        String bearer = Tokens.bearer(authorization);
-        Optional<Participant> viewer = bearer == null ? Optional.empty()
-                : repo.participantByTokenHash(Tokens.hash(bearer)).filter(p -> p.meetingId() == meetingId);
-        boolean hostViewer = (bearer != null && repo.isHost(meetingId, Tokens.hash(bearer)))
-                || (hostToken != null && !hostToken.isBlank() && repo.isHost(meetingId, Tokens.hash(hostToken.strip())));
+        Meeting m = repo.meetingById(meetingId).orElseThrow(this::meetingNotFound);
+        Optional<Participant> viewer = mine(m, actor);
+        boolean hostViewer = isHost(m, actor) || (m.ownerMemberId() == null && hostToken != null
+                && !hostToken.isBlank() && repo.isHost(meetingId, Tokens.hash(hostToken.strip())));
         boolean member = viewer.isPresent() || hostViewer;
         List<Participant> current = repo.participants(meetingId);
         return meetingView(job, current, visibleRouteOwners(viewer.orElse(null), member, hostViewer, current,
@@ -429,36 +515,52 @@ public class MeetingService {
 
     /** 참여자가 가장 최근 추천의 후보 중 한 곳에 투표한다 (다시 누르면 다른 후보로 바뀜). */
     public MeetingView vote(String shareToken, String authorization, PickRequest req) {
+        return vote(shareToken, Actor.of(authorization, null), req);
+    }
+
+    public MeetingView vote(String shareToken, Actor actor, PickRequest req) {
         Meeting m = meeting(shareToken);
-        Participant me = member(m, authorization);
+        Participant me = member(m, actor);
         String latest = requirePickable(m, req);
         repo.upsertVote(latest, me.id(), req.stationGroupId(), clock.instant());
-        return view(m, repo.isHost(m.id(), Tokens.hash(Tokens.bearer(authorization))), me.id());
+        return view(m, isHost(m, actor), me.id());
     }
 
     /** 참여자가 가장 최근 추천에 대한 자기 표를 거둔다. */
     public MeetingView unvote(String shareToken, String authorization) {
+        return unvote(shareToken, Actor.of(authorization, null));
+    }
+
+    public MeetingView unvote(String shareToken, Actor actor) {
         Meeting m = meeting(shareToken);
-        Participant me = member(m, authorization);
+        Participant me = member(m, actor);
         repo.latestRecommendationId(m.id()).ifPresent(latest -> repo.deleteVote(latest, me.id()));
-        return view(m, repo.isHost(m.id(), Tokens.hash(Tokens.bearer(authorization))), me.id());
+        return view(m, isHost(m, actor), me.id());
     }
 
     /** 주최자가 만날 곳을 확정한다 (모두의 화면에 표시). 다시 확정하면 바뀐다. */
     public MeetingView confirm(String shareToken, String authorization, PickRequest req) {
+        return confirm(shareToken, Actor.of(authorization, null), req);
+    }
+
+    public MeetingView confirm(String shareToken, Actor actor, PickRequest req) {
         Meeting m = meeting(shareToken);
-        requireHost(m, authorization);
+        requireHost(m, actor);
         String latest = requirePickable(m, req);
         String name = repo.displayedCandidateName(latest, req.stationGroupId()).orElseThrow();
         repo.confirm(m.id(), req.stationGroupId(), name, latest, clock.instant());
-        return view(m, true, myParticipantId(m, authorization));
+        return view(m, true, myParticipantId(m, actor));
     }
 
     public MeetingView unconfirm(String shareToken, String authorization) {
+        return unconfirm(shareToken, Actor.of(authorization, null));
+    }
+
+    public MeetingView unconfirm(String shareToken, Actor actor) {
         Meeting m = meeting(shareToken);
-        requireHost(m, authorization);
+        requireHost(m, actor);
         repo.clearConfirmation(m.id());
-        return view(m, true, myParticipantId(m, authorization));
+        return view(m, true, myParticipantId(m, actor));
     }
 
     /** 가장 최근 추천이 끝났고, 고른 곳이 그 결과 카드에 나온 후보인지 확인. 확인된 추천 id 를 돌려준다. */
@@ -478,16 +580,52 @@ public class MeetingService {
         return latest;
     }
 
-    private Participant member(Meeting m, String authorization) {
-        return repo.participantByTokenHash(Tokens.hash(requireBearer(authorization)))
-                .filter(p -> p.meetingId() == m.id())
+    private Participant member(Meeting m, Actor actor) {
+        requireIdentified(actor);
+        return mine(m, actor)
                 .orElseThrow(() -> new BusinessException(ErrorCode.FORBIDDEN, "모임에 참여한 사람만 투표할 수 있어요."));
     }
 
-    private Long myParticipantId(Meeting m, String authorization) {
-        String bearer = Tokens.bearer(authorization);
-        return bearer == null ? null : repo.participantByTokenHash(Tokens.hash(bearer))
-                .filter(p -> p.meetingId() == m.id()).map(Participant::id).orElse(null);
+    private Long myParticipantId(Meeting m, Actor actor) {
+        return mine(m, actor).map(Participant::id).orElse(null);
+    }
+
+    // ------------------------------------------------------------ 권한 (001-member research R5)
+
+    /** 방장: 방장 회원이 있는 모임은 그 회원으로 로그인한 경우만, 예전 방식 모임은 주최자 토큰이 맞을 때. */
+    private boolean isHost(Meeting m, Actor actor) {
+        if (m.ownerMemberId() != null) {
+            return m.ownerMemberId().equals(actor.memberId());
+        }
+        return actor.bearer() != null && repo.isHost(m.id(), Tokens.hash(actor.bearer()));
+    }
+
+    /** 이 모임에서 요청한 사람의 참여자: 로그인 회원의 참여자 → 없으면 참여자 토큰. */
+    private Optional<Participant> mine(Meeting m, Actor actor) {
+        if (actor.memberId() != null) {
+            Optional<Participant> byMember = repo.participantByMember(m.id(), actor.memberId());
+            if (byMember.isPresent()) {
+                return byMember;
+            }
+        }
+        return actor.bearer() == null ? Optional.empty()
+                : repo.participantByTokenHash(Tokens.hash(actor.bearer())).filter(p -> p.meetingId() == m.id());
+    }
+
+    /** 본인: 회원 참여자면 그 회원으로 로그인, 아니면(또는 이 브라우저에서) 참여자 토큰이 맞을 때. */
+    private boolean isSelf(Participant p, Actor actor) {
+        if (p.memberId() != null && p.memberId().equals(actor.memberId())) {
+            return true;
+        }
+        return actor.bearer() != null && repo.participantByTokenHash(Tokens.hash(actor.bearer()))
+                .map(x -> x.id() == p.id()).orElse(false);
+    }
+
+    /** 토큰도 로그인도 없으면 401 (예전 동작 유지). */
+    private static void requireIdentified(Actor actor) {
+        if (actor.bearer() == null && actor.memberId() == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "이 작업에는 주최자 또는 참여자 확인이 필요해요.");
+        }
     }
 
     private Decision decision(long meetingId, String latest, Long me) {
@@ -518,27 +656,22 @@ public class MeetingService {
         return repo.meetingByShareHash(Tokens.hash(shareToken)).orElseThrow(this::meetingNotFound);
     }
 
-    private void requireHost(Meeting m, String authorization) {
-        if (!repo.isHost(m.id(), Tokens.hash(requireBearer(authorization)))) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, "주최자만 할 수 있어요.");
+    private void requireHost(Meeting m, Actor actor) {
+        if (isHost(m, actor)) {
+            return;
         }
+        if (m.ownerMemberId() != null && actor.memberId() == null) {
+            throw new BusinessException(ErrorCode.LOGIN_REQUIRED, "방장으로 로그인해야 할 수 있어요.");
+        }
+        requireIdentified(actor);
+        throw new BusinessException(ErrorCode.FORBIDDEN, "주최자만 할 수 있어요.");
     }
 
-    private Participant self(long id, String authorization) {
-        Participant me = repo.participantByTokenHash(Tokens.hash(requireBearer(authorization)))
-                .orElseThrow(() -> new BusinessException(ErrorCode.FORBIDDEN, "본인 정보만 바꿀 수 있어요."));
-        if (me.id() != id) {
+    private Participant self(Participant p, Actor actor) {
+        if (!isSelf(p, actor)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "본인 정보만 바꿀 수 있어요.");
         }
-        return me;
-    }
-
-    private static String requireBearer(String authorization) {
-        String t = Tokens.bearer(authorization);
-        if (t == null) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "이 작업에는 주최자 또는 참여자 확인이 필요해요.");
-        }
-        return t;
+        return p;
     }
 
     /** 출발지 확인 (수도권 범위, 15분 도보·버스 근사)과 공유용 표시 계산. */
@@ -554,8 +687,10 @@ public class MeetingService {
     private MeetingView view(Meeting m, boolean host, Long me) {
         List<ParticipantView> ps = repo.participants(m.id()).stream().map(p -> participantView(p, me)).toList();
         String latest = repo.latestRecommendationId(m.id()).orElse(null);
+        boolean memberParticipant = me != null && repo.participantById(me).map(p -> p.memberId() != null).orElse(false);
         return new MeetingView(m.title(), m.subpurposeCode(), Subpurpose.valueOf(m.subpurposeCode()).label(),
-                m.createdAt(), m.expiresAt(), ps, latest, host, me, customView(m), decision(m.id(), latest, me));
+                m.createdAt(), m.expiresAt(), ps, latest, host, me, customView(m), decision(m.id(), latest, me),
+                m.ownerMemberId() != null, memberParticipant);
     }
 
     /** 사전에 없는 테마 코드는 지운다 (검색어·방식은 둔다). */
