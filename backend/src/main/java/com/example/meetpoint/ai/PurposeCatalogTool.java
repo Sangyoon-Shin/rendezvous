@@ -1,0 +1,46 @@
+package com.example.meetpoint.ai;
+
+import com.example.meetpoint.purpose.CustomPurposeDictionary;
+import com.example.meetpoint.purpose.Subpurpose;
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.stereotype.Component;
+
+/**
+ * AI 가 고를 수 있는 모임 목적 · 테마 목록 Tool (specs/004-spring-ai US2, plan R2).
+ * 목록을 지시문에 적어 두지 않고 Tool 로 확인하게 해, 목록이 바뀌어도 지시문을 고치지 않는다(헌법 V "짐작하지 않고 Tool 로").
+ * W-7 "더 하고 싶은 말" Agent 도 같은 Tool 을 쓴다.
+ */
+@Component
+public class PurposeCatalogTool {
+
+    /** @param code 답에 그대로 쓸 코드 */
+    public record Option(String code, String label) {
+    }
+
+    /** @param base 이 테마를 고르면 쓰는 기본 목적 코드 */
+    public record ThemeOption(String code, String label, String base) {
+    }
+
+    public record Catalog(List<Option> purposes, List<ThemeOption> themes) {
+    }
+
+    private final CustomPurposeDictionary dictionary;
+
+    public PurposeCatalogTool(CustomPurposeDictionary dictionary) {
+        this.dictionary = dictionary;
+    }
+
+    @Tool(name = "listPurposes", description = """
+            랑데부가 추천할 수 있는 모임 목적과 업종 테마 목록을 돌려준다.
+            답의 purpose 는 purposes 의 code 중 하나, theme 은 themes 의 code 중 하나여야 한다.
+            목적이나 테마를 고르기 전에 반드시 이 도구로 목록을 확인한다.""")
+    public Catalog listPurposes() {
+        AiRunLog.tool("listPurposes");
+        List<Option> purposes = Arrays.stream(Subpurpose.values()).map(p -> new Option(p.name(), p.label())).toList();
+        List<ThemeOption> themes = dictionary.themes().stream()
+                .map(t -> new ThemeOption(t.code(), t.label(), t.base().name())).toList();
+        return new Catalog(purposes, themes);
+    }
+}

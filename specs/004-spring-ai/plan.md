@@ -45,7 +45,6 @@ backend/
 └── src/main/
     ├── java/com/example/meetpoint/
     │   ├── ai/
-    │   │   ├── AiConfig.java                     # ChatClient 빈
     │   │   ├── AiRunLog.java                     # 실행 기록 (원문 없음)
     │   │   ├── PurposeCatalogTool.java           # @Tool listPurposes
     │   │   └── SpringAiPurposeLlm.java           # PurposeLlm 구현 (ChatClient + Tool + 프롬프트 파일)
