@@ -12,6 +12,13 @@
 
 ## 2026-12-11
 
+### W-7 1단계 "더 하고 싶은 말" Agent (`005-nl-conditions`)
+
+- **한 것**: `ai/ConditionAgent` · `ai/ConditionTools`(getMyConditions · searchStation, 참여자별 생성) · `prompts/conditions.st`, `meeting/ConditionService` · `ConditionController`(preview · apply · 제안 닫기), V15 `participant_suggestion`, `MeetingView.suggestions`(방장만), 프론트 `ConditionChat.vue` + 방장 "참여자 제안"(빼고 추천받기 · 목적 바꾸기 · 닫기). 실패 원인 확인용 `AiRunLog.safeMessage`.
+- **왜 luna**: sol 로 처음 돌리니 400 — 전역 temperature 를 받지 않고, 그 다음엔 "Function tools with reasoning_effort are not supported for gpt-6.1-sol in /v1/chat/completions" (none 도 미지원). Spring AI 2.0.2 는 /v1/responses 를 지원하지 않아 gpt-6-luna + reasoning none 으로 바꿨다 (D-77). 전역 temperature 는 W-6 요청 옵션으로 옮김 (W-6 다시 확인: 고양이 → 고양이카페).
+- **확인**: 백엔드 192 통과(신규 14, 건너뜀 0), 프론트 빌드 성공. 실제 GMS 예문 10개 + 명령 끼워 넣기 1개 모두 기대대로, 로그에 원문 0건. Vite 프록시로 방장 흐름(제안 보임 · 목적 바꾸기 · 닫기) API 확인. "잠실" 3개 역이 모두 제외되던 문제를 이름 일치 우선 검색으로 고침.
+- **남은 것**: 브라우저 화면 확인, W-6 병합 뒤 MR, 2단계(가능 시간 · 귀가 마감).
+
 ### W-6 목적 해석을 Spring AI 로 (`004-spring-ai`)
 
 - **한 것**: `GmsPurposeLlm`(JDK HttpClient) → `ai/SpringAiPurposeLlm`(Spring AI 2.0.2 `ChatClient`). 목적 · 테마 목록은 `ai/PurposeCatalogTool` 의 `@Tool listPurposes()`, 지시문은 `prompts/purpose-classify.st`, 답은 `entity(PurposeAnswer)`. 실행 기록 `ai/AiRunLog`(원문 없음). `PurposeInterpreter` 와 하루 상한 · 시간 제한 · 사용 여부 설정은 그대로 (D-76).

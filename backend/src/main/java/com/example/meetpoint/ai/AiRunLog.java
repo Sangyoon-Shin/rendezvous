@@ -39,6 +39,15 @@ public final class AiRunLog {
         return tools == null ? List.of() : List.copyOf(tools);
     }
 
+    /**
+     * 실패 원인 확인용 짧은 메시지 (API 오류 코드 · 설명). 입력 원문은 오류 메시지에 들어가지 않지만,
+     * 혹시 모를 노출을 줄이려고 200자로 자르고 따옴표 안 내용은 가린다.
+     */
+    static String safeMessage(Throwable e) {
+        String m = String.valueOf(e.getMessage()).replaceAll("\"[^\"]{40,}\"", "\"…\"");
+        return m.length() > 200 ? m.substring(0, 200) + "…" : m;
+    }
+
     static void record(String kind, List<String> tools, long millis, String outcome) {
         log.info("ai run kind={} tools={} ms={} outcome={}", kind, tools, millis, outcome);
     }

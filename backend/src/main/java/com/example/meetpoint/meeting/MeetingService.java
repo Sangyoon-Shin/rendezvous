@@ -674,6 +674,22 @@ public class MeetingService {
         throw new BusinessException(ErrorCode.FORBIDDEN, "주최자만 할 수 있어요.");
     }
 
+    /** 본인 참여자 확인 (W-7 "더 하고 싶은 말" 등 본인 전용 동작). 없으면 404, 본인이 아니면 401/403. */
+    public Participant requireSelf(long participantId, Actor actor) {
+        Participant p = repo.participantById(participantId).orElseThrow(this::participantNotFound);
+        requireIdentified(actor);
+        return self(p, actor);
+    }
+
+    /** 방장이 제안을 닫는다 (W-7). */
+    public void dismissSuggestion(String shareToken, Actor actor, long suggestionId) {
+        Meeting m = meeting(shareToken);
+        requireHost(m, actor);
+        if (!repo.deleteSuggestion(m.id(), suggestionId)) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "제안을 찾을 수 없어요.");
+        }
+    }
+
     private Participant self(Participant p, Actor actor) {
         if (!isSelf(p, actor)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "본인 정보만 바꿀 수 있어요.");
@@ -695,9 +711,11 @@ public class MeetingService {
         List<ParticipantView> ps = repo.participants(m.id()).stream().map(p -> participantView(p, me)).toList();
         String latest = repo.latestRecommendationId(m.id()).orElse(null);
         boolean memberParticipant = me != null && repo.participantById(me).map(p -> p.memberId() != null).orElse(false);
+        // "더 하고 싶은 말"의 모임 전체 요청은 방장에게만 보인다 (W-7)
+        List<ConditionDtos.SuggestionView> suggestions = host ? repo.suggestions(m.id()) : List.of();
         return new MeetingView(m.title(), m.subpurposeCode(), Subpurpose.valueOf(m.subpurposeCode()).label(),
                 m.createdAt(), m.expiresAt(), ps, latest, host, me, customView(m), decision(m.id(), latest, me),
-                m.ownerMemberId() != null, memberParticipant);
+                m.ownerMemberId() != null, memberParticipant, suggestions);
     }
 
     /** 사전에 없는 테마 코드는 지운다 (검색어·방식은 둔다). */
