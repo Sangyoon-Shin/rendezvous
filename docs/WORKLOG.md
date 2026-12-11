@@ -12,6 +12,13 @@
 
 ## 2026-12-11
 
+### W-5 시간 조율 spec (`003-schedule`)
+
+- **요청**: WBS W-5 시작. `docs/meeting-scheduling-spec.md` 를 spec-kit 기능 명세로 옮김.
+- **정한 것(사용자)**: ① 시간 정하는 방식을 방장이 고른다 — "참여자와 함께 정하기"(기본) / "방장이 정하기"(바로 확정, 참여자는 괜찮아요 · 안 돼요 표시). ② 함께 정하기에서 방장은 후보 날짜만 고르고, 참여자가 날짜마다 가능 시간 구간을 넣는다(종일 · 안 됨 · 30분 단위 구간 1~3개). 방장 시간대 격자 방식(When2meet 형)보다 입력은 늘지만 "토요일 6시 이후" 같은 생각을 그대로 옮기고 W-7 자유 문장 조건과 잘 맞는다.
+- **한 것**: spec(US1~US6, FR-001~034, SC-001~007), 품질 점검표 통과, WBS W-5 🔄 · W-6 ✅(병합 `a4a9cc4`) 기록.
+- **남은 것**: plan → tasks → 구현. 상윤 원본 겹침 규칙(`domain/meeting.py`, 이 PC 에 없음) 확인, `005-nl-conditions` 와 MeetingService · MeetingView 충돌 주의.
+
 ### W-7 1단계 "더 하고 싶은 말" Agent (`005-nl-conditions`)
 
 - **한 것**: `ai/ConditionAgent` · `ai/ConditionTools`(getMyConditions · searchStation, 참여자별 생성) · `prompts/conditions.st`, `meeting/ConditionService` · `ConditionController`(preview · apply · 제안 닫기), V15 `participant_suggestion`, `MeetingView.suggestions`(방장만), 프론트 `ConditionChat.vue` + 방장 "참여자 제안"(빼고 추천받기 · 목적 바꾸기 · 닫기). 실패 원인 확인용 `AiRunLog.safeMessage`.
