@@ -6,6 +6,7 @@
 2. 진행 중인 작업이 있으면 그것부터 이어받는다. 자세한 경위는 [docs/WORKLOG.md](docs/WORKLOG.md) 맨 위 항목.
 3. 설계 판단은 [명세서 v2.5](docs/MeetPoint_spec_v2.5.md), 이미 정한 것은 [stage1-decisions.md](docs/stage1-decisions.md)(D-번호)를 따른다.
 4. **랑데부(SSAFY 최종 관통)로 이어서 개발한다.** 통합 방향과 확정 스택은 [docs/planning/](docs/planning/), 원칙은 [헌법](.specify/memory/constitution.md). 새 기능은 spec-kit(`/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`)으로 `specs/NNN-기능명/` 에서 진행한다.
+5. **할 일과 담당은 [docs/WBS.md](docs/WBS.md)** (W-번호). 작업을 시작하면 그 행을 🔄, 끝나면 ✅/👀 로 고친다. 사용자가 "W-5 시작"처럼 말하면 그 행의 spec 시작 문장(3-2절)으로 시작한다.
 
 ## 작업하면서
 
