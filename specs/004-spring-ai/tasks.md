@@ -27,7 +27,7 @@
 - [x] T012 실제 GMS 로 사전에 없는 말 3개 해석, 로그에서 `listPurposes` 호출 확인 (SC-002 · SC-004)
 - [x] T013 키 없이 기동 · 기본 결과 확인 (SC-003)
 - [x] T014 `docs/AI.md` 시작: Spring AI 구조 · Tool · 프롬프트 파일 · 실행 예시 (W-9.2 의 바탕)
-- [ ] T015 WBS W-6 ✅ + 커밋 기록, PROGRESS · WORKLOG, 결정 D-76
+- [x] T015 WBS W-6 ✅ + 커밋 기록, PROGRESS · WORKLOG, 결정 D-76
 
 ## 구현 메모 (2026-12-11)
 

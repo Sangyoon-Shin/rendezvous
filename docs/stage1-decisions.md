@@ -90,6 +90,7 @@
 | D-73 | 로그인 세션 · CSRF · 같은 출처 (001-member) | 서버 세션 쿠키(HttpOnly · SameSite=Lax, 미사용 12시간 만료, 쿠키 7일). CSRF 토큰(XSRF-TOKEN → X-XSRF-TOKEN)은 세션 쿠키가 실린 변경 요청에만. 개발 서버는 Vite 프록시(`/api`, `/oauth2`, `/login/oauth2` → 8080)로 같은 출처, 카카오 Redirect URI 는 `http://localhost:5173/login/oauth2/code/kakao`. 로그인 실패는 카카오 오류 식별자(KOE…, invalid_client)만 보안 사건 로그에 | JWT · Spring Session · Redis 없이 가장 단순한 안전한 구성 (research R2 · R3 · R4). 2026-12-10 첫 실제 로그인 실패 원인(클라이언트 시크릿 누락)을 로그로 바로 찾을 수 있게 함 |
 | D-74 | 내 장소는 본인이 지울 때까지 보관 (001-member) | 회원이 직접 저장한 장소(최대 10개 [가설])는 본인 출발지 채우기에만 쓰고, 다른 사람 응답 · 로그 · 추천 기록에 넣지 않는다. 좌표 14일 삭제 규칙(15.2)의 예외 — 헌법 III 에 예외 조항 | 출발지를 매번 입력하는 불편 해소 (spec US4). 모임에 쓰인 출발 좌표는 기존 14일 규칙 그대로 |
 | D-75 | 내 모임 목록용 공유 토큰 보관 (001-member, V14) | 공유 토큰은 DB 에 해시만 있어 목록에서 링크를 만들 수 없다. 회원이 만들거나 회원으로 참여 · 연결한 모임에 한해 그 회원이 이미 가진 공유 토큰을 `member_meeting_link` 에 보관하고 본인 목록에서만 내려준다. 모임 · 회원 삭제 시 함께 삭제 | 공유 토큰은 단톡방에 보내는 보기 · 참여용 링크라 노출 위험이 낮고, 다른 기기에서 내 모임을 여는 기능(US5)에 필요 (research R11) |
+| D-76 | 목적 해석을 Spring AI 로, 목록은 Tool 로 (W-6) | 직접 입력 목적 해석의 AI 호출을 JDK HttpClient(`GmsPurposeLlm`, D-40)에서 Spring AI 2.0.2 `ChatClient`(`ai/SpringAiPurposeLlm`)로 바꿨다. 고를 수 있는 목적 · 테마 목록은 지시문에 넣지 않고 `@Tool listPurposes()` 로 확인하게 했다(호출 1 → 2회, 사전 적중 시 0회). 지시문은 `prompts/purpose-classify.st`, 답은 구조화 출력(`entity`), 재검증 · 사전 우선 · 하루 상한 200 · 5초 제한 · 키 없을 때 기본 목적은 그대로. 실행 기록은 원문 없이 `ai run kind tools ms outcome` | SSAFY Java 트랙 특화 모듈(Spring AI) 필수, W-7 Agent 의 공통 구조, 헌법 V(짐작하지 않고 Tool 로). 2026-12-11 실제 GMS 3건 확인 |
 
 ## 알려진 문제
 
