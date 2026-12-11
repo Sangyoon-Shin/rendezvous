@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -84,6 +85,7 @@ public class SpringAiPurposeLlm implements PurposeLlm {
             AiRunLog.begin();
             try {
                 PurposeAnswer a = chat.prompt()
+                        .options(OpenAiChatOptions.builder().temperature(0.0))
                         .system(systemPrompt)
                         .user("<<<" + text + ">>>")
                         .tools(catalog)

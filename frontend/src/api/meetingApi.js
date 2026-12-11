@@ -95,3 +95,25 @@ export async function cancelConfirmation(shareToken, hostToken) {
   const { data } = await http.delete(path(shareToken) + '/confirmation', { headers: auth(hostToken) })
   return data
 }
+
+/**
+ * "더 하고 싶은 말" 미리보기 (W-7). 본인만. 원문은 이 요청에만 쓰이고 저장되지 않는다.
+ * → { source: 'AI'|'UNAVAILABLE', changes, suggestions, notApplied, patch, tools }
+ */
+export async function previewConditions(participantId, participantToken, text) {
+  const { data } = await http.post('/api/participants/' + participantId + '/conditions/preview', { text },
+    { headers: auth(participantToken) })
+  return data
+}
+
+/** 미리보기의 patch 를 확인 후 저장 → { participant, suggestionsAdded } */
+export async function applyConditions(participantId, participantToken, patch) {
+  const { data } = await http.post('/api/participants/' + participantId + '/conditions/apply', patch,
+    { headers: auth(participantToken) })
+  return data
+}
+
+/** 주최자: 참여자 제안 닫기 */
+export async function dismissSuggestion(shareToken, hostToken, suggestionId) {
+  await http.delete(path(shareToken) + '/suggestions/' + suggestionId, { headers: auth(hostToken) })
+}

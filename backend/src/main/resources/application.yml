@@ -41,7 +41,8 @@ spring:
       chat:
         options:
           model: ${GMS_MODEL:gpt-4o-mini}
-          temperature: 0.0
+          # temperature 는 전역으로 두지 않는다 — 추론형 모델(gpt-6.1-sol, W-7)은 이 값을 받지 않아 400 이 난다.
+          # 목적 해석(W-6)은 요청 옵션으로 0 을 준다 (SpringAiPurposeLlm)
     # 채팅만 쓴다. 임베딩 · 이미지 · 음성 · 내용 검사 자동 설정은 끈다
     model:
       chat: openai
@@ -87,6 +88,19 @@ app:
     # 탈퇴 시 카카오 연결 끊기 (research R6). 비어 있으면 연결 끊기를 건너뛴다
     kakao-admin-key: ${KAKAO_ADMIN_KEY:}
     kakao-api-base-url: ${KAKAO_USER_API_BASE_URL:https://kapi.kakao.com}
+  ai:
+    # "더 하고 싶은 말" 조건 Agent (W-7, specs/005-nl-conditions). 정확도가 중요해 목적 해석보다 큰 모델을 쓴다.
+    # 문장 하나에 모델 호출 3~4회(Tool 왕복). 키 · 주소는 spring.ai.openai(GMS) 와 같다
+    conditions:
+      enabled: ${NL_CONDITIONS_ENABLED:true}
+      # gpt-6.1-sol 은 GMS chat/completions 에서 Tool 과 함께 쓸 수 없다 (reasoning 'none' 미지원 → /v1/responses 만,
+      # Spring AI 2.0.2 는 미지원). 수업 실습과 같은 gpt-6-luna + reasoning none 으로 예문 10개 중 9개 → 역 검색 보강 (D-77)
+      model: ${GMS_CONDITIONS_MODEL:gpt-6-luna}
+      # 추론형 모델의 생각 깊이 (none · low · medium · high). Tool 과 함께 쓰려면 none. 비우면 보내지 않는다
+      reasoning-effort: ${GMS_CONDITIONS_REASONING_EFFORT:none}
+      timeout-ms: ${GMS_CONDITIONS_TIMEOUT_MS:20000}
+      # 하루 문장 수 상한 (서버 메모리) [가설] — 크레딧 보호
+      daily-cap: ${GMS_CONDITIONS_DAILY_CAP:100}
   member:
     # 회원당 저장 장소 수 [가설] (spec FR-017)
     saved-place-limit: ${SAVED_PLACE_LIMIT:10}

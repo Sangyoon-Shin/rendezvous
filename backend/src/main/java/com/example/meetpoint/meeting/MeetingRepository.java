@@ -214,6 +214,31 @@ public class MeetingRepository {
                 .stream().findFirst();
     }
 
+    // ------------------------------------------------------------ 방장 제안 (W-7, V15)
+
+    /** 참여자의 모임 전체 요청을 방장 제안으로 남긴다. 같은 제안이 이미 있으면 그대로 (false). 원문은 받지 않는다. */
+    public boolean addSuggestion(long participantId, String kind, String value, String label) {
+        return jdbc().update("""
+                INSERT INTO participant_suggestion (participant_id, kind, value, label) VALUES (?, ?, ?, ?)
+                ON CONFLICT (participant_id, kind, value) DO NOTHING""", participantId, kind, value, label) > 0;
+    }
+
+    public List<ConditionDtos.SuggestionView> suggestions(long meetingId) {
+        return jdbc().query("""
+                SELECT s.id, p.nickname, s.kind, s.value, s.label
+                  FROM participant_suggestion s JOIN participant p ON p.id = s.participant_id
+                 WHERE p.meeting_id = ? ORDER BY s.created_at, s.id""",
+                (rs, i) -> new ConditionDtos.SuggestionView(rs.getLong(1), rs.getString(2), rs.getString(3),
+                        rs.getString(4), rs.getString(5)), meetingId);
+    }
+
+    /** 이 모임의 제안만 지운다. */
+    public boolean deleteSuggestion(long meetingId, long suggestionId) {
+        return jdbc().update("""
+                DELETE FROM participant_suggestion s USING participant p
+                 WHERE s.id = ? AND s.participant_id = p.id AND p.meeting_id = ?""", suggestionId, meetingId) > 0;
+    }
+
     /** 회원의 내 모임 목록용으로 공유 토큰을 보관한다 (001-member research R11, V14). 이미 있으면 그대로. */
     public void linkMemberMeeting(long memberId, long meetingId, String shareToken) {
         jdbc().update("""

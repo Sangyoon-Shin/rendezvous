@@ -15,6 +15,7 @@ import {
   updateParticipant,
   voteCandidate,
   withdrawVote,
+  dismissSuggestion,
 } from '@/api/meetingApi'
 import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
 import { claimParticipation } from '@/api/memberApi'
@@ -22,6 +23,7 @@ import { useAuthStore } from '@/stores/auth'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
 import { DEFAULT_LIMIT } from '@/stores/prototype'
 import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
+import ConditionChat from '@/components/meeting/ConditionChat.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -392,6 +394,26 @@ const showOthers = () => {
   addExcluded(cards.value)
   return recommend(true)
 }
+// 참여자 제안 (W-7): 방장만 보인다. 받아들이면 그대로 쓰고 닫는다
+const suggestions = computed(() => meeting.value?.suggestions ?? [])
+const SUGGESTION_LABEL = { EXCLUDE_STATION: '후보에서 빼 주세요', PURPOSE: '목적 제안' }
+const closeSuggestion = (s) =>
+  act(async () => {
+    await dismissSuggestion(share, tokens.value.hostToken, s.id)
+    await load()
+  })
+async function acceptSuggestion(s) {
+  if (s.kind === 'PURPOSE') {
+    return act(async () => {
+      meeting.value = await updateMeeting(share, tokens.value.hostToken, { subpurposeCode: s.value, customPurpose: null })
+      await dismissSuggestion(share, tokens.value.hostToken, s.id)
+      await load()
+    })
+  }
+  await closeSuggestion(s)
+  if (!excluded.value.some((x) => x.id === s.value)) excluded.value.push({ id: s.value, name: s.label })
+  return recommend(true)
+}
 const includeAll = () => {
   excluded.value = []
   return recommend(true)
@@ -578,6 +600,8 @@ onBeforeUnmount(() => {
       </BaseButton>
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
     </div>
+    <ConditionChat v-if="me && !editing" class="gap" :participant-id="me.id"
+      :participant-token="tokens.participantToken" @applied="load" @edit="startEdit" />
 
     <!-- 링크 참여는 선택 (D-56). 공유 링크는 이 페이지 주소와 같다. 주최자 링크는 보여 주지 않는다 -->
     <BaseDisclosure v-if="isHost" summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)" class="gap">
@@ -605,6 +629,20 @@ onBeforeUnmount(() => {
         <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
+
+      <div v-if="suggestions.length" class="suggestions">
+        <h4>참여자 제안</h4>
+        <ul>
+          <li v-for="s in suggestions" :key="s.id">
+            <span><strong>{{ s.nickname }}</strong> · {{ SUGGESTION_LABEL[s.kind] }}: {{ s.label }}</span>
+            <span class="row">
+              <BaseButton variant="ghost" :disabled="busy || (s.kind === 'EXCLUDE_STATION' && meeting.participants.length < 2)"
+                @click="acceptSuggestion(s)">{{ s.kind === 'PURPOSE' ? '이 목적으로 바꾸기' : '빼고 추천받기' }}</BaseButton>
+              <BaseButton variant="ghost" :disabled="busy" @click="closeSuggestion(s)">닫기</BaseButton>
+            </span>
+          </li>
+        </ul>
+      </div>
 
       <form v-if="purposeEditing" class="purpose-edit" aria-label="모임 목적 바꾸기" @submit.prevent="savePurpose">
         <fieldset>
@@ -670,6 +708,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.suggestions { margin-top: var(--space-3); }
+.suggestions h4 { margin: 0 0 var(--space-2); font-size: 14px; }
+.suggestions ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.suggestions li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
 /* 참여 방법 고르기 (001-member US3) */
 .perks {
   margin: 0 0 var(--space-3);
