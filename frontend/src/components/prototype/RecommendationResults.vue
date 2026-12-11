@@ -31,7 +31,7 @@ const props = defineProps({
 
 const MODES = [
   { value: 'busy', label: '큰 번화가 위주' },
-  { value: 'nearby', label: '가까운 곳 위주' },
+  { value: 'nearby', label: '이동시간 위주' },
 ]
 const emit = defineEmits(['vote', 'unvote', 'confirm', 'unconfirm', 'exclude', 'others'])
 
