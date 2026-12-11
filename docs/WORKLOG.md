@@ -12,6 +12,13 @@
 
 ## 2026-12-11
 
+### W-6 목적 해석을 Spring AI 로 (`004-spring-ai`)
+
+- **한 것**: `GmsPurposeLlm`(JDK HttpClient) → `ai/SpringAiPurposeLlm`(Spring AI 2.0.2 `ChatClient`). 목적 · 테마 목록은 `ai/PurposeCatalogTool` 의 `@Tool listPurposes()`, 지시문은 `prompts/purpose-classify.st`, 답은 `entity(PurposeAnswer)`. 실행 기록 `ai/AiRunLog`(원문 없음). `PurposeInterpreter` 와 하루 상한 · 시간 제한 · 사용 여부 설정은 그대로 (D-76).
+- **확인**: 백엔드 178 통과(신규 7, 옛 GMS 파싱 테스트 1개 삭제), 건너뜀 0. 실제 GMS(새 키)로 사전에 없는 말 3개 모두 AI 해석 · `tools=[listPurposes]` 기록, 명령 끼워 넣기 문장은 서버 검증으로 기본값, 서버 로그에 입력 원문 0건. 키 없이 nodb 기동 200.
+- **남은 것**: W-7 에서 같은 구조에 Tool 추가(getMeetingSchedule · getMyConditions · searchStation). 발표 캡처는 `docs/AI.md` 1-4.
+- GMS 키: 상윤 키를 먼저 공동으로 쓰고, 다 쓰면 천익 키로 바꾼다(바꾼 사람이 `secrets.sh lock` 후 커밋).
+
 ### 001-member 구현 (US1~US6)
 
 - US1~US3(12-10): Spring Security oauth2Login(카카오 제공자 직접 등록, 토큰 비저장), 세션 쿠키 + CSRF, Vite 프록시, `Actor`(토큰 + 로그인 회원)로 MeetingService 권한 판단, 방장은 회원 필수, 참여 로그인/비회원 선택, 비회원 참여 연결(claim). 첫 실제 로그인은 `invalid_client` 로 실패 — 클라이언트 시크릿이 루트 `.env` 에 들어가 있었음. `backend/.env` 로 옮긴 뒤 성공. 실패 시 카카오 오류 식별자를 로그에 남기도록 보강.

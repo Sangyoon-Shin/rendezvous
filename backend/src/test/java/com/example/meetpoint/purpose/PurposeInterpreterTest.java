@@ -7,7 +7,6 @@ import com.example.meetpoint.purpose.PurposeInterpreter.Source;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 /** 직접 입력 목적 해석 (D-40): 사전 우선, 사전에 없을 때만 LLM, 둘 다 안 되면 고른 목적. */
 class PurposeInterpreterTest {
@@ -184,16 +183,6 @@ class PurposeInterpreterTest {
     void textIsTrimmedAndCut() {
         assertThat(PurposeInterpreter.clean(" a\u0000b\n ")).isEqualTo("a b");
         assertThat(PurposeInterpreter.clean("가".repeat(60))).hasSize(PurposeInterpreter.MAX_TEXT);
-    }
-
-    @Test
-    void gmsResponseParsing() {
-        var mapper = JsonMapper.builder().build();
-        String body = "{\"choices\":[{\"message\":{\"content\":\"{\\\"purpose\\\":\\\"CAFE_TALK\\\",\\\"theme\\\":null,"
-                + "\\\"keyword\\\":\\\"보드게임카페\\\"}\"}}]}";
-        assertThat(GmsPurposeLlm.parse(mapper, body))
-                .contains(new PurposeLlm.Answer("CAFE_TALK", null, "보드게임카페"));
-        assertThat(GmsPurposeLlm.parse(mapper, "{\"choices\":[{\"message\":{\"content\":\"not json\"}}]}")).isEmpty();
     }
 
     @Test

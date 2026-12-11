@@ -32,6 +32,25 @@ spring:
             token-uri: https://kauth.kakao.com/oauth/token
             user-info-uri: https://kapi.kakao.com/v2/user/me
             user-name-attribute: id
+  ai:
+    # Spring AI (W-6, specs/004-spring-ai plan R1). GMS 는 OpenAI 호환. 값은 app.gms 와 같은 환경 변수에서 읽는다.
+    # 키가 없어도 서버가 뜨도록 api-key 기본값을 둔다 (헌법 VI) — 그때는 SpringAiPurposeLlm.available() 이 false 라 부르지 않는다
+    openai:
+      base-url: ${GMS_API_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+      api-key: ${GMS_API_KEY:not-configured}
+      chat:
+        options:
+          model: ${GMS_MODEL:gpt-4o-mini}
+          temperature: 0.0
+    # 채팅만 쓴다. 임베딩 · 이미지 · 음성 · 내용 검사 자동 설정은 끈다
+    model:
+      chat: openai
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
   jpa:
     open-in-view: false
     hibernate:
