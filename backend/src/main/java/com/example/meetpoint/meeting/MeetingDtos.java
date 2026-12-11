@@ -124,17 +124,19 @@ public final class MeetingDtos {
      * @param decision                 가장 최근 추천에 대한 투표와 주최자 확정 (D-54)
      * @param hostIsMember             방장이 회원인 모임인지 (001-member: 방장 기능은 그 회원으로 로그인해야 씀)
      * @param memberParticipant        요청한 참여자가 로그인 회원에 연결된 참여자인지 (001-member)
+     * @param suggestions              참여자들의 모임 전체 요청 (제외 역 · 목적). 방장에게만 채운다 (W-7)
      */
     public record MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
                               Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
                               boolean host, Long myParticipantId, CustomPurposeView customPurpose,
-                              Decision decision, boolean hostIsMember, boolean memberParticipant) {
+                              Decision decision, boolean hostIsMember, boolean memberParticipant,
+                              List<ConditionDtos.SuggestionView> suggestions) {
 
         public MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
                            Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
                            boolean host, Long myParticipantId, CustomPurposeView customPurpose, Decision decision) {
             this(title, subpurposeCode, purposeLabel, createdAt, locationsDeleteAt, participants, latestRecommendationId,
-                    host, myParticipantId, customPurpose, decision, false, false);
+                    host, myParticipantId, customPurpose, decision, false, false, List.of());
         }
     }
 

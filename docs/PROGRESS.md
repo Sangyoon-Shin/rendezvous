@@ -42,6 +42,7 @@
 
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
+- 12-11 **W-7 1단계 `005-nl-conditions`** (브랜치 `005-nl-conditions`, `004-spring-ai` 위, 🟦): "더 하고 싶은 말" Agent — 참여자 글 → Tool 3개(getMyConditions · searchStation · listPurposes) → 미리보기 → 확인 저장, 제외 역 · 목적은 방장 제안(V15 `participant_suggestion`). 모델 gpt-6-luna(sol 은 GMS 에서 Tool 불가, D-77). 백엔드 192 · 실제 GMS 예문 10개 기대대로, `docs/AI.md` 2절. 남은 것: W-6 병합 뒤 master 받아 MR, 브라우저 화면 확인(미확인), 2단계(가능 시간 · 귀가 마감)는 W-5 · W-8 뒤. V15 번호가 천익 W-5 마이그레이션과 겹치지 않는지 병합 전 확인.
 - 12-11 **W-6 `004-spring-ai`** (브랜치 `004-spring-ai`, 🟦): 직접 입력 목적 해석을 Spring AI 2.0.2 ChatClient + `listPurposes` Tool + `prompts/purpose-classify.st` 로 교체(D-76). 백엔드 178 통과, 실제 GMS 3건 · Tool 호출 확인, `docs/AI.md` 시작. MR 리뷰 대기. 다음(🟦): W-7 `005-nl-conditions` (W-5 완료 뒤).
 - 12-11 **001-member 구현 완료** (브랜치 `001-member`, US1~US6): 카카오 로그인 · 방장 회원 필수 · 참여 로그인/비회원 선택 · 내 장소 · 내 모임 · 탈퇴. Flyway V13 · V14. 백엔드 172 · 프론트 12 테스트 통과, 실제 카카오 로그인 확인. MR 1(US1~US3)은 `master` 에 병합됨, US4~US6 은 `master` 를 받아 합친 뒤 MR 2 로 올림. 남은 것: secrets.enc 갱신(KAKAO_CLIENT_SECRET, 사람이 lock), 카카오 앱 이름 → 랑데부, Admin 키 넣으면 탈퇴 시 연결 끊기 실제 확인.
 - 12-11 **001-member 1차 병합** (`master` `6ea28b4`): MVP US1~US3(카카오 로그인 · 방장 회원 필수 · 링크 참여 로그인/비회원 선택) 구현·병합. 12-10 실제 카카오 계정 로그인 확인. tasks 57개 중 36개 완료, **남은 21개**: T015(LogSanitizer 보강), US4 내 장소(T038~T043), US5 내 모임(T044~T046), US6 내 정보·탈퇴(T047~T050), 마무리(T051~T057). 자세한 것은 [specs/001-member/tasks.md](../specs/001-member/tasks.md) "구현 메모".

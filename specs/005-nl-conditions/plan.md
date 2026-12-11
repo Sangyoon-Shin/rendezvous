@@ -10,7 +10,7 @@ W-6 의 Spring AI 구조 위에 조건 Agent 를 만든다. 요청마다 그 참
 
 - **추가 의존성 없음** (W-6 의 Spring AI 2.0.2)
 - **DB**: Flyway V15 `participant_suggestion` (W-5 와 번호가 겹치면 MR 직전에 맞춘다 — 헌법)
-- **모델**: `app.ai.conditions.model`(기본 `gpt-6.1-sol`), 요청 옵션으로 모델만 바꾼다. 시간 20초, 하루 100문장.
+- **모델**: `app.ai.conditions.model`(기본 `gpt-6-luna` + reasoning none — sol 은 GMS chat/completions 에서 Tool 불가, D-77), 요청 옵션으로 바꾼다. 시간 20초, 하루 100문장.
 - **테스트**: 가짜 ChatModel(Agent 단위), 검증 단위 테스트, HTTP 흐름 테스트(AI 끈 상태로 저장 · 제안 · 권한), 실제 sol 로 예문 10개는 수동(SC-002)
 
 ## Constitution Check
