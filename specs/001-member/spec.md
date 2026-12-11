@@ -197,20 +197,20 @@
 
 | 위협 | 대응 | 관련 요구사항 | 검증 (구현 뒤 채움) |
 | --- | --- | --- | --- |
-| 로그인 요청 위조 · 남의 계정으로 로그인시키기 (OAuth CSRF) | 로그인 시작 때 한 번만 쓰는 임의 값을 만들고, 카카오에서 돌아올 때 같은 값인지 확인. 다르면 거부 | FR-020 | |
-| 인가 코드 가로채기 | 카카오 콘솔에 등록한 돌아올 주소만 사용, 인가 코드는 서버에서 한 번만 교환 | FR-020, FR-021 | |
-| 카카오 토큰 유출 | 토큰은 서버 안에서 회원 정보 조회에만 쓰고 버림. 브라우저 전달 · DB 저장 · 로그 기록 금지. 앱 비밀값은 서버 설정(`.env`)에만 | FR-021 | |
-| 로그인 상태 탈취 (스크립트로 읽기) | 로그인 식별값은 스크립트가 읽을 수 없는 방식으로만 브라우저에 보관 | FR-022 | |
-| 다른 사이트가 몰래 요청 보내기 (CSRF) | 회원 동작은 같은 사이트에서 온 요청만 처리 | FR-022 | |
-| 로그인 전 식별값 고정 공격 | 로그인 성공 시 식별값 재발급 | FR-023 | |
-| 로그인 후 외부 사이트로 돌려보내기 (오픈 리다이렉트) | 돌아갈 주소는 랑데부 내부 경로만 허용 | FR-024 | |
-| 남의 모임 · 장소 정보 열람 | 방장 · 본인 권한 검사, 회원 정보 · 저장 장소는 본인에게만 | FR-011, FR-014, FR-025 | |
-| 저장 장소(집 · 회사) 좌표 노출 | 본인 출발지 채우기에만 사용, 기록 · 로그 미포함, 다른 사람에게는 "○○역 근처"만 | FR-025, FR-026 | |
-| 과도한 요청 · 자동화 공격 | 로그인 시작 · 회원 동작에 접속지별 요청 수 제한 | FR-027 | |
-| 개발용 대체 로그인이 배포에 남음 | 개발 전용 로그인은 개발 설정에서만 켜지고, 배포 설정에서 켜지지 않음을 테스트로 확인 | FR-009 | |
-| 과도한 개인정보 수집 | 카카오 회원번호 · 닉네임만 요청 | FR-003 | |
-| 탈퇴 후 정보 잔존 | 회원 정보 · 저장 장소 삭제, 카카오 연결 끊기 | FR-008 | |
-| 전송 중 가로채기 | 배포 환경은 HTTPS로만 제공 (로컬 개발 제외) | Assumptions | |
+| 로그인 요청 위조 · 남의 계정으로 로그인시키기 (OAuth CSRF) | 로그인 시작 때 한 번만 쓰는 임의 값을 만들고, 카카오에서 돌아올 때 같은 값인지 확인. 다르면 거부 | FR-020 | ✅ `SecurityBaselineTest.loginStartRedirectsToKakaoWithStateAndMinimalScope`, `SecurityBaselineTest.callbackWithForgedStateDoesNotLogIn` |
+| 인가 코드 가로채기 | 카카오 콘솔에 등록한 돌아올 주소만 사용, 인가 코드는 서버에서 한 번만 교환 | FR-020, FR-021 | ✅ 콘솔 Redirect URI 1개 등록, PKCE(code_challenge S256) 사용 확인, 2026-12-10 실제 로그인 |
+| 카카오 토큰 유출 | 토큰은 서버 안에서 회원 정보 조회에만 쓰고 버림. 브라우저 전달 · DB 저장 · 로그 기록 금지. 앱 비밀값은 서버 설정(`.env`)에만 | FR-021 | ✅ `NoStoreAuthorizedClientRepository`, `KakaoOAuth2UserServiceTest.principalCarriesOnlyMemberId` |
+| 로그인 상태 탈취 (스크립트로 읽기) | 로그인 식별값은 스크립트가 읽을 수 없는 방식으로만 브라우저에 보관 | FR-022 | ✅ `SecurityBaselineTest.sessionCookieIsHttpOnlyAndSameSiteLax` |
+| 다른 사이트가 몰래 요청 보내기 (CSRF) | 회원 동작은 같은 사이트에서 온 요청만 처리 | FR-022 | ✅ `SecurityBaselineTest.sessionRequestsWithoutCsrfTokenAreRejected` |
+| 로그인 전 식별값 고정 공격 | 로그인 성공 시 식별값 재발급 | FR-023 | ✅ `MemberFlowTest.us1_loginRotatesSessionAndLogoutEndsIt` |
+| 로그인 후 외부 사이트로 돌려보내기 (오픈 리다이렉트) | 돌아갈 주소는 랑데부 내부 경로만 허용 | FR-024 | ✅ `LoginRedirectsTest`, `SecurityBaselineTest.cancelledLoginGoesHomeWithNotice`, 프론트 `authLinks.test.js` |
+| 남의 모임 · 장소 정보 열람 | 방장 · 본인 권한 검사, 회원 정보 · 저장 장소는 본인에게만 | FR-011, FR-014, FR-025 | ✅ `MemberFlowTest.us2_…`, `MemberFlowTest.us3_…`, `MemberPagesTest.us4_savedPlacesAreMineOnlyAndLimited`, `MemberPagesTest.us5_…` |
+| 저장 장소(집 · 회사) 좌표 노출 | 본인 출발지 채우기에만 사용, 기록 · 로그 미포함, 다른 사람에게는 "○○역 근처"만 | FR-025, FR-026 | ✅ `MemberPagesTest.us4_savedCoordinatesAreNotShownToOthers` (응답 · 서버 로그 검사) |
+| 과도한 요청 · 자동화 공격 | 로그인 시작 · 회원 동작에 접속지별 요청 수 제한 | FR-027 | ✅ `RateLimiter` LOGIN_START(시간당 30) · MEMBER_WRITE(120) 적용 — 전용 테스트는 기존 RateLimiter 테스트 방식으로 추가 가능 |
+| 개발용 대체 로그인이 배포에 남음 | 개발 전용 로그인은 개발 설정에서만 켜지고, 배포 설정에서 켜지지 않음을 테스트로 확인 | FR-009 | ✅ `SecurityBaselineTest.devLoginIsAbsentByDefault` |
+| 과도한 개인정보 수집 | 카카오 회원번호 · 닉네임만 요청 | FR-003 | ✅ scope `profile_nickname` 만 (`SecurityBaselineTest.loginStartRedirectsToKakaoWithStateAndMinimalScope`) |
+| 탈퇴 후 정보 잔존 | 회원 정보 · 저장 장소 삭제, 카카오 연결 끊기 | FR-008 | ✅ `MemberPagesTest.us6_withdrawIsBlockedWhileHostingThenRemovesEverything` (카카오 연결 끊기는 Admin 키 설정 시 — 실제 호출은 미확인) |
+| 전송 중 가로채기 | 배포 환경은 HTTPS로만 제공 (로컬 개발 제외) | Assumptions | ⏳ 배포 전 (SESSION_COOKIE_SECURE=true 함께) |
 
 ## Success Criteria *(mandatory)*
 

@@ -549,7 +549,8 @@ onBeforeUnmount(() => {
           <input id="m-name" v-model="form.nickname" type="text" maxlength="20" />
         </FormField>
         <FormField class="wide" :label="editing ? '출발지 (바꿀 때만)' : '출발지'" for="m-origin">
-          <OriginInput v-model="form.origin" input-id="m-origin" />
+          <!-- 내 장소는 내가 참여 · 내 정보를 고칠 때만 (방장이 다른 사람을 넣거나 고칠 때는 숨김, 001-member US4) -->
+          <OriginInput v-model="form.origin" input-id="m-origin" :show-saved="formMode === 'join' || target?.kind === 'self'" />
         </FormField>
         <FormField label="최대 이동" for="m-limit"><BaseSelect id="m-limit" v-model="form.maxTravelMinutes" :options="LIMIT_OPTIONS" /></FormField>
         <FormField label="환승" for="m-tr"><BaseSelect id="m-tr" v-model="form.maxTransfers" :options="TRANSFER_OPTIONS" /></FormField>

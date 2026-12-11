@@ -140,15 +140,15 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 ### Tests for User Story 4
 
-- [ ] T038 [P] [US4] `BT/member/SavedPlaceTest.java`: CRUD, 11번째 저장 409 `SAVED_PLACE_LIMIT`, 남의 장소 조회 · 수정 · 삭제 404, 로그 · 모임 응답에 저장 좌표 없음
+- [x] T038 [P] [US4] `BT/member/SavedPlaceTest.java`: CRUD, 11번째 저장 409 `SAVED_PLACE_LIMIT`, 남의 장소 조회 · 수정 · 삭제 404, 로그 · 모임 응답에 저장 좌표 없음
 
 ### Implementation for User Story 4
 
-- [ ] T039 [P] [US4] `BE/member/SavedPlaceRepository.java`: 모든 질의에 `member_id = :me` 조건 (data-model.md `saved_place.member_id`, `saved_place.point`)
-- [ ] T040 [US4] `BE/member/SavedPlaceService.java`: 상한(`app.member.saved-place-limit`), 입력 검증(data-model.md `saved_place.label`, `saved_place.display_name`, 좌표 범위는 기존 `Origin` 규칙과 동일)
-- [ ] T041 [US4] `BE/member/MemberController.java`: `/api/me/places` GET · POST · PATCH · DELETE, `RateLimiter.MEMBER_WRITE`(시간당 120) 적용 (contracts/api.md 3절, R8)
-- [ ] T042 [P] [US4] `FE/api/memberApi.js` 장소 함수, `FE/views/MyPlacesView.vue`(목록 · 추가 · 수정 · 삭제, 장소 검색은 기존 `GET /api/locations/search` 사용), `FE/router/index.js`에 `/me/places`(로그인 필요)
-- [ ] T043 [US4] `FE/components/prototype/OriginInput.vue`: 로그인 회원이면 저장 장소를 맨 위 선택지로, 고르면 기존 `Origin(label, lat, lng)` 형식으로 채움 (R10)
+- [x] T039 [P] [US4] `BE/member/SavedPlaceRepository.java`: 모든 질의에 `member_id = :me` 조건 (data-model.md `saved_place.member_id`, `saved_place.point`)
+- [x] T040 [US4] `BE/member/SavedPlaceService.java`: 상한(`app.member.saved-place-limit`), 입력 검증(data-model.md `saved_place.label`, `saved_place.display_name`, 좌표 범위는 기존 `Origin` 규칙과 동일)
+- [x] T041 [US4] `BE/member/MemberController.java`: `/api/me/places` GET · POST · PATCH · DELETE, `RateLimiter.MEMBER_WRITE`(시간당 120) 적용 (contracts/api.md 3절, R8)
+- [x] T042 [P] [US4] `FE/api/memberApi.js` 장소 함수, `FE/views/MyPlacesView.vue`(목록 · 추가 · 수정 · 삭제, 장소 검색은 기존 `GET /api/locations/search` 사용), `FE/router/index.js`에 `/me/places`(로그인 필요)
+- [x] T043 [US4] `FE/components/prototype/OriginInput.vue`: 로그인 회원이면 저장 장소를 맨 위 선택지로, 고르면 기존 `Origin(label, lat, lng)` 형식으로 채움 (R10)
 
 ---
 
@@ -160,12 +160,12 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 ### Tests for User Story 5
 
-- [ ] T044 [P] [US5] `BT/member/MyMeetingsTest.java`: 주최 · 참여가 역할과 함께 최신순, 확정 모임은 장소 표시, 삭제된 모임은 목록에서 빠짐, 남의 모임은 안 보임
+- [x] T044 [P] [US5] `BT/member/MyMeetingsTest.java`: 주최 · 참여가 역할과 함께 최신순, 확정 모임은 장소 표시, 삭제된 모임은 목록에서 빠짐, 남의 모임은 안 보임
 
 ### Implementation for User Story 5
 
-- [ ] T045 [US5] `BE/member/MemberRepository.java` · `BE/member/MemberService.java`: 내 모임 UNION 질의 (data-model.md "내 모임 목록 질의"), `GET /api/me/meetings` (contracts/api.md 4절 `MyMeetingView`)
-- [ ] T046 [US5] `FE/views/MyMeetingsView.vue`(목록 · 빈 상태 · 모임 만들기 버튼), `FE/router/index.js`에 `/me/meetings`(로그인 필요)
+- [x] T045 [US5] `BE/member/MemberRepository.java` · `BE/member/MemberService.java`: 내 모임 UNION 질의 (data-model.md "내 모임 목록 질의"), `GET /api/me/meetings` (contracts/api.md 4절 `MyMeetingView`)
+- [x] T046 [US5] `FE/views/MyMeetingsView.vue`(목록 · 빈 상태 · 모임 만들기 버튼), `FE/router/index.js`에 `/me/meetings`(로그인 필요)
 
 ---
 
@@ -177,24 +177,24 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 
 ### Tests for User Story 6
 
-- [ ] T047 [P] [US6] `BT/member/WithdrawTest.java`: 닉네임 변경(1~20자), 확정 전 주최 모임 있으면 409 `HOSTING_ACTIVE_MEETINGS`, 탈퇴 시 회원 · 장소 삭제 · 참여자 `member_id` NULL · 세션 무효화, Admin 키 없을 때도 삭제 진행 + `KAKAO_UNLINK_FAILED` 기록, 재가입 시 새 회원
+- [x] T047 [P] [US6] `BT/member/WithdrawTest.java`: 닉네임 변경(1~20자), 확정 전 주최 모임 있으면 409 `HOSTING_ACTIVE_MEETINGS`, 탈퇴 시 회원 · 장소 삭제 · 참여자 `member_id` NULL · 세션 무효화, Admin 키 없을 때도 삭제 진행 + `KAKAO_UNLINK_FAILED` 기록, 재가입 시 새 회원
 
 ### Implementation for User Story 6
 
-- [ ] T048 [P] [US6] `BE/member/KakaoUnlinkClient.java`: Admin 키로 `POST /v1/user/unlink` (R6), 키 · 응답 원문 로그 금지, 기존 `KakaoHttp` 재사용 검토
-- [ ] T049 [US6] `BE/member/MemberService.java` · `BE/member/MemberController.java`: `PATCH /api/me`, `DELETE /api/me` (탈퇴 순서: 주최 모임 확인 → DB 삭제(한 트랜잭션) → 카카오 연결 끊기 → 세션 무효화 → `WITHDRAW` 기록)
-- [ ] T050 [US6] `FE/views/MyPlacesView.vue` 또는 새 `FE/views/MyAccountView.vue`: 닉네임 변경 · 탈퇴(확인 대화상자, 막힐 때 안내)
+- [x] T048 [P] [US6] `BE/member/KakaoUnlinkClient.java`: Admin 키로 `POST /v1/user/unlink` (R6), 키 · 응답 원문 로그 금지, 기존 `KakaoHttp` 재사용 검토
+- [x] T049 [US6] `BE/member/MemberService.java` · `BE/member/MemberController.java`: `PATCH /api/me`, `DELETE /api/me` (탈퇴 순서: 주최 모임 확인 → DB 삭제(한 트랜잭션) → 카카오 연결 끊기 → 세션 무효화 → `WITHDRAW` 기록)
+- [x] T050 [US6] `FE/views/MyPlacesView.vue` 또는 새 `FE/views/MyAccountView.vue`: 닉네임 변경 · 탈퇴(확인 대화상자, 막힐 때 안내)
 
 ---
 
 ## Phase 9: Polish & Cross-Cutting
 
-- [ ] T051 [P] `BT/common/security/SensitiveDataLeakTest.java`: 전체 흐름 실행 중 로그 · 응답에 카카오 토큰 · 저장 좌표 · 카카오 회원번호가 없는지 검사 (SC-006)
-- [ ] T052 전체 테스트 실행(`./gradlew test`, 프론트 `npm run build && node --test tests/*.test.js`) — 기존 152개 포함 모두 통과 확인 (SC-007)
-- [ ] T053 spec "보안 설계 기록" 표의 "검증" 칸에 테스트 이름 채우기 (plan 보안 구현 표 기준)
-- [ ] T054 [P] 카카오 콘솔 실제 로그인 확인(quickstart 0 · 2절, 실제 카카오 계정) — 콘솔 설정이 끝난 뒤
-- [ ] T055 [P] `README.md` 실행 방법에 카카오 로그인 설정 · 개발용 로그인 안내, `docs/ARCHITECTURE.md` ⑧(계정 없는 링크 방식)에 회원 방장 변경 반영
-- [ ] T056 `docs/PROGRESS.md` · `docs/WORKLOG.md` 갱신, `docs/stage1-decisions.md`에 D-번호(방장 회원 필수, 카카오 로그인 전용, 내 장소 보관 예외) 추가
+- [x] T051 [P] `BT/common/security/SensitiveDataLeakTest.java`: 전체 흐름 실행 중 로그 · 응답에 카카오 토큰 · 저장 좌표 · 카카오 회원번호가 없는지 검사 (SC-006)
+- [x] T052 전체 테스트 실행(`./gradlew test`, 프론트 `npm run build && node --test tests/*.test.js`) — 기존 152개 포함 모두 통과 확인 (SC-007)
+- [x] T053 spec "보안 설계 기록" 표의 "검증" 칸에 테스트 이름 채우기 (plan 보안 구현 표 기준)
+- [x] T054 [P] 카카오 콘솔 실제 로그인 확인(quickstart 0 · 2절, 실제 카카오 계정) — 콘솔 설정이 끝난 뒤
+- [x] T055 [P] `README.md` 실행 방법에 카카오 로그인 설정 · 개발용 로그인 안내, `docs/ARCHITECTURE.md` ⑧(계정 없는 링크 방식)에 회원 방장 변경 반영
+- [x] T056 `docs/PROGRESS.md` · `docs/WORKLOG.md` 갱신, `docs/stage1-decisions.md`에 D-번호(방장 회원 필수, 카카오 로그인 전용, 내 장소 보관 예외) 추가
 - [ ] T057 키를 넣었다면 `bash scripts/secrets.sh lock`으로 `secrets.enc` 갱신 (사람이 실행)
 
 ## 구현 메모 (2026-12-10, MVP US1~US3)
@@ -205,6 +205,16 @@ description: "Task list for 001-member (카카오 로그인 · 내 장소 · 내
 - T031: 라우터 가드 대신 `MeetingCreateView` 안에서 로그인 안내를 보여 준다 (로그인 상태를 앱 시작 때 비동기로 확인하므로 화면 안 처리가 단순).
 - T015(LogSanitizer 보강)는 아직. 보안 사건 로그는 `SecurityEvents`로 회원 id 만 남긴다.
 - 2026-12-10 실제 카카오 계정 로그인 성공 (PKCE 포함). 첫 실패 원인은 클라이언트 시크릿 누락(`invalid_client`) — 로그인 실패 시 카카오 오류 식별자(KOE…, invalid_client 등)만 보안 사건 로그에 남기도록 보강했다.
+
+## 구현 메모 (2026-12-11, US4~US6 · 마무리)
+
+- US4~US6 테스트는 `BT/member/MemberPagesTest.java` 하나로 묶었다 (T038 · T044 · T047). T051(유출 검사)은 같은 파일의 `us4_savedCoordinatesAreNotShownToOthers` 가 응답과 서버 로그(OutputCapture)를 함께 검사한다.
+- US5 구현 중 공유 토큰이 해시만 있어 목록에서 모임을 열 수 없다는 문제를 발견 → research R11 · D-75 · Flyway **V14** `member_meeting_link` 추가.
+- T050: 닉네임 · 탈퇴는 새 화면 `FE/views/MyAccountView.vue`(`/me`). 헤더에 내 모임 · 내 장소 · 닉네임(내 정보) 링크.
+- T043: 저장 장소는 출발지 입력칸 위의 버튼(칩)으로 보여 준다 (검색 목록에 섞지 않음 — 한 번 클릭, SC-004).
+- T054: 2026-12-10 실제 카카오 로그인 확인. 탈퇴 시 카카오 연결 끊기(Admin 키)는 키가 없어 실제 호출은 미확인.
+- T015(LogSanitizer 보강)는 하지 않았다 — 유출 검사(T051)에서 새로 마스킹할 값이 나오지 않았고, 보안 사건 로그는 처음부터 회원 id 만 남긴다.
+- 남은 것: T057(secrets.enc 갱신, 사람이 실행).
 
 ---
 

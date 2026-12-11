@@ -121,6 +121,9 @@ public class MeetingService {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }
         Meeting m = repo.meetingById(id).orElseThrow();
+        if (ownerMemberId != null) {
+            repo.linkMemberMeeting(ownerMemberId, id, share);
+        }
         return new CreateMeetingResponse(share, ownerMemberId == null ? host : null, view(m, true, null));
     }
 
@@ -195,6 +198,9 @@ public class MeetingService {
             }
             throw new BusinessException(ErrorCode.CONFLICT, "이미 쓰는 이름이에요. 다른 이름을 적어 주세요.");
         }
+        if (actor.memberId() != null) {
+            repo.linkMemberMeeting(actor.memberId(), m.id(), shareToken);
+        }
         return new JoinResponse(token, participantView(repo.participantById(id).orElseThrow(), id));
     }
 
@@ -217,6 +223,7 @@ public class MeetingService {
         if (!repo.linkParticipantToMember(p.id(), memberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "다른 회원의 참여예요.");
         }
+        repo.linkMemberMeeting(memberId, m.id(), shareToken);
         return participantView(repo.participantById(p.id()).orElseThrow(), p.id());
     }
 

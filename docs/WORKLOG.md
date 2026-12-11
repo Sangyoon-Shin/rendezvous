@@ -12,6 +12,14 @@
 
 ## 2026-12-11
 
+### 001-member 구현 (US1~US6)
+
+- US1~US3(12-10): Spring Security oauth2Login(카카오 제공자 직접 등록, 토큰 비저장), 세션 쿠키 + CSRF, Vite 프록시, `Actor`(토큰 + 로그인 회원)로 MeetingService 권한 판단, 방장은 회원 필수, 참여 로그인/비회원 선택, 비회원 참여 연결(claim). 첫 실제 로그인은 `invalid_client` 로 실패 — 클라이언트 시크릿이 루트 `.env` 에 들어가 있었음. `backend/.env` 로 옮긴 뒤 성공. 실패 시 카카오 오류 식별자를 로그에 남기도록 보강.
+- US4~US6(12-11): 내 장소(최대 10개, 남의 장소 404), 내 모임(주최 · 참여 최신순), 탈퇴(확정 전 주최 모임이 있으면 409, 회원 · 장소 삭제, 참여 연결 해제, Admin 키로 카카오 연결 끊기). 내 모임 링크 문제로 V14 `member_meeting_link` 추가 (D-75).
+- 결정 D-72 ~ D-75, spec 보안 표 "검증" 칸 채움.
+- 확인: 백엔드 172(신규 20) · 프론트 12 통과. DB 컨테이너가 꺼져 있으면 DB 테스트가 건너뛰어지므로 `docker compose up -d db` 후 `./gradlew test --rerun`.
+- 남은 것: secrets.enc 갱신, 카카오 앱 이름 변경(Owner), Admin 키 실제 연결 끊기 확인, 배포 시 SESSION_COOKIE_SECURE=true.
+
 ### MeetPoint 미커밋 작업을 랑데부로 이전, 진행 기록 갱신
 
 - **요청**: MeetPoint 작업 폴더에 커밋하지 않고 남은 변경을 랑데부로 옮기고, PROGRESS 를 001-member 병합 상태에 맞추기.

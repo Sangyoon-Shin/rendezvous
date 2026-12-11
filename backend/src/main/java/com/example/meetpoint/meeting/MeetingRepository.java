@@ -214,6 +214,13 @@ public class MeetingRepository {
                 .stream().findFirst();
     }
 
+    /** 회원의 내 모임 목록용으로 공유 토큰을 보관한다 (001-member research R11, V14). 이미 있으면 그대로. */
+    public void linkMemberMeeting(long memberId, long meetingId, String shareToken) {
+        jdbc().update("""
+                INSERT INTO member_meeting_link (member_id, meeting_id, share_token) VALUES (?, ?, ?)
+                ON CONFLICT (member_id, meeting_id) DO NOTHING""", memberId, meetingId, shareToken);
+    }
+
     /** 비회원 참여를 회원에 연결한다 (001-member, 이 브라우저의 참여 가져오기). 이미 다른 회원이면 바꾸지 않는다. */
     public boolean linkParticipantToMember(long participantId, long memberId) {
         return jdbc().update("""

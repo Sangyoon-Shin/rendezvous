@@ -34,8 +34,10 @@ async function signOut() {
           <RouterLink to="/meetings/new">모임 만들기</RouterLink>
           <RouterLink to="/prototype">추천 받기</RouterLink>
           <template v-if="auth.checked">
+            <RouterLink v-if="auth.loggedIn" to="/me/meetings">내 모임</RouterLink>
+            <RouterLink v-if="auth.loggedIn" to="/me/places">내 장소</RouterLink>
             <span v-if="auth.loggedIn" class="nav__me">
-              <strong>{{ auth.me.nickname }}</strong>님
+              <RouterLink to="/me" class="nav__nick"><strong>{{ auth.me.nickname }}</strong>님</RouterLink>
               <button type="button" class="nav__link" @click="signOut">로그아웃</button>
             </span>
             <a v-else :href="auth.loginUrl(route.fullPath)" class="nav__login">카카오로 시작하기</a>
@@ -139,6 +141,10 @@ async function signOut() {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--color-text-muted);
+}
+.nav .nav__nick {
+  padding: 0;
   color: var(--color-text-muted);
 }
 .nav__link {

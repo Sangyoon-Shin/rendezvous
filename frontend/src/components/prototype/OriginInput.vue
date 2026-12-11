@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { searchLocations } from '@/api/prototypeApi'
+import { fetchPlaces } from '@/api/memberApi'
+import { useAuthStore } from '@/stores/auth'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 
 /**
@@ -11,10 +13,31 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 const props = defineProps({
   modelValue: { type: Object, default: null },
   inputId: { type: String, required: true },
+  // 로그인 회원의 저장 장소를 입력칸 위에 보여 줄지 (001-member US4). 내 장소 화면 자체에서는 끈다
+  showSaved: { type: Boolean, default: true },
 })
 const emit = defineEmits(['update:modelValue'])
 
-const KIND_LABEL = { STATION: '역', PLACE: '장소', ADDRESS: '주소' }
+const KIND_LABEL = { STATION: '역', PLACE: '장소', ADDRESS: '주소', SAVED: '내 장소' }
+
+// 내 장소 (001-member US4): 저장한 장소를 한 번에 출발지로 채운다. 좌표는 본인 브라우저에서만 쓴다
+const auth = useAuthStore()
+const saved = ref([])
+watch(() => props.showSaved && auth.loggedIn, async (on) => {
+  if (!on) {
+    saved.value = []
+    return
+  }
+  try {
+    saved.value = await fetchPlaces()
+  } catch {
+    saved.value = []
+  }
+}, { immediate: true })
+
+function chooseSaved(p) {
+  choose({ kind: 'SAVED', label: p.displayName, detail: p.label, lat: p.lat, lng: p.lng })
+}
 const query = ref(props.modelValue?.label ?? '')
 const results = ref([])
 const open = ref(false)
@@ -105,6 +128,13 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <div class="origin">
+    <div v-if="saved.length" class="origin__saved" role="group" aria-label="내 장소에서 고르기">
+      <button v-for="p in saved" :key="p.id" type="button" class="origin__chip"
+        :aria-pressed="modelValue?.kind === 'SAVED' && modelValue?.lat === p.lat && modelValue?.lng === p.lng"
+        @click="chooseSaved(p)">
+        {{ p.label }}
+      </button>
+    </div>
     <input
       :id="inputId"
       type="text"
@@ -146,6 +176,29 @@ onBeforeUnmount(() => clearTimeout(timer))
 <style scoped>
 .origin {
   position: relative;
+}
+.origin__saved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.origin__chip {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-sm);
+  cursor: pointer;
+}
+.origin__chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-bg);
+  color: var(--color-accent-text);
+  font-weight: 700;
 }
 input {
   width: 100%;

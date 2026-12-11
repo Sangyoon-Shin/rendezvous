@@ -67,6 +67,29 @@ public class MemberRepository {
         return n == null ? 0 : n;
     }
 
+    /** 내 모임 한 줄 (공유 토큰은 member_meeting_link, research R11). */
+    public record MyMeeting(String shareToken, String title, String subpurposeCode, boolean host,
+                            String confirmedStationName, Instant confirmedAt, Instant createdAt) {
+    }
+
+    /**
+     * 내가 주최하거나 회원으로 참여한 모임, 최신순 (data-model.md "내 모임 목록 질의").
+     * 링크가 보관된 모임만 나온다 — 링크 없이는 화면에서 열 수 없기 때문이다.
+     */
+    public java.util.List<MyMeeting> myMeetings(long memberId) {
+        return jdbc().query("""
+                SELECT l.share_token, m.title, m.subpurpose_code, m.owner_member_id = l.member_id,
+                       m.confirmed_station_name, m.confirmed_at, m.created_at
+                  FROM member_meeting_link l JOIN meeting m ON m.id = l.meeting_id
+                 WHERE l.member_id = ?
+                   AND (m.owner_member_id = l.member_id
+                        OR EXISTS (SELECT 1 FROM participant p WHERE p.meeting_id = m.id AND p.member_id = l.member_id))
+                 ORDER BY m.created_at DESC, m.id DESC""",
+                (rs, i) -> new MyMeeting(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4),
+                        rs.getString(5), rs.getTimestamp(6) == null ? null : rs.getTimestamp(6).toInstant(),
+                        rs.getTimestamp(7).toInstant()), memberId);
+    }
+
     /** 탈퇴: 회원 삭제. 내 장소는 CASCADE, 모임 · 참여자의 회원 연결은 SET NULL (V13). */
     public void delete(long id) {
         jdbc().update("DELETE FROM member WHERE id = ?", id);
