@@ -42,6 +42,7 @@
 
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
+- 12-11 **W-5 `003-schedule`** (브랜치 `003-schedule`, 🟩): spec 작성 — [specs/003-schedule/spec.md](../specs/003-schedule/spec.md). 사용자 결정: 방장이 모임마다 "참여자와 함께 정하기(기본) / 방장이 정하기"를 고른다, 함께 정하기는 방장이 후보 날짜만 고르고 참여자가 날짜별 가능 시간 구간(종일 · 안 됨 · 구간 1~3개)을 넣는다, 겹침은 30분 칸 히트맵, 방장이 시작~끝으로 확정해야 장소 추천. 다음: plan(상윤에게 `domain/meeting.py` 겹침 규칙 확인, DB 번호는 V15 다음, 결정 기록은 D-78 부터 — 005 브랜치가 D-77 사용).
 - 12-11 **W-6 `004-spring-ai`** (브랜치 `004-spring-ai`, 🟦): 직접 입력 목적 해석을 Spring AI 2.0.2 ChatClient + `listPurposes` Tool + `prompts/purpose-classify.st` 로 교체(D-76). 백엔드 178 통과, 실제 GMS 3건 · Tool 호출 확인, `docs/AI.md` 시작. MR 리뷰 대기. 다음(🟦): W-7 `005-nl-conditions` (W-5 완료 뒤).
 - 12-11 **001-member 구현 완료** (브랜치 `001-member`, US1~US6): 카카오 로그인 · 방장 회원 필수 · 참여 로그인/비회원 선택 · 내 장소 · 내 모임 · 탈퇴. Flyway V13 · V14. 백엔드 172 · 프론트 12 테스트 통과, 실제 카카오 로그인 확인. MR 1(US1~US3)은 `master` 에 병합됨, US4~US6 은 `master` 를 받아 합친 뒤 MR 2 로 올림. 남은 것: secrets.enc 갱신(KAKAO_CLIENT_SECRET, 사람이 lock), 카카오 앱 이름 → 랑데부, Admin 키 넣으면 탈퇴 시 연결 끊기 실제 확인.
 - 12-11 **001-member 1차 병합** (`master` `6ea28b4`): MVP US1~US3(카카오 로그인 · 방장 회원 필수 · 링크 참여 로그인/비회원 선택) 구현·병합. 12-10 실제 카카오 계정 로그인 확인. tasks 57개 중 36개 완료, **남은 21개**: T015(LogSanitizer 보강), US4 내 장소(T038~T043), US5 내 모임(T044~T046), US6 내 정보·탈퇴(T047~T050), 마무리(T051~T057). 자세한 것은 [specs/001-member/tasks.md](../specs/001-member/tasks.md) "구현 메모".
