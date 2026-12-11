@@ -114,7 +114,8 @@ async function submit(compare = false) {
             <input :id="'name-' + i" v-model="p.nickname" type="text" maxlength="20" />
           </FormField>
           <FormField class="origin" label="출발지" :for="'origin-' + i">
-            <OriginInput v-model="p.origin" :input-id="'origin-' + i" />
+            <!-- 내 장소는 첫 줄(나)에만: 저장한 집 · 회사는 내 것이라 다른 사람 줄에 보이면 안 된다 (001-member US4) -->
+            <OriginInput v-model="p.origin" :input-id="'origin-' + i" :show-saved="i === 0" />
           </FormField>
           <FormField class="limit" label="최대 이동" :for="'limit-' + i">
             <BaseSelect :id="'limit-' + i" v-model="p.maxTravelMinutes" :options="LIMIT_OPTIONS" />
