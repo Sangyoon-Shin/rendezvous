@@ -43,6 +43,25 @@ const routes = [
         component: () => import('@/views/MeetingView.vue'),
         meta: { title: '모임' },
       },
+      // 회원 화면 (001-member US4 · US5 · US6). 비로그인이면 각 화면이 로그인 안내를 보여 준다
+      {
+        path: 'me',
+        name: 'my-account',
+        component: () => import('@/views/MyAccountView.vue'),
+        meta: { title: '내 정보' },
+      },
+      {
+        path: 'me/meetings',
+        name: 'my-meetings',
+        component: () => import('@/views/MyMeetingsView.vue'),
+        meta: { title: '내 모임' },
+      },
+      {
+        path: 'me/places',
+        name: 'my-places',
+        component: () => import('@/views/MyPlacesView.vue'),
+        meta: { title: '내 장소' },
+      },
       {
         path: ':pathMatch(.*)*',
         name: 'not-found',

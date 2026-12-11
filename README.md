@@ -42,6 +42,8 @@ cd frontend && npm run dev                                                  # ht
 | **카카오 키 2개** (`backend/.env` `KAKAO_REST_API_KEY`, `frontend/.env.local` `VITE_KAKAO_MAP_APP_KEY`) | 위 전부 + 카카오 실제 경로 시간, 가게 정보, 장소·주소 출발지, 지도·경로 표시, 카카오톡 공유 |
 | 그 밖의 키 (TMAP·ODsay·공공데이터·GMS) | 데이터 파이프라인·검증 스크립트, 직접 입력 목적의 LLM 해석(GMS). 없어도 앱은 동작 |
 
+**카카오 로그인 (001-member, 랑데부):** 모임을 만드는 방장은 카카오 로그인이 필요하다. 콘솔에서 [카카오 로그인] 활성화, 닉네임 동의항목, Redirect URI `http://localhost:5173/login/oauth2/code/kakao` 를 등록하고, [플랫폼 키 > REST API 키 > 클라이언트 시크릿]이 켜져 있으면 그 값을 **`backend/.env`** 의 `KAKAO_CLIENT_SECRET` 에 넣는다(루트 `.env` 는 DB 용). `frontend/.env.local` 의 `VITE_API_BASE_URL` 은 비워 Vite 프록시를 쓴다. 키 없이 시험할 때는 `backend/.env` 에 `DEV_LOGIN_ENABLED=true` 를 넣으면 개발용 로그인(`POST /api/auth/dev-login`)이 열린다 — 배포에서는 반드시 끈다. 자세한 것은 [specs/001-member/quickstart.md](specs/001-member/quickstart.md).
+
 카카오 키는 [카카오 개발자 콘솔](https://developers.kakao.com)에서 앱을 만들어 받는다. JavaScript 키는 [플랫폼 > Web]에 `http://localhost:5173` 을 등록해야 지도가 뜬다.
 
 ## 데이터 출처와 라이선스

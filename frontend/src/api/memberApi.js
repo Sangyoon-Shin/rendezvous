@@ -30,3 +30,38 @@ export async function claimParticipation(shareToken, participantToken) {
   const { data } = await http.post('/api/me/participations/claim', { shareToken, participantToken })
   return data
 }
+
+/** 탈퇴 (확정 전 주최 모임이 있으면 409 HOSTING_ACTIVE_MEETINGS) */
+export async function withdraw() {
+  await http.delete('/api/me')
+}
+
+// ------------------------------------------------------------ 내 장소 (US4)
+
+/** [{ id, label, displayName, lat, lng }] — 본인에게만 내려온다 */
+export async function fetchPlaces() {
+  const { data } = await http.get('/api/me/places')
+  return data
+}
+
+export async function addPlace({ label, displayName, lat, lng }) {
+  const { data } = await http.post('/api/me/places', { label, displayName, lat, lng })
+  return data
+}
+
+export async function updatePlace(id, { label, displayName, lat, lng }) {
+  const { data } = await http.patch('/api/me/places/' + id, { label, displayName, lat, lng })
+  return data
+}
+
+export async function deletePlace(id) {
+  await http.delete('/api/me/places/' + id)
+}
+
+// ------------------------------------------------------------ 내 모임 (US5)
+
+/** [{ shareToken, title, purposeLabel, role: HOST|PARTICIPANT, status: OPEN|CONFIRMED, confirmedStationName, createdAt }] */
+export async function fetchMyMeetings() {
+  const { data } = await http.get('/api/me/meetings')
+  return data
+}

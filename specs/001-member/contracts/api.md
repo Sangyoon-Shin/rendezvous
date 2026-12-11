@@ -53,7 +53,7 @@
 ```json
 // MyMeetingView
 {
-  "shareToken": "…",            // 모임을 여는 데 필요 (본인 목록에만)
+  "shareToken": "…",            // 모임을 여는 데 필요 (본인 목록에만, member_meeting_link — research R11)
   "title": "금요 저녁",
   "purposeLabel": "식사",
   "role": "HOST",               // HOST | PARTICIPANT

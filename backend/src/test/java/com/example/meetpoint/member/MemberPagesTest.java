@@ -6,6 +6,9 @@ import java.net.http.HttpResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 001-member US4 내 장소 · US5 내 모임 · US6 탈퇴 (quickstart 2절 #8 ~ #11). 로컬 PostGIS + 개발용 로그인.
  * 장소 상한은 테스트를 짧게 하려고 3개로 낮춘다.
  */
+@ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"app.auth.dev-login-enabled=true", "app.member.saved-place-limit=3"})
 class MemberPagesTest {
@@ -84,8 +88,9 @@ class MemberPagesTest {
         assertThat(json(me.get("/api/me/places")).size()).isEqualTo(2);
     }
 
+    /** SC-006 · 보안 표 "저장 좌표 노출" · "카카오 토큰 유출": 다른 사람 응답과 서버 로그에 저장 좌표 · 회원번호가 없다. */
     @Test
-    void us4_savedCoordinatesAreNotShownToOthers() throws Exception {
+    void us4_savedCoordinatesAreNotShownToOthers(CapturedOutput output) throws Exception {
         ApiClient host = login("방장");
         String share = json(host.post("/api/meetings", "{\"subpurposeCode\":\"DINING_MEAL\"}")).get("shareToken").asString();
         ApiClient me = login("출발");
@@ -96,6 +101,8 @@ class MemberPagesTest {
         assertThat(joined.statusCode()).isEqualTo(201);
         String seenByHost = host.get("/api/meetings/" + share).body();
         assertThat(seenByHost).doesNotContain("37.5551234").doesNotContain("126.9361234").contains("근처");
+        assertThat(output.getAll()).doesNotContain("37.5551234").doesNotContain("126.9361234")
+                .doesNotContain("kakao_id").doesNotContainPattern("dev-[0-9a-f]{24}");
     }
 
     // ------------------------------------------------------------ US5

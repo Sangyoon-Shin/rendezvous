@@ -31,6 +31,17 @@ Flyway `V13__member_and_saved_place.sql` 한 파일로 추가한다. 기존 마�
 - 회원당 10개 상한은 서비스에서 확인(`app.member.saved-place-limit`, 기본 10).
 - 인덱스: `saved_place_member_idx (member_id)`.
 
+### member_meeting_link (V14, research R11)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| `member_id` | BIGINT | PK, FK → member ON DELETE CASCADE | |
+| `meeting_id` | BIGINT | PK, FK → meeting ON DELETE CASCADE | |
+| `share_token` | VARCHAR(64) | NOT NULL | 그 회원이 이미 가진 공유 토큰 (본인 내 모임 목록에서만) |
+| `linked_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() | |
+
+- 기록 시점: 회원이 모임을 만들 때, 회원으로 참여할 때, 비회원 참여를 연결(claim)할 때.
+
 ## 기존 테이블 변경
 
 ### meeting

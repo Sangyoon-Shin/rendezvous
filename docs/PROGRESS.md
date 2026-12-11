@@ -42,6 +42,7 @@
 
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
+- 12-11 **001-member 구현 완료** (브랜치 `001-member`, US1~US6): 카카오 로그인 · 방장 회원 필수 · 참여 로그인/비회원 선택 · 내 장소 · 내 모임 · 탈퇴. Flyway V13 · V14. 백엔드 172 · 프론트 12 테스트 통과, 실제 카카오 로그인 확인. MR 1(US1~US3)은 GitLab 리뷰 중, US4~US6 은 로컬 커밋(MR 1 병합 뒤 push · MR 2). 남은 것: secrets.enc 갱신(KAKAO_CLIENT_SECRET, 사람이 lock), 카카오 앱 이름 → 랑데부, Admin 키 넣으면 탈퇴 시 연결 끊기 실제 확인.
 - 12-10 **001-member** (브랜치 `001-member`): spec(카카오 로그인 전용 · 방장 회원 필수 · 참여 로그인/비회원 선택 · 내 장소 · 내 모임 · 보안 설계 기록)과 plan(research R1~R10, data-model V13, contracts, quickstart) 작성 완료. tasks.md(T001~T057, MVP = US1~US3) 작성 완료. 다음: 구현(Setup → Foundational부터). 구현 전 카카오 콘솔에 Redirect URI `http://localhost:5173/login/oauth2/code/kakao` · 닉네임 동의 항목 설정 필요.
 - 12-10 **랑데부 시작 준비** (브랜치 `chore/rendezvous-setup`): spec-kit 초기화, 헌법 초안, `docs/planning/` 기획 문서. 팀 합의 후 헌법 1.0.0 → spec `001-member`(회원 · 내 장소) · `002-friends`(친구 · 초대) · `003-schedule`(가능 시간) · `004-spring-ai` · `005-nl-conditions`("더 하고 싶은 말") · `006-departure-time` 순서 ([기술스택_아키텍처_확정안 4-1](planning/기술스택_아키텍처_확정안.md)).
 
