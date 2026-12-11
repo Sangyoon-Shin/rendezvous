@@ -71,4 +71,19 @@ class RateLimiterTest {
         assertThatThrownBy(() -> limiter.check(RateLimiter.Action.RECOMMEND, "127.0.0.1"))
                 .hasMessageContaining("한 시간에 20번");
     }
+
+    @Test
+    void aiLimitsKeepDefaultsAndCanBeRaisedForEvaluation() {
+        var defaults = new RateLimiter(new MovableClock(), 8);
+        for (int i = 0; i < 30; i++) {
+            defaults.check(RateLimiter.Action.NL_CONDITIONS, "127.0.0.1");
+        }
+        assertThatThrownBy(() -> defaults.check(RateLimiter.Action.NL_CONDITIONS, "127.0.0.1"));
+        var eval = new RateLimiter(new MovableClock(), 8, 100, 100);
+        for (int i = 0; i < 100; i++) {
+            eval.check(RateLimiter.Action.NL_CONDITIONS, "127.0.0.1");
+            eval.check(RateLimiter.Action.INTERPRET_PURPOSE, "127.0.0.1");
+        }
+        assertThatThrownBy(() -> eval.check(RateLimiter.Action.INTERPRET_PURPOSE, "127.0.0.1"));
+    }
 }
