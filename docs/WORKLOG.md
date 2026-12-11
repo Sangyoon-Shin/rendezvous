@@ -17,7 +17,8 @@
 - **요청**: WBS W-5 시작. `docs/meeting-scheduling-spec.md` 를 spec-kit 기능 명세로 옮김.
 - **정한 것(사용자)**: ① 시간 정하는 방식을 방장이 고른다 — "참여자와 함께 정하기"(기본) / "방장이 정하기"(바로 확정, 참여자는 괜찮아요 · 안 돼요 표시). ② 함께 정하기에서 방장은 후보 날짜만 고르고, 참여자가 날짜마다 가능 시간 구간을 넣는다(종일 · 안 됨 · 30분 단위 구간 1~3개). 방장 시간대 격자 방식(When2meet 형)보다 입력은 늘지만 "토요일 6시 이후" 같은 생각을 그대로 옮기고 W-7 자유 문장 조건과 잘 맞는다.
 - **한 것**: spec(US1~US6, FR-001~034, SC-001~007), 품질 점검표 통과, WBS W-5 🔄 · W-6 ✅(병합 `a4a9cc4`) 기록.
-- **남은 것**: plan → tasks → 구현. 상윤 원본 겹침 규칙(`domain/meeting.py`, 이 PC 에 없음) 확인, `005-nl-conditions` 와 MeetingService · MeetingView 충돌 주의.
+- **plan (12-11 오후)**: 새 `schedule` 패키지 + `MeetingService` 권한 메서드 재사용(R1). 저장은 새 테이블 없이 `meeting`(방식 · 후보 날짜 배열 · 확정 날짜/시작분/끝분) · `participant`(가능 시간 JSONB · 참석 표시)에 칸 추가(R2, V16) — 1:1 관계라 충분하고 삭제가 자동으로 따라온다. 시각은 DATE + 자정부터 분(R3, 24:00 표현). 겹침은 순수 함수 `ScheduleCalculator`(R5)로 단위 테스트. 응답이 사라지는 변경 · 안 되는 사람 있는 확정은 저장 없이 `applied:false` + 확인 내용(R7) — 기존 오류 형식에 추가 칸이 없어서. 실시간 push 없이 기존 자동 갱신(R6).
+- **남은 것**: tasks → 구현. 상윤 원본 겹침 규칙(`domain/meeting.py`, 이 PC 에 없음) 확인, W-7.1 과 같은 파일(MeetingService · MeetingView)은 끼워 넣기로만.
 
 ### W-7 1단계 "더 하고 싶은 말" Agent (`005-nl-conditions`)
 
