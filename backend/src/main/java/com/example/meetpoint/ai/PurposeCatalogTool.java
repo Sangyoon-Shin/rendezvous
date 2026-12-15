@@ -37,7 +37,7 @@ public class PurposeCatalogTool {
             답의 purpose 는 purposes 의 code 중 하나, theme 은 themes 의 code 중 하나여야 한다.
             목적이나 테마를 고르기 전에 반드시 이 도구로 목록을 확인한다.""")
     public Catalog listPurposes() {
-        AiRunLog.tool("listPurposes");
+        AiRunLog.tool("listPurposes", "");
         List<Option> purposes = Arrays.stream(Subpurpose.values()).map(p -> new Option(p.name(), p.label())).toList();
         List<ThemeOption> themes = dictionary.themes().stream()
                 .map(t -> new ThemeOption(t.code(), t.label(), t.base().name())).toList();

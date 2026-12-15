@@ -100,29 +100,29 @@ public class SpringAiPurposeLlm implements PurposeLlm {
             Result r = call.get(props.timeoutMs(), TimeUnit.MILLISECONDS);
             long ms = (System.nanoTime() - started) / 1_000_000;
             if (r.answer() == null) {
-                AiRunLog.record("purpose", r.tools(), ms, "error:" + r.error());
+                AiRunLog.record("purpose", r.run(), ms, "error:" + r.error());
                 return Optional.empty();
             }
-            AiRunLog.record("purpose", r.tools(), ms, "ok");
+            AiRunLog.record("purpose", r.run(), ms, "ok");
             return Optional.of(new Answer(blankToNull(r.answer().purpose()), blankToNull(r.answer().theme()),
                     blankToNull(r.answer().keyword())));
         } catch (TimeoutException e) {
             call.cancel(true);
-            AiRunLog.record("purpose", List.of(), props.timeoutMs(), "timeout");
+            AiRunLog.record("purpose", AiRunLog.Run.EMPTY, props.timeoutMs(), "timeout");
             return Optional.empty();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
         } catch (Exception e) {
-            AiRunLog.record("purpose", List.of(), (System.nanoTime() - started) / 1_000_000,
+            AiRunLog.record("purpose", AiRunLog.Run.EMPTY, (System.nanoTime() - started) / 1_000_000,
                     "error:" + e.getClass().getSimpleName());
             return Optional.empty();
         }
     }
 
-    private record Result(PurposeAnswer answer, List<String> tools, String error) {
-        Result(PurposeAnswer answer, List<String> tools) {
-            this(answer, tools, null);
+    private record Result(PurposeAnswer answer, AiRunLog.Run run, String error) {
+        Result(PurposeAnswer answer, AiRunLog.Run run) {
+            this(answer, run, null);
         }
     }
 

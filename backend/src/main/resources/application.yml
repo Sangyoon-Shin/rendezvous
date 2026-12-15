@@ -98,6 +98,8 @@ app:
       model: ${GMS_CONDITIONS_MODEL:gpt-6-luna}
       # 추론형 모델의 생각 깊이 (none · low · medium · high). Tool 과 함께 쓰려면 none. 비우면 보내지 않는다
       reasoning-effort: ${GMS_CONDITIONS_REASONING_EFFORT:none}
+      # 같은 글에 같은 답 (luna + reasoning none 은 받음). 비우면 보내지 않는다 (temperature 를 안 받는 모델용)
+      temperature: ${GMS_CONDITIONS_TEMPERATURE:0}
       timeout-ms: ${GMS_CONDITIONS_TIMEOUT_MS:20000}
       # 하루 문장 수 상한 (서버 메모리) [가설] — 크레딧 보호
       daily-cap: ${GMS_CONDITIONS_DAILY_CAP:100}

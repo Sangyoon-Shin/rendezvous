@@ -16,6 +16,7 @@ import com.example.meetpoint.meeting.ConditionDtos.Preview;
 import com.example.meetpoint.meeting.ConditionDtos.Suggestion;
 import com.example.meetpoint.meeting.MeetingDtos.UpdateParticipantRequest;
 import com.example.meetpoint.meeting.MeetingRepository.Participant;
+import com.example.meetpoint.purpose.CustomPurposeDictionary;
 import com.example.meetpoint.purpose.Subpurpose;
 import com.example.meetpoint.transit.preference.TransitPreference;
 import java.util.ArrayList;
@@ -47,14 +48,16 @@ public class ConditionService {
     private final StationDataRepository stations;
     private final ConditionAgent agent;
     private final RateLimiter rateLimiter;
+    private final CustomPurposeDictionary dictionary;
 
     public ConditionService(MeetingService meetings, MeetingRepository repo, StationDataRepository stations,
-                            ConditionAgent agent, RateLimiter rateLimiter) {
+                            ConditionAgent agent, RateLimiter rateLimiter, CustomPurposeDictionary dictionary) {
         this.meetings = meetings;
         this.repo = repo;
         this.stations = stations;
         this.agent = agent;
         this.rateLimiter = rateLimiter;
+        this.dictionary = dictionary;
     }
 
     public Preview preview(long participantId, Actor actor, String text, String clientIp) {
@@ -74,7 +77,7 @@ public class ConditionService {
         ConditionAgent.ConditionPatch raw = result.get().patch();
         return checked(me, data, raw.maxTravelMinutes(), raw.maxTransfers(), raw.clearMaxTransfers(),
                 raw.maxWalkingMinutes(), raw.clearMaxWalkingMinutes(), raw.preference(), raw.excludeStationIds(),
-                raw.purposeHint(), raw.notApplied(), result.get().tools());
+                raw.purposeHint(), raw.notApplied(), result.get().run().tools());
     }
 
     /** 확인 후 저장. 미리보기 값을 그대로 받아도 다시 검증해, 못 쓰는 값이 있으면 저장하지 않는다. */
@@ -172,7 +175,7 @@ public class ConditionService {
         }
         String outPurpose = null;
         if (purposeHint != null && !purposeHint.isBlank()) {
-            Subpurpose s = parse(Subpurpose.class, purposeHint);
+            Subpurpose s = resolvePurpose(purposeHint);
             if (s == null) {
                 notApplied.add("하고 싶은 일을 목적 목록에서 찾지 못했어요.");
             } else {
@@ -190,6 +193,31 @@ public class ConditionService {
                 outClearWalking ? Boolean.TRUE : null, outPreference, List.copyOf(outExclude), outPurpose);
         return new Preview("AI", List.copyOf(changes), List.copyOf(suggestions), List.copyOf(notApplied), patch,
                 tools == null ? List.of() : List.copyOf(tools));
+    }
+
+    /**
+     * 목적 코드로 바꾼다. 모델이 목적 코드 대신 업종 테마 코드(listPurposes 의 themes)나 이름을 줄 때가 있어
+     * 테마는 그 기본 목적으로, 이름은 같은 이름의 목적으로 바꾼다. 그 밖은 null (반영 못한 말).
+     */
+    Subpurpose resolvePurpose(String hint) {
+        String h = hint.strip();
+        Subpurpose direct = parse(Subpurpose.class, h);
+        if (direct != null) {
+            return direct;
+        }
+        if (dictionary != null) {
+            for (var t : dictionary.themes()) {
+                if (t.code().equalsIgnoreCase(h) || t.label().equals(h)) {
+                    return t.base();
+                }
+            }
+        }
+        for (Subpurpose p : Subpurpose.values()) {
+            if (p.label().equals(h)) {
+                return p;
+            }
+        }
+        return null;
     }
 
     private static Preview unavailable() {

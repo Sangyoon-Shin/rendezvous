@@ -56,14 +56,18 @@ public class RateLimiter {
     private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
     private final Clock clock;
     private final int recommendMax;
+    private final int conditionsMax;
+    private final int purposeMax;
 
     public RateLimiter() {
         this(Clock.systemUTC());
     }
 
     @Autowired
-    public RateLimiter(@Value("${app.rate-limit.recommend-per-hour:8}") int recommendPerHour) {
-        this(Clock.systemUTC(), recommendPerHour);
+    public RateLimiter(@Value("${app.rate-limit.recommend-per-hour:8}") int recommendPerHour,
+                       @Value("${app.rate-limit.nl-conditions-per-hour:30}") int conditionsPerHour,
+                       @Value("${app.rate-limit.interpret-purpose-per-hour:60}") int purposePerHour) {
+        this(Clock.systemUTC(), recommendPerHour, conditionsPerHour, purposePerHour);
     }
 
     RateLimiter(Clock clock) {
@@ -71,12 +75,24 @@ public class RateLimiter {
     }
 
     RateLimiter(Clock clock, int recommendPerHour) {
+        this(clock, recommendPerHour, Action.NL_CONDITIONS.max, Action.INTERPRET_PURPOSE.max);
+    }
+
+    /** AI 두 가지는 평가 세트(tools/ai-eval)를 돌릴 때만 설정으로 늘린다. 운영 기본값은 그대로. */
+    RateLimiter(Clock clock, int recommendPerHour, int conditionsPerHour, int purposePerHour) {
         this.clock = clock;
         this.recommendMax = Math.max(1, recommendPerHour);
+        this.conditionsMax = Math.max(1, conditionsPerHour);
+        this.purposeMax = Math.max(1, purposePerHour);
     }
 
     private int max(Action action) {
-        return action == Action.RECOMMEND ? recommendMax : action.max;
+        return switch (action) {
+            case RECOMMEND -> recommendMax;
+            case NL_CONDITIONS -> conditionsMax;
+            case INTERPRET_PURPOSE -> purposeMax;
+            default -> action.max;
+        };
     }
 
     public void check(Action action, String clientIp) {
