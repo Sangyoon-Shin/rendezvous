@@ -44,8 +44,11 @@ public final class MemberDtos {
      * @param role   HOST | PARTICIPANT
      * @param status OPEN | CONFIRMED
      */
-    /** @param timeDate 확정된 약속 날짜 "YYYY-MM-DD" · timeStart "HH:mm" (확정 전이면 null, W-5 FR-031) */
+    /**
+     * @param timeDate 확정된 약속 날짜 "YYYY-MM-DD" · timeStart · timeEnd "HH:mm" (확정 전이면 null, W-5 FR-031 · W-8 FR-017)
+     */
     public record MyMeetingView(String shareToken, String title, String purposeLabel, String role, String status,
-                                String confirmedStationName, Instant createdAt, String timeDate, String timeStart) {
+                                String confirmedStationName, Instant createdAt, String timeDate, String timeStart,
+                                String timeEnd) {
     }
 }

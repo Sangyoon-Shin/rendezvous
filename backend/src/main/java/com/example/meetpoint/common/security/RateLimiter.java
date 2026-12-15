@@ -44,7 +44,11 @@ public class RateLimiter {
         /** "더 하고 싶은 말" 미리보기 (GMS 크레딧, W-7): 시간당 30회 [가설] */
         NL_CONDITIONS(30, Duration.ofHours(1)),
         /** 시간 조율 저장 (방식 · 후보 · 가능 시간 · 참석 · 확정, W-5 research R9): 시간당 120회 [가설] */
-        SCHEDULE_WRITE(120, Duration.ofHours(1));
+        SCHEDULE_WRITE(120, Duration.ofHours(1)),
+        /** 귀가 마감 저장 (W-8): 시간당 60회 [가설] */
+        HOME_BY_WRITE(60, Duration.ofHours(1)),
+        /** 확정 장소까지 경로 조회 (W-8, 캐시가 없을 때만, 사람당 1회): 시간당 60회 [가설] */
+        DEPARTURE_ROUTE(60, Duration.ofHours(1));
 
         final int max;
         final Duration window;

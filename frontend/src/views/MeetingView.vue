@@ -26,6 +26,7 @@ import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
 import ConditionChat from '@/components/meeting/ConditionChat.vue'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
+import DeparturePanel from '@/components/departure/DeparturePanel.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -382,6 +383,16 @@ const pickState = computed(() => {
   }
 })
 const confirmed = computed(() => decision.value?.confirmed ?? null)
+// 장소를 확정한 추천 뒤 참여자가 바뀌었으면 (서버가 확정 추천의 입력과 지금 참여자를 비교)
+const changedText = computed(() => {
+  const c = confirmed.value?.changedSince
+  if (!c) return ''
+  const parts = []
+  if (c.joined.length) parts.push(`${c.joined.join(', ')}님이 들어왔어요`)
+  if (c.changed.length) parts.push(`${c.changed.join(', ')}님이 출발지나 조건을 바꿨어요`)
+  if (c.left) parts.push(`${c.left}명이 나갔어요`)
+  return `장소를 정한 뒤 ${parts.join(' · ')}.`
+})
 // 시간 정하는 방식이 있는 모임은 시간 확정 뒤에만 장소 추천 (W-5 FR-025)
 const timeBlocked = computed(() => Boolean(meeting.value?.schedule?.mode) && !meeting.value.schedule.confirmedTime)
 
@@ -626,6 +637,8 @@ onBeforeUnmount(() => {
     </div>
 
     <SchedulePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
+    <DeparturePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
+      :place-name="confirmed?.stationName ?? ''" class="gap" />
 
     <BasePanel v-if="isHost" title="주최자" class="gap">
       <div class="row">
@@ -684,6 +697,14 @@ onBeforeUnmount(() => {
         주최자가 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
         <a :href="confirmedLink" target="_blank" rel="noopener noreferrer" class="confirmed-link"
            :aria-label="(confirmed.arrivalPoint?.walkCourse ? confirmed.stationName : stationLabel(confirmed.stationName)) + ' 카카오맵 길찾기 (새 창)'">카카오맵에서 길찾기</a>
+      </BaseAlert>
+      <BaseAlert v-if="changedText" tone="warning" class="changed-since" :title="changedText">
+        <template v-if="isHost && confirmed.fromLatestRecommendation">
+          지금 장소는 바뀌기 전 참여자로 고른 곳이에요. 다시 추천받아 보세요. 확정한 장소는 다른 곳을 확정할 때까지 그대로예요.
+          <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend()">다시 추천받기</BaseButton>
+        </template>
+        <template v-else-if="isHost">새 추천 결과에서 장소를 다시 확정할 수 있어요.</template>
+        <template v-else>주최자에게 다시 추천받아 달라고 말해 보세요.</template>
       </BaseAlert>
       <p v-if="isHost && excluded.length" class="muted small plain">
         뺀 후보: {{ excluded.map((x) => x.name).join(', ') }}
@@ -825,6 +846,9 @@ onBeforeUnmount(() => {
 .result-share {
   display: flex;
   justify-content: flex-end;
+}
+.changed-since :deep(button) {
+  margin-top: var(--space-2);
 }
 .confirmed-link {
   margin-left: var(--space-2);

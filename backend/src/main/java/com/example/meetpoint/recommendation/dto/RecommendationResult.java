@@ -81,7 +81,17 @@ public record RecommendationResult(
             List<Metric> metrics,
             List<ParticipantTravel> participants,
             District district,
-            PurposeFitView purposeFit) {
+            PurposeFitView purposeFit,
+            Integer homeLateCount) {
+
+        /** 귀가 판정 없는 형식 (약속 시간이 없는 모임 · 빠른 추천). homeLateCount 는 006-departure-time 이 붙인다. */
+        public Card(String candidateAreaId, String displayName, List<String> lines, ArrivalPoint arrivalPoint, int rank,
+                    List<Benefit> selectionBenefits, Travel travel, List<VisitCandidate> visitCandidates,
+                    double finalScore, Scores scores, List<Metric> metrics, List<ParticipantTravel> participants,
+                    District district, PurposeFitView purposeFit) {
+            this(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel, visitCandidates,
+                    finalScore, scores, metrics, participants, district, purposeFit, null);
+        }
 
         /** 목적 맞는 정도가 없는 형식. */
         public Card(String candidateAreaId, String displayName, List<String> lines, ArrivalPoint arrivalPoint, int rank,
@@ -102,17 +112,23 @@ public record RecommendationResult(
 
         public Card withDistrict(District d) {
             return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
-                    visitCandidates, finalScore, scores, metrics, participants, d, purposeFit);
+                    visitCandidates, finalScore, scores, metrics, participants, d, purposeFit, homeLateCount);
         }
 
         public Card withParticipants(List<ParticipantTravel> ps) {
             return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
-                    visitCandidates, finalScore, scores, metrics, ps, district, purposeFit);
+                    visitCandidates, finalScore, scores, metrics, ps, district, purposeFit, homeLateCount);
         }
 
         public Card withPurposeFit(PurposeFitView f) {
             return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
-                    visitCandidates, finalScore, scores, metrics, participants, district, f);
+                    visitCandidates, finalScore, scores, metrics, participants, district, f, homeLateCount);
+        }
+
+        /** 사람별 출발 · 귀가(timing)를 붙인 참여자와 귀가 마감을 못 지키는 사람 수 (006-departure-time). */
+        public Card withTiming(List<ParticipantTravel> ps, Integer lateCount) {
+            return new Card(candidateAreaId, displayName, lines, arrivalPoint, rank, selectionBenefits, travel,
+                    visitCandidates, finalScore, scores, metrics, ps, district, purposeFit, lateCount);
         }
     }
 
@@ -220,7 +236,22 @@ public record RecommendationResult(
                                     int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
                                     boolean walkingEstimated, String walkNote, String originNear,
                                     String preference, Double preferenceScore,
-                                    NearPoint nearPoint, String routeScope) {
+                                    NearPoint nearPoint, String routeScope, Timing timing) {
+
+        /** 출발 · 귀가 시각 없이 (약속 시간이 없는 모임 · 빠른 추천). */
+        public ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
+                                 int limitMinutes, boolean withinLimit, List<RouteLeg> legs,
+                                 boolean walkingEstimated, String walkNote, String originNear,
+                                 String preference, Double preferenceScore, NearPoint nearPoint, String routeScope) {
+            this(nickname, durationMinutes, transferCount, walkingMinutes, limitMinutes, withinLimit, legs,
+                    walkingEstimated, walkNote, originNear, preference, preferenceScore, nearPoint, routeScope, null);
+        }
+
+        public ParticipantTravel withTiming(Timing t) {
+            return new ParticipantTravel(nickname, durationMinutes, transferCount, walkingMinutes, limitMinutes,
+                    withinLimit, legs, walkingEstimated, walkNote, originNear, preference, preferenceScore, nearPoint,
+                    routeScope, t);
+        }
 
         /** 근처 역 좌표·경로 범위 없이 (기존 호출 형식). */
         public ParticipantTravel(String nickname, int durationMinutes, int transferCount, Integer walkingMinutes,
@@ -230,6 +261,20 @@ public record RecommendationResult(
             this(nickname, durationMinutes, transferCount, walkingMinutes, limitMinutes, withinLimit, legs,
                     walkingEstimated, walkNote, originNear, preference, preferenceScore, null, null);
         }
+    }
+
+    /** 약속 날짜 00:00 기준 시각. dayOffset −1 = 전날, +1 = 다음 날 (006-departure-time). */
+    public record ClockTime(String time, int dayOffset) {
+    }
+
+    /**
+     * 확정된 약속 시간 기준 출발 · 귀가 (006-departure-time contracts 3). 귀가 판정은 표시만 하고 순위에 쓰지 않는다.
+     *
+     * @param homeStatus NONE(마감 없음) · OK · LATE
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Timing(ClockTime leaveBy, ClockTime homeArrival, String homeBy, String homeStatus,
+                         Integer lateMinutes, ClockTime leaveVenueBy) {
     }
 
     /**

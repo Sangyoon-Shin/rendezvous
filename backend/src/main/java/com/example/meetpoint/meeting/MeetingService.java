@@ -82,17 +82,26 @@ public class MeetingService {
     private final CustomPurposeDictionary dictionary;
     /** 시간 조율 (W-5). null 이면 방식 없는 모임처럼 동작한다 (서비스 테스트) */
     private final ScheduleRepository schedules;
+    /** 귀가 마감 (W-8). null 이면 추천 카드에 출발 · 귀가를 붙이지 않는다 (서비스 테스트) */
+    private final com.example.meetpoint.departure.DepartureRepository departures;
 
     @org.springframework.beans.factory.annotation.Autowired
     public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
-                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary, ScheduleRepository schedules) {
+                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary, ScheduleRepository schedules,
+                          com.example.meetpoint.departure.DepartureRepository departures) {
         this.repo = repo;
         this.stations = stations;
         this.jobs = jobs;
         this.rateLimiter = rateLimiter;
         this.dictionary = dictionary;
         this.schedules = schedules;
+        this.departures = departures;
         this.clock = Clock.systemUTC();
+    }
+
+    public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
+                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary, ScheduleRepository schedules) {
+        this(repo, stations, jobs, rateLimiter, dictionary, schedules, null);
     }
 
     public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
@@ -422,8 +431,28 @@ public class MeetingService {
                 && !hostToken.isBlank() && repo.isHost(meetingId, Tokens.hash(hostToken.strip())));
         boolean member = viewer.isPresent() || hostViewer;
         List<Participant> current = repo.participants(meetingId);
-        return meetingView(job, current, visibleRouteOwners(viewer.orElse(null), member, hostViewer, current,
+        JobView view = meetingView(job, current, visibleRouteOwners(viewer.orElse(null), member, hostViewer, current,
                 meetingId, job.participantVersions()), member);
+        return member ? withTiming(view, meetingId, current) : view;
+    }
+
+    /**
+     * 약속 시간이 확정된 모임이면 카드의 참여자별 이동에 출발 · 귀가를 붙인다 (006-departure-time R2).
+     * 볼 때마다 지금의 확정 시간 · 귀가 마감으로 계산하고, 순위 · 후보는 바꾸지 않는다.
+     */
+    private JobView withTiming(JobView view, long meetingId, List<Participant> current) {
+        if (schedules == null || departures == null || view.result() == null) {
+            return view;
+        }
+        ScheduleRepository.State s = schedules.state(meetingId);
+        if (!s.confirmed()) {
+            return view;
+        }
+        Map<Long, Integer> homeBy = departures.homeBys(meetingId);
+        Map<String, Integer> byNickname = new java.util.HashMap<>();
+        current.forEach(p -> byNickname.put(p.nickname(), homeBy.get(p.id())));
+        return view.withMeetingView(view.stale(), com.example.meetpoint.departure.DepartureCalculator
+                .decorate(view.result(), s.start(), s.end(), byNickname));
     }
 
     static boolean canViewSnapshotRoute(Participant participant, long meetingId, Map<Long, Integer> versions) {
@@ -661,6 +690,32 @@ public class MeetingService {
         }
     }
 
+    /** 확정한 추천의 입력 스냅샷과 지금 참여자를 비교한다 (version = 출발지 · 조건 · 이름이 바뀌면 오름). */
+    private MeetingDtos.ChangedSince changedSince(long meetingId, String recommendationId) {
+        if (recommendationId == null) {
+            return null;
+        }
+        Optional<Map<Long, Integer>> then = repo.snapshotParticipantVersions(recommendationId);
+        if (then.isEmpty()) {
+            return null;
+        }
+        List<String> joined = new ArrayList<>();
+        List<String> changed = new ArrayList<>();
+        Set<Long> nowIds = new HashSet<>();
+        for (Participant p : repo.participants(meetingId)) {
+            nowIds.add(p.id());
+            Integer v = then.get().get(p.id());
+            if (v == null) {
+                joined.add(p.nickname());
+            } else if (v != p.version()) {
+                changed.add(p.nickname());
+            }
+        }
+        int left = (int) then.get().keySet().stream().filter(id -> !nowIds.contains(id)).count();
+        return joined.isEmpty() && changed.isEmpty() && left == 0 ? null
+                : new MeetingDtos.ChangedSince(List.copyOf(joined), List.copyOf(changed), left);
+    }
+
     private Decision decision(long meetingId, String latest, Long me) {
         List<MeetingRepository.Vote> votes = latest == null ? List.of() : repo.votes(latest);
         Map<String, List<String>> byPlace = new LinkedHashMap<>();
@@ -676,7 +731,8 @@ public class MeetingService {
                 .map(MeetingRepository.Vote::stationGroupId).findFirst().orElse(null);
         ConfirmedView confirmed = repo.confirmation(meetingId).map(c -> new ConfirmedView(c.stationGroupId(),
                 c.stationName(), c.confirmedAt(), Objects.equals(c.recommendationId(), latest),
-                WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName()))).orElse(null);
+                WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName()),
+                changedSince(meetingId, c.recommendationId()))).orElse(null);
         return new Decision(latest, tallies, myVote, confirmed);
     }
 
