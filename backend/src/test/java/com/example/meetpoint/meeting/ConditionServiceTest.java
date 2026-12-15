@@ -80,6 +80,17 @@ class ConditionServiceTest {
     }
 
     @Test
+    void valueWinsOverClearWhenBothArrive() {
+        Preview p = service.checked(ME, DATA, 45, 1, true, null, true, "OPTIMAL", List.of(), null, List.of(), List.of());
+        assertThat(p.changes()).extracting(ConditionDtos.Change::after).containsExactly("1회까지");
+        assertThat(p.patch().clearMaxTransfers()).isNull();
+        var t = service.checkTime(new ConditionService.TimeState(LocalDate.of(2026, 12, 15), State.NONE, Map.of(), 1320),
+                null, "23:00", true);
+        assertThat(t.homeBy()).isEqualTo(1380);
+        assertThat(t.clearHomeBy()).isFalse();
+    }
+
+    @Test
     void aiNotesAreTrimmedAndLimited() {
         Preview p = service.checked(ME, DATA, null, null, null, null, null, null, List.of(), null,
                 List.of("가".repeat(100), "b", "c", "d", "e", "f"), List.of());

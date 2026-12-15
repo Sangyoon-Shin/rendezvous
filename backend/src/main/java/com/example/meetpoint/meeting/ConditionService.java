@@ -243,7 +243,7 @@ public class ConditionService {
         }
         Integer outHomeBy = null;
         boolean outClear = false;
-        if (Boolean.TRUE.equals(clearHomeBy)) {
+        if (Boolean.TRUE.equals(clearHomeBy) && (homeBy == null || homeBy.isBlank())) {
             if (t.homeBy() != null) {
                 outClear = true;
                 changes.add(new Change("homeBy", "귀가 마감", Availability.formatTime(t.homeBy()), "없음"));
@@ -396,7 +396,8 @@ public class ConditionService {
         }
         Integer outTransfers = null;
         boolean outClearTransfers = false;
-        if (Boolean.TRUE.equals(clearTransfers)) {
+        // 값과 "상관없음"이 함께 오면 값이 이긴다 (모델이 지금 상태를 다시 적으며 clear 를 켜는 경우, 2026-12-15 평가 세트)
+        if (Boolean.TRUE.equals(clearTransfers) && transfers == null) {
             if (me.maxTransfers() != null) {
                 outClearTransfers = true;
                 changes.add(new Change("maxTransfers", "환승", transfersText(me.maxTransfers()), "상관없음"));
@@ -411,7 +412,7 @@ public class ConditionService {
         }
         Integer outWalking = null;
         boolean outClearWalking = false;
-        if (Boolean.TRUE.equals(clearWalking)) {
+        if (Boolean.TRUE.equals(clearWalking) && walking == null) {
             if (me.maxWalkingMinutes() != null) {
                 outClearWalking = true;
                 changes.add(new Change("maxWalkingMinutes", "도보", walkingText(me.maxWalkingMinutes()), "상관없음"));
