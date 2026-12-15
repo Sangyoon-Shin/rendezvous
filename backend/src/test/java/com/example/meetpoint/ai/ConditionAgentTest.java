@@ -8,6 +8,7 @@ import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.purpose.CustomPurposeDictionary;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
@@ -97,6 +98,47 @@ class ConditionAgentTest {
         assertThat(again.get("강남")).isEqualTo(first.get("강남역"));
         assertThat(run.duplicates()).isEqualTo(1);
         assertThat(run.tools()).containsExactly("searchStations", "searchStations", "searchStations");
+    }
+
+    @Test
+    void scheduleContextAndTimeFieldsAreReadWithoutTools() {
+        LocalDate today = LocalDate.of(2026, 12, 15);
+        var schedule = new ConditionTools.ScheduleContext(today, "POLL",
+                List.of(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 19), LocalDate.of(2026, 12, 20)), null,
+                Map.of(LocalDate.of(2026, 12, 19), "종일 가능"), "22:00");
+        FakeModel model = new FakeModel("""
+                {"availability":[{"date":"2026-12-19","type":"RANGES","ranges":[{"start":"18:00","end":"24:00"}]}],
+                 "homeBy":"23:00","notApplied":[]}""", 0);
+        var r = agent(model, "k", true, 3000, 10).interpret("토요일 6시 이후, 11시까지 집",
+                new ConditionTools(45, null, null, "OPTIMAL", DATA, schedule));
+        assertThat(r).isPresent();
+        var p = r.get().patch();
+        assertThat(p.availability()).containsExactly(new ConditionAgent.DayPatch("2026-12-19", "RANGES",
+                List.of(new ConditionAgent.RangePatch("18:00", "24:00"))));
+        assertThat(p.homeBy()).isEqualTo("23:00");
+        // 요일이 붙은 후보(지난 날짜 제외) · 내 응답 · 귀가 마감이 문맥으로 들어간다 (D-83). 모델 호출 1회
+        assertThat(model.last.getContents())
+                .contains("[오늘] 2026-12-15(화)")
+                .contains("후보 날짜 2026-12-19(토), 2026-12-20(일) → 가능 시간을 넣을 수 있다")
+                .doesNotContain("2026-12-14(월)")
+                .contains("[내 가능 시간] 2026-12-19(토) 종일 가능 · 2026-12-20(일) 응답 없음")
+                .contains("[귀가 마감] 22:00");
+        assertThat(r.get().run().modelCalls()).isEqualTo(1);
+    }
+
+    @Test
+    void closedScheduleTellsModelNotToFillAvailability() {
+        LocalDate today = LocalDate.of(2026, 12, 15);
+        var host = new ConditionTools.ScheduleContext(today, "HOST", List.of(), "2026-12-19(토) 18:00~21:00", Map.of(), null);
+        assertThat(ConditionTools.scheduleContext(host)).contains("방장이 정함 2026-12-19(토) 18:00~21:00 → 가능 시간은 넣지 않는다")
+                .contains("[귀가 마감] 없음").doesNotContain("[내 가능 시간]");
+        var confirmed = new ConditionTools.ScheduleContext(today, "POLL", List.of(LocalDate.of(2026, 12, 20)),
+                "2026-12-20(토) 18:00~21:00", Map.of(), null);
+        assertThat(ConditionTools.scheduleContext(confirmed)).contains("시간 확정됨").contains("바꿀 수 없다");
+        assertThat(ConditionTools.scheduleContext(ConditionTools.ScheduleContext.none(today)))
+                .contains("시간을 정하지 않는 모임");
+        assertThat(new ConditionTools.ScheduleContext(today, "POLL", List.of(LocalDate.of(2026, 12, 1)), null, Map.of(), null)
+                .pollOpen()).isFalse();
     }
 
     @Test

@@ -22,7 +22,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 /**
- * "더 하고 싶은 말" → 조건 패치 (W-7 1단계, specs/005-nl-conditions).
+ * "더 하고 싶은 말" → 조건 패치 (W-7 1단계 specs/005-nl-conditions, 2단계 가능 시간 · 귀가 마감 specs/005-nl-conditions-2).
  *
  * <ul>
  *   <li>Client: ChatClient, 모델은 요청 옵션으로 {@code app.ai.conditions.model}(기본 gpt-6-luna, D-77).
@@ -37,10 +37,30 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConditionAgent {
 
-    /** 구조화 출력. 말하지 않은 칸은 null. */
+    /**
+     * 구조화 출력. 말하지 않은 칸은 null.
+     * availability · homeBy · clearHomeBy 는 2단계(W-7.2) — 날짜는 문맥의 후보 날짜, 시각은 "HH:mm".
+     */
     public record ConditionPatch(Integer maxTravelMinutes, Integer maxTransfers, Boolean clearMaxTransfers,
                                  Integer maxWalkingMinutes, Boolean clearMaxWalkingMinutes, String preference,
-                                 List<String> excludeStationIds, String purposeHint, List<String> notApplied) {
+                                 List<String> excludeStationIds, String purposeHint, List<DayPatch> availability,
+                                 String homeBy, Boolean clearHomeBy, List<String> notApplied) {
+
+        /** 1단계 칸만 (시간 칸 없음). */
+        public ConditionPatch(Integer maxTravelMinutes, Integer maxTransfers, Boolean clearMaxTransfers,
+                              Integer maxWalkingMinutes, Boolean clearMaxWalkingMinutes, String preference,
+                              List<String> excludeStationIds, String purposeHint, List<String> notApplied) {
+            this(maxTravelMinutes, maxTransfers, clearMaxTransfers, maxWalkingMinutes, clearMaxWalkingMinutes, preference,
+                    excludeStationIds, purposeHint, null, null, null, notApplied);
+        }
+    }
+
+    /** 한 날짜의 가능 시간. type: ALL_DAY(종일) | NONE(안 됨) | RANGES(ranges 의 구간들). */
+    public record DayPatch(String date, String type, List<RangePatch> ranges) {
+    }
+
+    /** [start, end) "HH:mm", end 는 "24:00" 까지. */
+    public record RangePatch(String start, String end) {
     }
 
     /** @param run 이 호출에서 불린 Tool · 모델 호출 수 (발표 · 평가용) */
