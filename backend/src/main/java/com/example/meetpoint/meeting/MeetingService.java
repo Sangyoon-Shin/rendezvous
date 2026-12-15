@@ -82,17 +82,26 @@ public class MeetingService {
     private final CustomPurposeDictionary dictionary;
     /** 시간 조율 (W-5). null 이면 방식 없는 모임처럼 동작한다 (서비스 테스트) */
     private final ScheduleRepository schedules;
+    /** 귀가 마감 (W-8). null 이면 추천 카드에 출발 · 귀가를 붙이지 않는다 (서비스 테스트) */
+    private final com.example.meetpoint.departure.DepartureRepository departures;
 
     @org.springframework.beans.factory.annotation.Autowired
     public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
-                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary, ScheduleRepository schedules) {
+                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary, ScheduleRepository schedules,
+                          com.example.meetpoint.departure.DepartureRepository departures) {
         this.repo = repo;
         this.stations = stations;
         this.jobs = jobs;
         this.rateLimiter = rateLimiter;
         this.dictionary = dictionary;
         this.schedules = schedules;
+        this.departures = departures;
         this.clock = Clock.systemUTC();
+    }
+
+    public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
+                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary, ScheduleRepository schedules) {
+        this(repo, stations, jobs, rateLimiter, dictionary, schedules, null);
     }
 
     public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
@@ -422,8 +431,28 @@ public class MeetingService {
                 && !hostToken.isBlank() && repo.isHost(meetingId, Tokens.hash(hostToken.strip())));
         boolean member = viewer.isPresent() || hostViewer;
         List<Participant> current = repo.participants(meetingId);
-        return meetingView(job, current, visibleRouteOwners(viewer.orElse(null), member, hostViewer, current,
+        JobView view = meetingView(job, current, visibleRouteOwners(viewer.orElse(null), member, hostViewer, current,
                 meetingId, job.participantVersions()), member);
+        return member ? withTiming(view, meetingId, current) : view;
+    }
+
+    /**
+     * 약속 시간이 확정된 모임이면 카드의 참여자별 이동에 출발 · 귀가를 붙인다 (006-departure-time R2).
+     * 볼 때마다 지금의 확정 시간 · 귀가 마감으로 계산하고, 순위 · 후보는 바꾸지 않는다.
+     */
+    private JobView withTiming(JobView view, long meetingId, List<Participant> current) {
+        if (schedules == null || departures == null || view.result() == null) {
+            return view;
+        }
+        ScheduleRepository.State s = schedules.state(meetingId);
+        if (!s.confirmed()) {
+            return view;
+        }
+        Map<Long, Integer> homeBy = departures.homeBys(meetingId);
+        Map<String, Integer> byNickname = new java.util.HashMap<>();
+        current.forEach(p -> byNickname.put(p.nickname(), homeBy.get(p.id())));
+        return view.withMeetingView(view.stale(), com.example.meetpoint.departure.DepartureCalculator
+                .decorate(view.result(), s.start(), s.end(), byNickname));
     }
 
     static boolean canViewSnapshotRoute(Participant participant, long meetingId, Map<Long, Integer> versions) {

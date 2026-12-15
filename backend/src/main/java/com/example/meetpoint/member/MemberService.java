@@ -40,7 +40,8 @@ public class MemberService {
                 m.title(), purposeLabel(m.subpurposeCode()), m.host() ? "HOST" : "PARTICIPANT",
                 m.confirmedAt() == null ? "OPEN" : "CONFIRMED", m.confirmedStationName(), m.createdAt(),
                 m.timeDate() == null ? null : m.timeDate().toString(),
-                m.timeStartMin() == null ? null : com.example.meetpoint.schedule.Availability.formatTime(m.timeStartMin())))
+                m.timeStartMin() == null ? null : com.example.meetpoint.schedule.Availability.formatTime(m.timeStartMin()),
+                m.timeEndMin() == null ? null : com.example.meetpoint.schedule.Availability.formatTime(m.timeEndMin())))
                 .toList();
     }
 

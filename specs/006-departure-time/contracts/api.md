@@ -99,9 +99,9 @@
 - 실행 뒤 이름이 바뀌었거나 빠진 참여자는 `timing` 이 없다.
 - 방문자(참여 전)에게는 `timing` · `homeLateCount` 를 붙이지 않는다.
 
-## 4. 모임 화면 — `GET /api/meetings/{share}` (기존, 칸 추가)
+## 4. 모임 화면 — `GET /api/meetings/{share}` (바꾸지 않음)
 
-`participants[].homeBy`: `"23:00"` 또는 null. 참여자 · 방장에게만, 방문자에게는 null.
+구현 때 바꿈(12-15): 모임 응답에 귀가 마감을 더하지 않는다. 입력 칸은 2번 응답의 `homeBys`(참여자 id → "HH:mm" 또는 null, `ready` 와 무관하게 항상)로 채운다. 모임 응답은 5초마다 오가고 방문자도 받으므로 칸을 늘리지 않는다.
 
 ## 5. 내 모임 — `GET /api/me/meetings` (기존, 칸 추가)
 
@@ -109,4 +109,4 @@
 
 ## 6. 서버 안 공개 메서드 (W-7.2 용)
 
-`DepartureService.saveHomeBy(long participantId, Actor actor, Integer minutes)` — 1번과 같은 검증 · 권한 · 요청 제한.
+`DepartureService.saveHomeBy(long participantId, Actor actor, Integer minutes, String clientIp)` — 1번과 같은 검증 · 권한 · 요청 제한.

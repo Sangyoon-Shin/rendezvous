@@ -26,6 +26,7 @@ import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
 import ConditionChat from '@/components/meeting/ConditionChat.vue'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
+import DeparturePanel from '@/components/departure/DeparturePanel.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -626,6 +627,8 @@ onBeforeUnmount(() => {
     </div>
 
     <SchedulePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
+    <DeparturePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
+      :place-name="confirmed?.stationName ?? ''" class="gap" />
 
     <BasePanel v-if="isHost" title="주최자" class="gap">
       <div class="row">

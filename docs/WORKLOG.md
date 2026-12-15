@@ -12,6 +12,13 @@
 
 ## 2026-12-15
 
+### W-8 `006-departure-time` 구현
+
+- **무엇을**: tasks T001 ~ T020. 서버 `departure` 패키지 — V17 `participant.home_by_min`, `DepartureCalculator`(순수 계산 · 추천 카드에 `timing` 붙이기), `TravelTimes`(확정 추천 결과 → 카카오 1회 + 메모리 캐시 30분 → 추정 모드는 기록의 추정값), `PUT /api/participants/{id}/home-by`, `GET /api/meetings/{share}/departures`. `MeetingService.recommendation` 이 약속 시간이 확정된 모임의 카드에 출발 · 귀가와 `homeLateCount` 를 붙인다(순위 그대로). 내 모임 `timeEnd`. 화면 `DeparturePanel`(귀가 마감 입력 + 사람별 줄), 추천 카드 이동 줄 · 주의점, 내 모임 다가오는 / 정하는 중 / 지난(접힘). 결정 D-81 · D-82.
+- **왜 이렇게**: 카카오 이동시간은 저장 못 하고(17.4) 그래프 추정은 화면에 못 보이므로(8.5) 메모리에서만 얻는다. 귀가 마감을 모임 응답에 넣지 않은 것은 5초 자동 갱신 · 방문자 응답을 늘리지 않으려고(contracts 4 변경).
+- **확인한 것**: 백엔드 `--rerun` 221개 실패 0 · 건너뜀 0(새 `DepartureCalculatorTest` 8, `TravelTimesTest` 3, `DepartureFlowTest` 2). 흐름 테스트에서 귀가 마감을 지운 뒤 00:00 으로 읽히는 버그 **실패** → `wasNull` 을 다음 열을 읽기 전에 확인하게 고쳐 **통과**. 프론트 빌드 · `node --test` 20개 통과. 브라우저(383px): 시험 모임에 시간 12/19 18:00 ~ 21:00 확정 + 장소는 DB 로 합정 확정 → 실제 카카오 경로 2회(나영 44분 · 가영 15분), 화면 "늦어도 17:05 출발 · 집 도착 21:45 · 마감 21:30보다 15분 늦어요 · 20:45에는 일어나야 해요" 손 계산과 일치 **통과**, 다시 조회 시 경로 호출 0(캐시) **통과**, 나영 화면에서 마감 22:30 으로 바꾸면 곧바로 "마감 22:30 안" **통과**, 내 모임 "다가오는 약속 12/19(토) 18:00 ~ 21:00 · 합정" **통과**. 로그에 귀가 마감 값 없음 확인.
+- **미확인**: 추천 카드의 출발 · 귀가 표시를 브라우저에서(실제 추천은 카카오 호출이 많아 돌리지 않음 — 단위 테스트로 확인), 휴대폰 실기기, 지난 약속 접기 화면(지난 확정 모임이 없음).
+
 ### W-8 `006-departure-time` plan
 
 - **무엇을**: plan · research(R1 ~ R9) · data-model · contracts/api · quickstart. 새 패키지 `departure`, V17 `participant.home_by_min`, `PUT /api/participants/{id}/home-by`, `GET /api/meetings/{share}/departures`, 추천 카드에 `timing` · `homeLateCount`, 내 모임 `timeEnd` + 화면 세 묶음.
