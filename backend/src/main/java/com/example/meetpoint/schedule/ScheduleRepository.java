@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.ObjectProvider;
@@ -121,7 +122,7 @@ public class ScheduleRepository {
 
     public Optional<String> availability(long participantId) {
         return jdbc().query("SELECT availability::text FROM participant WHERE id = ?", (rs, i) -> rs.getString(1),
-                participantId).stream().findFirst();
+                participantId).stream().filter(Objects::nonNull).findFirst();   // 응답 안 한 참여자는 열이 NULL
     }
 
     /** @param json null 이면 "응답 안 함"으로 되돌린다 */

@@ -42,9 +42,10 @@ public class ConditionController {
 
     @PostMapping("/api/participants/{id}/conditions/apply")
     public ResponseEntity<ApplyResult> apply(@PathVariable long id, @Valid @RequestBody Patch patch,
-                                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth) {
+                                             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
+                                             HttpServletRequest http) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(conditions.apply(id, CurrentMember.actor(auth), patch));
+                .body(conditions.apply(id, CurrentMember.actor(auth), patch, http.getRemoteAddr()));
     }
 
     @DeleteMapping("/api/meetings/{shareToken}/suggestions/{id}")

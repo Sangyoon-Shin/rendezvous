@@ -2,6 +2,7 @@ package com.example.meetpoint.ai;
 
 import com.example.meetpoint.area.StationArea;
 import com.example.meetpoint.area.StationData;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -24,6 +25,29 @@ public class ConditionTools {
     public record StationMatch(String id, String name, List<String> lines) {
     }
 
+    /**
+     * 시간 문맥 (W-7.2, specs/005-nl-conditions-2 R1). schedule · departure 패키지 타입에 묶이지 않게 날짜 · 문자열만 받는다.
+     *
+     * @param mode          POLL(함께 정하기) | HOST(방장이 정하기) | null(시간을 정하지 않는 모임)
+     * @param confirmedTime 확정된 약속 (예: "2026-12-20(토) 18:00~21:00"), 없으면 null
+     * @param mine          내 가능 시간 (날짜 → "18:00~24:00" · "종일 가능" · "안 됨"), 응답 안 한 날짜는 없음
+     * @param homeBy        내 귀가 마감 "HH:mm", 없으면 null
+     */
+    public record ScheduleContext(LocalDate today, String mode, List<LocalDate> candidates, String confirmedTime,
+                                  Map<LocalDate, String> mine, String homeBy) {
+
+        public static ScheduleContext none(LocalDate today) {
+            return new ScheduleContext(today, null, List.of(), null, Map.of(), null);
+        }
+
+        /** 가능 시간을 넣을 수 있는 모임인가 (함께 정하기 · 미확정 · 오늘 이후 후보가 있음). */
+        public boolean pollOpen() {
+            return "POLL".equals(mode) && confirmedTime == null && candidates.stream().anyMatch(d -> !d.isBefore(today));
+        }
+    }
+
+    private static final String WEEKDAYS = "월화수목금토일";
+
     private static final String PREFERENCES = "OPTIMAL(최적), SUBWAY_FIRST(지하철 우선), BUS_FIRST(버스 우선), MIN_TRANSFER(최소 환승)";
 
     private final int maxTravelMinutes;
@@ -31,11 +55,18 @@ public class ConditionTools {
     private final Integer maxWalkingMinutes;
     private final String preference;
     private final StationData stations;
+    private final ScheduleContext schedule;
     /** 이 요청에서 이미 찾은 역 이름 → 결과 (같은 이름을 다시 찾으면 그대로 돌려주고 중복으로 기록) */
     private final Map<String, List<StationMatch>> searched = new HashMap<>();
 
     public ConditionTools(int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, String preference,
                           StationData stations) {
+        this(maxTravelMinutes, maxTransfers, maxWalkingMinutes, preference, stations, null);
+    }
+
+    public ConditionTools(int maxTravelMinutes, Integer maxTransfers, Integer maxWalkingMinutes, String preference,
+                          StationData stations, ScheduleContext schedule) {
+        this.schedule = schedule;
         this.maxTravelMinutes = maxTravelMinutes;
         this.maxTransfers = maxTransfers;
         this.maxWalkingMinutes = maxWalkingMinutes;
@@ -45,10 +76,47 @@ public class ConditionTools {
 
     /** 프롬프트에 넣는 지금 조건 · 허용 범위 (사용자 글이 아니라 DB 값이라 구분자 밖에 둔다). */
     public String context() {
-        return "[지금 조건] 최대 이동 " + maxTravelMinutes + "분 · 최대 환승 " + orAny(maxTransfers, "회")
+        String base = "[지금 조건] 최대 이동 " + maxTravelMinutes + "분 · 최대 환승 " + orAny(maxTransfers, "회")
                 + " · 최대 도보 " + orAny(maxWalkingMinutes, "분") + " · 교통 선호 " + (preference == null ? "OPTIMAL" : preference)
                 + "\n[고를 수 있는 교통 선호] " + PREFERENCES
                 + "\n[허용 범위] 최대 이동 10~180분, 환승 0~5회, 도보 0~60분";
+        return schedule == null ? base : base + "\n" + scheduleContext(schedule);
+    }
+
+    /**
+     * 시간 문맥 블록 (W-7.2). "토요일" 같은 말을 날짜로 바꾸려면 늘 필요해 Tool 이 아니라 문맥으로 넣는다 (D-83).
+     * 본인 값만 넣고 다른 참여자의 응답은 넣지 않는다.
+     */
+    static String scheduleContext(ScheduleContext s) {
+        StringBuilder b = new StringBuilder("[오늘] ").append(day(s.today()));
+        b.append("\n[모임 시간] ");
+        if ("POLL".equals(s.mode()) && s.confirmedTime() == null) {
+            List<LocalDate> open = s.candidates().stream().filter(d -> !d.isBefore(s.today())).toList();
+            if (open.isEmpty()) {
+                b.append("참여자와 함께 정하기 · 후보 날짜가 모두 지남 → 가능 시간은 넣지 않는다");
+            } else {
+                b.append("참여자와 함께 정하기 · 후보 날짜 ")
+                        .append(String.join(", ", open.stream().map(ConditionTools::day).toList()))
+                        .append(" → 가능 시간을 넣을 수 있다 (후보 날짜만)");
+                b.append("\n[내 가능 시간] ").append(String.join(" · ", open.stream()
+                        .map(d -> day(d) + " " + s.mine().getOrDefault(d, "응답 없음")).toList()));
+            }
+        } else if ("POLL".equals(s.mode())) {
+            b.append("시간 확정됨 ").append(s.confirmedTime()).append(" → 가능 시간은 바꿀 수 없다");
+        } else if ("HOST".equals(s.mode())) {
+            b.append("방장이 정함").append(s.confirmedTime() == null ? "" : " " + s.confirmedTime())
+                    .append(" → 가능 시간은 넣지 않는다");
+        } else {
+            b.append("시간을 정하지 않는 모임 → 가능 시간은 넣지 않는다");
+        }
+        b.append("\n[귀가 마감] ").append(s.homeBy() == null ? "없음" : s.homeBy());
+        b.append("\n[시간 허용 범위] 가능 시간은 30분 단위 · 같은 날 24:00 까지 · 하루 6구간, 귀가 마감은 00:00~23:30 30분 단위");
+        return b.toString();
+    }
+
+    /** 2026-12-20 → "2026-12-20(토)". */
+    public static String day(LocalDate d) {
+        return d + "(" + WEEKDAYS.charAt(d.getDayOfWeek().getValue() - 1) + ")";
     }
 
     private static String orAny(Integer v, String unit) {

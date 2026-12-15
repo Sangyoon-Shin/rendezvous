@@ -111,6 +111,13 @@ function emptyForm() {
     shareRoute: false }
 }
 
+const departurePanel = ref(null)
+/** "더 하고 싶은 말" 저장 뒤: 모임(조건 · 시간 조율)과 귀가 칸을 다시 읽는다 (W-7.2) */
+async function onConditionsApplied() {
+  await load()
+  departurePanel.value?.reload()
+}
+
 async function load() {
   error.value = null
   try {
@@ -617,7 +624,7 @@ onBeforeUnmount(() => {
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
     </div>
     <ConditionChat v-if="me && !editing" class="gap" :participant-id="me.id"
-      :participant-token="tokens.participantToken" @applied="load" @edit="startEdit" />
+      :participant-token="tokens.participantToken" @applied="onConditionsApplied" @edit="startEdit" />
 
     <!-- 링크 참여는 선택 (D-56). 공유 링크는 이 페이지 주소와 같다. 주최자 링크는 보여 주지 않는다 -->
     <BaseDisclosure v-if="isHost" summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)" class="gap">
@@ -637,7 +644,7 @@ onBeforeUnmount(() => {
     </div>
 
     <SchedulePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
-    <DeparturePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
+    <DeparturePanel ref="departurePanel" :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
       :place-name="confirmed?.stationName ?? ''" class="gap" />
 
     <BasePanel v-if="isHost" title="주최자" class="gap">
