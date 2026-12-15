@@ -137,6 +137,13 @@ class ConditionFlowTest {
                 .statusCode()).isEqualTo(400);
         assertThat(jdbc.queryForObject("SELECT home_by_min FROM participant WHERE id = ?", Integer.class, pid)).isEqualTo(1320);
 
+        // 가능 시간을 아직 안 넣은 참여자도 귀가 마감만 저장할 수 있다 (availability 열이 NULL)
+        ApiClient other = new ApiClient(port);
+        JsonNode joined2 = json(other.post("/api/meetings/" + share + "/participants",
+                "{\"nickname\":\"민수\",\"originStationId\":\"" + gangnam + "\"}"));
+        assertThat(other.post("/api/participants/" + joined2.get("participant").get("id").asLong() + "/conditions/apply",
+                "{\"homeBy\":\"23:00\"}", joined2.get("participantToken").asString()).statusCode()).isEqualTo(200);
+
         // 지우기, 남은 못 씀
         assertThat(guest.post("/api/participants/" + pid + "/conditions/apply", "{\"clearHomeBy\":true}", token)
                 .statusCode()).isEqualTo(200);
