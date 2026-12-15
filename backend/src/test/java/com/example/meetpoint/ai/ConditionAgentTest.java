@@ -142,6 +142,14 @@ class ConditionAgentTest {
     }
 
     @Test
+    void repeatedPurposeListCallGetsStopNote() {
+        AiRunLog.begin();
+        assertThat(catalog.listPurposes().note()).isNull();
+        assertThat(catalog.listPurposes().note()).isEqualTo(PurposeCatalogTool.REPEATED);
+        assertThat(AiRunLog.end().duplicates()).isEqualTo(1);
+    }
+
+    @Test
     void runCountsModelCallsAsToolRoundsPlusOne() {
         AiRunLog.begin();
         AiRunLog.round();
