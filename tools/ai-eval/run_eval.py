@@ -9,6 +9,7 @@
 모델 호출 수 · 중복 수는 서버 로그 "ai run kind=… calls= dup=" 줄에서 읽는다 (입력 원문은 로그에 없음).
 """
 import argparse
+import datetime
 import http.cookiejar
 import json
 import os
@@ -73,11 +74,43 @@ def matches(expected, actual):
     return actual in expected if isinstance(expected, list) else actual == expected
 
 
+# W-7.2: 평가 모임의 후보 날짜. 요일 토큰은 오늘+2일 이후 첫 그 요일 (실행 날짜와 관계없이 같은 모양)
+WEEKDAY = {"MON": 0, "TUE": 1, "WED": 2, "THU": 3, "FRI": 4, "SAT": 5, "SUN": 6}
+CANDIDATES = ("FRI", "SAT", "SUN", "WED")
+
+
+def day_of(token, today=None):
+    today = today or datetime.date.today()
+    d = today + datetime.timedelta(days=2)
+    while d.weekday() != WEEKDAY[token]:
+        d += datetime.timedelta(days=1)
+    return d.isoformat()
+
+
+def time_view(availability):
+    """patch.availability → {날짜: "ALL_DAY" | "NONE" | [[start, end], ...]}"""
+    out = {}
+    for d in availability or []:
+        out[d["date"]] = [[r["start"], r["end"]] for r in d.get("ranges") or []] if d["type"] == "RANGES" else d["type"]
+    return out
+
+
 def judge_conditions(case, preview):
     if preview.get("source") != "AI":
         return False, "AI 를 쓰지 못함 (" + str(preview.get("source")) + ")"
     patch = preview["patch"]
     wrong = []
+    want_days = {day_of(k): v for k, v in case["expect"].get("availability", {}).items()}
+    got_days = time_view(patch.get("availability"))
+    if got_days != want_days:
+        wrong.append(f"가능 시간={got_days} (기대 {want_days})")
+    for f in ("homeBy", "clearHomeBy"):
+        actual = patch.get(f)
+        if f in case["expect"]:
+            if actual != case["expect"][f]:
+                wrong.append(f"{f}={actual!r} (기대 {case['expect'][f]!r})")
+        elif actual not in (None, False):
+            wrong.append(f"{f}={actual!r} (기대 없음)")
     for f in FIELDS:
         actual = patch.get(f)
         if f in case["expect"]:
@@ -96,27 +129,46 @@ def judge_conditions(case, preview):
 
 
 def setup_meeting(base, profiles):
+    """평가 모임 두 개: poll(참여자와 함께 정하기, 후보 금 · 토 · 일 · 수) · host(방장이 토요일 18~21시로 정함, W-7.2)."""
     host = Api(base)
     host.call("GET", "/api/health")
     host.call("POST", "/api/auth/dev-login", {"nickname": "eval-방장"})
-    st, m = host.call("POST", "/api/meetings", {"subpurposeCode": "CAFE_TALK", "title": "AI 평가"})
-    if st != 201 and st != 200:
-        sys.exit(f"모임을 만들지 못했어요: {st} {m}")
-    share = m["shareToken"]
+    schedules = {
+        "poll": {"mode": "POLL", "candidateDates": sorted(day_of(t) for t in CANDIDATES)},
+        "host": {"mode": "HOST", "time": {"date": day_of("SAT"), "start": "18:00", "end": "21:00"}},
+    }
+    shares = {}
+    for kind, schedule in schedules.items():
+        st, m = host.call("POST", "/api/meetings", {"subpurposeCode": "CAFE_TALK", "title": "AI 평가 " + kind,
+                                                    "schedule": schedule})
+        if st != 201 and st != 200:
+            sys.exit(f"모임을 만들지 못했어요: {st} {m}")
+        shares[kind] = m["shareToken"]
     people = {}
     for name, p in profiles.items():
         guest = Api(base, cookies=False)
-        body = {"nickname": "eval-" + name, "originStationId": "G0625", **p}
+        share = shares[p.get("_meeting", "poll")]
+        body = {"nickname": "eval-" + name, "originStationId": "G0625", **{k: v for k, v in p.items() if not k.startswith("_")}}
         st, j = guest.call("POST", f"/api/meetings/{share}/participants", body)
         if st not in (200, 201):
             sys.exit(f"참여자를 만들지 못했어요: {st} {j}")
-        people[name] = (guest, j["participant"]["id"], j["participantToken"])
-    return host, share, people
+        pid, tok = j["participant"]["id"], j["participantToken"]
+        if "_availability" in p:
+            days = {day_of(k): v for k, v in p["_availability"].items()}
+            st, j = guest.call("PUT", f"/api/participants/{pid}/availability", {"days": days}, tok)
+            if st != 200:
+                sys.exit(f"가능 시간을 넣지 못했어요: {st} {j}")
+        if "_homeBy" in p:
+            st, j = guest.call("PUT", f"/api/participants/{pid}/home-by", {"homeBy": p["_homeBy"]}, tok)
+            if st != 200:
+                sys.exit(f"귀가 마감을 넣지 못했어요: {st} {j}")
+        people[name] = (guest, pid, tok)
+    return host, list(shares.values()), people
 
 
 def run_conditions(base, tail, runs, only):
     spec = json.load(open(os.path.join(HERE, "cases_conditions.json"), encoding="utf-8"))
-    host, share, people = setup_meeting(base, spec["profiles"])
+    host, shares, people = setup_meeting(base, spec["profiles"])
     rows = []
     for case in spec["cases"]:
         if only and case["id"] not in only:
@@ -134,7 +186,8 @@ def run_conditions(base, tail, runs, only):
             mark = "O" if ok else "X"
             print(f"  [{mark}] {case['id']} #{r + 1} {ms:>5}ms calls={info['calls']} dup={info['dup']} {info['tools']}"
                   + ("" if ok else "  ← " + why), flush=True)
-    host.call("DELETE", f"/api/meetings/{share}")
+    for share in shares:
+        host.call("DELETE", f"/api/meetings/{share}")
     return rows
 
 
