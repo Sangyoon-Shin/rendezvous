@@ -1,10 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { dateLabel, heatLevel, pickedRange } from '@/utils/schedule'
 
 /**
  * 겹침 히트맵 (specs/003-schedule US3 · US4). 칸 = 날짜 × 30분, 진할수록 되는 사람이 많다.
- * 칸을 누르면 되는 사람 · 안 되는 사람 · 응답 안 한 사람 (FR-018). 방장은 같은 날짜의 두 칸을 눌러 확정 범위를 고른다.
+ * 칸을 누르면 되는 사람 · 안 되는 사람 · 응답 안 한 사람 (FR-018).
+ * 방장은 같은 날짜에서 누른 채 끌어 확정 범위를 고른다. 끌지 않고 두 칸을 차례로 눌러도 된다(키보드도 같음).
  */
 const props = defineProps({
   schedule: { type: Object, required: true },
@@ -17,24 +18,65 @@ const names = computed(() => Object.fromEntries(props.schedule.participants.map(
 const total = computed(() => props.schedule.participants.length)
 const rows = computed(() => props.schedule.grid.days[0]?.slots.map((s) => s.start) ?? [])
 const focused = ref(null)   // { date, slot }
-const anchor = ref(null)    // 범위 고르기 첫 칸 { date, start }
+const anchor = ref(null)    // 범위 시작 칸 { date, start } — 두 번 누르기에서 첫 칸을 기억
 const picked = ref(null)
+let drag = null             // { moved }
 
 function cell(day, i) {
   return day.slots[i]
 }
 
-function select(day, slot) {
+/** 시작점에서 이 칸까지. 시작점이 없거나 날짜가 다르면 이 칸을 새 시작점으로 */
+function reach(date, start) {
+  if (!anchor.value || anchor.value.date !== date) {
+    anchor.value = { date, start }
+    picked.value = pickedRange(anchor.value, anchor.value)
+    return false
+  }
+  picked.value = pickedRange(anchor.value, { date, start })
+  return true
+}
+
+function onDown(e, day, slot) {
+  focused.value = { date: day.date, slot }
+  if (!props.selectable || (e.pointerType === 'mouse' && e.button !== 0)) return
+  e.preventDefault()
+  if (reach(day.date, slot.start)) {
+    // 두 번째 누르기: 범위 완성
+    anchor.value = null
+    emit('pick', picked.value)
+    return
+  }
+  drag = { moved: false }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+}
+
+function onMove(e) {
+  if (!drag || !anchor.value) return
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-start]')
+  if (!el || el.dataset.date !== anchor.value.date) return
+  reach(el.dataset.date, el.dataset.start)
+  drag.moved = drag.moved || el.dataset.start !== anchor.value.start
+}
+
+function onUp() {
+  if (drag?.moved) anchor.value = null   // 끌어서 범위 완성. 끌지 않았으면 시작점을 남겨 두 번 누르기로
+  if (drag) emit('pick', picked.value)
+  drag = null
+  window.removeEventListener('pointermove', onMove)
+  window.removeEventListener('pointerup', onUp)
+  window.removeEventListener('pointercancel', onUp)
+}
+onBeforeUnmount(onUp)
+
+/** 키보드(Enter · Space): 두 번 누르기와 같다 */
+function onKeyClick(e, day, slot) {
+  if (e.detail !== 0) return   // 마우스 · 터치는 pointerdown 에서 처리
   focused.value = { date: day.date, slot }
   if (!props.selectable) return
-  // 첫 칸 → 시작점(그 칸 하나만 고름), 같은 날짜의 두 번째 칸 → 범위 완성, 그다음 칸 → 새 시작점
-  if (!anchor.value || anchor.value.date !== day.date) {
-    anchor.value = { date: day.date, start: slot.start }
-    picked.value = pickedRange(anchor.value, anchor.value)
-  } else {
-    picked.value = pickedRange(anchor.value, { date: day.date, start: slot.start })
-    anchor.value = null
-  }
+  if (reach(day.date, slot.start)) anchor.value = null
   emit('pick', picked.value)
 }
 
@@ -62,9 +104,10 @@ const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') 
             <th scope="row" class="time">{{ t.endsWith(':00') ? t : '' }}</th>
             <td v-for="d in schedule.grid.days" :key="d.date">
               <button type="button" class="cell" :class="['lv' + heatLevel(cell(d, i).available.length, total),
-                { picked: inPicked(d.date, t), focus: focused?.date === d.date && focused?.slot.start === t }]"
+                { picked: inPicked(d.date, t), focus: focused?.date === d.date && focused?.slot.start === t, pick: selectable }]"
+                :data-date="d.date" :data-start="t"
                 :aria-label="`${dateLabel(d.date)} ${t} 가능 ${cell(d, i).available.length}명 / ${total}명`"
-                @click="select(d, cell(d, i))">
+                @pointerdown="onDown($event, d, cell(d, i))" @click="onKeyClick($event, d, cell(d, i))">
                 <span v-if="cell(d, i).available.length">{{ cell(d, i).available.length }}</span>
               </button>
             </td>
@@ -78,7 +121,7 @@ const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') 
       <span>안 되는 사람: {{ list(focused.slot.unavailable) }}</span>
       <span>응답 안 함: {{ list(focused.slot.noResponse) }}</span>
     </div>
-    <p v-if="selectable" class="muted">확정할 시간: 같은 날짜에서 시작 칸과 끝 칸을 차례로 눌러 주세요.</p>
+    <p v-if="selectable" class="muted">확정할 시간: 같은 날짜에서 누른 채 끌어 주세요. 시작 칸과 끝 칸을 차례로 눌러도 돼요.</p>
   </div>
 </template>
 
@@ -109,6 +152,7 @@ th {
 }
 th.time {
   position: static;
+  touch-action: pan-y;
   text-align: right;
   vertical-align: top;
   color: var(--color-text-muted);
@@ -133,6 +177,13 @@ td {
 .lv2 { background: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); }
 .lv3 { background: color-mix(in srgb, var(--color-accent) 62%, var(--color-surface)); color: var(--color-on-accent); }
 .lv4 { background: var(--color-accent); color: var(--color-on-accent); }
+.cell.pick {
+  touch-action: none;
+}
+table {
+  user-select: none;
+  -webkit-user-select: none;
+}
 .cell.picked {
   outline: 3px solid var(--color-good);
   outline-offset: -3px;

@@ -9,7 +9,7 @@
 
 ## Phase 2: Foundational (모든 이야기 공통)
 
-- [x] T003 [P] `BE/schedule/Availability.java` — 날짜별 `RANGES` · `ALL_DAY` · `NONE` 값 객체, 검증(후보 날짜 · 30분 · 0 ≤ 시작 < 끝 ≤ 1440 · 구간 1 ~ 3), 겹침 · 맞닿음 합치기, JSON ↔ 객체 (R4, data-model `participant.availability`)
+- [x] T003 [P] `BE/schedule/Availability.java` — 날짜별 `RANGES` · `ALL_DAY` · `NONE` 값 객체, 검증(후보 날짜 · 30분 · 0 ≤ 시작 < 끝 ≤ 1440 · 합친 뒤 구간 1 ~ 6), 겹침 · 맞닿음 합치기, JSON ↔ 객체 (R4, data-model `participant.availability`)
 - [x] T004 [P] `BE/schedule/ScheduleCalculator.java` — grid · allAvailable · best · 표 범위 (R5, FR-015 ~ FR-020)
 - [x] T005 [P] `BT/schedule/ScheduleCalculatorTest.java`(검증 · 합치기 · JSON 포함) — 합치기, 잘못된 값, 칸 경계(19:15 ~ 21:00 은 19:00 칸 불가), 종일은 범위를 넓히지 않음, 전원 = 참여자 전원, 상위 3개 순서
 - [x] T006 `BE/meeting/MeetingRepository.java` — `Meeting` 레코드에 일정 칸, 읽기 질의에 칸 추가
@@ -29,7 +29,7 @@
 - [x] T014 [P] `FE/utils/schedule.js` + `frontend/tests/schedule.test.js` — 분 ↔ "HH:mm", 구간 합치기, 날짜 표시("12/13(토)")
 - [x] T015 `FE/api/scheduleApi.js`
 - [x] T016 `FE/components/schedule/ScheduleSetup.vue` + `FE/views/MeetingCreateView.vue` 끼우기 (기본 함께 정하기, 날짜 고르기, 방장 시간)
-- [x] T017 `FE/components/schedule/AvailabilityForm.vue` (날짜별 종일 · 안 됨 · 구간 1 ~ 3, 30분 선택)
+- [x] T017 `FE/components/schedule/AvailabilityForm.vue` (날짜 × 30분 칸 드래그로 칠하기, 날짜별 종일 · 안 됨 — 12-15 드롭다운에서 변경)
 - [x] T018 `FE/components/schedule/AvailabilityHeatmap.vue` (칸 진하기, 칸 누르면 이름, 모두 가능 · 상위 3, 응답 현황)
 - [x] T019 `FE/views/MeetingView.vue` — 일정 패널 끼우기(조건 아래 · 장소 추천 위), 자동 갱신에 일정 다시 받기 (R6)
 

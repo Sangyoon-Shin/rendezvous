@@ -24,8 +24,10 @@ public final class Availability {
     /** 30분 칸 (FR-015) */
     public static final int SLOT_MINUTES = 30;
     public static final int DAY_MINUTES = 24 * 60;
-    /** 하루 구간 최대 개수 [가설] (FR-009) */
-    public static final int MAX_RANGES = 3;
+    /** 하루 구간 최대 개수 (합친 뒤) [가설] (FR-009, D-80). 드래그로 칠하면 띄엄띄엄 생기기 쉬워 6개 */
+    public static final int MAX_RANGES = 6;
+    /** 합치기 전 요청 구간 최대 개수 (하루 30분 칸 수) */
+    private static final int MAX_INPUT_RANGES = DAY_MINUTES / SLOT_MINUTES;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -33,7 +35,7 @@ public final class Availability {
     }
 
     public enum Kind {
-        /** 시간 구간 1 ~ 3개 */
+        /** 시간 구간 1 ~ 6개 */
         RANGES,
         /** 종일 가능 */
         ALL_DAY,
@@ -81,7 +83,7 @@ public final class Availability {
     // ------------------------------------------------------------ 검증 · 합치기
 
     /**
-     * 저장할 응답을 검증하고 정리한다: 후보 날짜만, 구간 1 ~ 3개, 30분 단위, 같은 날 안, 겹치거나 맞닿은 구간 합치기 (FR-009 ~ FR-014).
+     * 저장할 응답을 검증하고 정리한다: 후보 날짜만, (합친 뒤) 구간 1 ~ 6개, 30분 단위, 같은 날 안, 겹치거나 맞닿은 구간 합치기 (FR-009 ~ FR-014).
      *
      * @return 날짜 순으로 정렬한 새 응답
      */
@@ -102,13 +104,17 @@ public final class Availability {
                 out.put(e.getKey(), new Day(d.kind(), List.of()));
                 continue;
             }
-            if (d.ranges().isEmpty() || d.ranges().size() > MAX_RANGES) {
-                throw invalid("시간은 하루에 1 ~ " + MAX_RANGES + "개까지 넣을 수 있어요.");
+            if (d.ranges().isEmpty() || d.ranges().size() > MAX_INPUT_RANGES) {
+                throw invalid("시간을 하나 이상 골라 주세요.");
             }
             for (Range r : d.ranges()) {
                 checkRange(r.start(), r.end());
             }
-            out.put(e.getKey(), new Day(Kind.RANGES, merge(d.ranges())));
+            List<Range> merged = merge(d.ranges());
+            if (merged.size() > MAX_RANGES) {
+                throw invalid("떨어진 시간은 하루에 " + MAX_RANGES + "개까지 넣을 수 있어요.");
+            }
+            out.put(e.getKey(), new Day(Kind.RANGES, merged));
         }
         return out;
     }

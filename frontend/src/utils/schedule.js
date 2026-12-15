@@ -81,3 +81,31 @@ export function pickedRange(a, b) {
   const e = Math.max(toMinutes(a.start), toMinutes(b.start)) + SLOT
   return { date: a.date, start: toTime(s), end: toTime(e) }
 }
+
+/** 칠한 칸 시작 시각(분) 목록 → 이어진 구간 [{ start, end }] "HH:mm" (드래그 입력 → 저장 형식) */
+export function slotsToRanges(starts) {
+  const sorted = [...new Set(starts)].sort((a, b) => a - b)
+  const out = []
+  for (const s of sorted) {
+    const last = out[out.length - 1]
+    if (last && last[1] === s) last[1] = s + SLOT
+    else out.push([s, s + SLOT])
+  }
+  return out.map(([s, e]) => ({ start: toTime(s), end: toTime(e) }))
+}
+
+/** 구간 [{ start, end }] → 칸 시작 시각(분) 목록 (저장된 응답 → 드래그 표) */
+export function rangesToSlots(ranges) {
+  const out = []
+  for (const r of ranges ?? []) {
+    for (let t = toMinutes(r.start); t < toMinutes(r.end); t += SLOT) out.push(t)
+  }
+  return out
+}
+
+/** 표 세로 칸 시작 시각(분) 목록 [from, to) */
+export function slotRows(from, to) {
+  const out = []
+  for (let t = from; t < to; t += SLOT) out.push(t)
+  return out
+}

@@ -54,10 +54,15 @@ class ScheduleCalculatorTest {
                 .hasMessageContaining("시작");
         assertThatThrownBy(() -> Availability.normalize(Map.of(SAT, Day.ranges(new Range(1380, 1470))), DATES))
                 .hasMessageContaining("24:00");
-        assertThatThrownBy(() -> Availability.normalize(Map.of(SAT, Day.ranges(r("09:00", "10:00"),
-                r("11:00", "12:00"), r("13:00", "14:00"), r("15:00", "16:00"))), DATES)).hasMessageContaining("3개");
+        // 떨어진 구간 7개는 거부, 맞닿아 하나로 합쳐지는 7개는 받는다 (합친 뒤 6개까지, D-80)
+        assertThatThrownBy(() -> Availability.normalize(Map.of(SAT, Day.ranges(r("09:00", "09:30"), r("10:00", "10:30"),
+                r("11:00", "11:30"), r("12:00", "12:30"), r("13:00", "13:30"), r("14:00", "14:30"),
+                r("15:00", "15:30"))), DATES)).hasMessageContaining("6개");
+        assertThat(Availability.normalize(Map.of(SAT, Day.ranges(r("09:00", "09:30"), r("09:30", "10:00"),
+                r("10:00", "10:30"), r("10:30", "11:00"), r("11:00", "11:30"), r("11:30", "12:00"),
+                r("12:00", "12:30"))), DATES).get(SAT).ranges()).containsExactly(r("09:00", "12:30"));
         assertThatThrownBy(() -> Availability.normalize(Map.of(SAT, new Day(Kind.RANGES, List.of())), DATES))
-                .hasMessageContaining("1 ~ 3");
+                .hasMessageContaining("하나 이상");
         assertThatThrownBy(() -> Availability.parseTime("24:30")).isInstanceOf(BusinessException.class);
         assertThat(t("24:00")).isEqualTo(1440);
         assertThat(Availability.formatTime(1110)).isEqualTo("18:30");

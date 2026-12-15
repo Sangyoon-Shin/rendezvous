@@ -26,7 +26,7 @@
 
 **Constraints**: 외부 호출 없음(헌법 I), 가능 시간 내용은 로그에 남기지 않음(헌법 III), 키 없이 동작(헌법 VI), 새 기술 없음(헌법 VII), W-7.1 과 같은 파일(`MeetingService` · `MeetingView.vue` · `MeetingDtos`)은 끼워 넣기 수준으로만 고침(WBS 3-4)
 
-**Scale/Scope**: 모임당 참여자 최대 8명(기존), 후보 날짜 14개 [가설], 하루 구간 3개 [가설]
+**Scale/Scope**: 모임당 참여자 최대 8명(기존), 후보 날짜 14개 [가설], 하루 구간 6개 [가설]
 
 ## Constitution Check
 
@@ -102,7 +102,7 @@ frontend/src/
 ├── utils/schedule.js                              # 시각 ↔ 분, 구간 합치기, 칸 범위, 묶음 표시 문구
 ├── components/schedule/
 │   ├── ScheduleSetup.vue                          # 방식 · 후보 날짜 · 방장 시간 (만들기 · 모임 화면 공용)
-│   ├── AvailabilityForm.vue                       # 날짜별 종일 · 안 됨 · 구간 1~3
+│   ├── AvailabilityForm.vue                       # 날짜 × 30분 칸을 드래그로 칠하기 · 날짜별 종일 · 안 됨
 │   ├── AvailabilityHeatmap.vue                    # 표 · 칸 누르면 이름 · 방장 범위 고르기
 │   ├── SchedulePanel.vue                          # 모임 화면 칸: 응답 · 모두 가능 · 확정 · 취소 · 참석 표시 · 방식 바꾸기
 │   └── AppointmentSummary.vue                     # 맨 위 약속 요약
