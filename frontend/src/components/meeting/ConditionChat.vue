@@ -1,7 +1,7 @@
 <script setup>
 /**
- * "더 하고 싶은 말" (W-7 1단계, specs/005-nl-conditions). 본인 참여자만 쓴다.
- * 말로 적으면 AI 가 내 이동 조건 변경과 방장에게 보낼 제안으로 나눠 보여 주고, 확인을 눌러야 저장한다.
+ * "더 하고 싶은 말" (W-7, specs/005-nl-conditions · 005-nl-conditions-2). 본인 참여자만 쓴다.
+ * 말로 적으면 AI 가 내 이동 조건 · 가능 시간 · 귀가 마감 변경과 방장에게 보낼 제안으로 나눠 보여 주고, 확인을 눌러야 저장한다.
  * 원문은 저장 · 공개하지 않는다 (상윤 결정 2026-12-11).
  */
 import { computed, ref } from 'vue'
@@ -23,6 +23,9 @@ const busy = ref(false)
 const error = ref(null)
 const saved = ref('')
 
+const isTime = (c) => c.field === 'homeBy' || c.field.startsWith('availability:')
+const moveChanges = computed(() => preview.value?.changes.filter((c) => !isTime(c)) ?? [])
+const timeChanges = computed(() => preview.value?.changes.filter(isTime) ?? [])
 const hasAnything = computed(() => preview.value && (preview.value.changes.length || preview.value.suggestions.length))
 const KIND_LABEL = { EXCLUDE_STATION: '후보에서 빼 주세요', PURPOSE: '이런 목적이면 좋겠어요' }
 
@@ -48,7 +51,9 @@ const confirm = () =>
   run(async () => {
     const r = await applyConditions(props.participantId, props.participantToken, preview.value.patch)
     const parts = []
-    if (preview.value.changes.length) parts.push('내 조건을 바꿨어요')
+    if (moveChanges.value.length) parts.push('내 조건을 바꿨어요')
+    if (r.availabilityDays) parts.push(`가능 시간 ${r.availabilityDays}일을 넣었어요`)
+    if (r.homeByChanged) parts.push('귀가 마감을 바꿨어요')
     if (r.suggestionsAdded) parts.push(`방장에게 제안 ${r.suggestionsAdded}개를 보냈어요`)
     saved.value = parts.join(' · ') || '바뀐 내용이 없어요'
     preview.value = null
@@ -60,12 +65,12 @@ const confirm = () =>
 <template>
   <BasePanel title="더 하고 싶은 말" class="chat">
     <p class="muted small plain">
-      이동 조건을 말로 적어 주세요. 예: "환승은 한 번까지만, 강남 쪽은 빼 줘" · "한 시간 반까지는 괜찮아"
+      이동 조건이나 시간을 말로 적어 주세요. 예: "환승은 한 번까지만, 강남 쪽은 빼 줘" · "토요일은 6시 이후면 돼" · "10시 전엔 집에 가야 해"
       <br />적은 글은 저장하지 않고, 다른 사람에게도 보이지 않아요.
     </p>
     <form class="ask" @submit.prevent="ask">
       <label class="sr-only" for="nl-text">더 하고 싶은 말</label>
-      <textarea id="nl-text" v-model="text" rows="2" :maxlength="MAX" placeholder="예: 많이 걷는 건 싫어, 지하철로 가고 싶어" />
+      <textarea id="nl-text" v-model="text" rows="2" :maxlength="MAX" placeholder="예: 많이 걷는 건 싫어, 일요일은 안 되고 밤 10시까지는 집에 가야 해" />
       <div class="row">
         <span class="muted small">{{ text.length }}/{{ MAX }}</span>
         <BaseButton type="submit" variant="primary" :disabled="busy || !text.trim()">
@@ -83,10 +88,16 @@ const confirm = () =>
         <template #actions><BaseButton variant="ghost" @click="emit('edit')">내 정보 고치기</BaseButton></template>
       </BaseAlert>
       <div v-else class="preview" aria-live="polite">
-        <section v-if="preview.changes.length">
+        <section v-if="moveChanges.length">
           <h4>내 조건</h4>
           <ul>
-            <li v-for="c in preview.changes" :key="c.field">{{ c.label }}: <s>{{ c.before }}</s> → <strong>{{ c.after }}</strong></li>
+            <li v-for="c in moveChanges" :key="c.field">{{ c.label }}: <s>{{ c.before }}</s> → <strong>{{ c.after }}</strong></li>
+          </ul>
+        </section>
+        <section v-if="timeChanges.length">
+          <h4>내 시간</h4>
+          <ul>
+            <li v-for="c in timeChanges" :key="c.field">{{ c.label }}: <s>{{ c.before }}</s> → <strong>{{ c.after }}</strong></li>
           </ul>
         </section>
         <section v-if="preview.suggestions.length">
