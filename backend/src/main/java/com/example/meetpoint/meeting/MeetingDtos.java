@@ -3,6 +3,8 @@ package com.example.meetpoint.meeting;
 import com.example.meetpoint.purpose.Subpurpose;
 import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.CustomPurpose;
 import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.Origin;
+import com.example.meetpoint.schedule.ScheduleDtos.ScheduleInput;
+import com.example.meetpoint.schedule.ScheduleDtos.ScheduleSummary;
 import com.example.meetpoint.transit.preference.TransitPreference;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -24,10 +26,14 @@ public final class MeetingDtos {
      *                      subpurposeCode 에는 해석된 목적을 넣어 보낸다
      */
     public record CreateMeetingRequest(@NotNull Subpurpose subpurposeCode, @Size(max = 40) String title,
-                                       @Valid CustomPurpose customPurpose) {
+                                       @Valid CustomPurpose customPurpose, @Valid ScheduleInput schedule) {
 
         public CreateMeetingRequest(Subpurpose subpurposeCode, String title) {
             this(subpurposeCode, title, null);
+        }
+
+        public CreateMeetingRequest(Subpurpose subpurposeCode, String title, CustomPurpose customPurpose) {
+            this(subpurposeCode, title, customPurpose, null);
         }
     }
 
@@ -125,18 +131,19 @@ public final class MeetingDtos {
      * @param hostIsMember             방장이 회원인 모임인지 (001-member: 방장 기능은 그 회원으로 로그인해야 씀)
      * @param memberParticipant        요청한 참여자가 로그인 회원에 연결된 참여자인지 (001-member)
      * @param suggestions              참여자들의 모임 전체 요청 (제외 역 · 목적). 방장에게만 채운다 (W-7)
+     * @param schedule                 시간 정하는 방식 · 확정된 약속 시간 (W-5, 방식 없는 모임은 mode null)
      */
     public record MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
                               Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
                               boolean host, Long myParticipantId, CustomPurposeView customPurpose,
                               Decision decision, boolean hostIsMember, boolean memberParticipant,
-                              List<ConditionDtos.SuggestionView> suggestions) {
+                              List<ConditionDtos.SuggestionView> suggestions, ScheduleSummary schedule) {
 
         public MeetingView(String title, String subpurposeCode, String purposeLabel, Instant createdAt,
                            Instant locationsDeleteAt, List<ParticipantView> participants, String latestRecommendationId,
                            boolean host, Long myParticipantId, CustomPurposeView customPurpose, Decision decision) {
             this(title, subpurposeCode, purposeLabel, createdAt, locationsDeleteAt, participants, latestRecommendationId,
-                    host, myParticipantId, customPurpose, decision, false, false, List.of());
+                    host, myParticipantId, customPurpose, decision, false, false, List.of(), null);
         }
     }
 

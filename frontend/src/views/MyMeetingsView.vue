@@ -8,6 +8,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
+import { dateLabel } from '@/utils/schedule'
 
 /** 내 모임 (001-member US5): 내가 주최 · 참여한 모임을 최신순으로. 눌러서 맞는 권한으로 연다. */
 const auth = useAuthStore()
@@ -46,6 +47,7 @@ const dateText = (iso) => new Date(iso).toLocaleDateString('ko-KR')
             <BaseBadge :tone="m.role === 'HOST' ? 'accent' : 'neutral'">{{ m.role === 'HOST' ? '주최' : '참여' }}</BaseBadge>
             <BaseBadge v-if="m.status === 'CONFIRMED'" tone="accent">확정 · {{ m.confirmedStationName }}</BaseBadge>
             <BaseBadge v-else tone="neutral">진행 중</BaseBadge>
+            <BaseBadge v-if="m.timeDate" tone="accent">{{ dateLabel(m.timeDate) }} {{ m.timeStart }}</BaseBadge>
           </span>
           <span class="muted">{{ m.purposeLabel }} · {{ dateText(m.createdAt) }}</span>
         </RouterLink>

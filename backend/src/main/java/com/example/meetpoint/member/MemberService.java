@@ -38,7 +38,10 @@ public class MemberService {
     public List<MyMeetingView> myMeetings(Long memberId) {
         return members.myMeetings(requireLogin(memberId)).stream().map(m -> new MyMeetingView(m.shareToken(),
                 m.title(), purposeLabel(m.subpurposeCode()), m.host() ? "HOST" : "PARTICIPANT",
-                m.confirmedAt() == null ? "OPEN" : "CONFIRMED", m.confirmedStationName(), m.createdAt())).toList();
+                m.confirmedAt() == null ? "OPEN" : "CONFIRMED", m.confirmedStationName(), m.createdAt(),
+                m.timeDate() == null ? null : m.timeDate().toString(),
+                m.timeStartMin() == null ? null : com.example.meetpoint.schedule.Availability.formatTime(m.timeStartMin())))
+                .toList();
     }
 
     /**

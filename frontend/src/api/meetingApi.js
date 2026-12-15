@@ -10,8 +10,9 @@ const path = (shareToken) => '/api/meetings/' + encodeURIComponent(shareToken)
  * { shareToken, hostToken, meeting }
  * customPurpose: 직접 입력 목적의 해석 결과 { themeCode, keyword, source } (D-40). 입력 원문은 보내지 않는다.
  */
-export async function createMeeting({ subpurposeCode, title, customPurpose = null }) {
-  const { data } = await http.post('/api/meetings', { subpurposeCode, title, customPurpose })
+export async function createMeeting({ subpurposeCode, title, customPurpose = null, schedule = null }) {
+  // schedule: 시간 정하는 방식 (W-5) { mode: 'POLL', candidateDates } | { mode: 'HOST', time: { date, start, end } }
+  const { data } = await http.post('/api/meetings', { subpurposeCode, title, customPurpose, schedule })
   return data
 }
 

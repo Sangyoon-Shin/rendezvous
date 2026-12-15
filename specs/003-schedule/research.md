@@ -74,7 +74,7 @@ spec 의 결정을 구현 방법으로 옮길 때 고른 것과 이유. 각 항�
 
 ## R11. 화면 구성
 
-- **결정**: `frontend/src/components/schedule/` 에 `ScheduleSetup`(방식 · 후보 날짜 · 방장 시간, 모임 만들기와 모임 화면 공용), `AvailabilityForm`(날짜별 종일 · 안 됨 · 구간), `AvailabilityHeatmap`(표 · 칸 누르면 이름 · 모두 가능 · 상위 3개), `TimeConfirm`(방장 범위 선택 · 확정 · 취소), `AttendanceBar`(괜찮아요 · 안 돼요), `AppointmentSummary`(맨 위 요약). 시각 문자열 변환 · 구간 합치기 · 칸 범위 계산은 `src/utils/schedule.js` 에 두고 `node --test` 로 시험한다. 새 UI 라이브러리는 쓰지 않는다(D-12 · D-26, `components/base`).
+- **결정**: `frontend/src/components/schedule/` 에 `ScheduleSetup`(방식 · 후보 날짜 · 방장 시간, 모임 만들기와 모임 화면 공용), `AvailabilityForm`(날짜별 종일 · 안 됨 · 구간), `AvailabilityHeatmap`(표 · 칸 누르면 이름 · 방장 범위 고르기), `SchedulePanel`(모임 화면 칸: 모두 가능 · 상위 3개 · 확정 · 취소 · 참석 표시 · 방식 바꾸기 — 구현 때 확정 · 참석 컴포넌트를 여기로 합침), `AppointmentSummary`(맨 위 요약). 시각 문자열 변환 · 구간 합치기 · 칸 범위 계산은 `src/utils/schedule.js` 에 두고 `node --test` 로 시험한다. 새 UI 라이브러리는 쓰지 않는다(D-12 · D-26, `components/base`).
 - **이유**: `MeetingView.vue` 가 이미 838줄이고 W-7 도 이 파일을 고친다. 컴포넌트로 빼서 `MeetingView.vue` 변경을 끼워 넣기 몇 줄로 줄이면 충돌이 적다(WBS 3-4).
 
 ## R12. 결정 기록

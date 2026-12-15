@@ -10,6 +10,22 @@
 
 ---
 
+## 2026-12-15
+
+### W-5 시간 조율 구현 (`003-schedule`)
+
+- **무엇을**: [tasks.md](../specs/003-schedule/tasks.md) 전부.
+  - 서버: Flyway `V16__meeting_schedule.sql`(meeting 6칸 · participant 4칸), `schedule` 패키지 — `Availability`(검증 · 구간 합치기 · JSON), `ScheduleCalculator`(30분 칸 · 모두 가능 · 상위 3개, 순수 함수), `ScheduleRules`(후보 날짜 · 방장 시간 검증), `ScheduleRepository`, `ScheduleService`, `ScheduleController`(GET · PUT schedule, PUT availability · attendance, POST · DELETE confirmation).
+  - 기존 코드는 끼워 넣기만: `MeetingService` 권한 메서드 5개 공개, 만들 때 방식 저장, 추천 앞 "먼저 만날 시간을 정해 주세요"(409), `MeetingView.schedule` 요약. 내 모임에 `timeDate` · `timeStart`. `RateLimiter.SCHEDULE_WRITE`.
+  - 화면: `ScheduleSetup`(만들기 · 방장 변경 공용), `AvailabilityForm`, `AvailabilityHeatmap`, `SchedulePanel`, `AppointmentSummary`, `utils/schedule.js`. `MeetingView.vue` 는 import 2줄 · 요약 1줄 · 패널 1줄 · 추천 버튼 조건만 고침(W-7 과 충돌 줄이기).
+- **왜 이렇게**: 응답이 지워지는 변경 · 안 되는 사람이 있는 확정은 서버가 `applied:false` + 확인 내용을 돌려주고 `confirm:true` 로 다시 받는다(research R7) — W-7.2 처럼 API 만 쓰는 쪽도 같은 안전장치를 거치게. 확정 · 참석 컴포넌트는 `SchedulePanel` 로 합쳤다(파일 수 줄임).
+- **확인한 것**:
+  - 백엔드 `./gradlew test --rerun` 208개, 실패 0 · 건너뜀 0 (`ScheduleCalculatorTest` 10 — 무작위 응답 200벌로 칸 숫자 = 응답 직접 센 값(SC-002) 포함, `ScheduleFlowTest` 3 — 함께 정하기 전체 흐름 · 방장이 정하기 · 예전 모임).
+  - 프론트 빌드, `node --test` 16개 통과(`schedule.test.js` 4).
+  - 브라우저(개발용 로그인 방장 + 비회원 둘, 1024 × 768 · 390 × 844): 모임 만들기에서 후보 날짜 2개 → **통과**. 응답 뒤 5초 자동 갱신으로 "응답 2/2 · 모두 되는 시간 12/19(토) 19:00 ~ 21:00" → **통과**. 히트맵 두 칸으로 18:00 ~ 21:00 고르기 → 처음엔 **실패**(두 번째 클릭이 시작점을 지워 20:30 ~ 21:00 이 됨), 고친 뒤 **통과**. 확정 시 "나영님이 안 되는 시간이에요" 확인 → 맨 위 약속 요약 · 추천 버튼 열림 **통과**. 휴대폰 크기에서 저장된 응답이 채워진 입력 칸 · 표 **통과**.
+  - **미확인**: 방장이 정하기 화면(참석 버튼)은 자동 테스트로만 확인, 휴대폰으로 1분 안에 응답하는지(SC-005) 직접 시연은 아직.
+- **남은 것**: MR, 상윤 원본 `domain/meeting.py` 겹침 규칙 확인(research R5), W-8 `006-departure-time`.
+
 ## 2026-12-11
 
 ### W-7.3 AI 효율 개선 · 평가 세트 (`chore/ai-eval-efficiency`)

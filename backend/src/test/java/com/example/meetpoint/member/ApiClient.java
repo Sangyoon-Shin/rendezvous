@@ -43,6 +43,10 @@ final class ApiClient {
         return send(withBody(path, "PATCH", json), bearer);
     }
 
+    HttpResponse<String> put(String path, String json, String bearer) throws Exception {
+        return send(withBody(path, "PUT", json), bearer);
+    }
+
     HttpResponse<String> delete(String path, String bearer) throws Exception {
         return send(HttpRequest.newBuilder(URI.create(base + path)).DELETE(), bearer);
     }

@@ -3,7 +3,7 @@
 > **처음 보는 사람·다른 PC·AI 도구(Codex, Claude)는 이 문서부터 읽는다.** 지금의 목표, 어디까지 됐는지, 진행 중인 작업, 다음 할 일을 한 장으로 둔다.
 > 작업 단위가 끝날 때마다 이 문서를 고친다. 날짜별 자세한 기록은 [WORKLOG.md](WORKLOG.md), 결정 근거는 [stage1-decisions.md](stage1-decisions.md), 설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 수정 요구·개선 과정 전체는 [REVISION-HISTORY.md](REVISION-HISTORY.md).
 
-마지막 갱신: 2026-12-11
+마지막 갱신: 2026-12-15
 
 ---
 
@@ -43,6 +43,7 @@
 > 커밋하지 않은 작업이 있으면 여기에 적는다. 다른 PC에서 이어받을 때 이 칸을 먼저 본다.
 
 - 12-11 **W-7.3 AI 효율 · 평가 세트** (브랜치 `chore/ai-eval-efficiency`, 🟦): 평가 세트 `tools/ai-eval/`(W-7 32 · W-6 14사례), 실행 기록에 모델 호출 수 · 중복 Tool 호출. W-7 지금 조건을 문맥으로, `searchStations` 한 번에, temperature 0, 답 전 점검 → 모델 호출 -44%, p50 2.7 → 1.7초, 정답률 96.9 → 98.4% (D-78, `docs/AI.md` 2-6 — W-5 plan 결정 번호는 D-79 부터). 백엔드 195 통과. MR 대기.
+- 12-15 **W-5 `003-schedule` 구현** (브랜치 `003-schedule`, 🟩, 커밋 전 기록): tasks T001 ~ T030. 서버 `schedule` 패키지(V16, 순수 계산 `ScheduleCalculator`, API 6개, 추천은 시간 확정 뒤에만), 화면 `components/schedule/*`(모임 만들기 방식 선택, 모임 화면 시간 칸 · 히트맵 · 확정, 맨 위 약속 요약, 내 모임 날짜). 백엔드 208 · 프론트 16 통과. D-79 · D-80. 다음: MR → W-8 `006-departure-time`(확정 시간 기준 출발 · 귀가 시각, `ScheduleService.stateOf` 로 읽음). 남은 확인: 방장이 정하기 화면 · 휴대폰 1분 시연.
 - 12-11 **W-5 `003-schedule`** (브랜치 `003-schedule`, 🟩): spec 작성 — [specs/003-schedule/spec.md](../specs/003-schedule/spec.md). 사용자 결정: 방장이 모임마다 "참여자와 함께 정하기(기본) / 방장이 정하기"를 고른다, 함께 정하기는 방장이 후보 날짜만 고르고 참여자가 날짜별 가능 시간 구간(종일 · 안 됨 · 구간 1~3개)을 넣는다, 겹침은 30분 칸 히트맵, 방장이 시작~끝으로 확정해야 장소 추천. spec MR !9. plan 완료 — [plan.md](../specs/003-schedule/plan.md) · research R1~R12 · data-model(V16, 새 테이블 없이 meeting 6칸 · participant 4칸) · contracts · quickstart. 다음: tasks → 구현. 열린 점: 상윤 원본 `domain/meeting.py` 겹침 규칙 확인(MR !9 리뷰), 결정 기록은 D-79 · D-80.
 - 12-11 **W-7 1단계 `005-nl-conditions`** (브랜치 `005-nl-conditions`, `004-spring-ai` 위, 🟦): "더 하고 싶은 말" Agent — 참여자 글 → Tool 3개(getMyConditions · searchStation · listPurposes) → 미리보기 → 확인 저장, 제외 역 · 목적은 방장 제안(V15 `participant_suggestion`). 모델 gpt-6-luna(sol 은 GMS 에서 Tool 불가, D-77). 백엔드 192 · 실제 GMS 예문 10개 기대대로, `docs/AI.md` 2절. 남은 것: W-6 병합 뒤 master 받아 MR, 브라우저 화면 확인(미확인), 2단계(가능 시간 · 귀가 마감)는 W-5 · W-8 뒤. V15 번호가 천익 W-5 마이그레이션과 겹치지 않는지 병합 전 확인.
 - 12-11 **W-6 `004-spring-ai`** (브랜치 `004-spring-ai`, 🟦): 직접 입력 목적 해석을 Spring AI 2.0.2 ChatClient + `listPurposes` Tool + `prompts/purpose-classify.st` 로 교체(D-76). 백엔드 178 통과, 실제 GMS 3건 · Tool 호출 확인, `docs/AI.md` 시작. MR 리뷰 대기. 다음(🟦): W-7 `005-nl-conditions` (W-5 완료 뒤).

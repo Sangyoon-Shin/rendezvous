@@ -16,7 +16,7 @@
 
 **Storage**: PostgreSQL — Flyway V16 (`meeting` 6칸, `participant` 4칸, research R2 · [data-model.md](data-model.md))
 
-**Testing**: JUnit 5 — `ScheduleCalculatorTest`(순수 계산, 여러 응답 조합으로 SC-002), `ScheduleServiceTest`(검증 · 상태 전이 · 확인 필요 응답, 가짜 저장소), `ScheduleFlowTest`(로컬 DB · 개발용 로그인으로 방장 · 회원 · 비회원 흐름, 추천 막힘 SC-003). 프론트 `node --test tests/schedule.test.js`(`utils/schedule.js`: 시각 변환 · 구간 합치기 · 칸 범위). 기존 192개 그대로 통과(SC-007)
+**Testing**: JUnit 5 — `ScheduleCalculatorTest`(순수 계산, 여러 응답 조합으로 SC-002), `ScheduleFlowTest`(로컬 DB · 실제 HTTP · 개발용 로그인으로 방장 · 비회원 흐름, 검증 · 상태 전이 · 확인 필요 응답, 추천 막힘 SC-003). 프론트 `node --test tests/schedule.test.js`(`utils/schedule.js`: 시각 변환 · 구간 합치기 · 칸 범위). 기존 192개 그대로 통과(SC-007)
 
 **Target Platform**: 기존 웹(데스크톱 · 휴대폰 브라우저). 휴대폰 390 × 844 에서 응답 1분 안(SC-005)
 
@@ -83,6 +83,7 @@ backend/src/main/
 │   │   ├── ScheduleService.java                   # 검증 · 상태 전이 · 확인 필요 응답 · W-7.2 용 메서드
 │   │   ├── ScheduleRepository.java                # JdbcTemplate: meeting·participant 칸 읽기·쓰기, 날짜 키 일괄 제거
 │   │   ├── ScheduleCalculator.java                # 순수 계산 (grid · allAvailable · best)
+│   │   ├── ScheduleRules.java                     # 후보 날짜 · 방장 시간 검증 (모임 만들기와 공용)
 │   │   ├── Availability.java                      # 날짜별 응답 값 객체 + 검증 · 합치기 · JSON 변환
 │   │   └── ScheduleDtos.java                      # 요청 · ScheduleView · ConfirmationNeeded
 │   ├── meeting/
@@ -92,10 +93,9 @@ backend/src/main/
 │   ├── member/MemberRepository.java · MemberDtos.java   # 내 모임에 timeDate · timeStart
 │   └── common/security/RateLimiter.java           # SCHEDULE_WRITE
 └── resources/db/migration/V16__meeting_schedule.sql
-backend/src/test/java/com/example/meetpoint/schedule/
-├── ScheduleCalculatorTest.java
-├── ScheduleServiceTest.java
-└── ScheduleFlowTest.java                          # 로컬 DB (member/ApiClient · LocalDb 재사용)
+backend/src/test/java/com/example/meetpoint/
+├── schedule/ScheduleCalculatorTest.java
+└── member/ScheduleFlowTest.java                   # 로컬 DB · 실제 HTTP (ApiClient · LocalDb 재사용)
 
 frontend/src/
 ├── api/scheduleApi.js
@@ -103,9 +103,8 @@ frontend/src/
 ├── components/schedule/
 │   ├── ScheduleSetup.vue                          # 방식 · 후보 날짜 · 방장 시간 (만들기 · 모임 화면 공용)
 │   ├── AvailabilityForm.vue                       # 날짜별 종일 · 안 됨 · 구간 1~3
-│   ├── AvailabilityHeatmap.vue                    # 표 · 칸 누르면 이름 · 모두 가능 · 상위 3
-│   ├── TimeConfirm.vue                            # 방장 범위 선택 · 확정 · 취소 · 확인 대화상자
-│   ├── AttendanceBar.vue                          # 괜찮아요 · 안 돼요 · 인원
+│   ├── AvailabilityHeatmap.vue                    # 표 · 칸 누르면 이름 · 방장 범위 고르기
+│   ├── SchedulePanel.vue                          # 모임 화면 칸: 응답 · 모두 가능 · 확정 · 취소 · 참석 표시 · 방식 바꾸기
 │   └── AppointmentSummary.vue                     # 맨 위 약속 요약
 ├── views/MeetingCreateView.vue                    # ScheduleSetup 끼우기
 ├── views/MeetingView.vue                          # 요약 · 일정 패널 끼우기, 추천 버튼 막힘 안내

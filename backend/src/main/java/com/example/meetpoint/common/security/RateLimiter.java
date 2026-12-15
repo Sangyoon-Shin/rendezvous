@@ -42,7 +42,9 @@ public class RateLimiter {
         /** 회원 정보 · 내 장소 변경, 탈퇴 (001-member FR-027): 시간당 120회 [가설] */
         MEMBER_WRITE(120, Duration.ofHours(1)),
         /** "더 하고 싶은 말" 미리보기 (GMS 크레딧, W-7): 시간당 30회 [가설] */
-        NL_CONDITIONS(30, Duration.ofHours(1));
+        NL_CONDITIONS(30, Duration.ofHours(1)),
+        /** 시간 조율 저장 (방식 · 후보 · 가능 시간 · 참석 · 확정, W-5 research R9): 시간당 120회 [가설] */
+        SCHEDULE_WRITE(120, Duration.ofHours(1));
 
         final int max;
         final Duration window;
