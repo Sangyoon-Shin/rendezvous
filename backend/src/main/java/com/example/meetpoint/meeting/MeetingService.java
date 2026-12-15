@@ -32,6 +32,11 @@ import com.example.meetpoint.recommendation.RecommendationJobService;
 import com.example.meetpoint.recommendation.RecommendationJobService.JobView;
 import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest;
 import com.example.meetpoint.recommendation.dto.RecommendationResult;
+import com.example.meetpoint.schedule.Availability;
+import com.example.meetpoint.schedule.ScheduleDtos.ScheduleSummary;
+import com.example.meetpoint.schedule.ScheduleDtos.TimeView;
+import com.example.meetpoint.schedule.ScheduleRepository;
+import com.example.meetpoint.schedule.ScheduleRules;
 import com.example.meetpoint.transit.preference.TransitPreference;
 import java.time.Clock;
 import java.time.Duration;
@@ -75,16 +80,24 @@ public class MeetingService {
     private final Clock clock;
 
     private final CustomPurposeDictionary dictionary;
+    /** 시간 조율 (W-5). null 이면 방식 없는 모임처럼 동작한다 (서비스 테스트) */
+    private final ScheduleRepository schedules;
 
     @org.springframework.beans.factory.annotation.Autowired
     public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
-                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary) {
+                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary, ScheduleRepository schedules) {
         this.repo = repo;
         this.stations = stations;
         this.jobs = jobs;
         this.rateLimiter = rateLimiter;
         this.dictionary = dictionary;
+        this.schedules = schedules;
         this.clock = Clock.systemUTC();
+    }
+
+    public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
+                          RateLimiter rateLimiter, CustomPurposeDictionary dictionary) {
+        this(repo, stations, jobs, rateLimiter, dictionary, null);
     }
 
     public MeetingService(MeetingRepository repo, StationDataRepository stations, RecommendationJobService jobs,
@@ -108,6 +121,9 @@ public class MeetingService {
      */
     public CreateMeetingResponse create(CreateMeetingRequest req, String clientIp, Long ownerMemberId) {
         rateLimiter.check(RateLimiter.Action.CREATE_MEETING, clientIp);
+        // 방식은 저장 전에 검증한다 (잘못된 날짜로 빈 모임이 생기지 않게, W-5 FR-005 · FR-006)
+        ScheduleRepository.State schedule = req.schedule() == null || schedules == null ? null
+                : ScheduleRules.initial(req.schedule(), ScheduleRules.today(clock), clock.instant());
         String share = Tokens.newToken();
         String host = Tokens.newToken();
         Instant now = clock.instant();
@@ -119,6 +135,9 @@ public class MeetingService {
         } catch (DataIntegrityViolationException e) {
             // 세션은 남았는데 회원이 지워진 경우 (다른 기기에서 탈퇴)
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
+        }
+        if (schedule != null) {
+            schedules.save(id, schedule);
         }
         Meeting m = repo.meetingById(id).orElseThrow();
         if (ownerMemberId != null) {
@@ -285,8 +304,11 @@ public class MeetingService {
         return participantView(updated, updated.addedByHost() ? null : p.id());
     }
 
-    /** 본인이거나, 주최자가 직접 추가한 참여자를 그 모임의 주최자가 고치는 경우 (D-56). 링크로 들어온 사람은 본인만. */
-    private Participant editable(long id, Actor actor) {
+    /**
+     * 본인이거나, 주최자가 직접 추가한 참여자를 그 모임의 주최자가 고치는 경우 (D-56). 링크로 들어온 사람은 본인만.
+     * 가능 시간 · 참석 표시(W-5 FR-012)도 같은 규칙을 쓴다.
+     */
+    public Participant editable(long id, Actor actor) {
         Participant p = repo.participantById(id).orElseThrow(this::participantNotFound);
         requireIdentified(actor);
         if (p.addedByHost() && isHost(repo.meetingById(p.meetingId()).orElseThrow(), actor)) {
@@ -334,6 +356,9 @@ public class MeetingService {
                              List<String> excludeStationIds, String clientIp) {
         Meeting m = meeting(shareToken);
         requireHost(m, actor);
+        if (schedules != null && schedules.state(m.id()).blocksRecommendation()) {
+            throw new BusinessException(ErrorCode.CONFLICT, "먼저 만날 시간을 정해 주세요.");   // W-5 FR-025
+        }
         List<Participant> ps = repo.participants(m.id());
         if (ps.size() < 2) {
             throw new BusinessException(ErrorCode.CONFLICT, "참여자가 2명 이상이어야 추천할 수 있어요.");
@@ -593,14 +618,15 @@ public class MeetingService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.FORBIDDEN, "모임에 참여한 사람만 투표할 수 있어요."));
     }
 
-    private Long myParticipantId(Meeting m, Actor actor) {
+    /** 이 모임에서 요청한 사람의 참여자 id (없으면 null). 시간 조율(W-5)도 쓴다. */
+    public Long myParticipantId(Meeting m, Actor actor) {
         return mine(m, actor).map(Participant::id).orElse(null);
     }
 
     // ------------------------------------------------------------ 권한 (001-member research R5)
 
     /** 방장: 방장 회원이 있는 모임은 그 회원으로 로그인한 경우만, 예전 방식 모임은 주최자 토큰이 맞을 때. */
-    private boolean isHost(Meeting m, Actor actor) {
+    public boolean isHost(Meeting m, Actor actor) {
         if (m.ownerMemberId() != null) {
             return m.ownerMemberId().equals(actor.memberId());
         }
@@ -656,14 +682,15 @@ public class MeetingService {
 
     // ------------------------------------------------------------ 공통
 
-    private Meeting meeting(String shareToken) {
+    /** 공유 토큰으로 모임 찾기 (없으면 404). 시간 조율(W-5)도 쓴다. */
+    public Meeting meeting(String shareToken) {
         if (shareToken == null || shareToken.isBlank() || shareToken.length() > 100) {
             throw meetingNotFound();
         }
         return repo.meetingByShareHash(Tokens.hash(shareToken)).orElseThrow(this::meetingNotFound);
     }
 
-    private void requireHost(Meeting m, Actor actor) {
+    public void requireHost(Meeting m, Actor actor) {
         if (isHost(m, actor)) {
             return;
         }
@@ -715,7 +742,18 @@ public class MeetingService {
         List<ConditionDtos.SuggestionView> suggestions = host ? repo.suggestions(m.id()) : List.of();
         return new MeetingView(m.title(), m.subpurposeCode(), Subpurpose.valueOf(m.subpurposeCode()).label(),
                 m.createdAt(), m.expiresAt(), ps, latest, host, me, customView(m), decision(m.id(), latest, me),
-                m.ownerMemberId() != null, memberParticipant, suggestions);
+                m.ownerMemberId() != null, memberParticipant, suggestions, scheduleSummary(m.id()));
+    }
+
+    /** 맨 위 약속 요약 · 추천 버튼 상태 (W-5 FR-030 · FR-025). */
+    private ScheduleSummary scheduleSummary(long meetingId) {
+        if (schedules == null) {
+            return null;
+        }
+        ScheduleRepository.State s = schedules.state(meetingId);
+        TimeView time = !s.confirmed() ? null : new TimeView(s.date().toString(), Availability.formatTime(s.start()),
+                Availability.formatTime(s.end()), s.confirmedAt());
+        return new ScheduleSummary(s.mode(), time);
     }
 
     /** 사전에 없는 테마 코드는 지운다 (검색어·방식은 둔다). */

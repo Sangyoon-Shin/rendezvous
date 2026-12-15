@@ -24,6 +24,8 @@ import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/
 import { DEFAULT_LIMIT } from '@/stores/prototype'
 import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
 import ConditionChat from '@/components/meeting/ConditionChat.vue'
+import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
+import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -380,6 +382,8 @@ const pickState = computed(() => {
   }
 })
 const confirmed = computed(() => decision.value?.confirmed ?? null)
+// 시간 정하는 방식이 있는 모임은 시간 확정 뒤에만 장소 추천 (W-5 FR-025)
+const timeBlocked = computed(() => Boolean(meeting.value?.schedule?.mode) && !meeting.value.schedule.confirmedTime)
 
 function addExcluded(list) {
   for (const c of list) {
@@ -521,6 +525,7 @@ onBeforeUnmount(() => {
   <BaseAlert v-if="error" tone="error" :title="error.message" class="gap" />
 
   <template v-if="meeting">
+    <AppointmentSummary :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''" class="gap" />
     <BasePanel :title="`참여자 ${meeting.participants.length}명`" class="gap">
       <template v-if="isHost" #actions><BaseBadge tone="accent">주최자</BaseBadge></template>
       <ul class="people">
@@ -620,15 +625,18 @@ onBeforeUnmount(() => {
       <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
     </div>
 
+    <SchedulePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
+
     <BasePanel v-if="isHost" title="주최자" class="gap">
       <div class="row">
-        <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2" @click="recommend">
+        <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend">
           {{ job && !job.finishedAt ? '추천 진행 중…' : '추천 받기' }}
         </BaseButton>
         <BaseButton v-if="!purposeEditing" variant="ghost" :disabled="busy" @click="startPurposeEdit">모임 목적 바꾸기</BaseButton>
         <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
+      <p v-else-if="timeBlocked" class="muted small plain">먼저 위에서 만날 시간을 확정해 주세요.</p>
 
       <div v-if="suggestions.length" class="suggestions">
         <h4>참여자 제안</h4>

@@ -1,0 +1,338 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import { dateLabel, rangesToSlots, slotRows, slotsToRanges, toTime, todaySeoul } from '@/utils/schedule'
+
+/**
+ * 가능 시간 입력 (specs/003-schedule US2). 날짜 × 30분 칸 표에서 누른 채 끌어 칠한다(빈 칸에서 시작하면 칠하기,
+ * 칠한 칸에서 시작하면 지우기). 날짜마다 "종일 / 안 돼요" 버튼도 있다. 칠한 칸은 이어진 구간으로 바꿔 저장하고(FR-010),
+ * 저장하면 이전 응답을 통째로 바꾼다(FR-011). 아무것도 안 고른 날짜는 "응답 안 함".
+ * 키보드: 칸에 초점을 두고 Enter · Space 로 한 칸씩 켜고 끈다.
+ */
+const props = defineProps({
+  candidateDates: { type: Array, required: true },
+  /** 저장된 응답 { date: { type, ranges } } (없으면 null) */
+  initial: { type: Object, default: null },
+  busy: { type: Boolean, default: false },
+  who: { type: String, default: '' },
+})
+const emit = defineEmits(['save'])
+
+/** 합친 뒤 하루 구간 최대 (서버 Availability.MAX_RANGES, D-80) */
+const MAX_RANGES = 6
+/** 기본 표는 09:00 ~ 24:00, "이른 시간도 보기"를 누르면 00:00 부터 */
+const DEFAULT_FROM = 9 * 60
+const ALL_SLOTS = slotRows(0, 24 * 60)
+const today = todaySeoul()
+
+/** draft[date] = { type: null | 'ALL_DAY' | 'NONE' | 'RANGES', slots: Set<분> } */
+const draft = ref({})
+const dirty = ref(false)
+const showEarly = ref(false)
+
+function reset() {
+  const out = {}
+  for (const d of props.candidateDates) {
+    const a = props.initial?.[d]
+    out[d] = { type: a?.type ?? null, slots: new Set(a?.type === 'RANGES' ? rangesToSlots(a.ranges) : []) }
+  }
+  draft.value = out
+  dirty.value = false
+  if (Object.values(out).some((x) => [...x.slots].some((t) => t < DEFAULT_FROM))) showEarly.value = true
+}
+// 다른 사람의 저장 · 자동 갱신으로 바뀐 값은 내가 고치는 중이 아닐 때만 다시 채운다
+watch(() => [props.candidateDates, props.initial], () => {
+  if (!dirty.value) reset()
+}, { immediate: true, deep: true })
+
+const rows = computed(() => slotRows(showEarly.value ? 0 : DEFAULT_FROM, 24 * 60))
+const past = (d) => d < today
+
+function isOn(d, t) {
+  const x = draft.value[d]
+  return x?.type === 'ALL_DAY' || (x?.type === 'RANGES' && x.slots.has(t))
+}
+
+/** 한 칸을 칠하거나 지운다. 종일에서 지우면 그 칸만 빠진 시간 구간으로 바뀐다 */
+function apply(d, t, paint) {
+  const x = draft.value[d]
+  if (!x || past(d) || isOn(d, t) === paint) return
+  if (paint) {
+    if (x.type !== 'RANGES') {
+      x.type = 'RANGES'
+      x.slots = new Set()
+    }
+    x.slots.add(t)
+  } else {
+    if (x.type === 'ALL_DAY') {
+      x.type = 'RANGES'
+      x.slots = new Set(ALL_SLOTS)
+    }
+    x.slots.delete(t)
+    if (!x.slots.size) x.type = null
+  }
+  dirty.value = true
+}
+
+// ------------------------------------------------------------ 드래그 (마우스 · 터치 공통 pointer 이벤트)
+let drag = null   // { paint, last: { d, t } }
+
+function cellAt(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]')
+  return el ? { d: el.dataset.date, t: Number(el.dataset.slot) } : null
+}
+
+function onDown(e, d, t) {
+  if (past(d) || (e.pointerType === 'mouse' && e.button !== 0)) return
+  e.preventDefault()
+  drag = { paint: !isOn(d, t), last: { d, t } }
+  apply(d, t, drag.paint)
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+}
+
+function onMove(e) {
+  if (!drag) return
+  const c = cellAt(e)
+  if (!c) return
+  // 빨리 끌면 pointermove 사이에 칸을 건너뛴다: 같은 날짜면 지난 칸부터 이 칸까지 모두 칠한다
+  const from = drag.last.d === c.d ? Math.min(drag.last.t, c.t) : c.t
+  const to = drag.last.d === c.d ? Math.max(drag.last.t, c.t) : c.t
+  for (let t = from; t <= to; t += 30) apply(c.d, t, drag.paint)
+  drag.last = c
+}
+
+function onUp() {
+  drag = null
+  window.removeEventListener('pointermove', onMove)
+  window.removeEventListener('pointerup', onUp)
+  window.removeEventListener('pointercancel', onUp)
+}
+onBeforeUnmount(onUp)
+
+function toggleKey(d, t) {
+  apply(d, t, !isOn(d, t))
+}
+
+function setType(d, type) {
+  const x = draft.value[d]
+  x.type = x.type === type ? null : type
+  x.slots = new Set()
+  dirty.value = true
+}
+
+// ------------------------------------------------------------ 요약 · 저장
+
+const summary = computed(() => props.candidateDates.map((d) => {
+  const x = draft.value[d]
+  const ranges = x?.type === 'RANGES' ? slotsToRanges([...x.slots]) : []
+  const text = !x?.type ? '응답 안 함' : x.type === 'ALL_DAY' ? '종일 가능' : x.type === 'NONE' ? '안 돼요'
+    : ranges.map((r) => `${r.start}~${r.end}`).join(', ')
+  return { d, ranges, text, tooMany: ranges.length > MAX_RANGES }
+}))
+const tooMany = computed(() => summary.value.some((s) => s.tooMany))
+const answered = computed(() => summary.value.some((s) => draft.value[s.d]?.type))
+
+function submit() {
+  const days = {}
+  for (const s of summary.value) {
+    const x = draft.value[s.d]
+    if (!x?.type) continue
+    days[s.d] = x.type === 'RANGES' ? { type: 'RANGES', ranges: s.ranges } : { type: x.type }
+  }
+  emit('save', days)
+  dirty.value = false
+}
+
+const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${isOn(d, t) ? '가능' : '선택 안 함'}`
+</script>
+
+<template>
+  <form class="form" @submit.prevent="submit">
+    <p class="muted">
+      {{ who ? who + '님이 ' : '' }}되는 시간을 <strong>누른 채 끌어서</strong> 칠해 주세요. 칠한 칸에서 시작해 끌면 지워져요.
+      <span class="touch-hint">표를 위아래로 움직이려면 왼쪽 시각 부분을 끌어 주세요.</span>
+    </p>
+
+    <div class="scroll">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th scope="col" class="corner"><span class="sr-only">시각</span></th>
+            <th v-for="d in candidateDates" :key="d" scope="col" :class="{ past: past(d) }">
+              <span class="date">{{ dateLabel(d) }}</span>
+              <span class="day-buttons">
+                <BaseButton variant="ghost" :pressed="draft[d]?.type === 'ALL_DAY'" :disabled="past(d)"
+                  :aria-label="dateLabel(d) + ' 종일 가능'" @click="setType(d, 'ALL_DAY')">종일</BaseButton>
+                <BaseButton variant="ghost" :pressed="draft[d]?.type === 'NONE'" :disabled="past(d)"
+                  :aria-label="dateLabel(d) + ' 안 돼요'" @click="setType(d, 'NONE')">안 돼요</BaseButton>
+              </span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in rows" :key="t">
+            <th scope="row" class="time">{{ t % 60 === 0 ? toTime(t) : '' }}</th>
+            <td v-for="d in candidateDates" :key="d" :class="{ none: draft[d]?.type === 'NONE', past: past(d) }">
+              <button type="button" class="cell" :class="{ on: isOn(d, t), allday: draft[d]?.type === 'ALL_DAY' }"
+                :data-date="d" :data-slot="t" :disabled="past(d)" :aria-pressed="String(isOn(d, t))"
+                :aria-label="cellLabel(d, t)"
+                @pointerdown="onDown($event, d, t)" @keydown.enter.prevent="toggleKey(d, t)"
+                @keydown.space.prevent="toggleKey(d, t)" @click.prevent />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <BaseButton v-if="!showEarly" variant="link" class="early" @click="showEarly = true">이른 시간(00:00 ~ 09:00)도 보기</BaseButton>
+
+    <ul class="summary" aria-live="polite">
+      <li v-for="s in summary" :key="s.d" :class="{ bad: s.tooMany }">
+        <strong>{{ dateLabel(s.d) }}</strong> {{ s.text }}
+        <span v-if="s.tooMany"> — 떨어진 시간은 하루 {{ MAX_RANGES }}개까지예요</span>
+      </li>
+    </ul>
+
+    <div class="row">
+      <BaseButton type="submit" variant="primary" :disabled="busy || tooMany || !answered">
+        {{ busy ? '저장 중…' : '내 시간 저장' }}
+      </BaseButton>
+      <BaseButton v-if="dirty" variant="ghost" @click="reset">되돌리기</BaseButton>
+    </div>
+  </form>
+</template>
+
+<style scoped>
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-sm);
+}
+.touch-hint {
+  display: none;
+}
+@media (pointer: coarse) {
+  .touch-hint {
+    display: inline;
+  }
+}
+.scroll {
+  overflow: auto;
+  max-height: 60vh;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.grid {
+  border-collapse: collapse;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  padding: var(--space-1);
+  font-size: var(--font-xs);
+  vertical-align: bottom;
+  min-width: 84px;
+}
+thead th.corner {
+  min-width: 44px;
+}
+.date {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+.day-buttons {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+}
+.day-buttons :deep(.btn) {
+  min-height: 28px;
+  padding: 0 6px;
+  font-size: var(--font-xs);
+}
+th.time {
+  text-align: right;
+  vertical-align: top;
+  padding: 0 var(--space-2) 0 0;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  /* 휴대폰: 이 칸을 끌면 표가 스크롤된다 (칸 위에서는 칠하기) */
+  touch-action: pan-y;
+}
+td {
+  padding: 0 2px;
+}
+.cell {
+  display: block;
+  width: 100%;
+  height: 22px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-neutral-bg);
+  cursor: pointer;
+  touch-action: none;
+}
+tr:nth-child(odd) .cell {
+  border-top-style: dashed;
+}
+.cell.on {
+  background: var(--color-accent);
+}
+.cell.allday {
+  background: color-mix(in srgb, var(--color-accent) 70%, var(--color-surface));
+}
+td.none .cell {
+  background: repeating-linear-gradient(45deg, var(--color-neutral-bg), var(--color-neutral-bg) 4px,
+    var(--color-surface) 4px, var(--color-surface) 8px);
+}
+td.past .cell,
+th.past {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cell:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+.early {
+  justify-self: start;
+}
+.summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-sm);
+}
+.summary .bad {
+  color: var(--color-bad);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+</style>

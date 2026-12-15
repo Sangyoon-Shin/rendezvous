@@ -12,6 +12,8 @@ import PurposePicker from '@/components/prototype/PurposePicker.vue'
 import CopyField from '@/components/base/CopyField.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
+import ScheduleSetup from '@/components/schedule/ScheduleSetup.vue'
+import { addDays, todaySeoul } from '@/utils/schedule'
 import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 import { useAuthStore } from '@/stores/auth'
 
@@ -25,6 +27,10 @@ const purpose = ref('DINING_MEAL')
 const title = ref('')
 // 직접 입력 목적 (D-40): 만들기 전에 해석하고, 모임에는 해석 결과만 저장한다 (원문은 보내지 않음)
 const customText = ref('')
+// 시간 정하는 방식 (W-5 US1): 기본은 참여자와 함께 정하기
+const schedule = ref({ mode: 'POLL', candidateDates: [], time: { date: addDays(todaySeoul(), 1), start: '18:00', end: '20:00' } })
+const scheduleReady = computed(() => (schedule.value.mode === 'POLL' ? schedule.value.candidateDates.length > 0
+  : Boolean(schedule.value.time.date) && schedule.value.time.start < schedule.value.time.end))
 const loading = ref(false)
 const error = ref(null)
 const created = ref(null)
@@ -55,6 +61,9 @@ async function submit() {
         keyword: interpretation.keyword,
         source: interpretation.source,
       },
+      schedule: schedule.value.mode === 'POLL'
+        ? { mode: 'POLL', candidateDates: schedule.value.candidateDates }
+        : { mode: 'HOST', time: schedule.value.time },
     })
     saveTokens(r.shareToken, { hostToken: r.hostToken })
     created.value = r
@@ -94,7 +103,11 @@ function sourceTag(source) {
     <FormField label="모임 이름 (선택)" for="meeting-title">
       <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="예: 금요일 저녁" />
     </FormField>
-    <BaseButton type="submit" variant="primary" block :disabled="loading">
+    <fieldset class="plain">
+      <legend>만날 시간</legend>
+      <ScheduleSetup v-model="schedule" id-prefix="create" />
+    </fieldset>
+    <BaseButton type="submit" variant="primary" block :disabled="loading || !scheduleReady">
       {{ loading ? '만드는 중…' : '모임 만들기' }}
     </BaseButton>
   </BasePanel>

@@ -10,6 +10,29 @@
 
 ---
 
+## 2026-12-15
+
+### W-5 가능 시간 · 확정 범위를 드래그로 (`003-schedule`, 사용자 요청)
+
+- **무엇을**: 참여자 입력을 드롭다운에서 **날짜 × 30분 칸 표를 누른 채 끌어 칠하기**로 바꿨다(빈 칸에서 시작하면 칠하기, 칠한 칸에서 시작하면 지우기, 날짜마다 "종일 / 안 돼요" 버튼). 방장 확정도 히트맵에서 끌어 고른다(두 칸 차례로 누르기 · 키보드도 그대로). 표는 09:00 ~ 24:00, "이른 시간도 보기"로 00:00 부터. 칠한 칸은 화면에서 이어진 구간으로 바꿔 보내므로 API 는 그대로.
+- **왜**: 사용자 의견 — 구간을 드롭다운으로 여러 번 고르는 것보다 빠르고 직관적. 드래그는 띄엄띄엄 칠하기 쉬워 하루 구간 제한을 (합친 뒤) 3 → 6개로 늘렸다(D-80 갱신, 서버는 합친 뒤 개수로 검사).
+- **확인한 것**: 백엔드 208 · 프론트 17 통과(`slotsToRanges` · `rangesToSlots` 시험 추가). 브라우저(383px 폭): 저장된 응답이 칸에 칠해져 나옴 **통과**, 마우스로 15:00 ~ 16:30 끌기 → 처음엔 빨리 끌 때 16:00 칸을 건너뜀 **실패** → 같은 날짜는 지나간 칸을 모두 채우게 고친 뒤 **통과**, 칠한 칸에서 끌어 지우기 **통과**, 저장 뒤 서버 응답 `13:30~14:00, 15:00~17:00, 19:00~21:00` **통과**. 방장 히트맵 끌기 18:00 ~ 21:00 · 두 칸 누르기 19:00 ~ 20:30 **통과**.
+- **미확인**: 실제 휴대폰 손가락 드래그(이 브라우저 도구는 마우스로만 보냄). 칸 위에서는 스크롤 대신 칠하기가 되고, 표를 움직이려면 왼쪽 시각 칸을 끌게 했다(`touch-action`) — 휴대폰에서 직접 확인 필요.
+
+### W-5 시간 조율 구현 (`003-schedule`)
+
+- **무엇을**: [tasks.md](../specs/003-schedule/tasks.md) 전부.
+  - 서버: Flyway `V16__meeting_schedule.sql`(meeting 6칸 · participant 4칸), `schedule` 패키지 — `Availability`(검증 · 구간 합치기 · JSON), `ScheduleCalculator`(30분 칸 · 모두 가능 · 상위 3개, 순수 함수), `ScheduleRules`(후보 날짜 · 방장 시간 검증), `ScheduleRepository`, `ScheduleService`, `ScheduleController`(GET · PUT schedule, PUT availability · attendance, POST · DELETE confirmation).
+  - 기존 코드는 끼워 넣기만: `MeetingService` 권한 메서드 5개 공개, 만들 때 방식 저장, 추천 앞 "먼저 만날 시간을 정해 주세요"(409), `MeetingView.schedule` 요약. 내 모임에 `timeDate` · `timeStart`. `RateLimiter.SCHEDULE_WRITE`.
+  - 화면: `ScheduleSetup`(만들기 · 방장 변경 공용), `AvailabilityForm`, `AvailabilityHeatmap`, `SchedulePanel`, `AppointmentSummary`, `utils/schedule.js`. `MeetingView.vue` 는 import 2줄 · 요약 1줄 · 패널 1줄 · 추천 버튼 조건만 고침(W-7 과 충돌 줄이기).
+- **왜 이렇게**: 응답이 지워지는 변경 · 안 되는 사람이 있는 확정은 서버가 `applied:false` + 확인 내용을 돌려주고 `confirm:true` 로 다시 받는다(research R7) — W-7.2 처럼 API 만 쓰는 쪽도 같은 안전장치를 거치게. 확정 · 참석 컴포넌트는 `SchedulePanel` 로 합쳤다(파일 수 줄임).
+- **확인한 것**:
+  - 백엔드 `./gradlew test --rerun` 208개, 실패 0 · 건너뜀 0 (`ScheduleCalculatorTest` 10 — 무작위 응답 200벌로 칸 숫자 = 응답 직접 센 값(SC-002) 포함, `ScheduleFlowTest` 3 — 함께 정하기 전체 흐름 · 방장이 정하기 · 예전 모임).
+  - 프론트 빌드, `node --test` 16개 통과(`schedule.test.js` 4).
+  - 브라우저(개발용 로그인 방장 + 비회원 둘, 1024 × 768 · 390 × 844): 모임 만들기에서 후보 날짜 2개 → **통과**. 응답 뒤 5초 자동 갱신으로 "응답 2/2 · 모두 되는 시간 12/19(토) 19:00 ~ 21:00" → **통과**. 히트맵 두 칸으로 18:00 ~ 21:00 고르기 → 처음엔 **실패**(두 번째 클릭이 시작점을 지워 20:30 ~ 21:00 이 됨), 고친 뒤 **통과**. 확정 시 "나영님이 안 되는 시간이에요" 확인 → 맨 위 약속 요약 · 추천 버튼 열림 **통과**. 휴대폰 크기에서 저장된 응답이 채워진 입력 칸 · 표 **통과**.
+  - **미확인**: 방장이 정하기 화면(참석 버튼)은 자동 테스트로만 확인, 휴대폰으로 1분 안에 응답하는지(SC-005) 직접 시연은 아직.
+- **남은 것**: MR, 상윤 원본 `domain/meeting.py` 겹침 규칙 확인(research R5), W-8 `006-departure-time`.
+
 ## 2026-12-11
 
 ### W-7.3 AI 효율 개선 · 평가 세트 (`chore/ai-eval-efficiency`)
@@ -24,7 +47,8 @@
 - **요청**: WBS W-5 시작. `docs/meeting-scheduling-spec.md` 를 spec-kit 기능 명세로 옮김.
 - **정한 것(사용자)**: ① 시간 정하는 방식을 방장이 고른다 — "참여자와 함께 정하기"(기본) / "방장이 정하기"(바로 확정, 참여자는 괜찮아요 · 안 돼요 표시). ② 함께 정하기에서 방장은 후보 날짜만 고르고, 참여자가 날짜마다 가능 시간 구간을 넣는다(종일 · 안 됨 · 30분 단위 구간 1~3개). 방장 시간대 격자 방식(When2meet 형)보다 입력은 늘지만 "토요일 6시 이후" 같은 생각을 그대로 옮기고 W-7 자유 문장 조건과 잘 맞는다.
 - **한 것**: spec(US1~US6, FR-001~034, SC-001~007), 품질 점검표 통과, WBS W-5 🔄 · W-6 ✅(병합 `a4a9cc4`) 기록.
-- **남은 것**: plan → tasks → 구현. 상윤 원본 겹침 규칙(`domain/meeting.py`, 이 PC 에 없음) 확인, `005-nl-conditions` 와 MeetingService · MeetingView 충돌 주의.
+- **plan (12-11 오후)**: 새 `schedule` 패키지 + `MeetingService` 권한 메서드 재사용(R1). 저장은 새 테이블 없이 `meeting`(방식 · 후보 날짜 배열 · 확정 날짜/시작분/끝분) · `participant`(가능 시간 JSONB · 참석 표시)에 칸 추가(R2, V16) — 1:1 관계라 충분하고 삭제가 자동으로 따라온다. 시각은 DATE + 자정부터 분(R3, 24:00 표현). 겹침은 순수 함수 `ScheduleCalculator`(R5)로 단위 테스트. 응답이 사라지는 변경 · 안 되는 사람 있는 확정은 저장 없이 `applied:false` + 확인 내용(R7) — 기존 오류 형식에 추가 칸이 없어서. 실시간 push 없이 기존 자동 갱신(R6).
+- **남은 것**: tasks → 구현. 상윤 원본 겹침 규칙(`domain/meeting.py`, 이 PC 에 없음) 확인, W-7.1 과 같은 파일(MeetingService · MeetingView)은 끼워 넣기로만.
 
 ### W-7 1단계 "더 하고 싶은 말" Agent (`005-nl-conditions`)
 

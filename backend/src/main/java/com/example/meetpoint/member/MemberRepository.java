@@ -68,8 +68,10 @@ public class MemberRepository {
     }
 
     /** 내 모임 한 줄 (공유 토큰은 member_meeting_link, research R11). */
+    /** @param timeDate 확정된 약속 날짜 · 시작(자정부터 분), 확정 전이면 null (W-5 FR-031) */
     public record MyMeeting(String shareToken, String title, String subpurposeCode, boolean host,
-                            String confirmedStationName, Instant confirmedAt, Instant createdAt) {
+                            String confirmedStationName, Instant confirmedAt, Instant createdAt,
+                            java.time.LocalDate timeDate, Integer timeStartMin) {
     }
 
     /**
@@ -79,7 +81,7 @@ public class MemberRepository {
     public java.util.List<MyMeeting> myMeetings(long memberId) {
         return jdbc().query("""
                 SELECT l.share_token, m.title, m.subpurpose_code, m.owner_member_id = l.member_id,
-                       m.confirmed_station_name, m.confirmed_at, m.created_at
+                       m.confirmed_station_name, m.confirmed_at, m.created_at, m.time_date, m.time_start_min
                   FROM member_meeting_link l JOIN meeting m ON m.id = l.meeting_id
                  WHERE l.member_id = ?
                    AND (m.owner_member_id = l.member_id
@@ -87,7 +89,8 @@ public class MemberRepository {
                  ORDER BY m.created_at DESC, m.id DESC""",
                 (rs, i) -> new MyMeeting(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4),
                         rs.getString(5), rs.getTimestamp(6) == null ? null : rs.getTimestamp(6).toInstant(),
-                        rs.getTimestamp(7).toInstant()), memberId);
+                        rs.getTimestamp(7).toInstant(), rs.getDate(8) == null ? null : rs.getDate(8).toLocalDate(),
+                        rs.getObject(9, Integer.class)), memberId);
     }
 
     /** 탈퇴: 회원 삭제. 내 장소는 CASCADE, 모임 · 참여자의 회원 연결은 SET NULL (V13). */
