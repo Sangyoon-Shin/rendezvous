@@ -12,6 +12,12 @@
 
 ## 2026-12-15
 
+### W-8 `006-departure-time` plan
+
+- **무엇을**: plan · research(R1 ~ R9) · data-model · contracts/api · quickstart. 새 패키지 `departure`, V17 `participant.home_by_min`, `PUT /api/participants/{id}/home-by`, `GET /api/meetings/{share}/departures`, 추천 카드에 `timing` · `homeLateCount`, 내 모임 `timeEnd` + 화면 세 묶음.
+- **핵심 판단**: 확정 장소까지 이동 시간은 메모리의 확정 추천 결과(30분 보관) → 없으면 사람마다 경로 1회 조회 + 메모리 캐시 30분. DB 저장 안 함(명세서 17.4), 그래프 추정 표시 안 함(8.5). 귀가 마감 저장은 `participant.version` 을 올리지 않음(추천 stale 방지).
+- **남은 것**: tasks → 구현. D-81 · D-82 · V17 번호는 MR 직전 master 에 맞춤.
+
 ### W-8 `006-departure-time` spec
 
 - **무엇을**: [specs/006-departure-time/spec.md](../specs/006-departure-time/spec.md). 귀가 마감(선택) 입력, 늦어도 출발 = 약속 시작 − 이동 − 여유 10분, 집 도착 예상 = 약속 끝 + 이동(돌아가는 시간 = 갈 때), 마감 판정. 모임 화면(시간 · 장소 확정 뒤) · 추천 카드(시간 확정 모임) · 내 모임 일정(다가오는 / 정하는 중 / 지난).
