@@ -8,11 +8,19 @@ import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.meeting.ConditionDtos.Preview;
 import com.example.meetpoint.purpose.CustomPurposeDictionary;
 import com.example.meetpoint.purpose.Subpurpose;
+import com.example.meetpoint.meeting.ConditionDtos.DayPatch;
+import com.example.meetpoint.meeting.ConditionDtos.RangePatch;
+import com.example.meetpoint.schedule.Availability.Day;
+import com.example.meetpoint.schedule.Availability.Range;
+import com.example.meetpoint.schedule.ScheduleRepository.Mode;
+import com.example.meetpoint.schedule.ScheduleRepository.State;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** "더 하고 싶은 말" 검증 · 역 검색 (W-7, specs/005-nl-conditions plan R2 · R3). AI 없이 순수 계산만. */
+/** "더 하고 싶은 말" 검증 · 역 검색 (W-7, specs/005-nl-conditions plan R2 · R3, 005-nl-conditions-2 R3 · R4). AI 없이 순수 계산만. */
 class ConditionServiceTest {
 
     private static StationArea area(String id, String name) {
@@ -27,7 +35,8 @@ class ConditionServiceTest {
     private static final MeetingRepository.Participant ME = new MeetingRepository.Participant(1, 10, "지영", "홍대입구역 근처",
             "OPTIMAL", 45, null, null, 1, true);
 
-    private final ConditionService service = new ConditionService(null, null, null, null, null, new CustomPurposeDictionary());
+    private final ConditionService service = new ConditionService(null, null, null, null, null, new CustomPurposeDictionary(),
+            null, null, null);
 
     private Preview check(Integer travel, Integer transfers, Integer walking, String pref, List<String> exclude,
                           String purpose) {
@@ -102,5 +111,87 @@ class ConditionServiceTest {
         assertThat(service.resolvePurpose(theme.code())).isEqualTo(theme.base());
         assertThat(service.resolvePurpose("식사")).isEqualTo(Subpurpose.DINING_MEAL);
         assertThat(service.resolvePurpose("HACK")).isNull();
+    }
+
+    // ------------------------------------------------------------ 가능 시간 · 귀가 마감 (W-7.2)
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 15);   // 화
+    private static final LocalDate SAT = LocalDate.of(2026, 12, 19);
+    private static final LocalDate SUN = LocalDate.of(2026, 12, 20);
+    private static final LocalDate PAST = LocalDate.of(2026, 12, 14);
+    private static final State POLL = new State(Mode.POLL, List.of(PAST, SAT, SUN), null, null, null, null);
+
+    private static ConditionService.TimeState time(State s, Map<LocalDate, Day> mine, Integer homeBy) {
+        return new ConditionService.TimeState(TODAY, s, mine, homeBy);
+    }
+
+    private static DayPatch ranges(LocalDate d, String... hhmm) {
+        List<RangePatch> rs = new java.util.ArrayList<>();
+        for (int i = 0; i < hhmm.length; i += 2) {
+            rs.add(new RangePatch(hhmm[i], hhmm[i + 1]));
+        }
+        return new DayPatch(d.toString(), "RANGES", rs);
+    }
+
+    @Test
+    void availabilityOnCandidateDatesBecomesChangesRoundedInward() {
+        var c = service.checkTime(time(POLL, Map.of(SUN, Day.allDay()), null),
+                List.of(ranges(SAT, "18:15", "21:45"), new DayPatch(SUN.toString(), "NONE", null)), null, null);
+        assertThat(c.notApplied()).isEmpty();
+        assertThat(c.days()).containsEntry(SAT, Day.ranges(new Range(1110, 1290))).containsEntry(SUN, Day.none());
+        assertThat(c.changes()).extracting(ConditionDtos.Change::label).containsExactly("가능 시간 12/19(토)", "가능 시간 12/20(일)");
+        assertThat(c.changes().get(0).before()).isEqualTo("응답 없음");
+        assertThat(c.changes().get(0).after()).isEqualTo("18:30~21:30");
+        assertThat(c.changes().get(1).before()).isEqualTo("종일 가능");
+    }
+
+    @Test
+    void nonCandidatePastSameAndBadRangesAreNotApplied() {
+        var c = service.checkTime(time(POLL, Map.of(SAT, Day.allDay()), null), List.of(
+                new DayPatch("2026-12-22", "ALL_DAY", null), new DayPatch(PAST.toString(), "ALL_DAY", null),
+                new DayPatch(SAT.toString(), "ALL_DAY", null), ranges(SUN, "21:00", "20:00"),
+                new DayPatch("내일", "ALL_DAY", null)), null, null);
+        assertThat(c.days()).isEmpty();
+        assertThat(c.changes()).isEmpty();
+        assertThat(c.notApplied()).hasSize(4).anyMatch(n -> n.contains("12/22(화)")).anyMatch(n -> n.contains("넣을 수 없는 시간"));
+    }
+
+    @Test
+    void touchingRangesMergeAndTooManyAreRejected() {
+        var merged = service.checkTime(time(POLL, Map.of(), null), List.of(ranges(SAT, "12:00", "14:00", "14:00", "16:00")), null, null);
+        assertThat(merged.days().get(SAT)).isEqualTo(Day.ranges(new Range(720, 960)));
+        var many = service.checkTime(time(POLL, Map.of(), null), List.of(ranges(SAT, "01:00", "02:00", "03:00", "04:00",
+                "05:00", "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00")), null, null);
+        assertThat(many.days()).isEmpty();
+        assertThat(many.notApplied()).singleElement().asString().contains("6개");
+    }
+
+    @Test
+    void availabilityIsRefusedWhenMeetingDoesNotTakeIt() {
+        var host = new State(Mode.HOST, List.of(), SAT, 1080, 1260, Instant.EPOCH);
+        var confirmed = new State(Mode.POLL, List.of(SAT), SAT, 1080, 1260, Instant.EPOCH);
+        var allPast = new State(Mode.POLL, List.of(PAST), null, null, null, null);
+        for (State s : List.of(host, confirmed, allPast, State.NONE)) {
+            var c = service.checkTime(time(s, Map.of(), null), List.of(new DayPatch(SAT.toString(), "ALL_DAY", null)), null, null);
+            assertThat(c.days()).isEmpty();
+            assertThat(c.notApplied()).hasSize(1);
+        }
+    }
+
+    @Test
+    void homeByIsFlooredToHalfHourAndCanBeCleared() {
+        var set = service.checkTime(time(State.NONE, Map.of(), null), null, "22:45", null);
+        assertThat(set.homeBy()).isEqualTo(1350);
+        assertThat(set.changes()).singleElement().satisfies(ch -> {
+            assertThat(ch.before()).isEqualTo("없음");
+            assertThat(ch.after()).isEqualTo("22:30");
+        });
+        assertThat(service.checkTime(time(State.NONE, Map.of(), 1320), null, "22:00", null).changes()).isEmpty();
+        assertThat(service.checkTime(time(State.NONE, Map.of(), null), null, "24:00", null).notApplied()).hasSize(1);
+        assertThat(service.checkTime(time(State.NONE, Map.of(), null), null, "밤 10시", null).notApplied()).hasSize(1);
+        assertThat(service.checkTime(time(State.NONE, Map.of(), null), null, null, true).changes()).isEmpty();
+        var cleared = service.checkTime(time(State.NONE, Map.of(), 1320), null, null, true);
+        assertThat(cleared.clearHomeBy()).isTrue();
+        assertThat(cleared.changes().getFirst().after()).isEqualTo("없음");
     }
 }
