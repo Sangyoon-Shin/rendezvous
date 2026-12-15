@@ -42,6 +42,10 @@
 - [x] T019 브라우저 확인(quickstart 2 ~ 5)
 - [x] T020 기록 — D-81 · D-82, WBS · PROGRESS · WORKLOG
 
+## 추가 (12-15, 사용자 요청)
+
+- [x] T021 장소 확정 뒤 참여자가 바뀌면 알림 — 서버가 확정한 추천의 입력 스냅샷(참여자 id · version)과 지금 참여자를 비교해 `decision.confirmed.changedSince {joined, changed, left}` 를 준다(이름만). 모임 화면 "만날 곳" 아래 경고, 방장에게는 "다시 추천받기" 버튼. 확정 장소는 자동으로 풀지 않는다. `MeetingDbTest` 1개 추가
+
 ## 구현 메모 (12-15)
 
 - T007 귀가 마감 입력은 참여자 목록이 아니라 `DeparturePanel` 안에 두었다(입력과 결과를 한곳에). 모임 응답(`ParticipantView`)에 칸을 더하지 않고 departures 응답의 `homeBys` 로 채운다(contracts 4 변경).

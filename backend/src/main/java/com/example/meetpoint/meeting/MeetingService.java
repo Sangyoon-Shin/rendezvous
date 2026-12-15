@@ -690,6 +690,32 @@ public class MeetingService {
         }
     }
 
+    /** 확정한 추천의 입력 스냅샷과 지금 참여자를 비교한다 (version = 출발지 · 조건 · 이름이 바뀌면 오름). */
+    private MeetingDtos.ChangedSince changedSince(long meetingId, String recommendationId) {
+        if (recommendationId == null) {
+            return null;
+        }
+        Optional<Map<Long, Integer>> then = repo.snapshotParticipantVersions(recommendationId);
+        if (then.isEmpty()) {
+            return null;
+        }
+        List<String> joined = new ArrayList<>();
+        List<String> changed = new ArrayList<>();
+        Set<Long> nowIds = new HashSet<>();
+        for (Participant p : repo.participants(meetingId)) {
+            nowIds.add(p.id());
+            Integer v = then.get().get(p.id());
+            if (v == null) {
+                joined.add(p.nickname());
+            } else if (v != p.version()) {
+                changed.add(p.nickname());
+            }
+        }
+        int left = (int) then.get().keySet().stream().filter(id -> !nowIds.contains(id)).count();
+        return joined.isEmpty() && changed.isEmpty() && left == 0 ? null
+                : new MeetingDtos.ChangedSince(List.copyOf(joined), List.copyOf(changed), left);
+    }
+
     private Decision decision(long meetingId, String latest, Long me) {
         List<MeetingRepository.Vote> votes = latest == null ? List.of() : repo.votes(latest);
         Map<String, List<String>> byPlace = new LinkedHashMap<>();
@@ -705,7 +731,8 @@ public class MeetingService {
                 .map(MeetingRepository.Vote::stationGroupId).findFirst().orElse(null);
         ConfirmedView confirmed = repo.confirmation(meetingId).map(c -> new ConfirmedView(c.stationGroupId(),
                 c.stationName(), c.confirmedAt(), Objects.equals(c.recommendationId(), latest),
-                WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName()))).orElse(null);
+                WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName()),
+                changedSince(meetingId, c.recommendationId()))).orElse(null);
         return new Decision(latest, tallies, myVote, confirmed);
     }
 

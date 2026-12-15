@@ -174,10 +174,23 @@ public final class MeetingDtos {
     /**
      * @param stationName               확정 시점의 역 이름
      * @param fromLatestRecommendation  가장 최근 추천의 후보인지 (다시 추천받은 뒤면 false — 화면에서 "이전 추천에서 확정" 표시)
+     * @param changedSince              확정한 추천 뒤 참여자가 바뀐 것 (없으면 null)
      */
     public record ConfirmedView(String stationGroupId, String stationName, Instant confirmedAt,
                                 boolean fromLatestRecommendation,
-                                com.example.meetpoint.recommendation.dto.RecommendationResult.ArrivalPoint arrivalPoint) {
+                                com.example.meetpoint.recommendation.dto.RecommendationResult.ArrivalPoint arrivalPoint,
+                                ChangedSince changedSince) {
+    }
+
+    /**
+     * 장소를 확정한 추천을 돌린 뒤 참여자가 바뀐 것. 화면이 "다시 추천받아 보세요"를 띄운다.
+     * 이름만 준다 (출발지 · 조건 내용은 주지 않는다). 귀가 마감은 추천 입력이 아니라 세지 않는다.
+     *
+     * @param joined  그 뒤 들어온 사람 이름
+     * @param changed 출발지 · 조건 · 이름을 바꾼 사람 (지금 이름)
+     * @param left    그 뒤 나간 사람 수
+     */
+    public record ChangedSince(List<String> joined, List<String> changed, int left) {
     }
 
     /** 모임 생성 응답: 토큰은 이때 한 번만 준다 (DB 에는 해시만). */

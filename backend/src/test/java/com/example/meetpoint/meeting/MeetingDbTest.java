@@ -258,6 +258,35 @@ class MeetingDbTest {
         return id;
     }
 
+    @Test
+    void confirmedPlaceShowsParticipantChangesSinceTheConfirmedRecommendation() {
+        MeetingService s = service();
+        var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, null), "10.0.1.1");
+        created.add(m.shareToken());
+        var a = s.join(m.shareToken(), new JoinRequest("민수", null, station("홍대입구"), null, null, null, null), "a");
+        var b = s.join(m.shareToken(), new JoinRequest("지은", null, station("강남"), null, null, null, null), "b");
+        String gangnam = station("강남");
+        String rec = insertRecommendation(m.shareToken(), Instant.now(), List.of(gangnam), station("신촌"));
+        // 실제 추천처럼 입력 스냅샷에 참여자 id · version 을 남긴다
+        jdbc.update("""
+                UPDATE recommendation SET input_snapshot = jsonb_build_object('participants', (
+                    SELECT jsonb_agg(jsonb_build_object('participantId', p.id, 'version', p.version))
+                    FROM participant p JOIN meeting mt ON mt.id = p.meeting_id WHERE mt.share_token_hash = ?))
+                WHERE id = ?""", Tokens.hash(m.shareToken()), rec);
+
+        var confirmed = s.confirm(m.shareToken(), bearer(m.hostToken()), new MeetingDtos.PickRequest(rec, gangnam));
+        assertThat(confirmed.decision().confirmed().changedSince()).isNull();
+
+        // 한 명 들어오고, 한 명은 출발지를 바꾸고(version 오름), 한 명은 나간다
+        s.join(m.shareToken(), new JoinRequest("다영", null, station("신촌"), null, null, null, null), "c");
+        jdbc.update("UPDATE participant SET version = version + 1 WHERE id = ?", a.participant().id());
+        jdbc.update("DELETE FROM participant WHERE id = ?", b.participant().id());   // 나감
+        var changed = s.get(m.shareToken(), bearer(a.participantToken())).decision().confirmed().changedSince();
+        assertThat(changed.joined()).containsExactly("다영");
+        assertThat(changed.changed()).containsExactly("민수");
+        assertThat(changed.left()).isEqualTo(1);
+    }
+
     private static ErrorCode code(Throwable e) {
         return ((BusinessException) e).errorCode();
     }

@@ -452,6 +452,22 @@ public class MeetingRepository {
                         rs.getTimestamp(4).toInstant()), meetingId).stream().findFirst();
     }
 
+    /**
+     * 추천 기록 입력 스냅샷의 참여자 id → version (확정 뒤 참여자 변경 판정용).
+     * 스냅샷에 참여자 칸이 없는 옛 기록이면 빈 Optional.
+     */
+    public Optional<Map<Long, Integer>> snapshotParticipantVersions(String recommendationId) {
+        Map<Long, Integer> out = new HashMap<>();
+        jdbc().query("""
+                SELECT (p->>'participantId')::bigint, COALESCE((p->>'version')::int, -1)
+                FROM recommendation r, jsonb_array_elements(r.input_snapshot->'participants') p
+                WHERE r.id = ? AND jsonb_typeof(r.input_snapshot->'participants') = 'array'
+                  AND p->>'participantId' IS NOT NULL""",
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> out.put(rs.getLong(1), rs.getInt(2)),
+                recommendationId);
+        return out.isEmpty() ? Optional.empty() : Optional.of(out);
+    }
+
     /** 추천 작업 상태 (투표는 끝난 결과에만). */
     public Optional<String> recommendationStatus(String recommendationId) {
         return jdbc().queryForList("SELECT status FROM recommendation WHERE id = ?", String.class, recommendationId)
