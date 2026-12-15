@@ -55,7 +55,7 @@
 - **R9** `SCHEDULE_WRITE` 120/시간 [가설]
 - **R10** `MeetingView.schedule` 요약 · `MyMeetingView.timeDate/timeStart`
 - **R11** `components/schedule/*` + `utils/schedule.js`
-- **R12** 결정 기록 D-78(방식 · 날짜별 구간) · D-79([가설] 값)
+- **R12** 결정 기록 D-79(방식 · 날짜별 구간) · D-80([가설] 값)
 
 ## Project Structure
 
@@ -121,7 +121,7 @@ frontend/tests/schedule.test.js
 2. **US1 + US2 + US3 (MVP)**: 만들기 때 방식 · 후보, 일정 보기, 가능 시간 저장, 히트맵 화면
 3. **US4**: 확정 · 취소, 추천 막기, 확인 필요 흐름
 4. **US5 · US6**: 참석 표시, 약속 요약, 내 모임
-5. **마무리**: 결정 기록 D-78 · D-79, ARCHITECTURE · README 한 줄, 전체 테스트, 휴대폰 화면 확인, PROGRESS · WORKLOG · WBS
+5. **마무리**: 결정 기록 D-79 · D-80, ARCHITECTURE · README 한 줄, 전체 테스트, 휴대폰 화면 확인, PROGRESS · WORKLOG · WBS
 
 ## 열린 점
 

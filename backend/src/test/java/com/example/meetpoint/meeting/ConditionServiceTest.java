@@ -6,6 +6,8 @@ import com.example.meetpoint.ai.ConditionTools;
 import com.example.meetpoint.area.StationArea;
 import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.meeting.ConditionDtos.Preview;
+import com.example.meetpoint.purpose.CustomPurposeDictionary;
+import com.example.meetpoint.purpose.Subpurpose;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -25,7 +27,7 @@ class ConditionServiceTest {
     private static final MeetingRepository.Participant ME = new MeetingRepository.Participant(1, 10, "지영", "홍대입구역 근처",
             "OPTIMAL", 45, null, null, 1, true);
 
-    private final ConditionService service = new ConditionService(null, null, null, null, null);
+    private final ConditionService service = new ConditionService(null, null, null, null, null, new CustomPurposeDictionary());
 
     private Preview check(Integer travel, Integer transfers, Integer walking, String pref, List<String> exclude,
                           String purpose) {
@@ -82,11 +84,23 @@ class ConditionServiceTest {
         assertThat(ConditionTools.search(DATA, "강남역")).extracting(ConditionTools.StationMatch::id).containsExactly("G1");
         assertThat(ConditionTools.search(DATA, "잠실새")).extracting(ConditionTools.StationMatch::id).containsExactly("G4");
         assertThat(ConditionTools.search(DATA, "판타지")).isEmpty();
+        assertThat(ConditionTools.search(DATA, "강남 쪽")).extracting(ConditionTools.StationMatch::id).containsExactly("G1");
+        assertThat(ConditionTools.search(DATA, "홍대입구역 근처")).extracting(ConditionTools.StationMatch::id).containsExactly("G5");
     }
 
     @Test
     void textIsCleanedAndCut() {
         assertThat(ConditionService.clean(" a\u0000b\n ")).isEqualTo("a b");
         assertThat(ConditionService.clean("가".repeat(300))).hasSize(ConditionService.MAX_TEXT);
+    }
+
+    @Test
+    void purposeHintAcceptsThemeCodesAndLabels() {
+        var dict = new CustomPurposeDictionary();
+        var theme = dict.themes().getFirst();
+        assertThat(service.resolvePurpose("DINING_MEAL")).isEqualTo(Subpurpose.DINING_MEAL);
+        assertThat(service.resolvePurpose(theme.code())).isEqualTo(theme.base());
+        assertThat(service.resolvePurpose("식사")).isEqualTo(Subpurpose.DINING_MEAL);
+        assertThat(service.resolvePurpose("HACK")).isNull();
     }
 }

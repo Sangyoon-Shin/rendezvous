@@ -42,3 +42,6 @@ data/private/
 # 모두 공공데이터·OpenStreetMap 에서 만든 값이고 카카오·TMAP 응답은 들어 있지 않다 (명세서 17.4).
 data/build/*
 !data/build/*.json
+
+# ---- 개인 트러블슈팅 · AI 개선 기록 (로컬 전용, 상윤 개인 포트폴리오용) ----
+troubleshooting/

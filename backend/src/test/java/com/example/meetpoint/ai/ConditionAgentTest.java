@@ -28,7 +28,7 @@ class ConditionAgentTest {
 
     private ConditionAgent agent(FakeModel model, String key, boolean enabled, int timeoutMs, int cap) {
         String prompt = SpringAiPurposeLlm.read(new ClassPathResource("prompts/conditions.st"));
-        return new ConditionAgent(new ConditionsProperties(enabled, "gpt-6-luna", "none", timeoutMs, cap), key,
+        return new ConditionAgent(new ConditionsProperties(enabled, "gpt-6-luna", "none", 0.0, timeoutMs, cap), key,
                 ChatClient.builder(model).build(), catalog, prompt, CLOCK);
     }
 
@@ -50,8 +50,10 @@ class ConditionAgentTest {
         assertThat(p.purposeHint()).isEqualTo("DINING_MEAL");
         assertThat(p.notApplied()).containsExactly("날씨 이야기");
         assertThat(model.last.getOptions().getModel()).isEqualTo("gpt-6-luna");
+        assertThat(model.last.getOptions().getTemperature()).isEqualTo(0.0);
+        // 지금 조건은 Tool 이 아니라 프롬프트로 (D-78), 사용자 글은 구분자 안에
         assertThat(model.last.getContents()).contains("<<<한 시간 반, 환승 한 번, 강남 빼고 고기>>>")
-                .contains("getMyConditions").contains("searchStation");
+                .contains("[지금 조건] 최대 이동 45분 · 최대 환승 상관없음").contains("searchStations");
     }
 
     @Test
@@ -84,10 +86,26 @@ class ConditionAgentTest {
     }
 
     @Test
-    void toolsExposeOnlyThisParticipantAndNoCoordinates() {
-        var mine = tools().getMyConditions();
-        assertThat(mine.maxTravelMinutes()).isEqualTo(45);
-        assertThat(mine.preferenceOptions()).hasSize(4);
-        assertThat(tools().searchStation("강남역")).containsExactly(new ConditionTools.StationMatch("G1", "강남", List.of("2호선")));
+    void stationSearchTakesManyNamesAndCountsRepeatsWithoutCoordinates() {
+        ConditionTools t = tools();
+        AiRunLog.begin();
+        var first = t.searchStations(List.of("강남역", "판타지"));
+        var again = t.searchStations(List.of("강남"));
+        AiRunLog.Run run = AiRunLog.end();
+        assertThat(first.get("강남역")).containsExactly(new ConditionTools.StationMatch("G1", "강남", List.of("2호선")));
+        assertThat(first.get("판타지")).isEmpty();
+        assertThat(again.get("강남")).isEqualTo(first.get("강남역"));
+        assertThat(run.duplicates()).isEqualTo(1);
+        assertThat(run.tools()).containsExactly("searchStations", "searchStations", "searchStations");
+    }
+
+    @Test
+    void runCountsModelCallsAsToolRoundsPlusOne() {
+        AiRunLog.begin();
+        AiRunLog.round();
+        AiRunLog.round();
+        assertThat(AiRunLog.end().modelCalls()).isEqualTo(3);
+        AiRunLog.begin();
+        assertThat(AiRunLog.end().modelCalls()).isEqualTo(1);
     }
 }

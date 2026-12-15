@@ -109,8 +109,8 @@ sequenceDiagram
 참여자 글(200자 이내) ─▶ POST /api/participants/{id}/conditions/preview   (본인만, 시간당 30회)
                            │
                            ▼  ConditionAgent (ChatClient, gpt-6-luna)
-                     getMyConditions ── 지금 조건 · 허용 범위 · 선호 값
-                     searchStation   ── "강남 빼줘" → 역 id (이름 일치 우선, 최대 3개, 좌표 없음)
+                     [지금 조건] ────── 지금 조건 · 허용 범위 · 선호 값 (Tool 아님, 프롬프트에 넣음 — D-78)
+                     searchStations  ── "잠실이랑 홍대 빼줘" → 역 id 들을 한 번에 (이름 일치 우선, 좌표 없음)
                      listPurposes    ── "고기 먹고 싶다" → 목적 코드 (W-6 Tool 재사용)
                            │  구조화 출력 ConditionPatch
                            ▼
@@ -133,7 +133,8 @@ POST …/conditions/apply ─▶ 다시 검증 ─▶ 내 조건: 기존 참여�
 | 파일 | 역할 |
 | --- | --- |
 | `ai/ConditionAgent.java` | ChatClient 호출, 모델 · reasoning 옵션(요청마다), 시간 제한 · 하루 상한, `ai run kind=conditions` 기록 |
-| `ai/ConditionTools.java` | `@Tool getMyConditions` · `@Tool searchStation`. **요청마다 그 참여자에 묶어 생성** → 다른 사람 조건을 볼 수 없음 |
+| `ai/ConditionTools.java` | 지금 조건 문맥(`context()`) + `@Tool searchStations`(여러 이름 한 번에). **요청마다 그 참여자에 묶어 생성** → 다른 사람 조건을 볼 수 없음 |
+| `ai/AiRunLog.java` · `ai/ToolRoundCounter.java` | 실행 기록: Tool · 모델 호출 수(Tool 왕복 + 1) · 중복 Tool 호출 · 시간 (원문 없음). 평가 세트의 측정값 |
 | `ai/PurposeCatalogTool.java` | `@Tool listPurposes` (W-6 과 공유) |
 | `prompts/conditions.st` | 지시문 (구분자 `<<< >>>`, 안의 지시는 따르지 않음) |
 | `meeting/ConditionService.java` | 검증 · 변경 목록 · 저장 (AI 답을 그대로 믿지 않음, 헌법 V) |
@@ -144,6 +145,8 @@ POST …/conditions/apply ─▶ 다시 검증 ─▶ 내 조건: 기존 참여�
 같은 이유로 전역 `temperature: 0.0` 을 빼고 W-6 목적 해석 요청에만 옵션으로 준다 (추론형 모델은 temperature 를 받지 않음).
 
 ### 2-3. 실행 예시 (2026-12-11, 실제 GMS `gpt-6-luna`, 지금 조건: 최대 45분 · 환승/도보 상관없음 · 최적)
+
+> 아래 표는 **처음 구조**(지금 조건도 Tool 로 확인)의 기록이다. 지금 구조의 수치는 2-6.
 
 | 입력 | 내 조건 변경 | 방장 제안 | 반영 못한 말 | Tool 호출 | 시간 |
 | --- | --- | --- | --- | --- | --- |
@@ -161,7 +164,7 @@ POST …/conditions/apply ─▶ 다시 검증 ─▶ 내 조건: 기존 참여�
 
 - 예문 10개 모두 기대대로 (SC-002), 명령 끼워 넣기는 범위 검증으로 막힘. 서버 로그에서 입력 원문 검색 0건.
 - **개선 기록**: 첫 실행에서 "잠실"을 찾으면 잠실나루 · 잠실새내까지 3개가 모두 제외 제안으로 갔다. `searchStation` 을 "이름이 정확히 같은 역이 있으면 그 역만"으로 고친 뒤 잠실(송파구청) 하나만 간다.
-- 캡처할 것: `prompts/conditions.st`, `ai run kind=conditions tools=[getMyConditions, searchStation, …]` 로그 줄, 참여자 미리보기 화면, 방장 "참여자 제안" 목록.
+- 캡처할 것: `prompts/conditions.st`, `ai run kind=conditions tools=[searchStations, listPurposes] calls=2 dup=0 …` 로그 줄, 참여자 미리보기 화면, 방장 "참여자 제안" 목록, 2-6 비교표.
 
 ### 2-4. 테스트
 
@@ -172,3 +175,24 @@ POST …/conditions/apply ─▶ 다시 검증 ─▶ 내 조건: 기존 참여�
 ### 2-5. 2단계 (W-5 · W-8 뒤)
 
 가능 시간 · 귀가 마감("10시 전엔 집에 가야 해")은 일정(W-5) · 출발 시각(W-8) 기능이 들어온 뒤 같은 Agent 에 Tool(getMeetingSchedule 등)을 더해 붙인다.
+
+### 2-6. 효율 개선과 평가 세트 (D-78)
+
+프롬프트 · Tool 을 감으로 고치지 않도록 **평가 세트**(`tools/ai-eval/`, W-7 32사례 · W-6 14사례, 사례마다 2회)를 만들고 개선 전후를 같은 조건에서 비교했다.
+
+| 항목 | 개선 전 | 개선 후 |
+| --- | --- | --- |
+| W-7 정답률 (64회) | 96.9% | **98.4%** |
+| 문장당 모델 호출 (= GMS 크레딧) | 2.33 | **1.31** (-44%) |
+| 응답 p50 / p90 | 2.73 / 4.02초 | **1.73 / 3.17초** |
+| 중복 Tool 호출 | 1 | **0** |
+| W-6 목적 해석 (회귀 확인) | 100% · 2.16초 | 100% · 2.11초 |
+
+바꾼 것:
+1. **매번 필요한 정보는 Tool 대신 문맥으로** — 지금 조건(`getMyConditions` 제거). 이동 조건만 말한 문장은 모델 호출 2 → 1회.
+2. **역 검색을 여러 이름 한 번에** (`searchStations`), 같은 값 재호출은 저장한 결과를 돌려주고 중복으로 기록.
+3. 첫 수정에서 정답률이 87.5% 로 떨어짐(Tool 왕복이 사라지며 모델이 칸을 빠뜨림) → **temperature 0 + "답하기 전에 점검" 지시**로 보완.
+4. 매번 틀리던 2건: 모델이 "강남 **쪽**"으로 검색 → 검색에서 "쪽 · 근처" 등을 뗌 / 목적 코드 대신 **테마 코드**를 줌 → 서버가 그 테마의 기본 목적으로 받아 줌(그 밖은 여전히 버림).
+5. 시간 초과 때도 그때까지의 Tool · 모델 호출 수를 기록 (원인이 모델인지 Tool 인지 구분).
+
+돌리는 법은 `tools/ai-eval/README.md`. 실제 GMS 를 불러 크레딧이 들므로 자동 테스트에는 넣지 않는다.
