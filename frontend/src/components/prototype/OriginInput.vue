@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { searchLocations } from '@/api/prototypeApi'
 import { fetchPlaces } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
@@ -35,9 +35,20 @@ watch(() => props.showSaved && auth.loggedIn, async (on) => {
   }
 }, { immediate: true })
 
-function chooseSaved(p) {
-  choose({ kind: 'SAVED', label: p.displayName, detail: p.label, lat: p.lat, lng: p.lng })
+// 내 장소는 입력칸 안에서 고른다 (W-9.6, 상윤 12-17: 칸 위 버튼은 헷갈림). 비어 있을 때 칸을 누르거나 집 버튼을 누르면 목록이 뜬다
+const savedItems = computed(() => saved.value.map((p) => ({ kind: 'SAVED', label: p.displayName, detail: p.label, lat: p.lat, lng: p.lng })))
+const showingSaved = computed(() => !query.value.trim() || (props.modelValue?.kind === 'SAVED' && query.value === props.modelValue.label))
+const list = computed(() => (showingSaved.value ? savedItems.value : results.value))
+const SAVED_ICON = { 집: '🏠', 회사: '🏢', 학교: '🏫' }
+function openSaved() {
+  active.value = 0
+  open.value = !open.value || !showingSaved.value
+  if (props.modelValue?.kind !== 'SAVED') {
+    query.value = ''
+  }
+  inputEl.value?.focus()
 }
+const inputEl = ref(null)
 const query = ref(props.modelValue?.label ?? '')
 const results = ref([])
 const open = ref(false)
@@ -104,15 +115,15 @@ function choose(r) {
 }
 
 function onKey(e) {
-  if (!open.value || !results.value.length) return
+  if (!open.value || !list.value.length) return
   if (e.key === 'ArrowDown') {
-    active.value = (active.value + 1) % results.value.length
+    active.value = (active.value + 1) % list.value.length
     e.preventDefault()
   } else if (e.key === 'ArrowUp') {
-    active.value = (active.value - 1 + results.value.length) % results.value.length
+    active.value = (active.value - 1 + list.value.length) % list.value.length
     e.preventDefault()
   } else if (e.key === 'Enter') {
-    choose(results.value[active.value])
+    choose(list.value[active.value])
     e.preventDefault()
   } else if (e.key === 'Escape') {
     open.value = false
@@ -128,20 +139,15 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <div class="origin">
-    <div v-if="saved.length" class="origin__saved" role="group" aria-label="내 장소에서 고르기">
-      <button v-for="p in saved" :key="p.id" type="button" class="origin__chip"
-        :aria-pressed="modelValue?.kind === 'SAVED' && modelValue?.lat === p.lat && modelValue?.lng === p.lng"
-        @click="chooseSaved(p)">
-        {{ p.label }}
-      </button>
-    </div>
     <input
       :id="inputId"
+      ref="inputEl"
+      :class="{ 'has-saved': saved.length }"
       type="text"
       autocomplete="off"
-      placeholder="역, 장소, 주소 (예: 홍대입구, 부평, 판교역)"
+      :placeholder="saved.length ? '역 · 장소 · 주소, 또는 내 장소 고르기' : '역, 장소, 주소 (예: 홍대입구, 부평, 판교역)'"
       role="combobox"
-      :aria-expanded="open && results.length > 0"
+      :aria-expanded="open && list.length > 0"
       :aria-controls="inputId + '-list'"
       :value="query"
       :data-chosen="modelValue ? 'yes' : 'no'"
@@ -150,19 +156,26 @@ onBeforeUnmount(() => clearTimeout(timer))
       @focus="open = true"
       @blur="onBlur"
     />
-    <ul v-if="open && results.length" :id="inputId + '-list'" class="origin__list" role="listbox">
+    <button v-if="saved.length" type="button" class="origin__home" :aria-label="'내 장소에서 고르기 (' + saved.length + '곳)'"
+      :aria-pressed="modelValue?.kind === 'SAVED'" @mousedown.prevent @click="openSaved">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+    </button>
+    <ul v-if="open && list.length" :id="inputId + '-list'" class="origin__list" role="listbox">
+      <li v-if="showingSaved" class="origin__head" role="presentation">내 장소</li>
       <li
-        v-for="(r, i) in results"
+        v-for="(r, i) in list"
         :key="r.kind + r.label + r.detail"
         role="option"
         :aria-selected="i === active"
         :class="{ active: i === active }"
         @mousedown.prevent="choose(r)"
       >
-        <BaseBadge class="kind" :tone="r.kind === 'STATION' ? 'accent' : 'neutral'">{{ KIND_LABEL[r.kind] }}</BaseBadge>
+        <span v-if="r.kind === 'SAVED'" class="saved-icon" aria-hidden="true">{{ SAVED_ICON[r.detail] ?? '📍' }}</span>
+        <BaseBadge v-else class="kind" :tone="r.kind === 'STATION' ? 'accent' : 'neutral'">{{ KIND_LABEL[r.kind] }}</BaseBadge>
         <span class="text">
-          <span class="label">{{ r.label }}</span>
-          <span v-if="r.detail" class="detail">{{ r.detail }}</span>
+          <span v-if="r.kind === 'SAVED'" class="label"><strong>{{ r.detail }}</strong></span>
+          <span class="label" :class="{ detail: r.kind === 'SAVED' }">{{ r.label }}</span>
+          <span v-if="r.detail && r.kind !== 'SAVED'" class="detail">{{ r.detail }}</span>
         </span>
       </li>
     </ul>
@@ -177,29 +190,27 @@ onBeforeUnmount(() => clearTimeout(timer))
 .origin {
   position: relative;
 }
-.origin__saved {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
+.origin__home {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-muted);
+  box-shadow: none;
 }
-.origin__chip {
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--font-sm);
-  cursor: pointer;
-}
-.origin__chip[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-bg);
-  color: var(--color-accent-text);
-  font-weight: 700;
-}
+.origin__home:hover, .origin__home[aria-pressed='true'] { color: var(--color-brand-text); background: var(--color-surface); }
+input.has-saved { padding-right: 46px; }
+.origin__head { font-size: 12px; font-weight: 700; color: var(--color-text-muted); padding: 6px 10px 2px; cursor: default; }
+.origin__head:hover { background: none !important; }
+.saved-icon { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--color-fill); font-size: 15px; }
 input {
   width: 100%;
 }
