@@ -35,6 +35,7 @@ async function signOut() {
           <RouterLink to="/prototype">추천 받기</RouterLink>
           <template v-if="auth.checked">
             <RouterLink v-if="auth.loggedIn" to="/me/meetings">내 모임</RouterLink>
+            <RouterLink v-if="auth.loggedIn" to="/me/friends">친구</RouterLink>
             <RouterLink v-if="auth.loggedIn" to="/me/places">내 장소</RouterLink>
             <span v-if="auth.loggedIn" class="nav__me">
               <RouterLink to="/me" class="nav__nick"><strong>{{ auth.me.nickname }}</strong>님</RouterLink>
