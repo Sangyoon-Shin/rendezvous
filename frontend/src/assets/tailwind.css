@@ -1,0 +1,3 @@
+/* Tailwind (W-9.6): 기본 리셋 없이 컴포넌트 · 유틸리티만. 토큰은 main.css */
+@tailwind components;
+@tailwind utilities;
