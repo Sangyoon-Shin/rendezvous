@@ -25,7 +25,6 @@ const newGroup = ref('')
 const group = ref('ALL')
 const editing = ref(null) // 그룹을 고치는 친구 코드
 const picked = ref([])
-const SUGGESTED = ['동네친구', '대학친구', '직장', 'SSAFY']
 
 async function load() {
   data.value = await fetchFriends()
@@ -53,7 +52,6 @@ const friends = computed(() => {
 })
 const rankOf = (f) => (data.value?.friends ?? []).indexOf(f) + 1
 const groupName = (id) => data.value?.groups.find((g) => g.id === id)?.name ?? ''
-const missingSuggestions = computed(() => SUGGESTED.filter((s) => !(data.value?.groups ?? []).some((g) => g.name === s)))
 
 async function send() {
   let msg = ''
@@ -168,13 +166,9 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
           </span>
         </li>
       </ul>
-      <div v-if="missingSuggestions.length" class="chips">
-        <span class="muted small">빠르게 만들기</span>
-        <BaseButton v-for="s in missingSuggestions" :key="s" variant="ghost" :disabled="busy" @click="makeGroup(s)">+ {{ s }}</BaseButton>
-      </div>
       <form class="add" @submit.prevent="makeGroup(newGroup.trim())">
         <label class="sr-only" for="group-name">새 그룹 이름</label>
-        <input id="group-name" v-model="newGroup" type="text" maxlength="12" placeholder="새 그룹 이름 (12자까지)" />
+        <input id="group-name" v-model="newGroup" type="text" maxlength="12" placeholder="예: 동네친구, 대학친구, 직장, SSAFY (12자까지)" />
         <BaseButton type="submit" :disabled="busy || !newGroup.trim()">만들기</BaseButton>
       </form>
     </BasePanel>
