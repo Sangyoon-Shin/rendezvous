@@ -57,6 +57,12 @@ const routes = [
         meta: { title: '내 모임' },
       },
       {
+        path: 'dev/login',
+        name: 'dev-login',
+        component: () => import('@/views/DevLoginView.vue'),
+        meta: { title: '개발용 로그인' },
+      },
+      {
         path: 'me/friends',
         name: 'my-friends',
         component: () => import('@/views/FriendsView.vue'),
