@@ -25,75 +25,81 @@ defineProps({
 </template>
 
 <style scoped>
+/* W-9.6: 주 버튼은 잉크 + 위쪽 빛 + 누르면 눌림 + 지나갈 때 빛줄기, 보조는 흰 바탕 · 얇은 테두리, ghost 는 알약(선택되면 잉크) */
 .btn {
   font: inherit;
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  min-height: var(--control-height);
-  padding: 6px 14px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color .15s, border-color .15s;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  transition: transform .12s, background-color .15s, border-color .15s, box-shadow .15s;
 }
-.btn:hover:not(:disabled) {
-  border-color: var(--color-border-strong);
-  background: var(--color-hover-bg);
-  text-align: center;
-}
-.btn:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.btn:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-.btn--block {
-  width: 100%;
-}
+.btn:hover:not(:disabled) { border-color: var(--color-border-strong); background: var(--color-hover-bg); }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+.btn:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.btn:disabled { cursor: default; opacity: 0.4; }
+.btn--block { width: 100%; }
 .btn--primary {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
   font-weight: 700;
   font-size: 16px;
-  min-height: 46px;
-  border-radius: var(--radius-md);
+  min-height: 52px;
+  padding: 10px 20px;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 10px 22px -12px rgb(0 0 0 / .6);
 }
+.btn--primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .22) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform .7s;
+  pointer-events: none;
+}
+.btn--primary:hover:not(:disabled) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+.btn--primary:hover:not(:disabled)::after { transform: translateX(120%); }
+.btn--primary:active:not(:disabled) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 4px 10px -6px rgb(0 0 0 / .5); }
 .btn--ghost {
-  background: transparent;
-  min-height: 34px;
-  padding: 4px 12px;
+  background: var(--color-surface);
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: none;
 }
 .btn--link {
   border: 0;
   background: none;
+  box-shadow: none;
   padding: 0;
   min-height: 0;
-  color: inherit;
+  color: var(--color-text-muted);
+  font-weight: 500;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.btn--icon {
-  width: var(--control-height);
-  padding: 0;
-  font-size: 18px;
-  line-height: 1;
-}
-.btn--primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
-}
+.btn--link:hover:not(:disabled) { background: none; color: var(--color-text); }
+.btn--icon { width: 44px; padding: 0; font-size: 18px; line-height: 1; border-radius: 50%; }
 .btn[aria-pressed='true'],
 .btn[aria-pressed='true']:hover:not(:disabled) {
   border-color: var(--color-accent);
-  background: var(--color-accent-bg);
-  color: var(--color-accent-text);
-  font-weight: 600;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
+@media (prefers-reduced-motion: reduce) { .btn--primary::after { display: none; } .btn { transition: none; } }
 </style>

@@ -21,36 +21,12 @@ const role = props.tone === 'error' ? 'alert' : 'status'
 </template>
 
 <style scoped>
-.alert {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) 14px;
-  border-radius: var(--radius-md);
-  font-size: 14px;
-}
-.alert__body :deep(p) {
-  margin: 0;
-}
-.alert__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.alert--error {
-  background: var(--color-bad-bg);
-  color: var(--color-bad);
-}
-.alert--warning {
-  background: var(--color-warn-bg);
-  color: var(--color-warn);
-}
-.alert--info {
-  background: var(--color-accent-bg);
-  color: var(--color-accent-text);
-}
-.alert--neutral {
-  background: var(--color-neutral-bg);
-  color: var(--color-text);
-}
+.alert { display: flex; flex-direction: column; gap: var(--space-1); padding: 14px 16px; border-radius: var(--radius-md); font-size: 14px; }
+.alert__title { font-weight: 700; }
+.alert__body :deep(p) { margin: 0; }
+.alert__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: 4px; }
+.alert--error { background: var(--color-bad-bg); color: var(--color-bad); }
+.alert--warning { background: var(--color-warn-bg); color: var(--color-warn); }
+.alert--info { background: var(--color-fill); color: var(--color-text); }
+.alert--neutral { background: var(--color-fill); color: var(--color-text); }
 </style>
