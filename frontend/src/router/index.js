@@ -11,13 +11,13 @@ const routes = [
         path: '',
         name: 'home',
         component: () => import('@/views/HomeView.vue'),
-        meta: { title: 'MeetPoint' },
+        meta: { title: '' },
       },
       {
         path: 'prototype',
         name: 'prototype',
         component: () => import('@/views/PrototypeView.vue'),
-        meta: { title: '모임 장소 추천 (1단계 프로토타입)' },
+        meta: { title: '빠른 추천' },
       },
       {
         path: 'status',
@@ -84,7 +84,7 @@ if (import.meta.env.DEV) {
     path: '/design-preview',
     name: 'design-preview',
     component: () => import('@/design-preview/DesignPreview.vue'),
-    meta: { title: 'MeetPoint 디자인 시안' },
+    meta: { title: '디자인 시안' },
   })
 }
 
@@ -94,7 +94,7 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title}` : 'MeetPoint'
+  document.title = to.meta.title ? `${to.meta.title} · 랑데부` : '랑데부 · 모두에게 공평한 약속 장소'
 })
 
 export default router
