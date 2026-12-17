@@ -66,6 +66,7 @@ public class RateLimiter {
     private final int recommendMax;
     private final int conditionsMax;
     private final int purposeMax;
+    private int friendMax = Action.FRIEND_WRITE.max;
 
     public RateLimiter() {
         this(Clock.systemUTC());
@@ -94,11 +95,18 @@ public class RateLimiter {
         this.purposeMax = Math.max(1, purposePerHour);
     }
 
+    /** 친구 쓰기 상한 (W-4). 운영 기본 60, 자동 테스트만 설정으로 늘린다 (테스트들이 같은 IP 를 쓰기 때문). */
+    @Autowired
+    void setFriendWritePerHour(@Value("${app.rate-limit.friend-write-per-hour:60}") int perHour) {
+        this.friendMax = Math.max(1, perHour);
+    }
+
     private int max(Action action) {
         return switch (action) {
             case RECOMMEND -> recommendMax;
             case NL_CONDITIONS -> conditionsMax;
             case INTERPRET_PURPOSE -> purposeMax;
+            case FRIEND_WRITE -> friendMax;
             default -> action.max;
         };
     }

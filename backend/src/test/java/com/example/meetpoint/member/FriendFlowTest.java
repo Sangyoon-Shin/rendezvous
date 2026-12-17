@@ -16,7 +16,8 @@ import tools.jackson.databind.json.JsonMapper;
  * 친구 · 그룹 · 순위 · 초대 (W-4, specs/002-friends US1 ~ US4). 개발용 로그인 회원으로 실제 HTTP 를 부른다.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"app.auth.dev-login-enabled=true", "app.ai.conditions.enabled=false"})
+        properties = {"app.auth.dev-login-enabled=true", "app.ai.conditions.enabled=false",
+                "app.rate-limit.friend-write-per-hour=10000"})
 class FriendFlowTest {
 
     private static final String PREFIX = "t004-";
@@ -275,6 +276,31 @@ class FriendFlowTest {
         assertThat(json(c.get("/api/me/friends")).get("sent").size()).isZero();
         // 탈퇴한 사람의 코드는 없는 코드와 같다
         assertThat(b.post("/api/me/friends/requests", "{\"code\":\"" + ca + "\"}").statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void favoritesAreSeparateFromGroupsAndClearedOnUnfriend() throws Exception {
+        ApiClient a = login("지영");
+        ApiClient b = login("서준");
+        ApiClient c = login("민수");
+        String ca = code(a), cb = code(b), cc = code(c);
+        a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}");
+        b.post("/api/me/friends/requests/" + ca + "/accept", "{}");
+        assertThat(a.put("/api/me/friends/" + cb + "/favorite", "{\"favorite\":true}", null).statusCode()).isEqualTo(204);
+        JsonNode f = json(a.get("/api/me/friends")).get("friends").get(0);
+        assertThat(f.get("favorite").asBoolean()).isTrue();
+        assertThat(f.get("groups").size()).isZero();   // 즐겨찾기는 그룹과 따로
+        // 상대 쪽에는 보이지 않는다
+        assertThat(json(b.get("/api/me/friends")).get("friends").get(0).get("favorite").asBoolean()).isFalse();
+        // 친구가 아니면 즐겨찾기 불가
+        assertThat(a.put("/api/me/friends/" + cc + "/favorite", "{\"favorite\":true}", null).statusCode()).isEqualTo(404);
+        // 끄기 · 끊으면 지워짐
+        a.put("/api/me/friends/" + cb + "/favorite", "{\"favorite\":false}", null);
+        assertThat(json(a.get("/api/me/friends")).get("friends").get(0).get("favorite").asBoolean()).isFalse();
+        a.put("/api/me/friends/" + cb + "/favorite", "{\"favorite\":true}", null);
+        a.delete("/api/me/friends/" + cb, null);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM friend_favorite WHERE owner_member = ?", Integer.class,
+                memberId("지영"))).isZero();
     }
 
     /** 지영(방장)이 만든 모임에 친구들을 회원 참여자로 넣는다. */
