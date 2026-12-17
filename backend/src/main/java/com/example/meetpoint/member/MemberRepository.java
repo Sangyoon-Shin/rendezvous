@@ -69,9 +69,17 @@ public class MemberRepository {
 
     /** 내 모임 한 줄 (공유 토큰은 member_meeting_link, research R11). */
     /** @param timeDate 확정된 약속 날짜 · 시작(자정부터 분), 확정 전이면 null (W-5 FR-031) */
+    /** @param invited 방장이 친구로 초대했고 아직 참여하지 않음 (W-4 US4) */
     public record MyMeeting(String shareToken, String title, String subpurposeCode, boolean host,
                             String confirmedStationName, Instant confirmedAt, Instant createdAt,
-                            java.time.LocalDate timeDate, Integer timeStartMin, Integer timeEndMin) {
+                            java.time.LocalDate timeDate, Integer timeStartMin, Integer timeEndMin, boolean invited) {
+
+        public MyMeeting(String shareToken, String title, String subpurposeCode, boolean host,
+                         String confirmedStationName, Instant confirmedAt, Instant createdAt,
+                         java.time.LocalDate timeDate, Integer timeStartMin, Integer timeEndMin) {
+            this(shareToken, title, subpurposeCode, host, confirmedStationName, confirmedAt, createdAt, timeDate,
+                    timeStartMin, timeEndMin, false);
+        }
 
         public MyMeeting(String shareToken, String title, String subpurposeCode, boolean host,
                          String confirmedStationName, Instant confirmedAt, Instant createdAt,
@@ -82,23 +90,26 @@ public class MemberRepository {
     }
 
     /**
-     * 내가 주최하거나 회원으로 참여한 모임, 최신순 (data-model.md "내 모임 목록 질의").
+     * 내가 주최하거나 회원으로 참여한(또는 친구가 초대한, W-4) 모임, 최신순 (data-model.md "내 모임 목록 질의").
      * 링크가 보관된 모임만 나온다 — 링크 없이는 화면에서 열 수 없기 때문이다.
      */
     public java.util.List<MyMeeting> myMeetings(long memberId) {
         return jdbc().query("""
                 SELECT l.share_token, m.title, m.subpurpose_code, m.owner_member_id = l.member_id,
                        m.confirmed_station_name, m.confirmed_at, m.created_at, m.time_date, m.time_start_min,
-                       m.time_end_min
+                       m.time_end_min,
+                       NOT (m.owner_member_id IS NOT DISTINCT FROM l.member_id
+                            OR EXISTS (SELECT 1 FROM participant p WHERE p.meeting_id = m.id AND p.member_id = l.member_id))
                   FROM member_meeting_link l JOIN meeting m ON m.id = l.meeting_id
                  WHERE l.member_id = ?
                    AND (m.owner_member_id = l.member_id
-                        OR EXISTS (SELECT 1 FROM participant p WHERE p.meeting_id = m.id AND p.member_id = l.member_id))
+                        OR EXISTS (SELECT 1 FROM participant p WHERE p.meeting_id = m.id AND p.member_id = l.member_id)
+                        OR EXISTS (SELECT 1 FROM meeting_invite i WHERE i.meeting_id = m.id AND i.member_id = l.member_id))
                  ORDER BY m.created_at DESC, m.id DESC""",
                 (rs, i) -> new MyMeeting(rs.getString(1), rs.getString(2), rs.getString(3), rs.getBoolean(4),
                         rs.getString(5), rs.getTimestamp(6) == null ? null : rs.getTimestamp(6).toInstant(),
                         rs.getTimestamp(7).toInstant(), rs.getDate(8) == null ? null : rs.getDate(8).toLocalDate(),
-                        rs.getObject(9, Integer.class), rs.getObject(10, Integer.class)), memberId);
+                        rs.getObject(9, Integer.class), rs.getObject(10, Integer.class), rs.getBoolean(11)), memberId);
     }
 
     /** 탈퇴: 회원 삭제. 내 장소는 CASCADE, 모임 · 참여자의 회원 연결은 SET NULL (V13). */
