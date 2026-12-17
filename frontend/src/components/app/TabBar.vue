@@ -41,7 +41,7 @@ const active = (t) => (t.exact ? route.path === t.to : route.path.startsWith(t.t
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: min(100%, var(--app-width));
+  width: 100%;
   height: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: grid;
@@ -84,4 +84,6 @@ const active = (t) => (t.exact ? route.path === t.to : route.path.startsWith(t.t
 @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes fab-spin { to { --ang: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .tabbar__fab { animation: none; } }
+/* 웹(768px 이상)에서는 위 메뉴를 쓴다 */
+@media (min-width: 768px) { .tabbar { display: none; } }
 </style>

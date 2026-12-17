@@ -14,7 +14,7 @@ const STEPS = [
   { target: 'create', title: '모임 만들기', body: '목적과 후보 날짜만 고르면 초대 링크가 나와요. 카카오톡으로 보내면 친구들은 앱 없이 바로 참여해요.' },
   { target: 'meetings', title: '내 모임', body: '만든 모임 · 참여한 모임 · 친구가 초대한 모임을 여기서 이어서 해요. 시간 → 장소 투표 → 확정 순서예요.' },
   { target: 'friends', title: '친구 · 그룹', body: '친구 코드로 친구를 맺고, 동네친구 · 대학친구처럼 그룹으로 정리해요. 올해 자주 만난 친구 순위도 나만 볼 수 있어요.' },
-  { target: 'my', title: 'MY', body: '집 · 회사 같은 내 장소를 저장해 두면 출발지를 한 번에 골라요. 화면 테마도 여기서 바꿔요.' },
+  { target: 'my', title: 'MY', body: '집 · 회사 같은 내 장소를 저장해 두면 출발지를 한 번에 골라요. 화면 테마는 오른쪽 위 버튼으로 바꿔요.' },
 ]
 
 const i = ref(0)
@@ -24,7 +24,8 @@ const last = computed(() => i.value === STEPS.length - 1)
 
 function measure() {
   const t = step.value.target
-  const el = t && document.querySelector(`[data-tour="${t}"]`)
+  // 폰은 아래 탭, 웹은 위 메뉴에 같은 data-tour 가 있다 — 지금 보이는 쪽을 비춘다
+  const el = t && [...document.querySelectorAll(`[data-tour="${t}"]`)].find((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
   if (!el) { rect.value = null; return }
   const r = el.getBoundingClientRect()
   const pad = 8

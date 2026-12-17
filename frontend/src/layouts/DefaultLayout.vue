@@ -37,13 +37,22 @@ async function signOut() {
 </script>
 
 <template>
-  <!-- W-9.6 앱 틀 (frontend/DESIGN.md 3장): 가운데 폭 480px, 위 워드마크 바 · 아래 탭. 데스크톱에서도 폰 앱처럼 보인다 -->
+  <!-- W-9.6 앱 틀 (frontend/DESIGN.md 3장): 폰(768px 미만)은 위 워드마크 바 + 아래 탭, 웹(768px 이상)은 위 메뉴 바 + 넓은 본문 -->
   <div class="app">
     <SplashScreen @done="onSplashDone" />
 
     <header class="topbar">
       <div class="topbar__inner">
         <RouterLink to="/" class="topbar__brand" aria-label="랑데부 홈"><span class="wordmark">Rendezvous</span></RouterLink>
+        <!-- 웹에서만 보이는 메뉴 (폰에서는 아래 탭) -->
+        <nav class="topnav" aria-label="주 메뉴">
+          <RouterLink to="/" class="topnav__link" :class="{ 'is-active': route.path === '/' }" data-tour="home">홈</RouterLink>
+          <RouterLink to="/me/meetings" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/meetings') }" data-tour="meetings">내 모임</RouterLink>
+          <RouterLink to="/me/friends" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/friends') }" data-tour="friends">친구</RouterLink>
+          <RouterLink to="/prototype" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/prototype') }">빠른 추천</RouterLink>
+          <RouterLink to="/me" class="topnav__link" :class="{ 'is-active': route.path === '/me' }" data-tour="my">MY</RouterLink>
+          <RouterLink to="/meetings/new" class="topnav__create" data-tour="create">+ 모임 만들기</RouterLink>
+        </nav>
         <div class="topbar__right">
           <template v-if="auth.checked">
             <RouterLink v-if="auth.loggedIn" to="/me" class="topbar__me">{{ auth.me.nickname }}</RouterLink>
@@ -79,16 +88,13 @@ async function signOut() {
 </template>
 
 <style scoped>
-/* 색 · 글꼴은 assets/main.css 토큰만 쓴다 */
+/* 색 · 글꼴은 assets/main.css 토큰만 쓴다. 폰(768px 미만) = 앱 모양, 웹 = 위 메뉴 + 넓은 본문 */
 .app {
-  max-width: var(--app-width);
   min-height: 100vh;
-  margin: 0 auto;
   background: var(--color-bg);
   color: var(--color-text);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 0 0 1px var(--color-border);
 }
 .topbar {
   position: sticky;
@@ -98,17 +104,40 @@ async function signOut() {
   background: var(--color-header-bg);
   backdrop-filter: saturate(1.4) blur(12px);
   -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--color-border);
 }
-.topbar__inner { height: 56px; padding: 0 16px 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.topbar__brand { text-decoration: none; font-size: 25px; display: inline-flex; }
-.topbar__right { display: flex; align-items: center; gap: 8px; }
-.topbar__me { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: 999px; background: var(--color-fill); }
-.topbar__login { font-size: 13px; font-weight: 700; text-decoration: none; padding: 7px 12px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); }
+.topbar__inner { max-width: 1080px; margin: 0 auto; height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 24px; }
+.topbar__brand { text-decoration: none; font-size: 26px; display: inline-flex; flex: none; }
+.topbar__right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.topbar__me { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 7px 12px; border-radius: 999px; background: var(--color-fill); }
+.topbar__login { font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); }
 .topbar__theme :deep(.theme-toggle__label) { display: none; }
-.app__main { flex: 1; padding-top: 12px; padding-bottom: calc(var(--tabbar-height) + 40px + env(safe-area-inset-bottom, 0px)); }
+.topnav { display: flex; align-items: center; gap: 4px; }
+.topnav__link { padding: 8px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--color-text-muted); text-decoration: none; white-space: nowrap; }
+.topnav__link:hover { color: var(--color-text); background: var(--color-fill); }
+.topnav__link.is-active { color: var(--color-text); font-weight: 700; }
+.topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-accent); border: 2px solid transparent;
+  background: linear-gradient(var(--color-accent), var(--color-accent)) padding-box, var(--gradient-brand) border-box; }
+.app__main { flex: 1; width: 100%; padding-top: 28px; padding-bottom: 56px; }
 .app__notice { margin-bottom: 16px; }
-.app__footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--color-text-muted); }
+.app__footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--color-text-muted); }
 .app__footer a { color: var(--color-text-muted); }
 .app__link { border: 0; background: none; padding: 0; font: inherit; color: var(--color-text-muted); text-decoration: underline; cursor: pointer; box-shadow: none; }
 .app__credit { flex-basis: 100%; }
+
+/* 폰: 위는 로고 바만, 메뉴는 아래 탭 */
+@media (max-width: 767px) {
+  .topbar { border-bottom: 0; }
+  .topbar__inner { height: 56px; padding: 0 16px 0 18px; }
+  .topbar__brand { font-size: 25px; }
+  .topnav { display: none; }
+  .app__main { padding-top: 12px; padding-bottom: calc(var(--tabbar-height) + 40px + env(safe-area-inset-bottom, 0px)); }
+  .app__footer { margin-top: 40px; }
+}
+/* 태블릿: 메뉴 글자를 조금 줄인다 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .topbar__inner { gap: 12px; padding: 0 16px; }
+  .topnav__link { padding: 8px 8px; font-size: 14px; }
+  .topbar__me { display: none; }
+}
 </style>

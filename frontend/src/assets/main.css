@@ -11,7 +11,6 @@
   color-scheme: light;
 
   /* W-9.6 모바일 디자인 (frontend/DESIGN.md): 버튼 · 입력 · 선택은 무채색(잉크), 색은 로고(베리) · 지도 · AI 표시에만 */
-  --color-page: #eceef1;          /* 데스크톱에서 앱 틀 바깥 */
   --color-bg: #f5f6f8;            /* 앱 바탕 */
   --color-surface: #ffffff;
   --color-fill: #f2f4f6;          /* 회색 버튼 · 입력 · 세그먼트 바탕 */
@@ -60,7 +59,6 @@
   --font-md: 15px;
   --font-lg: 19px;
   --control-height: 48px;
-  --app-width: 480px;
   --tabbar-height: 64px;
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.03);
   --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.14);
@@ -69,7 +67,6 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-page: #08090b;
   --color-bg: #111418;
   --color-surface: #1b1f26;
   --color-fill: #242a32;
@@ -101,7 +98,6 @@
 /* 고정 헤더(높이 약 62px) 아래로 스크롤 위치를 맞춘다 */
 html {
   scroll-padding-top: 72px;
-  background: var(--color-page);
 }
 
 *,
@@ -129,10 +125,13 @@ a {
 
 .container {
   width: 100%;
-  max-width: var(--app-width);
+  max-width: 1080px;
   margin: 0 auto;
-  padding-left: 20px;
-  padding-right: 20px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+@media (max-width: 767px) {
+  .container { padding-left: 20px; padding-right: 20px; }
 }
 
 /* 폼 기본: 회색 바탕 → 포커스하면 흰 바탕 + 잉크 테두리 (DESIGN.md SearchField) */
