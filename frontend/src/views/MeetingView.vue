@@ -27,6 +27,7 @@ import ConditionChat from '@/components/meeting/ConditionChat.vue'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
 import DeparturePanel from '@/components/departure/DeparturePanel.vue'
+import FriendInvite from '@/components/meeting/FriendInvite.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -655,6 +656,7 @@ onBeforeUnmount(() => {
         <BaseButton v-if="!purposeEditing" variant="ghost" :disabled="busy" @click="startPurposeEdit">모임 목적 바꾸기</BaseButton>
         <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
+      <FriendInvite v-if="auth.loggedIn" :share-token="share" :host-token="tokens.hostToken" />
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
       <p v-else-if="timeBlocked" class="muted small plain">먼저 위에서 만날 시간을 확정해 주세요.</p>
 

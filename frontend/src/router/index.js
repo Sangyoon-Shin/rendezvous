@@ -57,6 +57,12 @@ const routes = [
         meta: { title: '내 모임' },
       },
       {
+        path: 'me/friends',
+        name: 'my-friends',
+        component: () => import('@/views/FriendsView.vue'),
+        meta: { title: '친구' },
+      },
+      {
         path: 'me/places',
         name: 'my-places',
         component: () => import('@/views/MyPlacesView.vue'),

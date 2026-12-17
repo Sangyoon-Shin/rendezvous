@@ -34,10 +34,10 @@ public class MemberService {
         return me(id);
     }
 
-    /** 내가 주최 · 회원으로 참여한 모임, 최신순 (US5). */
+    /** 내가 주최 · 회원으로 참여한 모임 + 친구가 초대한 모임(role INVITED, W-4), 최신순 (US5). */
     public List<MyMeetingView> myMeetings(Long memberId) {
         return members.myMeetings(requireLogin(memberId)).stream().map(m -> new MyMeetingView(m.shareToken(),
-                m.title(), purposeLabel(m.subpurposeCode()), m.host() ? "HOST" : "PARTICIPANT",
+                m.title(), purposeLabel(m.subpurposeCode()), m.host() ? "HOST" : m.invited() ? "INVITED" : "PARTICIPANT",
                 m.confirmedAt() == null ? "OPEN" : "CONFIRMED", m.confirmedStationName(), m.createdAt(),
                 m.timeDate() == null ? null : m.timeDate().toString(),
                 m.timeStartMin() == null ? null : com.example.meetpoint.schedule.Availability.formatTime(m.timeStartMin()),
@@ -71,7 +71,7 @@ public class MemberService {
         }
     }
 
-    static long requireLogin(Long memberId) {
+    public static long requireLogin(Long memberId) {
         if (memberId == null) {
             throw new BusinessException(ErrorCode.LOGIN_REQUIRED);
         }

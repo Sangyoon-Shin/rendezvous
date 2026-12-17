@@ -59,7 +59,7 @@ const when = (m) => `${dateLabel(m.timeDate)} ${m.timeStart}${m.timeEnd ? ' ~ ' 
               <span v-if="m.timeDate" class="when">{{ when(m) }}<template v-if="m.confirmedStationName"> · {{ m.confirmedStationName }}</template></span>
               <span class="item__head">
                 <strong>{{ m.title || m.purposeLabel + ' 모임' }}</strong>
-                <BaseBadge :tone="m.role === 'HOST' ? 'accent' : 'neutral'">{{ m.role === 'HOST' ? '주최' : '참여' }}</BaseBadge>
+                <BaseBadge :tone="m.role === 'HOST' ? 'accent' : 'neutral'">{{ { HOST: '주최', INVITED: '초대받음' }[m.role] ?? '참여' }}</BaseBadge>
                 <BaseBadge v-if="!m.timeDate && m.status === 'CONFIRMED'" tone="accent">장소 확정 · {{ m.confirmedStationName }}</BaseBadge>
               </span>
               <span class="muted">{{ m.purposeLabel }} · {{ dateText(m.createdAt) }} 만듦</span>
