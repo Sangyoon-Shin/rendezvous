@@ -11,7 +11,7 @@
   color-scheme: light;
 
   /* W-9.6 모바일 디자인 (frontend/DESIGN.md): 버튼 · 입력 · 선택은 무채색(잉크), 색은 로고(베리) · 지도 · AI 표시에만 */
-  --color-bg: #f5f6f8;            /* 앱 바탕 */
+  --color-bg: #f6f5fb;            /* 앱 바탕: 아주 옅은 라벤더 (W-9.6 생기) */
   --color-surface: #ffffff;
   --color-fill: #f2f4f6;          /* 회색 버튼 · 입력 · 세그먼트 바탕 */
   --color-text: #191f28;

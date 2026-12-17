@@ -100,6 +100,7 @@ defineProps({
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
+  box-shadow: 0 6px 14px -8px rgb(0 0 0 / .5);
 }
 @media (prefers-reduced-motion: reduce) { .btn--primary::after { display: none; } .btn { transition: none; } }
 </style>
