@@ -24,6 +24,7 @@ function dismissNotice() {
 
 // 첫 방문이면 시작 화면이 끝난 뒤 사용법 안내를 연다 (W-9.6). "사용법 다시 보기"로 언제든 다시
 const tourOpen = ref(false)
+window.addEventListener('rdv:tour', () => { tourOpen.value = true })
 function onSplashDone() {
   let done = false
   try { done = localStorage.getItem('rdv-tour') === 'done' } catch { /* 저장 못 하면 매번 보일 수 있음 */ }
@@ -63,22 +64,15 @@ async function signOut() {
       </div>
     </header>
 
-    <main class="app__main container">
+    <main class="app__main container" :class="{ 'app__main--narrow': route.path.startsWith('/me') }">
       <BaseAlert v-if="notice" tone="warning" class="app__notice" :title="notice">
         <button type="button" class="app__link" @click="dismissNotice">닫기</button>
       </BaseAlert>
       <RouterView />
 
+      <!-- 바닥: 지도 데이터 출처만 (평가 · 상태 도구는 주소로 연다, 사용법 다시 보기는 MY) -->
       <footer class="app__footer">
-        <button type="button" class="app__link" @click="tourOpen = true">사용법 다시 보기</button>
-        <RouterLink to="/prototype">빠른 추천</RouterLink>
-        <RouterLink to="/me/places">내 장소</RouterLink>
-        <button v-if="auth.loggedIn" type="button" class="app__link" @click="signOut">로그아웃</button>
-        <!-- 평가 · 운영 도구: 참여자용 탭과 섞지 않는다 -->
-        <RouterLink to="/evaluation">평가 집계</RouterLink>
-        <RouterLink to="/status">시스템 상태</RouterLink>
-        <span class="app__credit">공원 데이터
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></span>
+        <span>지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> · 카카오</span>
       </footer>
     </main>
 
@@ -119,9 +113,10 @@ async function signOut() {
 .topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-accent); border: 2px solid transparent;
   background: linear-gradient(var(--color-accent), var(--color-accent)) padding-box, var(--gradient-brand) border-box; }
 .app__main { flex: 1; width: 100%; padding-top: 28px; padding-bottom: 56px; }
+.app__main--narrow { max-width: 760px; }
 .app__notice { margin-bottom: 16px; }
-.app__footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--color-text-muted); }
-.app__footer a { color: var(--color-text-muted); }
+.app__footer { margin-top: 48px; font-size: 11px; color: #b0b8c1; text-align: center; }
+.app__footer a { color: inherit; }
 .app__link { border: 0; background: none; padding: 0; font: inherit; color: var(--color-text-muted); text-decoration: underline; cursor: pointer; box-shadow: none; }
 .app__credit { flex-basis: 100%; }
 
