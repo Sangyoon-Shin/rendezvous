@@ -63,13 +63,6 @@ const segments = computed(() => {
   return out.filter((s) => s.minutes >= 0.5)
 })
 
-// ---- 배치 (SVG 좌표)
-const W = 340
-const LEFT_W = 72
-const RIGHT_X = 156
-const ROW_MIN = 30
-const GAP = 6
-
 /**
  * 수단별 비율(%). 반올림 합이 100 이 되도록 나머지가 큰 칸부터 1%씩 더한다 (최대 나머지 방식).
  * 사용자 요청: 각자 총 이동시간 중 어떤 수단이 몇 % 인지 보이게.
@@ -89,121 +82,54 @@ function percents(minutes) {
   return floor
 }
 
-const layout = computed(() => {
+// W-9.6 (상윤 12-17: 흐름 그래프가 복잡함): 한 줄 막대를 수단별로 나누고, 아래에 칩으로 분 · % 를 보여 준다
+const rows = computed(() => {
   const segs = segments.value
-  const total = segs.reduce((a, s) => a + s.minutes, 0) || 1
   const pct = percents(segs.map((s) => s.minutes))
-  const height = Math.max(ROW_MIN * segs.length + GAP * (segs.length - 1), 64)
-  const usable = height - GAP * (segs.length - 1)
-  // 오른쪽 블록: 비율대로 하되 글자가 들어가게 최소 높이를 보장한다
-  const raw = segs.map((s) => (s.minutes / total) * usable)
-  const short = raw.reduce((a, h) => a + Math.max(0, ROW_MIN - h), 0)
-  const tall = raw.filter((h) => h > ROW_MIN).reduce((a, h) => a + h, 0) || 1
-  const heights = raw.map((h) => (h < ROW_MIN ? ROW_MIN : h - (short * h) / tall))
-  let ry = 0
-  let ly = 0
-  return {
-    height,
-    rows: segs.map((s, i) => {
-      const lh = (s.minutes / total) * height
-      const row = { ...s, ...KINDS[s.kind], label: s.label ?? KINDS[s.kind].label, ly, lh, ry, rh: heights[i], pct: pct[i] }
-      ly += lh
-      ry += heights[i] + GAP
-      return row
-    }),
-  }
+  return segs.map((s, i) => ({ ...s, ...KINDS[s.kind], label: s.label ?? KINDS[s.kind].label, pct: pct[i] }))
 })
-
-function band(r) {
-  const x0 = LEFT_W
-  const x1 = RIGHT_X
-  const mx = (x0 + x1) / 2
-  const t0 = r.ly
-  const b0 = r.ly + r.lh
-  const t1 = r.ry
-  const b1 = r.ry + r.rh
-  return `M${x0},${t0} C${mx},${t0} ${mx},${t1} ${x1},${t1} L${x1},${b1} C${mx},${b1} ${mx},${b0} ${x0},${b0} Z`
-}
 
 const fmt = (m) => Math.max(1, Math.round(m))
 const summary = computed(
   () =>
     `총 ${props.participant.durationMinutes}분: ` +
-    layout.value.rows
-      .map((r) => `${r.label} ${r.estimated ? '약 ' : ''}${fmt(r.minutes)}분${layout.value.rows.length > 1 ? `(${r.pct}%)` : ''}`)
+    rows.value
+      .map((r) => `${r.label} ${r.estimated ? '약 ' : ''}${fmt(r.minutes)}분${rows.value.length > 1 ? `(${r.pct}%)` : ''}`)
       .join(', '),
 )
 </script>
 
 <template>
-  <figure v-if="layout.rows.length" class="flow">
-    <svg :viewBox="`0 0 ${W} ${layout.height}`" role="img" :aria-label="summary">
-      <defs>
-        <pattern :id="uid + '-hatch'" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" fill="currentColor" opacity="0.12" />
-          <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="2" opacity="0.28" />
-        </pattern>
-      </defs>
-
-      <g v-for="r in layout.rows" :key="'band-' + r.kind">
-        <path :d="band(r)" :fill="r.color" opacity="0.32" />
-        <path v-if="r.estimated" :d="band(r)" :fill="`url(#${uid}-hatch)`" />
-      </g>
-
-      <rect class="total" x="0" y="0" :width="LEFT_W" :height="layout.height" rx="10" />
-      <text class="total-label" :x="LEFT_W / 2" :y="layout.height / 2 - 7" text-anchor="middle">총</text>
-      <text class="total-value" :x="LEFT_W / 2" :y="layout.height / 2 + 12" text-anchor="middle">
-        {{ estimatedMode ? '약 ' : '' }}{{ participant.durationMinutes }}분
-      </text>
-
-      <g v-for="r in layout.rows" :key="'box-' + r.kind">
-        <rect :x="RIGHT_X" :y="r.ry" :width="W - RIGHT_X" :height="r.rh" rx="8" :fill="r.color" opacity="0.9" />
-        <rect v-if="r.estimated" :x="RIGHT_X" :y="r.ry" :width="W - RIGHT_X" :height="r.rh" rx="8"
-              :fill="`url(#${uid}-hatch)`" />
-        <text class="seg-label" :x="RIGHT_X + 10" :y="r.ry + r.rh / 2 + 4">{{ r.label }}</text>
-        <text class="seg-value" :x="W - 10" :y="r.ry + r.rh / 2 + 4" text-anchor="end">
-          {{ r.estimated ? '약 ' : '' }}{{ fmt(r.minutes) }}분<template v-if="layout.rows.length > 1"> · {{ r.pct }}%</template>
-        </text>
-      </g>
-    </svg>
+  <figure v-if="rows.length" class="flow" :aria-label="summary">
+    <div class="flow__head">
+      <span class="muted">총 이동</span>
+      <strong>{{ estimatedMode ? '약 ' : '' }}{{ participant.durationMinutes }}분</strong>
+    </div>
+    <div class="flow__bar" aria-hidden="true">
+      <span v-for="r in rows" :key="r.kind" class="seg" :class="{ est: r.estimated }"
+            :style="{ flexGrow: Math.max(r.minutes, 0.8), '--c': r.color }" :title="`${r.label} ${fmt(r.minutes)}분`"></span>
+    </div>
+    <ul class="flow__chips" aria-hidden="true">
+      <li v-for="r in rows" :key="r.kind" :class="{ est: r.estimated }" :style="{ '--c': r.color }">
+        <i></i>{{ r.label }} <b>{{ r.estimated ? '약 ' : '' }}{{ fmt(r.minutes) }}분</b><span v-if="rows.length > 1" class="muted"> · {{ r.pct }}%</span>
+      </li>
+    </ul>
+    <figcaption v-if="rows.some((r) => r.estimated)" class="muted small">빗금은 추정값이에요 (처음 · 끝 도보, 대기).</figcaption>
   </figure>
 </template>
 
 <style scoped>
-.flow {
-  margin: 4px 0 0;
-  grid-column: 1 / -1;
-  color: var(--color-text);
-}
-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: 460px;
-  overflow: visible;
-}
-.total {
-  fill: var(--color-neutral-bg);
-  stroke: var(--color-border);
-}
-.total-label {
-  font-size: 11px;
-  fill: var(--color-text-muted);
-}
-.total-value {
-  font-size: 15px;
-  font-weight: 700;
-  fill: var(--color-text);
-}
-.seg-label,
-.seg-value {
-  font-size: 12px;
-  fill: #ffffff;
-  paint-order: stroke;
-  stroke: rgb(0 0 0 / 0.25);
-  stroke-width: 2px;
-}
-.seg-value {
-  font-weight: 700;
-}
+.flow { margin: 8px 0 0; grid-column: 1 / -1; display: grid; gap: 8px; }
+.flow__head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.flow__head strong { font-size: 18px; letter-spacing: -0.02em; }
+.flow__bar { display: flex; gap: 3px; height: 14px; border-radius: 999px; overflow: hidden; background: var(--color-fill); }
+.seg { flex-basis: 0; background: var(--c); min-width: 6px; }
+.seg.est { background: repeating-linear-gradient(45deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 45%, transparent) 4px 8px); }
+.flow__chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.flow__chips li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--color-fill); font-size: 12px; }
+.flow__chips i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.flow__chips li.est i { background: repeating-linear-gradient(45deg, var(--c) 0 2px, transparent 2px 4px); outline: 1px solid var(--c); }
+.flow__chips b { font-weight: 700; }
+.muted { color: var(--color-text-muted); }
+.small { font-size: 12px; }
 </style>
