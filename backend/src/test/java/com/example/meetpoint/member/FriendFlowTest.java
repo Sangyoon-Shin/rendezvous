@@ -202,6 +202,81 @@ class FriendFlowTest {
         assertThat(mine.get(0).get("shareToken").asString()).isEqualTo(share);
     }
 
+    @Test
+    void unfriendClearsBothSidesGroupsAndTheyCanBefriendAgain() throws Exception {
+        ApiClient a = login("지영");
+        ApiClient b = login("서준");
+        String ca = code(a), cb = code(b);
+        a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}");
+        b.post("/api/me/friends/requests/" + ca + "/accept", "{}");
+        long ga = json(a.post("/api/me/friends/groups", "{\"name\":\"동네친구\"}")).get("id").asLong();
+        long gb = json(b.post("/api/me/friends/groups", "{\"name\":\"SSAFY\"}")).get("id").asLong();
+        a.put("/api/me/friends/" + cb + "/groups", "{\"groupIds\":[" + ga + "]}", null);
+        b.put("/api/me/friends/" + ca + "/groups", "{\"groupIds\":[" + gb + "]}", null);
+
+        // 서준이 끊어도 둘 다 끊기고, 양쪽 그룹에서 빠진다 (그룹 자체는 남음)
+        assertThat(b.delete("/api/me/friends/" + ca, null).statusCode()).isEqualTo(204);
+        JsonNode av = json(a.get("/api/me/friends")), bv = json(b.get("/api/me/friends"));
+        assertThat(av.get("friends").size()).isZero();
+        assertThat(bv.get("friends").size()).isZero();
+        assertThat(av.get("groups").get(0).get("count").asInt()).isZero();
+        assertThat(bv.get("groups").get(0).get("count").asInt()).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM friendship WHERE ? IN (member_low, member_high)", Integer.class,
+                memberId("지영"))).isZero();
+        // 끊긴 뒤에는 그룹에 넣을 수 없다
+        assertThat(a.put("/api/me/friends/" + cb + "/groups", "{\"groupIds\":[" + ga + "]}", null).statusCode()).isEqualTo(404);
+
+        // 다시 맺기: 요청 → 수락, 그룹은 비어서 시작
+        assertThat(json(a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}")).get("status").asString()).isEqualTo("REQUESTED");
+        assertThat(b.post("/api/me/friends/requests/" + ca + "/accept", "{}").statusCode()).isEqualTo(200);
+        JsonNode again = json(a.get("/api/me/friends")).get("friends");
+        assertThat(again.size()).isEqualTo(1);
+        assertThat(again.get(0).get("groups").size()).isZero();
+    }
+
+    @Test
+    void requestsCannotBeAcceptedTwiceOrBySender() throws Exception {
+        ApiClient a = login("지영");
+        ApiClient b = login("서준");
+        String ca = code(a), cb = code(b);
+        a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}");
+        // 같은 요청 두 번은 하나로
+        a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}");
+        assertThat(json(b.get("/api/me/friends")).get("received").size()).isEqualTo(1);
+        // 보낸 사람이 자기 요청을 수락할 수 없다
+        assertThat(a.post("/api/me/friends/requests/" + cb + "/accept", "{}").statusCode()).isEqualTo(404);
+        assertThat(b.post("/api/me/friends/requests/" + ca + "/accept", "{}").statusCode()).isEqualTo(200);
+        // 두 번 수락 · 이미 친구에게 요청 · 없는 요청 거절
+        assertThat(b.post("/api/me/friends/requests/" + ca + "/accept", "{}").statusCode()).isEqualTo(404);
+        assertThat(b.post("/api/me/friends/requests", "{\"code\":\"" + ca + "\"}").statusCode()).isEqualTo(409);
+        assertThat(b.delete("/api/me/friends/requests/" + ca, null).statusCode()).isEqualTo(404);
+        // 코드는 소문자 · 하이픈이 섞여도 같은 사람
+        ApiClient c = login("민수");
+        assertThat(json(c.post("/api/me/friends/requests", "{\"code\":\"" + ca.substring(0, 4).toLowerCase() + "-" + ca.substring(4) + "\"}"))
+                .get("person").get("code").asString()).isEqualTo(ca);
+    }
+
+    @Test
+    void withdrawingRemovesFriendshipsRequestsAndGroups() throws Exception {
+        ApiClient a = login("지영");
+        ApiClient b = login("서준");
+        ApiClient c = login("민수");
+        String ca = code(a), cb = code(b);
+        a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}");
+        b.post("/api/me/friends/requests/" + ca + "/accept", "{}");
+        c.post("/api/me/friends/requests", "{\"code\":\"" + ca + "\"}");
+        long gb = json(b.post("/api/me/friends/groups", "{\"name\":\"대학친구\"}")).get("id").asLong();
+        b.put("/api/me/friends/" + ca + "/groups", "{\"groupIds\":[" + gb + "]}", null);
+
+        assertThat(a.delete("/api/me", null).statusCode()).isEqualTo(204);
+        JsonNode bv = json(b.get("/api/me/friends"));
+        assertThat(bv.get("friends").size()).isZero();
+        assertThat(bv.get("groups").get(0).get("count").asInt()).isZero();
+        assertThat(json(c.get("/api/me/friends")).get("sent").size()).isZero();
+        // 탈퇴한 사람의 코드는 없는 코드와 같다
+        assertThat(b.post("/api/me/friends/requests", "{\"code\":\"" + ca + "\"}").statusCode()).isEqualTo(404);
+    }
+
     /** 지영(방장)이 만든 모임에 친구들을 회원 참여자로 넣는다. */
     private long meetingWith(ApiClient host, String... names) throws Exception {
         String share = json(host.post("/api/meetings", "{\"subpurposeCode\":\"CAFE_TALK\"}")).get("shareToken").asString();
