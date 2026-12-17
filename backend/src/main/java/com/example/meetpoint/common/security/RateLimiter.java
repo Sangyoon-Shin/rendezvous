@@ -48,7 +48,9 @@ public class RateLimiter {
         /** 귀가 마감 저장 (W-8): 시간당 60회 [가설] */
         HOME_BY_WRITE(60, Duration.ofHours(1)),
         /** 확정 장소까지 경로 조회 (W-8, 캐시가 없을 때만, 사람당 1회): 시간당 60회 [가설] */
-        DEPARTURE_ROUTE(60, Duration.ofHours(1));
+        DEPARTURE_ROUTE(60, Duration.ofHours(1)),
+        /** 친구 요청 · 수락 · 그룹 · 초대 (W-4): 시간당 60회 [가설]. 친구 코드 무작위 대입도 함께 막는다 */
+        FRIEND_WRITE(60, Duration.ofHours(1));
 
         final int max;
         final Duration window;
