@@ -141,9 +141,6 @@ async function submit(compare = false) {
         </li>
       </ol>
       <BaseButton variant="ghost" :disabled="!store.canAdd" @click="store.addParticipant()">+ 참여자 추가</BaseButton>
-      <p class="muted small privacy">
-        출발지는 역으로 고르는 걸 권해요. 장소·주소 좌표는 추천 계산에만 쓰고 저장하지 않아요. 다른 사람에게는 "○○역 근처"로만 보여요.
-      </p>
     </fieldset>
 
     <BaseAlert v-if="showProblems" tone="error">
@@ -202,10 +199,6 @@ async function submit(compare = false) {
         </ul>
       </BaseDisclosure>
 
-      <p class="muted small footnote">
-        경로 조회 {{ result.usage.routeCalls }}회 ({{ result.usage.transitProvider === 'kakao' ? '카카오' : '추정' }}) ·
-        정책 {{ result.versions.policyVersion }} · 그래프 {{ result.versions.graphVersion }}
-      </p>
     </template>
     <ComparisonEvaluation
       v-if="store.comparison.length && store.evaluationContext"

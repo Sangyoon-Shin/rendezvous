@@ -14,24 +14,11 @@ defineProps({
   <div class="field">
     <label class="field__label" :for="$props.for">{{ label }}</label>
     <slot />
-    <p v-if="hint" class="field__hint">{{ hint }}</p>
   </div>
 </template>
 
 <style scoped>
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.field__label {
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
-}
-.field__hint {
-  margin: 0;
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
-}
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field__label { font-size: var(--font-sm); font-weight: 600; color: var(--color-text); }
+.field__hint { margin: 0; font-size: var(--font-xs); color: var(--color-text-muted); }
 </style>

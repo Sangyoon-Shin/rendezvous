@@ -158,9 +158,6 @@ const names = (list) => list.map((x) => x.nickname).join(', ')
 
     <!-- 참여자와 함께 정하기 -->
     <template v-if="schedule.mode === 'POLL'">
-      <p v-if="!confirmed" class="muted">
-        후보 날짜: {{ schedule.candidateDates.map(dateLabel).join(', ') }}
-      </p>
       <BaseAlert v-if="!confirmed && !schedule.editable" tone="warning" title="후보 날짜가 지났어요.">
         {{ isHost ? '아래에서 새 날짜를 골라 주세요.' : '방장이 새 날짜를 고를 수 있어요.' }}
       </BaseAlert>

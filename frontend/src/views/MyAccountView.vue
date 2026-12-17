@@ -1,43 +1,59 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { updateMe, withdraw } from '@/api/memberApi'
+import { fetchMyMeetings, fetchPlaces, updateMe, withdraw } from '@/api/memberApi'
+import { fetchFriends } from '@/api/friendApi'
 import { useAuthStore } from '@/stores/auth'
 import BaseAlert from '@/components/base/BaseAlert.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
-import BasePanel from '@/components/base/BasePanel.vue'
-import FormField from '@/components/base/FormField.vue'
-import PageHeader from '@/components/base/PageHeader.vue'
+import ThemeToggle from '@/components/base/ThemeToggle.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 
-/** 내 정보 (001-member US6): 랑데부 닉네임 바꾸기 · 탈퇴. */
+/**
+ * MY (001-member US6, W-9.6 디자인): 프로필 카드(닉네임 바로 고치기) · 숫자 3칸 · 메뉴 목록 · 맨 아래 탈퇴.
+ * 상윤 12-17: 밑줄 글자 링크 · 긴 설명 대신 앱에서 흔한 메뉴 줄로.
+ */
 const auth = useAuthStore()
 const router = useRouter()
 const nickname = ref('')
+const editing = ref(false)
 const error = ref(null)
-const saved = ref(false)
+const toast = ref('')
 const busy = ref(false)
+const counts = ref({ meetings: '–', friends: '–', places: '–' })
 
-watch(() => auth.me, (me) => {
-  if (me) nickname.value = me.nickname
-}, { immediate: true })
+watch(() => auth.me, (me) => { if (me) nickname.value = me.nickname }, { immediate: true })
+onMounted(async () => {
+  if (!auth.loggedIn) await auth.check()
+  if (!auth.loggedIn) return
+  const [m, f, p] = await Promise.allSettled([fetchMyMeetings(), fetchFriends(), fetchPlaces()])
+  counts.value = {
+    meetings: m.status === 'fulfilled' ? m.value.length : '–',
+    friends: f.status === 'fulfilled' ? f.value.friends.length : '–',
+    places: p.status === 'fulfilled' ? p.value.length : '–',
+  }
+})
+const initial = computed(() => (auth.me?.nickname ?? '?').replace(/^데모-/, '').slice(0, 1))
 
 async function save() {
   busy.value = true
   error.value = null
-  saved.value = false
   try {
     auth.me = await updateMe(nickname.value.trim())
-    saved.value = true
+    editing.value = false
+    toast.value = '닉네임을 바꿨어요'
+    setTimeout(() => (toast.value = ''), 1800)
   } catch (e) {
     error.value = e
   } finally {
     busy.value = false
   }
 }
-
+async function signOut() {
+  await auth.logout()
+  router.push('/')
+}
 async function leave() {
-  if (!confirm('탈퇴할까요? 내 장소와 내 모임 목록이 지워지고, 카카오와 랑데부의 연결도 끊겨요.')) return
+  if (!confirm('탈퇴할까요? 내 장소 · 친구 · 내 모임 목록이 지워지고 카카오 연결도 끊겨요. 진행 중인 모임을 주최하고 있으면 먼저 지우거나 확정해야 해요.')) return
   busy.value = true
   error.value = null
   try {
@@ -50,50 +66,76 @@ async function leave() {
     busy.value = false
   }
 }
+const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
 </script>
 
 <template>
-  <PageHeader eyebrow="내 정보" title="내 정보" />
+  <h1 class="title">MY</h1>
 
   <LoginRequired v-if="auth.checked && !auth.loggedIn" redirect="/me" />
   <template v-else-if="auth.loggedIn">
     <BaseAlert v-if="error" tone="error" :title="error.message" class="gap" />
 
-    <BasePanel as="form" title="닉네임" class="gap" @submit.prevent="save">
-      <FormField label="랑데부에서 쓸 이름 (카카오 닉네임과 따로)" for="me-nick">
-        <input id="me-nick" v-model="nickname" type="text" maxlength="20" required />
-      </FormField>
-      <p v-if="saved" class="muted" role="status">저장했어요. 이미 참여한 모임 안의 이름은 바뀌지 않아요.</p>
-      <BaseButton type="submit" variant="primary" :disabled="busy || !nickname.trim()">저장</BaseButton>
-    </BasePanel>
+    <section class="profile">
+      <span class="avatar" aria-hidden="true">{{ initial }}</span>
+      <div v-if="!editing" class="who">
+        <strong>{{ auth.me.nickname }}</strong>
+        <span>카카오 로그인</span>
+      </div>
+      <form v-else class="edit" @submit.prevent="save">
+        <label class="sr-only" for="my-nickname">닉네임</label>
+        <input id="my-nickname" v-model="nickname" type="text" maxlength="20" autocomplete="nickname" />
+        <button type="submit" class="pill pill--dark" :disabled="busy || !nickname.trim()">저장</button>
+        <button type="button" class="pill" @click="editing = false; nickname = auth.me.nickname">취소</button>
+      </form>
+      <button v-if="!editing" type="button" class="pill" @click="editing = true">수정</button>
+    </section>
+    <p v-if="toast" class="toast" role="status">{{ toast }}</p>
 
-    <BasePanel title="바로가기" class="gap">
-      <nav class="links">
-        <RouterLink to="/me/meetings">내 모임</RouterLink>
-        <RouterLink to="/me/places">내 장소</RouterLink>
-      </nav>
-    </BasePanel>
+    <nav class="stats" aria-label="내 기록">
+      <RouterLink to="/me/meetings"><b>{{ counts.meetings }}</b><span>모임</span></RouterLink>
+      <RouterLink to="/me/friends"><b>{{ counts.friends }}</b><span>친구</span></RouterLink>
+      <RouterLink to="/me/places"><b>{{ counts.places }}</b><span>내 장소</span></RouterLink>
+    </nav>
 
-    <BasePanel title="탈퇴">
-      <p class="muted">
-        진행 중인 모임을 주최하고 있으면 먼저 그 모임을 지우거나 확정해야 해요.
-        참여한 모임에는 이름이 남고 계정 연결만 끊겨요.
-      </p>
-      <BaseButton variant="ghost" :disabled="busy" @click="leave">탈퇴하기</BaseButton>
-    </BasePanel>
+    <ul class="menu">
+      <li><RouterLink to="/me/meetings" class="row"><span class="ic">🗓️</span>내 모임<i aria-hidden="true">›</i></RouterLink></li>
+      <li><RouterLink to="/me/friends" class="row"><span class="ic">👥</span>친구 · 그룹<i aria-hidden="true">›</i></RouterLink></li>
+      <li><RouterLink to="/me/places" class="row"><span class="ic">🏠</span>내 장소<i aria-hidden="true">›</i></RouterLink></li>
+    </ul>
+    <ul class="menu">
+      <li><div class="row"><span class="ic">🌗</span>화면 테마<ThemeToggle class="row__end" /></div></li>
+      <li><button type="button" class="row" @click="openTour"><span class="ic">💡</span>사용법 다시 보기<i aria-hidden="true">›</i></button></li>
+      <li><button type="button" class="row" @click="signOut"><span class="ic">🚪</span>로그아웃<i aria-hidden="true">›</i></button></li>
+    </ul>
+    <button type="button" class="leave" :disabled="busy" @click="leave">회원 탈퇴</button>
   </template>
 </template>
 
 <style scoped>
-.gap {
-  margin-bottom: var(--space-4);
-}
-.muted {
-  color: var(--color-text-muted);
-  font-size: var(--font-sm);
-}
-.links {
-  display: flex;
-  gap: var(--space-4);
-}
+.title { margin: 4px 0 18px; font-size: 26px; letter-spacing: -0.03em; }
+.gap { margin-bottom: 12px; }
+.profile { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: var(--color-surface); }
+.avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #fff; background: var(--gradient-splash); }
+.who { flex: 1; display: grid; min-width: 0; }
+.who strong { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who span { font-size: 13px; color: var(--color-text-muted); }
+.edit { flex: 1; display: flex; gap: 6px; min-width: 0; }
+.edit input { flex: 1; min-width: 0; min-height: 40px; }
+.pill { flex: none; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: none; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.pill--dark { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+.toast { margin: 8px 4px 0; font-size: 13px; font-weight: 600; color: var(--color-good); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; padding: 14px 0; border-radius: 22px; background: var(--color-surface); }
+.stats a { display: grid; justify-items: center; gap: 2px; text-decoration: none; color: inherit; }
+.stats a + a { border-left: 1px solid var(--color-border); }
+.stats b { font-size: 22px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 12px; color: var(--color-text-muted); }
+.menu { list-style: none; margin: 12px 0 0; padding: 6px 0; border-radius: 22px; background: var(--color-surface); }
+.row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--color-text); text-decoration: none; text-align: left; cursor: pointer; }
+a.row:hover, button.row:hover { background: var(--color-hover-bg); }
+.ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--color-fill); font-size: 16px; }
+.row i { margin-left: auto; font-style: normal; font-size: 20px; color: #b0b8c1; }
+.row__end { margin-left: auto; }
+.leave { display: block; margin: 24px auto 0; border: 0; background: none; box-shadow: none; font-size: 13px; color: #b0b8c1; text-decoration: underline; text-underline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

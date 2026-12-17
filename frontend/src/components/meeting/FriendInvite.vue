@@ -61,7 +61,6 @@ async function send(codes, what) {
       <BaseButton variant="ghost" :pressed="filter === 'ALL'" @click="filter = 'ALL'">전체</BaseButton>
       <BaseButton v-for="g in data.groups" :key="g.id" variant="ghost" :pressed="filter === g.id" @click="filter = g.id">{{ g.name }}</BaseButton>
     </div>
-    <p class="muted small">그룹을 눌러도 목록만 걸러져요. 초대할 사람을 하나씩 골라 주세요.</p>
     <div class="people">
       <label v-for="f in shown" :key="f.code" class="check"><input v-model="picked" type="checkbox" :value="f.code" /> {{ f.nickname }}</label>
     </div>

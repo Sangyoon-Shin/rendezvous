@@ -10,31 +10,13 @@ defineProps({
   <header class="page-header">
     <p v-if="eyebrow" class="page-header__eyebrow">{{ eyebrow }}</p>
     <h1 class="page-header__title">{{ title }}</h1>
-    <div v-if="$slots.default" class="page-header__lead"><slot /></div>
   </header>
 </template>
 
 <style scoped>
-.page-header {
-  margin-bottom: var(--space-5);
-}
-.page-header__eyebrow {
-  margin: 0 0 var(--space-1);
-  font-size: var(--font-sm);
-  font-weight: 600;
-  color: var(--color-accent-text);
-}
-.page-header__title {
-  margin: 0 0 var(--space-2);
-  font: 700 clamp(25px, 4.4vw, 40px)/1.25 var(--font-heading);
-  letter-spacing: var(--tracking-heading);
-  text-wrap: balance;
-}
-.page-header__lead {
-  max-width: 62ch;
-  color: var(--color-text-muted);
-}
-.page-header__lead :deep(p) {
-  margin: 0 0 var(--space-2);
-}
+.page-header { margin: 4px 0 var(--space-5); }
+.page-header__eyebrow { display: inline-block; margin: 0 0 10px; padding: 5px 12px; border-radius: 999px; font-size: var(--font-sm); font-weight: 700; color: var(--color-brand-text); background: rgb(139 92 246 / .1); }
+.page-header__title { margin: 0 0 var(--space-2); font: 700 26px/1.35 var(--font-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
+.page-header__lead { color: var(--color-text-muted); font-size: 15px; }
+.page-header__lead :deep(p) { margin: 0 0 var(--space-2); }
 </style>

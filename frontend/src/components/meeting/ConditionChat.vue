@@ -64,10 +64,6 @@ const confirm = () =>
 
 <template>
   <BasePanel title="더 하고 싶은 말" class="chat">
-    <p class="muted small plain">
-      이동 조건이나 시간을 말로 적어 주세요. 예: "환승은 한 번까지만, 강남 쪽은 빼 줘" · "토요일은 6시 이후면 돼" · "10시 전엔 집에 가야 해"
-      <br />적은 글은 저장하지 않고, 다른 사람에게도 보이지 않아요.
-    </p>
     <form class="ask" @submit.prevent="ask">
       <label class="sr-only" for="nl-text">더 하고 싶은 말</label>
       <textarea id="nl-text" v-model="text" rows="2" :maxlength="MAX" placeholder="예: 많이 걷는 건 싫어, 일요일은 안 되고 밤 10시까지는 집에 가야 해" />

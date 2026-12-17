@@ -310,10 +310,6 @@ onBeforeUnmount(() => {
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
-    <p v-if="mapState === 'ready' && placePoints.length" class="muted route-note place-note">
-      <span class="place-dot" aria-hidden="true"></span>
-      “{{ places.query }}” 검색 결과 {{ placePoints.length }}곳을 카드 목록과 같은 번호로 표시했어요. 번호를 누르면 이름이 보여요.
-    </p>
     <div v-if="mapState === 'ready'" class="legend" aria-label="지도 범례">
       <span v-for="m in legendModes" :key="m.mode" class="legend__item">
         <svg width="28" height="10" aria-hidden="true">
@@ -330,15 +326,6 @@ onBeforeUnmount(() => {
         바깥 테두리 색 = 사람
       </span>
     </div>
-    <p v-if="sharedMeeting" class="muted route-note">
-      공유 모임에서는 본인과 <strong>경로 공개에 동의한 참여자</strong>의 전체 경로가 보여요.
-      다른 참여자는 집 위치가 드러나지 않게 "○○역 근처"에 표시하고, 지하철·버스를 탄 구간만 그려요.
-    </p>
-    <p v-if="mapState === 'ready'" class="muted route-note">
-      선은 카카오에서 받은 경로 구간이에요. 첫·마지막 도보 등이 지도에서 빠질 수 있어요.
-      사람 색 점선은 출발 표시·도착역과 이어 주는 위치 표시예요.
-    </p>
-    <p class="muted route-note">참여자를 누르면 이동 구간을 펼쳐 볼 수 있어요.</p>
     <ul class="route-list">
       <li v-for="(route, idx) in routes" :key="route.nickname">
         <button

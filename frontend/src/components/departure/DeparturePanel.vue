@@ -109,10 +109,6 @@ const estimated = computed(() => rows.value.some((r) => r.estimated))
             </span>
           </li>
         </ul>
-        <p class="muted small">
-          {{ data.placeName }}까지 평소 이동 시간 기준 예상이에요. 막차 · 배차 시간은 반영하지 않아요.
-          출발은 10분 여유를 뺀 시각이에요.<template v-if="estimated"> 지금은 추정 시간이에요.</template>
-        </p>
       </template>
     </template>
   </BasePanel>

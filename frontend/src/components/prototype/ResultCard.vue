@@ -174,10 +174,6 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         <PlaceItem v-for="v in card.visitCandidates" :key="v.placeId" :place="v" :from="fromLabel" />
       </ul>
       <p v-else class="muted">가게 정보를 불러오지 못했어요.</p>
-      <p v-if="card.visitCandidates.length" class="note">
-        {{ unverifiedText(card.visitCandidates[0].unverified) }} 미확인 —
-        {{ hasPhone ? '방문 전에 전화나 카카오맵에서 확인해 주세요.' : '방문 전에 카카오맵에서 확인해 주세요.' }}
-      </p>
       <NearbySearch :area-id="card.candidateAreaId" :area-name="card.displayName" :from="fromLabel"
         @results="$emit('places', $event)" @show-map="$emit('route')" />
     </section>
@@ -246,12 +242,6 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
             <span class="muted">· {{ b.basis.quality === 'ESTIMATED' ? '추정' : '확인' }}</span></dd>
         </div>
       </dl>
-      <p class="muted small basis-note">상가정보 기준 {{ dataAsOf }} · 반경 500m · 도보는 직선거리로 추정</p>
-      <p v-if="card.district" class="muted small basis-note">상권 설명은 공공 상가정보로 수도권 상권들과 비교해 만든 문장이에요.</p>
-      <p v-if="usesParkData" class="muted small basis-note">
-        공원·한강 거리는 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
-        데이터로 계산했어요 (걸어서 10분 ≈ 직선 800m).
-      </p>
     </BaseDisclosure>
   </BasePanel>
 </template>

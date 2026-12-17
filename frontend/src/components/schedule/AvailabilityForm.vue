@@ -150,10 +150,6 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
 
 <template>
   <form class="form" @submit.prevent="submit">
-    <p class="muted">
-      {{ who ? who + '님이 ' : '' }}되는 시간을 <strong>누른 채 끌어서</strong> 칠해 주세요. 칠한 칸에서 시작해 끌면 지워져요.
-      <span class="touch-hint">표를 위아래로 움직이려면 왼쪽 시각 부분을 끌어 주세요.</span>
-    </p>
 
     <div class="scroll">
       <table class="grid">

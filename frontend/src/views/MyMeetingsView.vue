@@ -4,137 +4,110 @@ import { RouterLink } from 'vue-router'
 import { fetchMyMeetings } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
 import BaseAlert from '@/components/base/BaseAlert.vue'
-import BaseBadge from '@/components/base/BaseBadge.vue'
-import BasePanel from '@/components/base/BasePanel.vue'
-import PageHeader from '@/components/base/PageHeader.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
-import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
-import { dateLabel, todaySeoul } from '@/utils/schedule'
+import { todaySeoul } from '@/utils/schedule'
 import { groupMeetings } from '@/utils/departure'
 
 /**
- * 내 모임 (001-member US5, 006-departure-time US4): 다가오는 약속(이른 순) · 정하는 중(최근 순) · 지난 약속(접힘).
- * 눌러서 맞는 권한으로 연다.
+ * 내 모임 (001-member US5, 006-departure-time US4, W-9.6 디자인): 탭(다가오는 약속 · 정하는 중 · 지난 약속) +
+ * 왼쪽 날짜 칸 · 가운데 이름 · 오른쪽 화살표의 카드 목록. 눌러서 맞는 권한으로 연다.
  */
 const auth = useAuthStore()
 const meetings = ref(null)
 const error = ref(null)
+const tab = ref('upcoming')
 
 watch(() => auth.loggedIn, async (loggedIn) => {
   if (!loggedIn) return
   try {
     meetings.value = await fetchMyMeetings()
+    const g = groupMeetings(meetings.value, todaySeoul())
+    if (!g.upcoming.length && g.deciding.length) tab.value = 'deciding'
   } catch (e) {
     error.value = e
   }
 }, { immediate: true })
 
-const dateText = (iso) => new Date(iso).toLocaleDateString('ko-KR')
 const groups = computed(() => (meetings.value ? groupMeetings(meetings.value, todaySeoul()) : null))
-const sections = computed(() => groups.value ? [
-  { key: 'upcoming', title: '다가오는 약속', items: groups.value.upcoming },
-  { key: 'deciding', title: '정하는 중', items: groups.value.deciding },
-] : [])
-const when = (m) => `${dateLabel(m.timeDate)} ${m.timeStart}${m.timeEnd ? ' ~ ' + m.timeEnd : ''}`
+const TABS = [['upcoming', '다가오는 약속'], ['deciding', '정하는 중'], ['past', '지난 약속']]
+const items = computed(() => groups.value?.[tab.value] ?? [])
+const WEEK = ['일', '월', '화', '수', '목', '금', '토']
+function day(iso) {
+  const d = new Date(iso + 'T00:00:00')
+  return { m: d.getMonth() + 1, d: d.getDate(), w: WEEK[d.getDay()] }
+}
+const ROLE = { HOST: ['주최', 'host'], INVITED: ['초대받음', 'invited'], PARTICIPANT: ['참여', 'part'] }
+const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하는 중인 모임이 없어요', past: '지난 약속이 없어요' }
 </script>
 
 <template>
-  <PageHeader eyebrow="내 모임" title="내가 만든 모임 · 참여한 모임">
-    <p>다른 기기에서도 로그인하면 여기서 이어서 볼 수 있어요.</p>
-  </PageHeader>
+  <h1 class="title">내 모임</h1>
 
   <LoginRequired v-if="auth.checked && !auth.loggedIn" redirect="/me/meetings" />
   <template v-else-if="auth.loggedIn">
     <BaseAlert v-if="error" tone="error" :title="error.message" />
-    <BasePanel v-else-if="meetings && !meetings.length" padding="lg" title="아직 모임이 없어요">
-      <p class="muted">모임을 만들거나 친구가 보낸 링크로 참여하면 여기에 모여요.</p>
-      <RouterLink to="/meetings/new" class="go">모임 만들기</RouterLink>
-    </BasePanel>
     <template v-else-if="groups">
-      <section v-for="sec in sections" v-show="sec.items.length" :key="sec.key" class="group">
-        <h2>{{ sec.title }} <span class="muted">{{ sec.items.length }}</span></h2>
-        <ul class="list">
-          <li v-for="m in sec.items" :key="m.shareToken">
-            <RouterLink :to="'/m/' + m.shareToken" class="item">
-              <span v-if="m.timeDate" class="when">{{ when(m) }}<template v-if="m.confirmedStationName"> · {{ m.confirmedStationName }}</template></span>
-              <span class="item__head">
-                <strong>{{ m.title || m.purposeLabel + ' 모임' }}</strong>
-                <BaseBadge :tone="m.role === 'HOST' ? 'accent' : 'neutral'">{{ { HOST: '주최', INVITED: '초대받음' }[m.role] ?? '참여' }}</BaseBadge>
-                <BaseBadge v-if="!m.timeDate && m.status === 'CONFIRMED'" tone="accent">장소 확정 · {{ m.confirmedStationName }}</BaseBadge>
+      <div class="tabs" role="tablist" aria-label="모임 구분">
+        <button v-for="[k, l] in TABS" :key="k" type="button" role="tab" class="tab" :aria-selected="String(tab === k)" @click="tab = k">
+          {{ l }} <span class="count">{{ groups[k].length }}</span>
+        </button>
+      </div>
+
+      <ul v-if="items.length" class="list">
+        <li v-for="m in items" :key="m.shareToken">
+          <RouterLink :to="'/m/' + m.shareToken" class="card" :class="{ past: tab === 'past' }">
+            <span v-if="m.timeDate" class="date" :class="{ on: tab === 'upcoming' }">
+              <small>{{ day(m.timeDate).m }}월</small><b>{{ day(m.timeDate).d }}</b><small>{{ day(m.timeDate).w }}</small>
+            </span>
+            <span v-else class="date date--tbd" aria-hidden="true">🗓️<small>미정</small></span>
+            <span class="body">
+              <span class="row1"><strong>{{ m.title || '이름 없는 모임' }}</strong><span class="role" :class="ROLE[m.role]?.[1]">{{ ROLE[m.role]?.[0] }}</span></span>
+              <span class="row2">
+                {{ m.purposeLabel }}
+                <template v-if="m.timeStart"> · {{ m.timeStart }}</template>
+                <template v-if="m.confirmedStationName"> · 📍 {{ m.confirmedStationName }}</template>
+                <template v-else-if="tab !== 'past'"> · 장소 정하는 중</template>
               </span>
-              <span class="muted">{{ m.purposeLabel }} · {{ dateText(m.createdAt) }} 만듦</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
-      <BaseDisclosure v-if="groups.past.length" :summary="`지난 약속 ${groups.past.length}개`" class="group">
-        <ul class="list">
-          <li v-for="m in groups.past" :key="m.shareToken">
-            <RouterLink :to="'/m/' + m.shareToken" class="item">
-              <span class="when">{{ when(m) }}<template v-if="m.confirmedStationName"> · {{ m.confirmedStationName }}</template></span>
-              <strong>{{ m.title || m.purposeLabel + ' 모임' }}</strong>
-            </RouterLink>
-          </li>
-        </ul>
-      </BaseDisclosure>
+            </span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </RouterLink>
+        </li>
+      </ul>
+      <div v-else class="empty">
+        <span aria-hidden="true">🗓️</span>
+        <p>{{ EMPTY[tab] }}</p>
+        <RouterLink v-if="tab !== 'past'" to="/meetings/new" class="cta">+ 모임 만들기</RouterLink>
+      </div>
     </template>
   </template>
 </template>
 
 <style scoped>
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-}
-.item {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 12px);
-  background: var(--color-surface, var(--color-bg));
-  color: var(--color-text);
-  text-decoration: none;
-}
-.group {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-.group h2 {
-  margin: 0;
-  font-size: var(--font-md, 1rem);
-}
-.when {
-  font-weight: 800;
-  color: var(--color-accent-text, var(--color-accent));
-}
-.item:hover {
-  border-color: var(--color-accent);
-}
-.item__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.muted {
-  color: var(--color-text-muted);
-  font-size: var(--font-sm);
-}
-.go {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 700;
-  text-decoration: none;
-}
+.title { margin: 4px 0 18px; font-size: 26px; letter-spacing: -0.03em; }
+.tabs { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+.tab { flex: none; border: 0; box-shadow: none; padding: 9px 14px; border-radius: 999px; background: var(--color-surface); color: var(--color-text-muted); font-weight: 600; font-size: 14px; }
+.tab[aria-selected='true'] { background: var(--color-accent); color: var(--color-on-accent); }
+.count { font-variant-numeric: tabular-nums; opacity: .7; margin-left: 2px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; background: var(--color-surface); text-decoration: none; color: inherit; transition: transform .12s, box-shadow .15s; }
+.card:hover { box-shadow: 0 10px 24px -16px rgb(0 0 0 / .35); }
+.card:active { transform: scale(.99); }
+.card.past { opacity: .7; }
+.date { flex: none; width: 56px; height: 64px; border-radius: 16px; display: grid; place-items: center; align-content: center; background: var(--color-fill); line-height: 1.1; }
+.date b { font-size: 22px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.date small { font-size: 11px; font-weight: 600; opacity: .8; }
+.date.on { background: var(--gradient-splash); color: #fff; }
+.date--tbd { font-size: 20px; gap: 2px; }
+.body { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.row1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row1 strong { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row2 { font-size: 13px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--color-fill); color: var(--color-text-muted); }
+.role.host { background: var(--color-text); color: var(--color-surface); }
+.role.invited { background: rgb(139 92 246 / .12); color: var(--color-brand-text); }
+.chev { flex: none; color: #b0b8c1; }
+.empty { text-align: center; padding: 48px 16px; border-radius: 20px; background: var(--color-surface); display: grid; gap: 8px; justify-items: center; }
+.empty span { font-size: 36px; }
+.empty p { margin: 0; color: var(--color-text-muted); font-weight: 600; }
+.cta { margin-top: 6px; padding: 10px 18px; border-radius: 14px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; text-decoration: none; }
 </style>

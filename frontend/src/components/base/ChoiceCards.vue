@@ -30,37 +30,13 @@ const emit = defineEmits(['update:modelValue'])
 </template>
 
 <style scoped>
-.choices {
-  display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.choice {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 10px var(--space-3);
-  cursor: pointer;
-}
-.choice[data-on='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-bg);
-}
-.choice:has(input:focus-visible) {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.choice__label {
-  font-weight: 700;
-}
-.choice__hint {
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
-}
-@media (max-width: 720px) {
-  .choices {
-    grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr));
-  }
-}
+.choices { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: var(--space-2); }
+.choice { display: flex; flex-direction: column; gap: 2px; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); padding: 14px; cursor: pointer; background: var(--color-surface); transition: border-color .15s, background-color .15s, transform .12s; }
+.choice:active { transform: scale(.98); }
+.choice[data-on='true'] { border-color: var(--color-brand); background: rgb(139 92 246 / .08); box-shadow: 0 0 0 3px rgb(139 92 246 / .12); }
+.choice[data-on='true'] .choice__label { color: var(--color-brand-text); }
+.choice:has(input:focus-visible) { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.choice__label { font-weight: 700; }
+.choice__hint { font-size: var(--font-xs); color: var(--color-text-muted); }
+@media (max-width: 720px) { .choices { grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr)); } }
 </style>

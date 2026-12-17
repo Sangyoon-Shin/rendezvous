@@ -51,11 +51,6 @@ function setTime(key, value) {
 <template>
   <div class="setup">
     <ToggleGroup :model-value="model.mode" :options="MODES" label="시간 정하는 방식" @update:model-value="setMode" />
-    <p class="muted">
-      {{ model.mode === 'POLL'
-        ? '후보 날짜만 고르면, 참여자가 날짜마다 되는 시간을 넣어요. 겹치는 시간을 보고 방장이 확정해요.'
-        : '방장이 날짜와 시간을 정해요. 참여자는 괜찮은지만 표시해요.' }}
-    </p>
 
     <template v-if="model.mode === 'POLL'">
       <div class="add">

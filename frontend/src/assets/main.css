@@ -10,37 +10,44 @@
 :root {
   color-scheme: light;
 
-  --color-bg: #f4f6f9;
+  /* W-9.6 모바일 디자인 (frontend/DESIGN.md): 버튼 · 입력 · 선택은 무채색(잉크), 색은 로고(베리) · 지도 · AI 표시에만 */
+  --color-bg: #f6f5fb;            /* 앱 바탕: 아주 옅은 라벤더 (W-9.6 생기) */
   --color-surface: #ffffff;
+  --color-fill: #f2f4f6;          /* 회색 버튼 · 입력 · 세그먼트 바탕 */
   --color-text: #191f28;
-  --color-text-muted: #5b6573;
-  --color-border: #e3e7ec;
-  --color-good: #12805c;
-  --color-good-bg: #e3f6ee;
-  --color-warn: #8f5400;
-  --color-warn-bg: #fff3dc;
-  --color-bad: #c4320a;
-  --color-bad-bg: #ffe9e2;
+  --color-text-muted: #6b7684;
+  --color-border: #eaecef;
+  --color-good: #0f9f73;
+  --color-good-bg: #e6f8f1;
+  --color-warn: #a35b00;
+  --color-warn-bg: #fff4e0;
+  --color-bad: #e5364a;
+  --color-bad-bg: #ffecee;
   --color-neutral: #4e5968;
-  --color-neutral-bg: #eef1f5;
-  --color-accent: #2f6bff;
+  --color-neutral-bg: #f2f4f6;
+  --color-accent: #191f28;        /* 주 버튼 · 선택 = 잉크 */
   --color-on-accent: #ffffff;
-  --color-accent-bg: #edf3ff;
-  --color-accent-text: #1f53d6;
-  --color-accent-hover: #1f5ae6;
-  --color-hover-bg: #f8fafc;
-  --color-border-strong: #cfd6df;
-  --color-header-bg: rgb(255 255 255 / 0.92);
+  --color-accent-bg: #f2f4f6;
+  --color-accent-text: #191f28;
+  --color-accent-hover: #333d4b;
+  --color-hover-bg: #f7f8fa;
+  --color-border-strong: #d1d6db;
+  --color-header-bg: rgb(255 255 255 / 0.86);
+  --color-brand: #8b5cf6;         /* 지도 핀 · 강조 숫자 · AI */
+  --color-brand-text: #7c3aed;
+  --gradient-brand: linear-gradient(90deg, #ff4f9a, #7c3aed);
+  --gradient-splash: linear-gradient(135deg, #ff4f9a 0%, #a855f7 55%, #7c3aed 100%);
 
-  /* 글꼴: 본문·제목 모두 고딕. 제목은 굵기와 자간으로만 구분한다 */
+  /* 글꼴: 본문 · 제목 모두 Pretendard, 워드마크만 Pacifico */
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-heading: var(--font-sans);
-  --tracking-heading: -0.02em;
+  --font-wordmark: 'Pacifico', cursive;
+  --tracking-heading: -0.03em;
 
   /* 공통 크기 (components/base/*) */
-  --radius-sm: 10px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -50,44 +57,47 @@
   --font-xs: 12px;
   --font-sm: 13px;
   --font-md: 15px;
-  --font-lg: 18px;
-  --control-height: 40px;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-pop: 0 10px 28px rgb(16 24 40 / 0.12);
+  --font-lg: 19px;
+  --control-height: 48px;
+  --tabbar-height: 64px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.03);
+  --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.14);
 }
 
-/* 다크 모드: 배경은 거의 검정에 가까운 남색 회색, 카드는 한 단계 밝게, 강조색은 밝게 (글자 대비 4.5:1 이상) */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-bg: #0f1216;
-  --color-surface: #171b21;
-  --color-text: #e8ebef;
+  --color-bg: #111418;
+  --color-surface: #1b1f26;
+  --color-fill: #242a32;
+  --color-text: #eef1f4;
   --color-text-muted: #9aa4b2;
-  --color-border: #2a313b;
-  --color-good: #5fd4a0;
+  --color-border: #2a3039;
+  --color-good: #4fd6a3;
   --color-good-bg: #12291f;
   --color-warn: #f2c063;
   --color-warn-bg: #30250f;
-  --color-bad: #ff8f75;
-  --color-bad-bg: #3a1a14;
+  --color-bad: #ff7a86;
+  --color-bad-bg: #3a1a1e;
   --color-neutral: #c3cad3;
-  --color-neutral-bg: #20262e;
-  --color-accent: #7aa2ff;
-  --color-on-accent: #0b1220;
-  --color-accent-bg: #17223a;
-  --color-accent-text: #a8c1ff;
-  --color-accent-hover: #93b4ff;
-  --color-hover-bg: #1d222a;
+  --color-neutral-bg: #242a32;
+  --color-accent: #eef1f4;
+  --color-on-accent: #111418;
+  --color-accent-bg: #242a32;
+  --color-accent-text: #eef1f4;
+  --color-accent-hover: #ffffff;
+  --color-hover-bg: #20252c;
   --color-border-strong: #3a4350;
-  --color-header-bg: rgb(23 27 33 / 0.9);
+  --color-header-bg: rgb(27 31 38 / 0.86);
+  --color-brand: #a78bfa;
+  --color-brand-text: #c4b5fd;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-pop: 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
 }
 
 /* 고정 헤더(높이 약 62px) 아래로 스크롤 위치를 맞춘다 */
 html {
-  scroll-padding-top: 76px;
+  scroll-padding-top: 72px;
 }
 
 *,
@@ -115,44 +125,78 @@ a {
 
 .container {
   width: 100%;
-  max-width: 960px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+@media (max-width: 767px) {
+  .container { padding-left: 20px; padding-right: 20px; }
 }
 
-/* 폼 기본 (프로토타입 화면) */
+/* 폼 기본: 회색 바탕 → 포커스하면 흰 바탕 + 잉크 테두리 (DESIGN.md SearchField) */
 input[type='text'],
-select {
+input[type='search'],
+input[type='number'],
+input[type='date'],
+input[type='time'],
+select,
+textarea {
   font: inherit;
   color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 7px 10px;
-  height: var(--control-height);
+  background: var(--color-fill);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  min-height: var(--control-height);
   min-width: 0;
+  transition: background-color .15s, border-color .15s, box-shadow .15s;
 }
+textarea { min-height: 96px; }
+input::placeholder, textarea::placeholder { color: #b0b8c1; }
 input[type='text']:focus,
-select:focus {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -1px;
+input[type='search']:focus,
+input[type='number']:focus,
+input[type='date']:focus,
+input[type='time']:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  background: var(--color-surface);
+  border-color: var(--color-text);
+  box-shadow: 0 0 0 4px rgb(25 31 40 / 0.06);
 }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--color-text); width: 18px; height: 18px; }
 button {
   font: inherit;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
   border-radius: var(--radius-sm);
-  padding: 6px 12px;
+  padding: 8px 14px;
   cursor: pointer;
+  transition: transform .12s, background-color .15s;
 }
+button:active:not(:disabled) { transform: scale(.98); }
 button:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.45;
 }
 a {
-  color: var(--color-accent-text);
+  color: var(--color-text);
+}
+h1, h2, h3, h4 { letter-spacing: var(--tracking-heading); }
+
+/* 워드마크: 손글씨 Rendezvous + 베리 그라데이션 (DESIGN.md 2-1) */
+.wordmark {
+  font-family: var(--font-wordmark);
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1.3;
+  padding: 0 4px 4px 0;
+  white-space: nowrap;
 }
 
 /* 공통 유틸리티 — 여러 화면에서 쓰는 글자 스타일 */

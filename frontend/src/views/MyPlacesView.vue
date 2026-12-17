@@ -19,6 +19,7 @@ const places = ref([])
 const error = ref(null)
 const busy = ref(false)
 const LABELS = ['집', '회사', '학교']
+const ICON = { 집: '🏠', 회사: '🏢', 학교: '🏫' }
 const form = ref(emptyForm())
 const editingId = ref(null)
 
@@ -84,88 +85,62 @@ const remove = (p) =>
 </script>
 
 <template>
-  <PageHeader eyebrow="내 장소" title="자주 출발하는 곳">
-    <p>저장한 장소는 나에게만 보여요. 모임 출발지로 쓰면 다른 사람에게는 "○○역 근처"로만 보여요.</p>
-  </PageHeader>
+  <h1 class="title">내 장소</h1>
 
   <LoginRequired v-if="auth.checked && !auth.loggedIn" redirect="/me/places" />
   <template v-else-if="auth.loggedIn">
     <BaseAlert v-if="error" tone="error" :title="error.message" class="gap" />
 
-    <BasePanel :title="`저장한 장소 ${places.length}개`" class="gap">
-      <ul v-if="places.length" class="places">
-        <li v-for="p in places" :key="p.id">
-          <strong>{{ p.label }}</strong>
-          <span class="muted">{{ p.displayName }}</span>
-          <span class="actions">
-            <BaseButton variant="link" :disabled="busy" @click="edit(p)">고치기</BaseButton>
-            <BaseButton variant="link" :disabled="busy" @click="remove(p)">지우기</BaseButton>
-          </span>
-        </li>
-      </ul>
-      <p v-else class="muted">아직 저장한 장소가 없어요.</p>
-    </BasePanel>
+    <ul v-if="places.length" class="places">
+      <li v-for="p in places" :key="p.id" class="place" :class="{ editing: editingId === p.id }">
+        <span class="icon" aria-hidden="true">{{ ICON[p.label] ?? '📍' }}</span>
+        <span class="text"><strong>{{ p.label }}</strong><span>{{ p.displayName }}</span></span>
+        <button type="button" class="pill" :disabled="busy" @click="edit(p)">수정</button>
+        <button type="button" class="pill pill--danger" :disabled="busy" :aria-label="`${p.label} 지우기`" @click="remove(p)">삭제</button>
+      </li>
+    </ul>
+    <div v-else class="empty"><span aria-hidden="true">🏠</span><p>저장한 장소가 없어요</p></div>
 
-    <BasePanel as="form" :title="editingId ? '장소 고치기' : '장소 추가'" @submit.prevent="save">
-      <div class="form-grid">
-        <FormField label="이름" for="place-label">
-          <select id="place-label" v-model="form.label">
-            <option v-for="l in LABELS" :key="l" :value="l">{{ l }}</option>
-            <option value="직접 입력">직접 입력</option>
-          </select>
-        </FormField>
-        <FormField v-if="form.label === '직접 입력'" label="이름 적기" for="place-custom">
-          <input id="place-custom" v-model="form.customLabel" type="text" maxlength="20" placeholder="예: 헬스장" />
-        </FormField>
-        <FormField class="wide" label="장소" for="place-origin">
-          <OriginInput v-model="form.origin" input-id="place-origin" :show-saved="false" />
-        </FormField>
+    <form class="add" @submit.prevent="save">
+      <h2>{{ editingId ? '장소 수정' : '장소 추가' }}</h2>
+      <div class="labels" role="group" aria-label="이름">
+        <button v-for="l in [...LABELS, '직접 입력']" :key="l" type="button" class="chip" :aria-pressed="String(form.label === l)" @click="form.label = l">
+          {{ ICON[l] ?? '✏️' }} {{ l }}
+        </button>
       </div>
-      <div class="row">
-        <BaseButton type="submit" variant="primary" :disabled="busy">{{ editingId ? '저장' : '추가하기' }}</BaseButton>
-        <BaseButton v-if="editingId" variant="ghost" @click="cancel">취소</BaseButton>
+      <label v-if="form.label === '직접 입력'" class="sr-only" for="place-custom">이름 적기</label>
+      <input v-if="form.label === '직접 입력'" id="place-custom" v-model="form.customLabel" type="text" maxlength="20" placeholder="이름 (예: 헬스장)" />
+      <label class="sr-only" for="place-origin">장소</label>
+      <OriginInput v-model="form.origin" input-id="place-origin" :show-saved="false" />
+      <div class="actions">
+        <BaseButton v-if="editingId" @click="cancel">취소</BaseButton>
+        <BaseButton type="submit" variant="primary" :disabled="busy" class="grow">{{ editingId ? '저장' : '추가하기' }}</BaseButton>
       </div>
-    </BasePanel>
+    </form>
   </template>
 </template>
 
 <style scoped>
-.gap {
-  margin-bottom: var(--space-4);
-}
-.places {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-.places li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-.actions {
-  margin-left: auto;
-  display: inline-flex;
-  gap: var(--space-2);
-}
-.muted {
-  color: var(--color-text-muted);
-  font-size: var(--font-sm);
-}
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-3);
-}
-.wide {
-  grid-column: 1 / -1;
-}
-.row {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
+.title { margin: 4px 0 18px; font-size: 26px; letter-spacing: -0.03em; }
+.gap { margin-bottom: 12px; }
+.places { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.place { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; background: var(--color-surface); border: 1.5px solid transparent; }
+.place.editing { border-color: var(--color-brand); }
+.icon { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: rgb(139 92 246 / .1); }
+.text { flex: 1; min-width: 0; display: grid; }
+.text strong { font-size: 16px; }
+.text span { font-size: 13px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { flex: none; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: none; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.pill--danger { color: var(--color-bad); }
+.empty { text-align: center; padding: 36px 16px; border-radius: 20px; background: var(--color-surface); }
+.empty span { font-size: 32px; }
+.empty p { margin: 6px 0 0; font-weight: 600; color: var(--color-text-muted); }
+.add { margin-top: 16px; padding: 20px; border-radius: 22px; background: var(--color-surface); display: grid; gap: 12px; }
+.add h2 { margin: 0; font-size: 18px; }
+.labels { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: none; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.chip[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+.actions { display: flex; gap: 8px; }
+.grow { flex: 1; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
