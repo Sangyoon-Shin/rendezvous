@@ -125,7 +125,6 @@ function sourceTag(source) {
       </FormField>
       <BaseAlert tone="warning">주최자 링크는 지금만 보여 드려요. 이 브라우저에는 저장해 두었어요.</BaseAlert>
     </template>
-    <p v-else class="muted plain">다른 기기에서도 카카오로 로그인하면 방장으로 이어서 관리할 수 있어요.</p>
     <BaseDisclosure summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)">
       <FormField label="공유 링크 — 받은 사람이 자기 출발지와 조건을 스스로 입력해요" for="share-url">
         <CopyField id="share-url" :value="shareUrl" name="공유 링크" />

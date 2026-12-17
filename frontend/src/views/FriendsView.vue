@@ -140,7 +140,6 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
           <span class="muted small">{{ f.met }}번 만남</span>
         </li>
       </ol>
-      <p class="muted small">올해 장소가 확정된 모임에 함께 참여한 횟수예요. 같은 모임 사람끼리 서로 1번씩 올라가요. 나만 봐요.</p>
     </BasePanel>
 
     <BasePanel :title="`친구 ${data.friends.length}명`" class="gap">

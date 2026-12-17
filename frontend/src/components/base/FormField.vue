@@ -14,7 +14,6 @@ defineProps({
   <div class="field">
     <label class="field__label" :for="$props.for">{{ label }}</label>
     <slot />
-    <p v-if="hint" class="field__hint">{{ hint }}</p>
   </div>
 </template>
 

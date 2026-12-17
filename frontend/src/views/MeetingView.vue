@@ -587,9 +587,6 @@ onBeforeUnmount(() => {
     </BaseAlert>
 
     <BasePanel v-if="showForm" as="form" :title="formTitle" class="gap" @submit.prevent="submitForm">
-      <p v-if="formMode === 'add'" class="muted small plain">
-        함께할 사람의 이름과 출발지, 이동 조건을 직접 넣어 주세요. 출발지는 "○○역 근처"로만 보여요.
-      </p>
       <div class="form-grid">
         <FormField label="이름" for="m-name">
           <input id="m-name" v-model="form.nickname" type="text" maxlength="20" />
@@ -629,9 +626,6 @@ onBeforeUnmount(() => {
 
     <!-- 링크 참여는 선택 (D-56). 공유 링크는 이 페이지 주소와 같다. 주최자 링크는 보여 주지 않는다 -->
     <BaseDisclosure v-if="isHost" summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)" class="gap">
-      <p class="muted small plain">
-        링크로 들어온 사람은 자기 출발지와 조건을 스스로 입력하고, 결과에서 후보에 투표할 수 있어요.
-      </p>
       <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
       <FormField label="초대 링크" for="m-share-url">
         <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
@@ -724,14 +718,6 @@ onBeforeUnmount(() => {
           :label="confirmed ? '만날 곳 카카오톡으로 알리기' : '후보 카카오톡으로 공유'"
           :button-title="confirmed ? '모임 보기' : '투표하러 가기'" />
       </div>
-      <p v-if="pickState" class="muted small plain pick-hint">
-        <template v-if="pickState.canVote">마음에 드는 곳에 "여기 좋아요"를 눌러 주세요. 한 곳만 고를 수 있어요.</template>
-        <template v-else-if="pickState.canConfirm">
-          링크로 참여한 사람은 후보에 투표할 수 있어요. 정해지면 "이곳으로 확정"을 눌러 모두에게 알려 주세요.
-        </template>
-        <template v-else>링크로 참여하면 후보에 투표할 수 있어요.</template>
-        다른 사람의 표는 몇 초 안에 자동으로 보여요.
-      </p>
       <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
         :nearby-cards="job.result.nearbyRecommendations"
         :purpose="purposeText" :data-as-of="job.result.versions?.dataAsOf"

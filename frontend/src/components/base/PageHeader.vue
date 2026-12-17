@@ -10,7 +10,6 @@ defineProps({
   <header class="page-header">
     <p v-if="eyebrow" class="page-header__eyebrow">{{ eyebrow }}</p>
     <h1 class="page-header__title">{{ title }}</h1>
-    <div v-if="$slots.default" class="page-header__lead"><slot /></div>
   </header>
 </template>
 
