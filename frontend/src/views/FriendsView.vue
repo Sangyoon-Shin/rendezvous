@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import {
-  acceptFriend, addGroup, deleteGroup, dropFriendRequest, fetchFriends, renameGroup, requestFriend, setFriendGroups, unfriend,
+  acceptFriend, addGroup, deleteGroup, dropFriendRequest, fetchFriends, renameGroup, requestFriend, setFavorite, setFriendGroups, unfriend,
 } from '@/api/friendApi'
 import { useAuthStore } from '@/stores/auth'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -12,8 +12,8 @@ import PageHeader from '@/components/base/PageHeader.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 
 /**
- * 친구 (W-4, specs/002-friends): 친구 코드로 요청 · 수락, 그룹(동네친구 · 대학친구 · 직장 · SSAFY …)으로 정리,
- * 올해 함께 확정된 모임 수로 "자주 만난 친구" 순위. 친구에게는 닉네임과 코드만 보이고, 그룹 · 순위는 나만 본다.
+ * 친구 (W-4, specs/002-friends): 친구 코드로 요청 · 수락. 친구 목록 · 즐겨찾기 · 그룹을 따로 관리하고,
+ * "자주 만난 친구" 순위(올해 함께 확정된 모임 수, 같은 모임 참여자끼리 서로 +1)는 재미로 위에 따로 보여 준다. 친구에게는 닉네임과 코드만 보이고, 그룹 · 순위는 나만 본다.
  */
 const auth = useAuthStore()
 const data = ref(null)
@@ -46,11 +46,16 @@ async function act(fn, done = '') {
   }
 }
 
+// 목록은 즐겨찾기 먼저, 그다음 이름 순. 순위는 위 "자주 만난 친구"에서 따로
 const friends = computed(() => {
-  const all = data.value?.friends ?? []
-  return group.value === 'ALL' ? all : all.filter((f) => f.groups.includes(group.value))
+  const all = [...(data.value?.friends ?? [])].sort((a, b) => (b.favorite - a.favorite) || a.nickname.localeCompare(b.nickname, 'ko'))
+  if (group.value === 'ALL') return all
+  if (group.value === 'FAV') return all.filter((f) => f.favorite)
+  return all.filter((f) => f.groups.includes(group.value))
 })
-const rankOf = (f) => (data.value?.friends ?? []).indexOf(f) + 1
+const top3 = computed(() => (data.value?.friends ?? []).filter((f) => f.met > 0).slice(0, 3))
+const favCount = computed(() => (data.value?.friends ?? []).filter((f) => f.favorite).length)
+const toggleFavorite = (f) => act(() => setFavorite(f.code, !f.favorite))
 const groupName = (id) => data.value?.groups.find((g) => g.id === id)?.name ?? ''
 
 async function send() {
@@ -127,19 +132,34 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
       </div>
     </BasePanel>
 
-    <BasePanel :title="`친구 ${data.friends.length}명 · 올해 자주 만난 순`" class="gap">
-      <div class="chips" role="group" aria-label="그룹">
+    <BasePanel v-if="top3.length" title="올해 자주 만난 친구" class="gap">
+      <ol class="podium">
+        <li v-for="(f, n) in top3" :key="f.code" :class="'p' + (n + 1)">
+          <span class="medal" aria-hidden="true">{{ ['🥇', '🥈', '🥉'][n] }}</span>
+          <strong>{{ f.nickname }}</strong>
+          <span class="muted small">{{ f.met }}번 만남</span>
+        </li>
+      </ol>
+      <p class="muted small">올해 장소가 확정된 모임에 함께 참여한 횟수예요. 같은 모임 사람끼리 서로 1번씩 올라가요. 나만 봐요.</p>
+    </BasePanel>
+
+    <BasePanel :title="`친구 ${data.friends.length}명`" class="gap">
+      <div class="chips" role="group" aria-label="보기">
         <BaseButton variant="ghost" :pressed="group === 'ALL'" @click="group = 'ALL'">전체 {{ data.friends.length }}</BaseButton>
+        <BaseButton variant="ghost" :pressed="group === 'FAV'" @click="group = 'FAV'">★ 즐겨찾기 {{ favCount }}</BaseButton>
         <BaseButton v-for="g in data.groups" :key="g.id" variant="ghost" :pressed="group === g.id" @click="group = g.id">{{ g.name }} {{ g.count }}</BaseButton>
       </div>
       <ol v-if="friends.length" class="friends">
         <li v-for="f in friends" :key="f.code">
-          <span class="rank" :class="{ top: rankOf(f) <= 3 }">{{ rankOf(f) }}</span>
+          <button type="button" class="star" :class="{ on: f.favorite }" :aria-pressed="String(f.favorite)"
+                  :aria-label="f.favorite ? `${f.nickname} 즐겨찾기 끄기` : `${f.nickname} 즐겨찾기`" :disabled="busy" @click="toggleFavorite(f)">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+          </button>
           <div class="who">
             <strong>{{ f.nickname }}</strong>
             <span class="tags"><BaseBadge v-for="id in f.groups" :key="id">{{ groupName(id) }}</BaseBadge></span>
           </div>
-          <span class="met"><strong>{{ f.met }}</strong>번</span>
+          <span class="met">{{ f.met }}번 만남</span>
           <span class="actions">
             <BaseButton variant="link" :disabled="busy" @click="startEdit(f)">그룹</BaseButton>
             <BaseButton variant="link" :disabled="busy" @click="remove(f)">끊기</BaseButton>
@@ -152,8 +172,7 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
           </div>
         </li>
       </ol>
-      <p v-else class="muted">{{ group === 'ALL' ? '아직 친구가 없어요. 위에서 친구 코드로 요청해 보세요.' : '이 그룹에 넣은 친구가 없어요.' }}</p>
-      <p class="muted small">순위는 올해 장소가 확정된 모임 중 둘 다 로그인해서 참여한 모임 수예요.</p>
+      <p v-else class="muted">{{ group === 'ALL' ? '아직 친구가 없어요. 위에서 친구 코드로 요청해 보세요.' : group === 'FAV' ? '별을 눌러 즐겨찾기를 추가해 보세요.' : '이 그룹에 넣은 친구가 없어요.' }}</p>
     </BasePanel>
 
     <BasePanel title="그룹 관리">
@@ -192,8 +211,14 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
 .friends { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .friends li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
-.rank { width: 24px; text-align: center; font-weight: 700; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.rank.top { color: var(--color-accent, var(--color-text)); }
+.star { border: 0; background: none; box-shadow: none; padding: 4px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; }
+.star svg { fill: none; stroke: #b0b8c1; stroke-width: 1.8; stroke-linejoin: round; transition: transform .2s, fill .2s, stroke .2s; }
+.star.on svg { fill: #ffc93d; stroke: #f5a700; transform: scale(1.08); }
+.star:active svg { transform: scale(.85); }
+.podium { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.podium li { display: grid; justify-items: center; gap: 2px; padding: 14px 8px; border-radius: var(--radius-md); background: var(--color-fill); text-align: center; }
+.podium li.p1 { background: linear-gradient(160deg, rgb(255 79 154 / .12), rgb(124 58 237 / .14)); }
+.medal { font-size: 26px; line-height: 1; }
 .who { display: grid; gap: 2px; min-width: 0; }
 .tags { display: flex; gap: 4px; flex-wrap: wrap; }
 .met { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }

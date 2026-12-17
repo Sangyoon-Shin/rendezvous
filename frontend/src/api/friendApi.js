@@ -31,6 +31,11 @@ export async function unfriend(code) {
   await http.delete(`/api/me/friends/${encodeURIComponent(code)}`)
 }
 
+/** 즐겨찾기 켜기 · 끄기 (그룹 · 순위와 따로, 나만 봄) */
+export async function setFavorite(code, favorite) {
+  await http.put(`/api/me/friends/${encodeURIComponent(code)}/favorite`, { favorite })
+}
+
 export async function setFriendGroups(code, groupIds) {
   await http.put(`/api/me/friends/${encodeURIComponent(code)}/groups`, { groupIds })
 }
