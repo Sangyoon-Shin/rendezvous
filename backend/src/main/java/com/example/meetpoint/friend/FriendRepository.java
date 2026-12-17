@@ -116,6 +116,8 @@ public class FriendRepository {
                 DELETE FROM friend_group_member gm USING friend_group g
                  WHERE gm.group_id = g.id AND ((g.owner_member = ? AND gm.friend_member = ?)
                                             OR (g.owner_member = ? AND gm.friend_member = ?))""", a, b, b, a);
+        jdbc().update("DELETE FROM friend_favorite WHERE (owner_member = ? AND friend_member = ?) OR (owner_member = ? AND friend_member = ?)",
+                a, b, b, a);
         return n > 0;
     }
 
@@ -154,6 +156,21 @@ public class FriendRepository {
                  ORDER BY met DESC, mb.nickname, mb.id""",
                 (rs, i) -> new Friend(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getInt(4)),
                 memberId, memberId, memberId, Timestamp.from(from), Timestamp.from(to), memberId, memberId);
+    }
+
+    // ------------------------------------------------------------ 즐겨찾기 (V19)
+
+    public java.util.Set<Long> favorites(long owner) {
+        return new java.util.HashSet<>(jdbc().queryForList("SELECT friend_member FROM friend_favorite WHERE owner_member = ?",
+                Long.class, owner));
+    }
+
+    public void setFavorite(long owner, long friend, boolean on) {
+        if (on) {
+            jdbc().update("INSERT INTO friend_favorite (owner_member, friend_member) VALUES (?, ?) ON CONFLICT DO NOTHING", owner, friend);
+        } else {
+            jdbc().update("DELETE FROM friend_favorite WHERE owner_member = ? AND friend_member = ?", owner, friend);
+        }
     }
 
     // ------------------------------------------------------------ 그룹 (R3)

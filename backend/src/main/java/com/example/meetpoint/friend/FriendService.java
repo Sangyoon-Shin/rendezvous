@@ -69,8 +69,10 @@ public class FriendService {
         Instant from = today.withDayOfYear(1).atStartOfDay(SEOUL).toInstant();
         Instant to = today.withDayOfYear(1).plusYears(1).atStartOfDay(SEOUL).toInstant();
         Map<Long, List<Long>> groupsOf = repo.memberships(me);
+        var favorites = repo.favorites(me);
         List<FriendView> friends = repo.friends(me, from, to).stream()
-                .map(f -> new FriendView(f.code(), f.nickname(), groupsOf.getOrDefault(f.id(), List.of()), f.met()))
+                .map(f -> new FriendView(f.code(), f.nickname(), groupsOf.getOrDefault(f.id(), List.of()), f.met(),
+                        favorites.contains(f.id())))
                 .toList();
         return new FriendsView(code, friends, people(repo.received(me)), people(repo.sent(me)),
                 repo.groups(me).stream().map(g -> new GroupView(g.id(), g.name(), g.count())).toList());
@@ -208,6 +210,18 @@ public class FriendService {
             throw groupNotFound();
         }
         repo.setGroups(me, friend.id(), ids);
+    }
+
+    // ------------------------------------------------------------ 즐겨찾기
+
+    /** 친구 즐겨찾기 켜기 · 끄기. 그룹 · 순위와 따로 관리한다 (상윤 12-17). */
+    public void favorite(Long memberId, String code, boolean on) {
+        long me = MemberService.requireLogin(memberId);
+        Person friend = find(code);
+        if (!repo.areFriends(me, friend.id())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "친구를 찾을 수 없어요.");
+        }
+        repo.setFavorite(me, friend.id(), on);
     }
 
     // ------------------------------------------------------------ 모임 초대 (US4)

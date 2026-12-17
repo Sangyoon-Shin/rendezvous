@@ -26,8 +26,14 @@ public final class FriendDtos {
     public record InviteRequest(@NotNull @Size(min = 1, max = 30) List<@NotBlank @Size(max = 12) String> codes) {
     }
 
-    /** @param met 올해 함께 확정된 모임 수 (순위 기준) */
-    public record FriendView(String code, String nickname, List<Long> groups, int met) {
+    /**
+     * @param met      올해 함께 확정된 모임 수 (순위 기준, 같은 모임 참여자끼리 서로 +1)
+     * @param favorite 내가 즐겨찾기 했는지 (나만 봄)
+     */
+    public record FriendView(String code, String nickname, List<Long> groups, int met, boolean favorite) {
+    }
+
+    public record FavoriteRequest(@NotNull Boolean favorite) {
     }
 
     public record PersonView(String code, String nickname) {

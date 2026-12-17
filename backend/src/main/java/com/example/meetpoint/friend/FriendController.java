@@ -3,6 +3,7 @@ package com.example.meetpoint.friend;
 import com.example.meetpoint.common.security.CurrentMember;
 import com.example.meetpoint.common.security.RateLimiter;
 import com.example.meetpoint.friend.FriendDtos.CodeRequest;
+import com.example.meetpoint.friend.FriendDtos.FavoriteRequest;
 import com.example.meetpoint.friend.FriendDtos.FriendsView;
 import com.example.meetpoint.friend.FriendDtos.GroupRequest;
 import com.example.meetpoint.friend.FriendDtos.GroupView;
@@ -78,6 +79,13 @@ public class FriendController {
     public ResponseEntity<Void> unfriend(@PathVariable String code, HttpServletRequest http) {
         limit(http);
         service.unfriend(CurrentMember.id(), code);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/api/me/friends/{code}/favorite")
+    public ResponseEntity<Void> favorite(@PathVariable String code, @Valid @RequestBody FavoriteRequest req, HttpServletRequest http) {
+        limit(http);
+        service.favorite(CurrentMember.id(), code, req.favorite());
         return ResponseEntity.noContent().build();
     }
 
