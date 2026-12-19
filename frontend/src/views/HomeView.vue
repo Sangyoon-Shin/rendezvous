@@ -84,9 +84,9 @@ const FAQ = [
     </div>
   </section>
 
-  <section class="block" aria-labelledby="how-title">
+  <section class="sect" aria-labelledby="how-title">
     <h2 id="how-title">이렇게 써요</h2>
-    <p class="block__lead">랑데부는 가입 없이 참여하는 무료 약속 장소 추천 서비스예요. 링크 하나로 각자 출발역을 모으고, 모두에게 공평한 곳에서 만나 보세요.</p>
+    <p class="sect__lead">랑데부는 가입 없이 참여하는 무료 약속 장소 추천 서비스예요. 링크 하나로 각자 출발역을 모으고, 모두에게 공평한 곳에서 만나 보세요.</p>
     <ol class="how">
       <template v-for="(s, i) in STEPS" :key="s.key">
         <li class="how__step">
@@ -119,7 +119,7 @@ const FAQ = [
     </ol>
   </section>
 
-  <section class="block" aria-labelledby="faq-title">
+  <section class="sect" aria-labelledby="faq-title">
     <h2 id="faq-title">자주 묻는 질문</h2>
     <div class="faq">
       <details v-for="(f, i) in FAQ" :key="f.q" class="faq__item" :open="i === 0">
@@ -166,9 +166,9 @@ h1 { margin: 0; font-size: clamp(36px, 9vw, 60px); font-weight: 800; line-height
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* 아래 칸 */
-.block { margin-top: 64px; }
+.sect { margin-top: 64px; }
 h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
-.block__lead { margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: var(--color-text-muted); }
+.sect__lead { margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: var(--color-text-muted); }
 .how { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; }
 .how__step { display: grid; justify-items: center; gap: 12px; text-align: center; }
 .how__step strong { font-size: 16px; font-weight: 700; }
@@ -188,9 +188,9 @@ h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
   .hero__cta--wide { display: grid; }
   .hero__cta--narrow { display: none; }
   .btn-text { justify-content: flex-start; padding-left: 4px; }
-  .block { margin-top: 96px; }
+  .sect { margin-top: 96px; }
   h2 { font-size: 28px; }
-  .block__lead { font-size: 18px; }
+  .sect__lead { font-size: 18px; }
   .how { max-width: 900px; margin-inline: auto; margin-top: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
