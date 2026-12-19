@@ -1,11 +1,10 @@
 <script setup>
 import { computed, useId } from 'vue'
-import ChoiceCards from '@/components/base/ChoiceCards.vue'
 import FormField from '@/components/base/FormField.vue'
 import { groupPurposes, OTHER_PURPOSE } from '@/config/purposes'
 
 /**
- * 모임 목적 고르기 (D-58). 묶음별 카드 라디오를 같은 name 으로 그려 하나의 선택으로 동작한다.
+ * 모임 목적 고르기 (D-58). 12-19 개편(상윤): 묶음 제목 · 부가 설명 없이 목적 이름만 알약 라디오로 한 줄에 흘린다.
  * purposes: 서버 목적 목록 [{ code, label }]
  */
 const props = defineProps({
@@ -17,9 +16,10 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const customText = defineModel('customText', { type: String, required: true })
 const inputId = useId()
-const otherOptions = [{ value: OTHER_PURPOSE, label: '기타', hint: '목적 직접 입력' }]
-
-const groups = computed(() => groupPurposes(props.purposes))
+const options = computed(() => [
+  ...groupPurposes(props.purposes).flatMap((g) => g.options.map(({ value, label }) => ({ value, label }))),
+  { value: OTHER_PURPOSE, label: '기타' },
+])
 const value = computed({
   get: () => props.modelValue,
   set: (v) => emit('update:modelValue', v),
@@ -28,15 +28,13 @@ const value = computed({
 
 <template>
   <div class="purpose-picker">
-    <div v-for="g in groups" :key="g.key" class="purpose-group">
-      <p class="purpose-group__title small">{{ g.title }}</p>
-      <ChoiceCards v-model="value" :name="name" :options="g.options" />
+    <div class="pills" role="radiogroup" aria-label="모임 목적">
+      <label v-for="o in options" :key="o.value" class="pill" :data-on="value === o.value">
+        <input v-model="value" type="radio" :name="name" :value="o.value" class="visually-hidden" />
+        {{ o.label }}
+      </label>
     </div>
-    <ChoiceCards v-model="value" :name="name" :options="otherOptions" />
-    <FormField v-if="value === OTHER_PURPOSE" class="custom-purpose" label="모임 목적 직접 입력" :for="inputId"
-      :hint="currentCustom
-        ? '비워 두면 현재 기타 목적을 유지해요.'
-        : '입력 내용은 목적을 해석하는 데만 써요. 해석하기 어려우면 친목 기준으로 추천해요.'">
+    <FormField v-if="value === OTHER_PURPOSE" class="custom-purpose" label="모임 목적 직접 입력" :for="inputId">
       <input :id="inputId" v-model="customText" type="text" maxlength="40" autocomplete="off"
         :required="!currentCustom" :pattern="currentCustom ? undefined : '.*\\S.*'"
         placeholder="예: 한강 산책, 회식, 조용한 와인바" />
@@ -50,11 +48,13 @@ const value = computed({
   flex-direction: column;
   gap: var(--space-3);
 }
-.purpose-group__title {
-  margin: 0 0 var(--space-1);
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--color-fill);
+  border: 2px solid transparent; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s, transform .12s; }
+.pill:hover { background: var(--color-border); }
+.pill:active { transform: scale(.97); }
+.pill[data-on='true'] { background: var(--color-surface); border-color: var(--color-accent); font-weight: 700; }
+.pill:has(input:focus-visible) { outline: 2px solid var(--color-text); outline-offset: 2px; }
 .custom-purpose {
   max-width: 560px;
 }

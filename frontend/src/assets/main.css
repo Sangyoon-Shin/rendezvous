@@ -34,6 +34,9 @@
   --color-border-strong: #d6d3cc;
   --color-header-bg: rgb(250 250 248 / 0.9);
   --color-marker: rgb(255 122 182 / 0.32); /* 제목 형광펜 */
+  --color-pick: #c9b2ff;          /* 달력 · 시간표에서 고른 칸 (연보라) */
+  --color-pick-band: #ebe2ff;
+  --color-on-pick: #2b1640;
   --color-brand: #8b5cf6;         /* 지도 핀 · 강조 숫자 · AI */
   --color-brand-text: #7c3aed;
   --gradient-brand: linear-gradient(90deg, #ff4f9a, #7c3aed);
@@ -91,6 +94,9 @@
   --color-border-strong: #3a4350;
   --color-header-bg: rgb(17 20 24 / 0.9);
   --color-marker: rgb(255 122 182 / 0.35);
+  --color-pick: #8b6cf0;
+  --color-pick-band: rgb(139 108 240 / 0.3);
+  --color-on-pick: #ffffff;
   --color-brand: #a78bfa;
   --color-brand-text: #c4b5fd;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);

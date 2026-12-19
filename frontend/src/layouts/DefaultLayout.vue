@@ -71,7 +71,7 @@ async function signOut() {
       </div>
     </header>
 
-    <main class="app__main container" :class="{ 'app__main--narrow': route.path.startsWith('/me') }">
+    <main class="app__main container" :class="{ 'app__main--narrow': route.path === '/me' || route.path.startsWith('/me/') }">
       <BaseAlert v-if="notice" tone="warning" class="app__notice" :title="notice">
         <button type="button" class="app__link" @click="dismissNotice">닫기</button>
       </BaseAlert>
