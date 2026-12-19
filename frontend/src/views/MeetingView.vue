@@ -941,7 +941,7 @@ onBeforeUnmount(() => {
 .join-card__text { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .join-card__text strong { font-size: 17px; }
 .join-card__text span { font-size: 13px; color: var(--color-text-muted); }
-.join-card__btn { flex: 1 1 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+.join-card__btn { flex: 1 1 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--gradient-cta); color: #fff; font-weight: 700; }
 .steps { display: grid; gap: 14px; }
 .steps__art { display: grid; place-items: center; }
 .steps__lead { margin: -4px 0 4px; text-align: center; color: var(--color-text-muted); }
@@ -954,8 +954,8 @@ onBeforeUnmount(() => {
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--color-fill); border: 2px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; }
 .pill[data-on='true'] { background: var(--color-surface); border-color: var(--color-accent); font-weight: 700; }
-.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--color-accent); color: var(--color-on-accent); font-size: 17px; font-weight: 700; }
-.btn-big--wait, .btn-big:disabled { background: var(--color-fill); color: var(--color-text-muted); opacity: 1; }
+.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--gradient-cta); color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 12px 26px -14px rgb(124 58 237 / .75); }
+.btn-big--wait, .btn-big:disabled { background: var(--color-fill); color: var(--color-text-muted); opacity: 1; box-shadow: none; }
 .joined { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; }
 .joined p { margin: 0 0 8px; color: var(--color-text-muted); line-height: 1.6; }
 @media (min-width: 768px) { .join-card__btn { flex: none; padding: 0 22px; } }

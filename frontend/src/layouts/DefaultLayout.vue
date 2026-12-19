@@ -58,6 +58,7 @@ async function signOut() {
           <RouterLink to="/me/meetings" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/meetings') }" data-tour="meetings">내 모임</RouterLink>
           <RouterLink to="/me/friends" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/friends') }" data-tour="friends">친구</RouterLink>
           <RouterLink to="/prototype" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/prototype') }">빠른 추천</RouterLink>
+          <RouterLink to="/guide" class="topnav__link" :class="{ 'is-active': route.path === '/guide' }">사용법</RouterLink>
           <RouterLink to="/me" class="topnav__link" :class="{ 'is-active': route.path === '/me' }" data-tour="my">MY</RouterLink>
           <RouterLink to="/meetings/new" class="topnav__create" data-tour="create">+ 모임 만들기</RouterLink>
         </nav>
