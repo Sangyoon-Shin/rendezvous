@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, createApp, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import RdvMascot from '@/components/app/RdvMascot.vue'
 import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
-import { MODE_STYLES, modeStyle, personColor } from './routeColors'
+import { modeStyle, personColor } from './routeColors'
 import { arrivalLabel, arrivalNote } from './arrival'
 import TravelFlow from './TravelFlow.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -20,7 +21,6 @@ const props = defineProps({
 })
 defineEmits(['select'])
 
-const legendModes = ['SUBWAY', 'BUS', 'WALKING'].map((mode) => ({ mode, ...MODE_STYLES[mode] }))
 const container = ref(null)
 const mapState = ref(env.kakaoMapAppKey ? 'loading' : 'unconfigured')
 const activeRoute = ref(null)
@@ -29,6 +29,7 @@ let sdk
 let map
 let overlays = []
 let polylines = []
+let mascotApps = []
 let resizeObserver
 let disposed = false
 
@@ -73,6 +74,8 @@ const routes = computed(() => props.card.participants.map((participant, index) =
 }))
 
 function clearMap() {
+  mascotApps.forEach((app) => app.unmount())
+  mascotApps = []
   overlays.forEach((overlay) => overlay.setMap(null))
   polylines.forEach(({ line }) => line.setMap(null))
   overlays = []
@@ -114,31 +117,37 @@ function position(point) {
   return new sdk.LatLng(point.lat, point.lng)
 }
 
-function addLabel(point, label, color, destination) {
+function addLabel(point, label, color, destination, minutes) {
   const content = document.createElement('span')
   Object.assign(content.style, {
     display: 'block',
-    padding: '3px 8px',
-    border: '2px solid ' + color,
-    borderRadius: '12px',
-    backgroundColor: destination ? color : 'white',
-    color: destination ? 'white' : '#172033',
+    padding: '4px 10px',
+    borderRadius: '10px',
+    backgroundColor: destination ? '#161616' : 'white',
+    color: destination ? 'white' : '#161616',
+    boxShadow: '0 4px 12px -4px rgba(0,0,0,.35)',
     fontSize: '12px',
     fontWeight: '700',
     whiteSpace: 'nowrap',
   })
   content.textContent = label
+  if (minutes != null) {
+    const m = document.createElement('span')
+    Object.assign(m.style, { marginLeft: '5px', fontWeight: '500', color: '#6e6e69' })
+    m.textContent = minutes + '분'
+    content.append(m)
+  }
   const pin = document.createElement('div')
   const dot = document.createElement('span')
   Object.assign(dot.style, {
     display: 'block',
-    width: '10px',
-    height: '10px',
-    margin: '2px auto 0',
-    border: '2px solid white',
+    width: '12px',
+    height: '12px',
+    margin: '3px auto 0',
+    border: '3px solid ' + color,
     borderRadius: '50%',
-    backgroundColor: color,
-    boxShadow: '0 0 2px #1f2937',
+    backgroundColor: 'white',
+    boxShadow: '0 0 3px rgba(0,0,0,.35)',
   })
   pin.append(content, dot)
   overlays.push(new sdk.CustomOverlay({
@@ -150,20 +159,17 @@ function addLabel(point, label, color, destination) {
   }))
 }
 
-// 선 두 겹: 바깥 테두리 = 사람 색, 안쪽 = 수단 색(도보는 점선). 강조 때 굵기·투명도를 바꾼다.
+// 12-19 개편(상윤): 수단(지하철 · 버스 · 도보) 구분 없이 사람마다 한 색 선. 흰 테두리 위에 사람 색. 강조 때 굵기 · 투명도를 바꾼다.
 const LINE = {
-  casing: { on: { strokeWeight: 9, strokeOpacity: 0.55 }, off: { strokeWeight: 5, strokeOpacity: 0.08 } },
-  main: { on: { strokeWeight: 5, strokeOpacity: 0.95 }, off: { strokeWeight: 3, strokeOpacity: 0.2 } },
-  guide: { on: { strokeWeight: 3, strokeOpacity: 0.8 }, off: { strokeWeight: 2, strokeOpacity: 0.15 } },
+  casing: { on: { strokeWeight: 11, strokeOpacity: 0.95 }, off: { strokeWeight: 7, strokeOpacity: 0.3 } },
+  main: { on: { strokeWeight: 6, strokeOpacity: 1 }, off: { strokeWeight: 4, strokeOpacity: 0.25 } },
+  guide: { on: { strokeWeight: 4, strokeOpacity: 0.85 }, off: { strokeWeight: 2, strokeOpacity: 0.15 } },
 }
 
-function addLegLine(points, route, mode) {
+function addLegLine(points, route) {
   const path = points.map(position)
-  const style = modeStyle(mode)
-  const casing = new sdk.Polyline({ map, path, strokeColor: route.color, strokeStyle: 'solid', ...LINE.casing.on })
-  const main = new sdk.Polyline({
-    map, path, strokeColor: style.color, strokeStyle: style.dashed ? 'shortdash' : 'solid', ...LINE.main.on,
-  })
+  const casing = new sdk.Polyline({ map, path, strokeColor: '#ffffff', strokeStyle: 'solid', ...LINE.casing.on })
+  const main = new sdk.Polyline({ map, path, strokeColor: route.color, strokeStyle: 'solid', ...LINE.main.on })
   polylines.push({ line: casing, nickname: route.nickname, kind: 'casing' }, { line: main, nickname: route.nickname, kind: 'main' })
 }
 
@@ -174,6 +180,34 @@ function addGuideLine(points, route) {
   })
   polylines.push({ line, nickname: route.nickname, kind: 'guide' })
 }
+
+/** 도착(중간 지점): 빛나는 자리 위에 랑이 + "추천 중간 지점" 말풍선 */
+function addDestination(point) {
+  const wrap = document.createElement('div')
+  Object.assign(wrap.style, { display: 'grid', justifyItems: 'center', pointerEvents: 'none' })
+  const bubble = document.createElement('span')
+  Object.assign(bubble.style, {
+    padding: '5px 11px', borderRadius: '12px', background: '#161616', color: 'white',
+    font: '700 12px/1.4 Pretendard, sans-serif', whiteSpace: 'nowrap', boxShadow: '0 6px 16px -6px rgba(0,0,0,.45)',
+  })
+  bubble.textContent = '추천 중간 지점 · ' + arrivalLabel(props.card) + (averageMinutes.value ? ' · 평균 ' + averageMinutes.value + '분' : '')
+  const holder = document.createElement('div')
+  const glow = document.createElement('span')
+  Object.assign(glow.style, {
+    width: '64px', height: '18px', marginTop: '-12px', borderRadius: '50%',
+    background: 'radial-gradient(rgba(255,79,154,.55), transparent 70%)',
+  })
+  wrap.append(bubble, holder, glow)
+  const app = createApp({ render: () => h(RdvMascot, { mood: 'wave', size: 52 }) })
+  app.mount(holder)
+  mascotApps.push(app)
+  overlays.push(new sdk.CustomOverlay({ map, position: position(point), content: wrap, yAnchor: 0.92, zIndex: 3 }))
+}
+
+const averageMinutes = computed(() => {
+  const mins = props.card.participants.map((p) => p.durationMinutes).filter(Number.isFinite)
+  return mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : null
+})
 
 function updateHighlight() {
   for (const { line, nickname, kind } of polylines) {
@@ -205,11 +239,11 @@ function renderMap() {
         const points = leg.points?.filter(validPoint) ?? []
         if (points.length < 2) continue
         points.forEach((point) => locations.set(pointKey(point), point))
-        addLegLine(points, route, leg.mode)
+        addLegLine(points, route)
       }
       // 공유 모임은 출발 좌표를 받지 않으므로 경로의 첫 지점에 이름만 표시
       if (!validPoint(route.origin) && route.firstPoint) {
-        addLabel(route.firstPoint, (route.mine ? '나 · ' : '') + route.nickname + ' 출발', route.color, false)
+        addLabel(route.firstPoint, (route.mine ? '나 · ' : '') + route.nickname, route.color, false, route.durationMinutes)
       }
       if (route.partial) {
         // 집 근처 도보는 빠져 있다: 역 근처 표시 → 첫 탑승 지점, 마지막 하차 지점 → 도착역을 점선으로 잇는다
@@ -225,11 +259,10 @@ function renderMap() {
   for (const [key, group] of origins) {
     if (key === pointKey(destination)) continue
     const names = group.map((route) => route.nickname).join(' · ')
-    addLabel(group[0].origin, '출발 ' + names + ' · ' + group[0].origin.name, group[0].color, false)
+    addLabel(group[0].origin, names + ': ' + group[0].origin.name, group[0].color, false,
+      group.length === 1 ? group[0].durationMinutes : null)
   }
-  const atDestination = origins.get(pointKey(destination))?.map((route) => route.nickname) ?? []
-  const sameStationNote = atDestination.length ? ' · 출발 ' + atDestination.join(' · ') : ''
-  addLabel(destination, '도착 ' + arrivalLabel(props.card) + sameStationNote, '#1f2937', true)
+  addDestination(destination)
   placePoints.value.forEach(addPlaceMarker)
 
   updateHighlight()
@@ -246,7 +279,7 @@ function renderMap() {
   } else {
     const bounds = new sdk.LatLngBounds()
     for (const point of locations.values()) bounds.extend(position(point))
-    map.setBounds(bounds, 54, 48, 36, 48)
+    map.setBounds(bounds, 120, 56, 40, 56)
   }
 }
 
@@ -286,7 +319,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <BasePanel class="route-panel" title="참여자별 이동 경로" aria-label="참여자별 이동 지도">
+  <BasePanel class="route-panel" title="모두의 이동 경로" aria-label="참여자별 이동 지도">
     <template #subtitle>
       <p class="muted route-note">도착 {{ arrivalLabel(card) }}</p>
       <p v-if="!card.arrivalPoint.walkCourse && arrivalNote(card)" class="muted route-note">{{ arrivalNote(card) }}</p>
@@ -310,22 +343,6 @@ onBeforeUnmount(() => {
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
-    <div v-if="mapState === 'ready'" class="legend" aria-label="지도 범례">
-      <span v-for="m in legendModes" :key="m.mode" class="legend__item">
-        <svg width="28" height="10" aria-hidden="true">
-          <line x1="2" y1="5" x2="26" y2="5" :stroke="m.color" stroke-width="4"
-                :stroke-dasharray="m.dashed ? '4 3' : null" stroke-linecap="round" />
-        </svg>
-        {{ m.label }}
-      </span>
-      <span class="legend__item">
-        <svg width="28" height="12" aria-hidden="true">
-          <line x1="3" y1="6" x2="25" y2="6" stroke="currentColor" stroke-opacity="0.45" stroke-width="9" stroke-linecap="round" />
-          <line x1="3" y1="6" x2="25" y2="6" :stroke="legendModes[0].color" stroke-width="4" stroke-linecap="round" />
-        </svg>
-        바깥 테두리 색 = 사람
-      </span>
-    </div>
     <ul class="route-list">
       <li v-for="(route, idx) in routes" :key="route.nickname">
         <button
@@ -344,13 +361,8 @@ onBeforeUnmount(() => {
           <strong>{{ card.travel.estimated ? '약 ' : '' }}{{ route.durationMinutes }}분</strong>
           <span v-if="route.sameStation" class="muted">출발지가 도착역이에요.</span>
           <span v-else-if="route.privateRoute" class="muted">환승 {{ route.transferCount }}회 · 상세 경로 비공개</span>
-          <span v-else-if="route.legs.length" class="muted mode-chain">
-            <template v-for="(leg, i) in route.legs" :key="i">
-              <template v-if="i"> → </template>
-              <span class="mode-chip" :style="{ '--mode-color': modeStyle(leg.mode).color }"
-                    :class="{ 'mode-chip--dashed': modeStyle(leg.mode).dashed }">{{ modeStyle(leg.mode).label }}</span>
-            </template>
-            · 환승 {{ route.transferCount }}회<template v-if="route.partial"> · 집 근처 도보는 비공개</template>
+          <span v-else-if="route.legs.length" class="muted">
+            환승 {{ route.transferCount }}회<template v-if="route.partial"> · 집 근처 도보는 비공개</template>
           </span>
           <span v-else class="muted">교통수단 미확인 · 환승 {{ route.transferCount }}회</span>
           <span v-if="!route.withinLimit" class="muted">설정한 이동 조건 초과</span>
@@ -368,7 +380,7 @@ onBeforeUnmount(() => {
         </div>
       </li>
     </ul>
-    <p v-if="!card.travel.estimated && routes.some((route) => !route.partial && route.legs.length)" class="muted route-note">
+    <p v-if="activeRoute && !card.travel.estimated && routes.some((route) => !route.partial && route.legs.length)" class="muted route-note">
       빗금 칸은 추정값이에요. 처음·끝 도보는 출발지·도착역과 승하차 지점의 직선거리로, 대기·기타는 총시간에서 나머지를 뺀 값이에요.
     </p>
   </BasePanel>
@@ -387,7 +399,7 @@ onBeforeUnmount(() => {
   height: clamp(260px, 45vw, 440px);
   background: var(--color-surface);
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 20px;
 }
 .map-message {
   position: absolute;
@@ -410,29 +422,29 @@ onBeforeUnmount(() => {
 .route-item {
   font: inherit;
   color: inherit;
-  padding: 6px 10px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  background: var(--color-fill);
+  border: 0;
+  border-radius: 18px;
   cursor: pointer;
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 8px;
   text-align: left;
-  border-inline-start: 5px solid var(--route-color);
   overflow-wrap: anywhere;
 }
 .route-item strong { white-space: nowrap; }
 .route-item span.muted { grid-column: 1 / -1; font-size: 0.875rem; }
 .route-item[aria-pressed='true'], .route-item[aria-expanded='true'] { outline: 2px solid currentColor; outline-offset: -2px; }
 .route-item:disabled { cursor: default; }
+.route-person { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .person-dot {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-inline-end: 4px;
-  border-radius: 50%;
+  flex: none;
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
   background: var(--route-color);
   vertical-align: baseline;
 }

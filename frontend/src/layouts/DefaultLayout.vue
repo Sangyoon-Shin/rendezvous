@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import ThemeToggle from '@/components/base/ThemeToggle.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -28,8 +28,15 @@ window.addEventListener('rdv:tour', () => { tourOpen.value = true })
 function onSplashDone() {
   let done = false
   try { done = localStorage.getItem('rdv-tour') === 'done' } catch { /* 저장 못 하면 매번 보일 수 있음 */ }
-  if (!done) setTimeout(() => { tourOpen.value = true }, 250)
+  if (!done) tourPending.value = true
 }
+// 개발용 로그인 화면에서는 이름 입력을 가리지 않게, 빠져나간 뒤에 연다
+const tourPending = ref(false)
+watch([tourPending, () => route.path], ([pending, path]) => {
+  if (!pending || path.startsWith('/dev')) return
+  tourPending.value = false
+  setTimeout(() => { tourOpen.value = true }, 250)
+})
 
 async function signOut() {
   await auth.logout()
@@ -64,7 +71,7 @@ async function signOut() {
       </div>
     </header>
 
-    <main class="app__main container" :class="{ 'app__main--narrow': route.path.startsWith('/me') }">
+    <main class="app__main container" :class="{ 'app__main--narrow': route.path === '/me' || route.path.startsWith('/me/') }">
       <BaseAlert v-if="notice" tone="warning" class="app__notice" :title="notice">
         <button type="button" class="app__link" @click="dismissNotice">닫기</button>
       </BaseAlert>

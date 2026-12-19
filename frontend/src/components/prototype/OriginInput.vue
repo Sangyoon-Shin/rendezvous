@@ -1,4 +1,6 @@
 <script setup>
+import RdvIcon from '@/components/app/RdvIcon.vue'
+import { parseLines } from '@/utils/subwayLines'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { searchLocations } from '@/api/prototypeApi'
 import { fetchPlaces } from '@/api/memberApi'
@@ -39,7 +41,7 @@ watch(() => props.showSaved && auth.loggedIn, async (on) => {
 const savedItems = computed(() => saved.value.map((p) => ({ kind: 'SAVED', label: p.displayName, detail: p.label, lat: p.lat, lng: p.lng })))
 const showingSaved = computed(() => !query.value.trim() || (props.modelValue?.kind === 'SAVED' && query.value === props.modelValue.label))
 const list = computed(() => (showingSaved.value ? savedItems.value : results.value))
-const SAVED_ICON = { 집: '🏠', 회사: '🏢', 학교: '🏫' }
+const SAVED_ICON = { 집: 'home', 회사: 'building', 학교: 'school' }
 function openSaved() {
   active.value = 0
   open.value = !open.value || !showingSaved.value
@@ -170,12 +172,17 @@ onBeforeUnmount(() => clearTimeout(timer))
         :class="{ active: i === active }"
         @mousedown.prevent="choose(r)"
       >
-        <span v-if="r.kind === 'SAVED'" class="saved-icon" aria-hidden="true">{{ SAVED_ICON[r.detail] ?? '📍' }}</span>
-        <BaseBadge v-else class="kind" :tone="r.kind === 'STATION' ? 'accent' : 'neutral'">{{ KIND_LABEL[r.kind] }}</BaseBadge>
+        <span v-if="r.kind === 'SAVED'" class="saved-icon" aria-hidden="true"><RdvIcon :name="SAVED_ICON[r.detail] ?? 'pin'" :size="18" /></span>
+        <BaseBadge v-else-if="r.kind !== 'STATION'" class="kind" :tone="r.kind === 'STATION' ? 'accent' : 'neutral'">{{ KIND_LABEL[r.kind] }}</BaseBadge>
         <span class="text">
           <span v-if="r.kind === 'SAVED'" class="label"><strong>{{ r.detail }}</strong></span>
           <span class="label" :class="{ detail: r.kind === 'SAVED' }">{{ r.label }}</span>
-          <span v-if="r.detail && r.kind !== 'SAVED'" class="detail">{{ r.detail }}</span>
+          <span v-if="r.detail && r.kind !== 'SAVED' && r.kind !== 'STATION'" class="detail">{{ r.detail }}</span>
+        </span>
+        <!-- 역이면 노선 배지 (공식 노선색) -->
+        <span v-if="r.kind === 'STATION' && r.detail" class="lines" :aria-label="r.detail">
+          <span v-for="l in parseLines(r.detail)" :key="l.name" class="line" :class="{ 'line--round': l.round }"
+            :style="{ background: l.color }">{{ l.short }}</span>
         </span>
       </li>
     </ul>
@@ -264,4 +271,7 @@ input[data-chosen='yes'] {
   font-size: 12px;
   color: var(--color-text-muted);
 }
+.lines { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.line { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 9px; border-radius: 13px; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.line--round { width: 26px; padding: 0; }
 </style>

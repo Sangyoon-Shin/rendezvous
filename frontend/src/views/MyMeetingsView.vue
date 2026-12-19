@@ -1,4 +1,5 @@
 <script setup>
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchMyMeetings } from '@/api/memberApi'
@@ -7,6 +8,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 import { todaySeoul } from '@/utils/schedule'
 import { groupMeetings } from '@/utils/departure'
+import RdvMascot from '@/components/app/RdvMascot.vue'
 
 /**
  * 내 모임 (001-member US5, 006-departure-time US4, W-9.6 디자인): 탭(다가오는 약속 · 정하는 중 · 지난 약속) +
@@ -59,13 +61,13 @@ const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하�
             <span v-if="m.timeDate" class="date" :class="{ on: tab === 'upcoming' }">
               <small>{{ day(m.timeDate).m }}월</small><b>{{ day(m.timeDate).d }}</b><small>{{ day(m.timeDate).w }}</small>
             </span>
-            <span v-else class="date date--tbd" aria-hidden="true">🗓️<small>미정</small></span>
+            <span v-else class="date date--tbd" aria-hidden="true"><RdvIcon name="calendar" :size="20" /><small>미정</small></span>
             <span class="body">
               <span class="row1"><strong>{{ m.title || '이름 없는 모임' }}</strong><span class="role" :class="ROLE[m.role]?.[1]">{{ ROLE[m.role]?.[0] }}</span></span>
               <span class="row2">
                 {{ m.purposeLabel }}
                 <template v-if="m.timeStart"> · {{ m.timeStart }}</template>
-                <template v-if="m.confirmedStationName"> · 📍 {{ m.confirmedStationName }}</template>
+                <template v-if="m.confirmedStationName"> · <RdvIcon name="pin" :size="13" /> {{ m.confirmedStationName }}</template>
                 <template v-else-if="tab !== 'past'"> · 장소 정하는 중</template>
               </span>
             </span>
@@ -74,7 +76,7 @@ const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하�
         </li>
       </ul>
       <div v-else class="empty">
-        <span aria-hidden="true">🗓️</span>
+        <RdvMascot mood="idle" :size="72" />
         <p>{{ EMPTY[tab] }}</p>
         <RouterLink v-if="tab !== 'past'" to="/meetings/new" class="cta">+ 모임 만들기</RouterLink>
       </div>
@@ -106,8 +108,7 @@ const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하�
 .role.host { background: var(--color-text); color: var(--color-surface); }
 .role.invited { background: rgb(139 92 246 / .12); color: var(--color-brand-text); }
 .chev { flex: none; color: #b0b8c1; }
-.empty { text-align: center; padding: 48px 16px; border-radius: 20px; background: var(--color-surface); display: grid; gap: 8px; justify-items: center; }
-.empty span { font-size: 36px; }
+.empty { text-align: center; padding: 40px 16px; border-radius: 24px; background: var(--color-surface); border: 1px solid var(--color-border); display: grid; gap: 8px; justify-items: center; }
 .empty p { margin: 0; color: var(--color-text-muted); font-weight: 600; }
 .cta { margin-top: 6px; padding: 10px 18px; border-radius: 14px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; text-decoration: none; }
 </style>

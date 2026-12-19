@@ -115,6 +115,9 @@ const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') 
         </tbody>
       </table>
     </div>
+    <p class="legend" aria-hidden="true">
+      <span>가능한 사람 적음</span><i v-for="n in 5" :key="n" class="legend__sw" :class="'lv' + (n - 1)"></i><span>많음</span>
+    </p>
     <div v-if="focused" class="detail" role="status">
       <strong>{{ dateLabel(focused.date) }} {{ focused.slot.start }}</strong>
       <span>되는 사람: {{ list(focused.slot.available) }}</span>
@@ -166,17 +169,28 @@ td {
   width: 100%;
   height: 24px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: var(--font-xs);
   font-weight: 700;
   cursor: pointer;
   background: var(--color-neutral-bg);
   color: var(--color-text);
 }
-.lv1 { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)); }
-.lv2 { background: color-mix(in srgb, var(--color-accent) 38%, var(--color-surface)); }
-.lv3 { background: color-mix(in srgb, var(--color-accent) 62%, var(--color-surface)); color: var(--color-on-accent); }
-.lv4 { background: var(--color-accent); color: var(--color-on-accent); }
+/* 12-19 개편: 많을수록 진한 연보라 (ufree 의 초록 단계처럼 부드럽게) */
+.cell { transition: background-color .2s; }
+.lv1 { background: #efe8ff; }
+.lv2 { background: #ddcdff; }
+.lv3 { background: #c2a6ff; }
+.lv4 { background: #8b5cf6; color: #fff; }
+:root[data-theme='dark'] .lv1 { background: #2c2640; }
+:root[data-theme='dark'] .lv2 { background: #3f3366; }
+:root[data-theme='dark'] .lv3 { background: #5e47a6; }
+:root[data-theme='dark'] .lv4 { background: #8b6cf0; }
+.legend { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; color: var(--color-text-muted); }
+.legend__sw { width: 18px; height: 18px; border-radius: 5px; }
+.legend__sw.lv0 { background: var(--color-fill); }
+.legend span:first-child { margin-right: 6px; }
+.legend span:last-child { margin-left: 6px; }
 .cell.pick {
   touch-action: none;
 }
@@ -185,7 +199,7 @@ table {
   -webkit-user-select: none;
 }
 .cell.picked {
-  outline: 3px solid var(--color-good);
+  outline: 3px solid var(--color-accent);
   outline-offset: -3px;
 }
 .cell.focus {

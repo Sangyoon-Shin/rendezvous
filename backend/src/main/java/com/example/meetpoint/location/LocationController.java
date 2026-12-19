@@ -23,11 +23,14 @@ public class LocationController {
 
     private final LocationSearchService service;
     private final NearbyPlaceService nearby;
+    private final PlacePhotoService photos;
     private final RateLimiter rateLimiter;
 
-    public LocationController(LocationSearchService service, NearbyPlaceService nearby, RateLimiter rateLimiter) {
+    public LocationController(LocationSearchService service, NearbyPlaceService nearby, PlacePhotoService photos,
+                              RateLimiter rateLimiter) {
         this.service = service;
         this.nearby = nearby;
+        this.photos = photos;
         this.rateLimiter = rateLimiter;
     }
 
@@ -46,5 +49,20 @@ public class LocationController {
             HttpServletRequest http) {
         rateLimiter.check(RateLimiter.Action.SEARCH_NEARBY, http.getRemoteAddr());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(nearby.search(areaId, query));
+    }
+
+    /**
+     * 가게 사진 하나 (12-19 개편): 가게 이름 + 동네로 카카오 이미지 검색의 첫 미리보기 주소를 돌려준다.
+     * 서버는 저장하지 않고, 같은 가게를 다시 부르지 않게 브라우저에만 하루 캐시한다.
+     */
+    @GetMapping("/place-photo")
+    public ResponseEntity<PlacePhotoService.PlacePhoto> placePhoto(
+            @RequestParam("name") @Size(min = 1, max = 60) String name,
+            @RequestParam(value = "address", required = false) @Size(max = 120) String address,
+            HttpServletRequest http) {
+        rateLimiter.check(RateLimiter.Action.PLACE_PHOTO, http.getRemoteAddr());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(1)).cachePrivate())
+                .body(photos.find(name, address));
     }
 }

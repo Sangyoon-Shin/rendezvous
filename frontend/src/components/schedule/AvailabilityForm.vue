@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import RdvMascot from '@/components/app/RdvMascot.vue'
 import { dateLabel, rangesToSlots, slotRows, slotsToRanges, toTime, todaySeoul } from '@/utils/schedule'
 
 /**
@@ -8,6 +9,7 @@ import { dateLabel, rangesToSlots, slotRows, slotsToRanges, toTime, todaySeoul }
  * 칠한 칸에서 시작하면 지우기). 날짜마다 "종일 / 안 돼요" 버튼도 있다. 칠한 칸은 이어진 구간으로 바꿔 저장하고(FR-010),
  * 저장하면 이전 응답을 통째로 바꾼다(FR-011). 아무것도 안 고른 날짜는 "응답 안 함".
  * 키보드: 칸에 초점을 두고 Enter · Space 로 한 칸씩 켜고 끈다.
+ * 12-19 개편: 여러 날짜에 걸쳐 끌면 시작 칸 ~ 지금 칸 사각형을 칠한다(되돌아가면 원래대로). 이어진 칸은 둥근 덩어리로 보인다.
  */
 const props = defineProps({
   candidateDates: { type: Array, required: true },
@@ -75,41 +77,54 @@ function apply(d, t, paint) {
 }
 
 // ------------------------------------------------------------ 드래그 (마우스 · 터치 공통 pointer 이벤트)
-let drag = null   // { paint, last: { d, t } }
+let drag = null   // { paint, from: { d, t }, snapshot }
 
 function cellAt(e) {
   const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]')
   return el ? { d: el.dataset.date, t: Number(el.dataset.slot) } : null
 }
 
+function snapshot() {
+  return Object.fromEntries(Object.entries(draft.value).map(([d, x]) => [d, { type: x.type, slots: new Set(x.slots) }]))
+}
+
 function onDown(e, d, t) {
   if (past(d) || (e.pointerType === 'mouse' && e.button !== 0)) return
   e.preventDefault()
-  drag = { paint: !isOn(d, t), last: { d, t } }
+  drag = { paint: !isOn(d, t), from: { d, t }, at: `${d}|${t}`, snapshot: snapshot() }
   apply(d, t, drag.paint)
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
   window.addEventListener('pointercancel', onUp)
 }
 
+/** 시작 칸 ~ 지금 칸 사각형만 칠한다: 시작 때 모습으로 되돌린 뒤 사각형을 다시 칠한다 */
 function onMove(e) {
   if (!drag) return
   const c = cellAt(e)
-  if (!c) return
-  // 빨리 끌면 pointermove 사이에 칸을 건너뛴다: 같은 날짜면 지난 칸부터 이 칸까지 모두 칠한다
-  const from = drag.last.d === c.d ? Math.min(drag.last.t, c.t) : c.t
-  const to = drag.last.d === c.d ? Math.max(drag.last.t, c.t) : c.t
-  for (let t = from; t <= to; t += 30) apply(c.d, t, drag.paint)
-  drag.last = c
+  if (!c || `${c.d}|${c.t}` === drag.at) return
+  const di = [props.candidateDates.indexOf(drag.from.d), props.candidateDates.indexOf(c.d)].sort((a, b) => a - b)
+  const [t0, t1] = [drag.from.t, c.t].sort((a, b) => a - b)
+  const next = Object.fromEntries(Object.entries(drag.snapshot).map(([d, x]) => [d, { type: x.type, slots: new Set(x.slots) }]))
+  draft.value = next
+  for (let i = di[0]; i <= di[1]; i++) {
+    for (let t = t0; t <= t1; t += 30) apply(props.candidateDates[i], t, drag.paint)
+  }
 }
 
-function onUp() {
+function onUp(e) {
   drag = null
   window.removeEventListener('pointermove', onMove)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', onUp)
 }
 onBeforeUnmount(onUp)
+
+/** 이어진 칸 덩어리의 위 · 아래 끝 (둥글게) */
+function edge(d, t) {
+  if (!isOn(d, t)) return ''
+  return [!isOn(d, t - 30) && 'top', !isOn(d, t + 30) && 'bottom'].filter(Boolean).join(' ')
+}
 
 function toggleKey(d, t) {
   apply(d, t, !isOn(d, t))
@@ -150,9 +165,13 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
 
 <template>
   <form class="form" @submit.prevent="submit">
+    <div class="intro">
+      <RdvMascot mood="idle" holding="calendar" :size="56" />
+      <p>되는 시간을 <b>누른 채 끌어서</b> 칠해 주세요. 여러 날짜도 한 번에 칠할 수 있어요.</p>
+    </div>
 
     <div class="scroll">
-      <table class="grid">
+      <table class="avail-grid" :style="{ '--cols': candidateDates.length }">
         <thead>
           <tr>
             <th scope="col" class="corner"><span class="sr-only">시각</span></th>
@@ -171,7 +190,7 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
           <tr v-for="t in rows" :key="t">
             <th scope="row" class="time">{{ t % 60 === 0 ? toTime(t) : '' }}</th>
             <td v-for="d in candidateDates" :key="d" :class="{ none: draft[d]?.type === 'NONE', past: past(d) }">
-              <button type="button" class="cell" :class="{ on: isOn(d, t), allday: draft[d]?.type === 'ALL_DAY' }"
+              <button type="button" class="cell" :class="[{ on: isOn(d, t), allday: draft[d]?.type === 'ALL_DAY' }, edge(d, t)]"
                 :data-date="d" :data-slot="t" :disabled="past(d)" :aria-pressed="String(isOn(d, t))"
                 :aria-label="cellLabel(d, t)"
                 @pointerdown="onDown($event, d, t)" @keydown.enter.prevent="toggleKey(d, t)"
@@ -221,11 +240,14 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
   overflow: auto;
   max-height: 60vh;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 20px;
+  padding: 4px 8px 8px 0;
 }
-.grid {
+.avail-grid {
   border-collapse: collapse;
+  table-layout: fixed;
   width: 100%;
+  min-width: calc(52px + 92px * var(--cols, 2));
   user-select: none;
   -webkit-user-select: none;
 }
@@ -240,7 +262,8 @@ thead th {
   min-width: 84px;
 }
 thead th.corner {
-  min-width: 44px;
+  width: 52px;
+  min-width: 0;
 }
 .date {
   display: block;
@@ -270,26 +293,36 @@ th.time {
   touch-action: pan-y;
 }
 td {
-  padding: 0 2px;
+  padding: 0 3px;
 }
+.intro { display: flex; align-items: center; gap: 12px; }
+.intro p { margin: 0; font-size: 14px; color: var(--color-text-muted); line-height: 1.5; }
+.intro b { color: var(--color-text); }
 .cell {
   display: block;
   width: 100%;
+  min-width: 0;
   height: 22px;
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-neutral-bg);
+  border-radius: 0;
+  background: var(--color-fill);
+  box-shadow: inset 0 1px 0 var(--color-surface);
   cursor: pointer;
   touch-action: none;
+  transition: background-color .16s ease, border-radius .16s ease;
 }
-tr:nth-child(odd) .cell {
-  border-top-style: dashed;
+tr:nth-child(even) .cell {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .55);
 }
 .cell.on {
-  background: var(--color-accent);
+  background: var(--color-pick);
+  box-shadow: none;
 }
+.cell.on.top { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+.cell.on.bottom { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
 .cell.allday {
-  background: color-mix(in srgb, var(--color-accent) 70%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-pick) 80%, var(--color-surface));
 }
 td.none .cell {
   background: repeating-linear-gradient(45deg, var(--color-neutral-bg), var(--color-neutral-bg) 4px,

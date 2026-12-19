@@ -1,4 +1,5 @@
 <script setup>
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed } from 'vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
@@ -189,7 +190,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         <BaseButton v-if="pick.canVote" :pressed="pick.mine" :disabled="pick.busy"
           :aria-label="pick.mine ? card.displayName + ' 투표 취소' : card.displayName + '에 투표'"
           @click="$emit(pick.mine ? 'unvote' : 'vote')">
-          {{ pick.mine ? '내가 고른 곳 ✓' : '여기 좋아요' }}
+          <RdvIcon :name="pick.mine ? 'check' : 'heart'" :size="16" /> {{ pick.mine ? '내가 고른 곳' : '여기 좋아요' }}
         </BaseButton>
         <template v-if="pick.canConfirm">
           <BaseButton v-if="!pick.confirmed" variant="primary" :disabled="pick.busy" @click="$emit('confirm')">
@@ -202,7 +203,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
 
     <div v-if="card.arrivalPoint" class="route-actions">
       <BaseButton class="route-button" :aria-label="card.displayName + ' 경로 보기'"
-        @click="$emit('route')">경로 보기 <span aria-hidden="true">↗</span></BaseButton>
+        @click="$emit('route')"><RdvIcon name="route" :size="16" /> 경로 보기</BaseButton>
       <a class="directions" :href="directionsUrl(walkCourse?.meetingPoint ?? card.displayName, card.arrivalPoint.lat, card.arrivalPoint.lng, !walkCourse)"
          target="_blank" rel="noopener noreferrer"
          :aria-label="(walkCourse?.meetingPoint ?? stationLabel(card.displayName)) + ' 카카오맵 길찾기 (새 창)'">카카오맵 길찾기</a>

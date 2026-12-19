@@ -27,13 +27,13 @@ defineProps({
 </template>
 
 <style scoped>
-/* W-9.6: 흰 카드 · 테두리 없이 · 큰 모서리. 회색 앱 바탕 위에서 카드로 구분된다 */
+/* 12-19 개편: 흰 카드 + 얇은 테두리 + 큰 모서리 (오프화이트 바탕 위) */
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  border: 0;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -42,6 +42,6 @@ defineProps({
 .panel--lg { padding: 22px; gap: 18px; }
 .panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .panel__titles { min-width: 0; }
-.panel__title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+.panel__title { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
 .panel__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 </style>

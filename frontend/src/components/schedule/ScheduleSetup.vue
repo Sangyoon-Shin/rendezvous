@@ -1,10 +1,10 @@
 <script setup>
-import { computed, ref } from 'vue'
-import BaseButton from '@/components/base/BaseButton.vue'
+import { computed } from 'vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import FormField from '@/components/base/FormField.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
-import { addDays, dateLabel, timeOptions, todaySeoul } from '@/utils/schedule'
+import MonthCalendar from '@/components/schedule/MonthCalendar.vue'
+import { timeOptions } from '@/utils/schedule'
 
 /**
  * 시간 정하는 방식 · 후보 날짜 · 방장 시간 (specs/003-schedule US1). 모임 만들기와 모임 화면(방장)이 같이 쓴다.
@@ -18,9 +18,6 @@ const MODES = [
   { value: 'HOST', label: '방장이 정하기' },
 ]
 const MAX_DATES = 14
-const today = todaySeoul()
-const maxDate = addDays(today, 60)
-const picking = ref('')
 const START = timeOptions('start')
 const END = timeOptions('end')
 
@@ -28,15 +25,8 @@ const dates = computed(() => model.value.candidateDates)
 const timeInvalid = computed(() => model.value.mode === 'HOST' && model.value.time.start >= model.value.time.end
   && model.value.time.end !== '24:00')
 
-function addDate() {
-  const d = picking.value
-  if (!d || dates.value.includes(d) || dates.value.length >= MAX_DATES) return
-  model.value = { ...model.value, candidateDates: [...dates.value, d].sort() }
-  picking.value = ''
-}
-
-function removeDate(d) {
-  model.value = { ...model.value, candidateDates: dates.value.filter((x) => x !== d) }
+function setDates(next) {
+  model.value = { ...model.value, candidateDates: next }
 }
 
 function setMode(mode) {
@@ -52,26 +42,12 @@ function setTime(key, value) {
   <div class="setup">
     <ToggleGroup :model-value="model.mode" :options="MODES" label="시간 정하는 방식" @update:model-value="setMode" />
 
-    <template v-if="model.mode === 'POLL'">
-      <div class="add">
-        <FormField :label="`후보 날짜 (${dates.length}/${MAX_DATES})`" :for="idPrefix + '-date'">
-          <input :id="idPrefix + '-date'" v-model="picking" type="date" :min="today" :max="maxDate" @change="addDate" />
-        </FormField>
-      </div>
-      <ul v-if="dates.length" class="chips" aria-label="고른 후보 날짜">
-        <li v-for="d in dates" :key="d">
-          {{ dateLabel(d) }}
-          <BaseButton variant="link" :aria-label="dateLabel(d) + ' 빼기'" @click="removeDate(d)">빼기</BaseButton>
-        </li>
-      </ul>
-      <p v-else class="muted">날짜를 하나 이상 골라 주세요.</p>
-    </template>
+    <!-- 12-19 개편: 날짜는 달력으로 (누르거나 끌어서) -->
+    <MonthCalendar v-if="model.mode === 'POLL'" :model-value="dates" :max-count="MAX_DATES" @update:model-value="setDates" />
 
     <div v-else class="host-time">
-      <FormField label="날짜" :for="idPrefix + '-hdate'">
-        <input :id="idPrefix + '-hdate'" :value="model.time.date" type="date" :min="today" :max="maxDate"
-          @input="setTime('date', $event.target.value)" />
-      </FormField>
+      <MonthCalendar class="host-time__cal" single :model-value="model.time.date ? [model.time.date] : []"
+        @update:model-value="setTime('date', $event[0] ?? '')" />
       <FormField label="시작" :for="idPrefix + '-hstart'">
         <BaseSelect :id="idPrefix + '-hstart'" :model-value="model.time.start" :options="START"
           @update:model-value="setTime('start', $event)" />
@@ -122,15 +98,13 @@ function setTime(key, value) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
 }
+.host-time__cal { grid-column: 1 / -1; }
 .host-time .bad {
   grid-column: 1 / -1;
 }
 @media (max-width: 480px) {
   .host-time {
     grid-template-columns: 1fr 1fr;
-  }
-  .host-time > :first-child {
-    grid-column: 1 / -1;
   }
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup>
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { fetchMyMeetings, fetchPlaces, updateMe, withdraw } from '@/api/memberApi'
@@ -99,14 +100,14 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
     </nav>
 
     <ul class="menu">
-      <li><RouterLink to="/me/meetings" class="row"><span class="ic">🗓️</span>내 모임<i aria-hidden="true">›</i></RouterLink></li>
-      <li><RouterLink to="/me/friends" class="row"><span class="ic">👥</span>친구 · 그룹<i aria-hidden="true">›</i></RouterLink></li>
-      <li><RouterLink to="/me/places" class="row"><span class="ic">🏠</span>내 장소<i aria-hidden="true">›</i></RouterLink></li>
+      <li><RouterLink to="/me/meetings" class="row"><span class="ic"><RdvIcon name="calendar" /></span>내 모임<i aria-hidden="true">›</i></RouterLink></li>
+      <li><RouterLink to="/me/friends" class="row"><span class="ic"><RdvIcon name="users" /></span>친구 · 그룹<i aria-hidden="true">›</i></RouterLink></li>
+      <li><RouterLink to="/me/places" class="row"><span class="ic"><RdvIcon name="home" /></span>내 장소<i aria-hidden="true">›</i></RouterLink></li>
     </ul>
     <ul class="menu">
-      <li><div class="row"><span class="ic">🌗</span>화면 테마<ThemeToggle class="row__end" /></div></li>
-      <li><button type="button" class="row" @click="openTour"><span class="ic">💡</span>사용법 다시 보기<i aria-hidden="true">›</i></button></li>
-      <li><button type="button" class="row" @click="signOut"><span class="ic">🚪</span>로그아웃<i aria-hidden="true">›</i></button></li>
+      <li><div class="row"><span class="ic"><RdvIcon name="sun" /></span>화면 테마<ThemeToggle class="row__end" /></div></li>
+      <li><button type="button" class="row" @click="openTour"><span class="ic"><RdvIcon name="bulb" /></span>사용법 다시 보기<i aria-hidden="true">›</i></button></li>
+      <li><button type="button" class="row" @click="signOut"><span class="ic"><RdvIcon name="logout" /></span>로그아웃<i aria-hidden="true">›</i></button></li>
     </ul>
     <button type="button" class="leave" :disabled="busy" @click="leave">회원 탈퇴</button>
   </template>

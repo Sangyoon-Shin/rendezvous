@@ -39,6 +39,10 @@ import ShareButton from '@/components/base/ShareButton.vue'
 import FormField from '@/components/base/FormField.vue'
 import PageHeader from '@/components/base/PageHeader.vue'
 import OriginInput from '@/components/prototype/OriginInput.vue'
+import BaseModal from '@/components/base/BaseModal.vue'
+import ConfettiBurst from '@/components/app/ConfettiBurst.vue'
+import RdvIcon from '@/components/app/RdvIcon.vue'
+import RdvMascot from '@/components/app/RdvMascot.vue'
 import PurposePicker from '@/components/prototype/PurposePicker.vue'
 import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 import RecommendationProgress from '@/components/prototype/RecommendationProgress.vue'
@@ -257,6 +261,38 @@ const saveEdit = () =>
   })
 
 const submitForm = () => (formMode.value === 'edit' ? saveEdit() : formMode.value === 'add' ? hostAdd() : join())
+
+// 12-19 개편(ufree 참고): 참여 · 추가 · 고치기는 두 단계 창 — ① 어디에서 출발하나요 ② 이름 · 이동 조건
+const formOpen = ref(false)
+const step = ref('origin')
+const joinedParty = ref(false)
+const modalOpen = computed(() => showForm.value && (formOpen.value || editing.value))
+const stepTitle = computed(() => (step.value === 'origin'
+  ? (editing.value ? '출발지를 바꿀까요?' : formMode.value === 'add' ? '함께할 사람은 어디에서 출발하나요?' : '어디에서 출발하시나요?')
+  : editing.value ? formTitle.value : formMode.value === 'add' ? '이름과 조건을 알려 주세요' : '마지막으로, 이름을 알려 주세요'))
+function openForm() {
+  step.value = 'origin'
+  error.value = null
+  formOpen.value = true
+}
+function closeForm() {
+  formOpen.value = false
+  step.value = 'origin'
+  if (editing.value) cancelEdit()
+}
+watch(editing, (v) => { if (v) step.value = 'origin' })
+async function submitStep() {
+  const wasJoin = formMode.value === 'join'
+  await submitForm()
+  if (error.value) return
+  formOpen.value = false
+  step.value = 'origin'
+  if (wasJoin) joinedParty.value = true
+}
+function goSchedule() {
+  joinedParty.value = false
+  document.querySelector('.schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 // 빼기·나가기도 되돌릴 수 없다 (다시 참여하면 출발지부터 새로 입력). 모임 지우기와 같이 확인을 받는다
 const leave = () =>
@@ -586,34 +622,73 @@ onBeforeUnmount(() => {
       </template>
     </BaseAlert>
 
-    <BasePanel v-if="showForm" as="form" :title="formTitle" class="gap" @submit.prevent="submitForm">
-      <div class="form-grid">
-        <FormField label="이름" for="m-name">
-          <input id="m-name" v-model="form.nickname" type="text" maxlength="20" />
-        </FormField>
-        <FormField class="wide" :label="editing ? '출발지 (바꿀 때만)' : '출발지'" for="m-origin">
+    <!-- 참여 · 추가 시작 카드 (입력은 아래 두 단계 창에서) -->
+    <section v-if="showForm && !editing" class="join-card gap">
+      <RdvMascot mood="idle" holding="map" :size="72" />
+      <div class="join-card__text">
+        <strong>{{ formMode === 'add' ? '함께할 사람을 추가해요' : '출발역을 알려 주세요' }}</strong>
+        <span>{{ formMode === 'add' ? '출발지와 이동 조건을 대신 넣어 줄 수 있어요' : '모두에게 편리한 중간 지점을 찾아 드릴게요' }}</span>
+      </div>
+      <button type="button" class="join-card__btn" @click="openForm">
+        <RdvIcon :name="formMode === 'add' ? 'user-plus' : 'pin'" :size="18" /> {{ formMode === 'add' ? '추가하기' : '참여하기' }}
+      </button>
+    </section>
+
+    <BaseModal :open="modalOpen" :title="stepTitle" @close="closeForm">
+      <form class="steps" @submit.prevent="step === 'origin' ? (step = 'details') : submitStep()">
+        <template v-if="step === 'origin'">
+          <div class="steps__art"><RdvMascot mood="idle" holding="map" :size="96" /></div>
+          <p class="steps__lead">모두에게 편리한 중간 지점을 추천해 드릴게요.</p>
           <!-- 내 장소는 내가 참여 · 내 정보를 고칠 때만 (방장이 다른 사람을 넣거나 고칠 때는 숨김, 001-member US4) -->
           <OriginInput v-model="form.origin" input-id="m-origin" :show-saved="formMode === 'join' || target?.kind === 'self'" />
-        </FormField>
-        <FormField label="최대 이동" for="m-limit"><BaseSelect id="m-limit" v-model="form.maxTravelMinutes" :options="LIMIT_OPTIONS" /></FormField>
-        <FormField label="환승" for="m-tr"><BaseSelect id="m-tr" v-model="form.maxTransfers" :options="TRANSFER_OPTIONS" /></FormField>
-        <FormField label="도보" for="m-walk"><BaseSelect id="m-walk" v-model="form.maxWalkingMinutes" :options="WALK_OPTIONS" /></FormField>
-        <FormField label="선호" for="m-pref"><BaseSelect id="m-pref" v-model="form.preference" :options="PREFERENCE_OPTIONS" /></FormField>
+          <button type="submit" class="btn-big" :class="{ 'btn-big--wait': !form.origin && !editing }" :disabled="!form.origin && !editing">
+            {{ form.origin || !editing ? '다음' : '출발지는 그대로 두기' }} <RdvIcon name="arrow" :size="20" :stroke="2.2" />
+          </button>
+        </template>
+        <template v-else>
+          <p v-if="form.origin" class="steps__picked"><RdvIcon name="pin" :size="16" /> {{ form.origin.label }}
+            <button type="button" class="steps__change" @click="step = 'origin'">바꾸기</button></p>
+          <FormField label="이름" for="m-name">
+            <input id="m-name" v-model="form.nickname" type="text" maxlength="20" placeholder="모임에서 보일 이름" />
+          </FormField>
+          <div class="steps__field">
+            <span class="steps__label">최대 이동 시간</span>
+            <div class="pills" role="radiogroup" aria-label="최대 이동 시간">
+              <label v-for="o in LIMIT_OPTIONS" :key="o.value" class="pill" :data-on="form.maxTravelMinutes === o.value">
+                <input v-model="form.maxTravelMinutes" type="radio" name="m-limit" :value="o.value" class="visually-hidden" />{{ o.label }}
+              </label>
+            </div>
+          </div>
+          <BaseDisclosure summary="조건 더 정하기 (환승 · 도보 · 선호)">
+            <div class="form-grid">
+              <FormField label="환승" for="m-tr"><BaseSelect id="m-tr" v-model="form.maxTransfers" :options="TRANSFER_OPTIONS" /></FormField>
+              <FormField label="도보" for="m-walk"><BaseSelect id="m-walk" v-model="form.maxWalkingMinutes" :options="WALK_OPTIONS" /></FormField>
+              <FormField label="선호" for="m-pref"><BaseSelect id="m-pref" v-model="form.preference" :options="PREFERENCE_OPTIONS" /></FormField>
+            </div>
+          </BaseDisclosure>
+          <label v-if="formMode === 'join'" class="consent">
+            <input v-model="form.shareRoute" type="checkbox" />
+            <span>내 이동 경로를 다른 참여자에게 보여 주기
+              <span class="muted small">경로 선으로 대략적인 출발 위치가 드러날 수 있어요. 나중에 끌 수 있어요.</span></span>
+          </label>
+          <p v-if="error" class="steps__error" role="alert">{{ error.message }}</p>
+          <button type="submit" class="btn-big" :disabled="busy">
+            {{ busy ? '저장 중…' : formMode === 'edit' ? '저장하기' : formMode === 'add' ? '추가하기' : '참여하기' }}
+            <RdvIcon v-if="!busy" name="arrow" :size="20" :stroke="2.2" />
+          </button>
+          <button type="button" class="steps__back" @click="step = 'origin'"><RdvIcon name="arrow-left" :size="18" /> 출발지 다시 고르기</button>
+        </template>
+      </form>
+    </BaseModal>
+
+    <BaseModal :open="joinedParty" title="참여했어요!" @close="joinedParty = false">
+      <div class="joined">
+        <ConfettiBurst />
+        <RdvMascot mood="cheer" :size="112" />
+        <p>이제 되는 시간을 칠하면, 다 같이 만날 시간과 장소를 찾아 드려요.</p>
+        <button type="button" class="btn-big" @click="goSchedule"><RdvIcon name="calendar" :size="20" /> 되는 시간 칠하러 가기</button>
       </div>
-      <label v-if="formMode === 'join'" class="consent">
-        <input v-model="form.shareRoute" type="checkbox" />
-        <span>
-          내 이동 경로를 다른 참여자에게 보여 주기
-          <span class="muted small">경로 선이 출발지 근처에서 시작해 대략적인 출발 위치가 드러날 수 있어요. 나중에 끌 수 있어요.</span>
-        </span>
-      </label>
-      <div class="row">
-        <BaseButton type="submit" variant="primary" :disabled="busy">
-          {{ formMode === 'edit' ? '저장' : formMode === 'add' ? '추가하기' : '참여하기' }}
-        </BaseButton>
-        <BaseButton v-if="editing" variant="ghost" @click="cancelEdit">취소</BaseButton>
-      </div>
-    </BasePanel>
+    </BaseModal>
     <div v-if="me && !editing" class="row gap">
       <BaseButton variant="ghost" @click="startEdit">내 정보 고치기</BaseButton>
       <BaseButton variant="ghost" :disabled="busy" :aria-pressed="me.shareRoute" @click="toggleShareRoute">
@@ -862,4 +937,26 @@ onBeforeUnmount(() => {
     grid-column: 1 / -1;
   }
 }
+.join-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 24px; background: var(--color-surface); border: 1px solid var(--color-border); }
+.join-card__text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.join-card__text strong { font-size: 17px; }
+.join-card__text span { font-size: 13px; color: var(--color-text-muted); }
+.join-card__btn { flex: 1 1 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+.steps { display: grid; gap: 14px; }
+.steps__art { display: grid; place-items: center; }
+.steps__lead { margin: -4px 0 4px; text-align: center; color: var(--color-text-muted); }
+.steps__picked { margin: 0; display: flex; align-items: center; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--color-fill); font-weight: 600; }
+.steps__change { margin-left: auto; border: 0; background: none; padding: 0 4px; min-height: 0; font-size: 13px; color: var(--color-text-muted); text-decoration: underline; }
+.steps__field { display: grid; gap: 8px; }
+.steps__label { font-weight: 700; font-size: 14px; }
+.steps__error { margin: 0; color: var(--color-bad); font-size: 14px; }
+.steps__back { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; min-height: 44px; font-weight: 600; color: var(--color-text-muted); }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--color-fill); border: 2px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pill[data-on='true'] { background: var(--color-surface); border-color: var(--color-accent); font-weight: 700; }
+.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--color-accent); color: var(--color-on-accent); font-size: 17px; font-weight: 700; }
+.btn-big--wait, .btn-big:disabled { background: var(--color-fill); color: var(--color-text-muted); opacity: 1; }
+.joined { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; }
+.joined p { margin: 0 0 8px; color: var(--color-text-muted); line-height: 1.6; }
+@media (min-width: 768px) { .join-card__btn { flex: none; padding: 0 22px; } }
 </style>

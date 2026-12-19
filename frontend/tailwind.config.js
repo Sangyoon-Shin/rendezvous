@@ -5,7 +5,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{vue,js}'],
-  corePlugins: { preflight: false },
+  // container 도 끈다: Tailwind 의 .container(1280px 등)가 main.css 의 .container(1080px)를 덮어 웹에서 본문이 위 메뉴보다 넓어졌다
+  corePlugins: { preflight: false, container: false },
   theme: {
     extend: {
       colors: {
