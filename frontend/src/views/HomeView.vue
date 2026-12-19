@@ -1,184 +1,200 @@
 <script setup>
 import { RouterLink } from 'vue-router'
 import RdvMascot from '@/components/app/RdvMascot.vue'
+import RdvIcon from '@/components/app/RdvIcon.vue'
 
 /**
- * 홈 (12-19 디자인 개편, 상윤: "위치 찾기가 메인이니 홈에서 어필").
- * 첫 화면 = 친구들 출발역에서 선이 모여 가운데 역에 랑이가 내려앉는 그림 + 큰 제목 + 모임 만들기.
- * 아래로 사용법 3단계, 계산 예시, 목적 바로가기.
+ * 홈 (12-19 개편 2차, 상윤: ufree 참고, 위치 찾기가 메인).
+ * 첫 화면 = 큰 제목 + 지도 그림(사람마다 다른 색 경로가 가운데로 모이고 그 자리에 랑이) + 모임 만들기.
+ * 아래로 "이렇게 써요"(3단계 그림) · 자주 묻는 질문.
  */
-const FRIENDS = [
-  { name: '지영', station: '잠실', min: 26, x: 82, y: 18, color: '#ff7ab6', line: '#00a84d' },
-  { name: '민수', station: '사당', min: 24, x: 70, y: 86, color: '#60a5fa', line: '#0052a4' },
-  { name: '하은', station: '여의도', min: 21, x: 14, y: 72, color: '#fbbf24', line: '#996cac' },
-  { name: '서준', station: '홍대입구', min: 18, x: 18, y: 16, color: '#34d399', line: '#77c4a3' },
+const ROUTES = [
+  { key: 'A', station: '홍대입구역', min: 24, color: '#ff4f9a', d: 'M120 118 C170 130 190 170 230 182 S285 196 300 204', at: [120, 118], label: [24, 86] },
+  { key: 'B', station: '강남역', min: 26, color: '#f97316', d: 'M368 318 C350 290 330 262 318 238 S303 214 300 204', at: [368, 318], label: [322, 336] },
+  { key: 'C', station: '잠실역', min: 31, color: '#3b82f6', d: 'M528 266 C480 262 430 250 390 236 S322 212 300 204', at: [528, 266], label: [454, 284] },
+  { key: 'D', station: '혜화역', min: 25, color: '#8b5cf6', d: 'M340 56 C346 92 330 126 320 150 S304 188 300 204', at: [340, 56], label: [354, 40] },
 ]
 const STEPS = [
-  { n: 1, title: '모임 링크 만들기', body: '목적과 후보 날짜만 고르면 초대 링크가 나와요.' },
-  { n: 2, title: '각자 출발역 넣기', body: '친구들은 앱 설치 없이 링크로 출발역과 되는 시간을 넣어요.' },
-  { n: 3, title: '공평한 곳 받기', body: '가장 먼 사람도 무리 없는 동네를 목적에 맞게 골라 드려요.' },
+  { key: 'make', title: '모임 만들기' },
+  { key: 'share', title: '링크 공유' },
+  { key: 'best', title: 'BEST 장소 확정' },
 ]
-const EXAMPLES = [
-  { tag: '이동 시간 공평', place: '신용산', rows: [['잠실', 31], ['사당', 22], ['홍대입구', 24]] },
-  { tag: '술자리 하기 좋은', place: '을지로3가', rows: [['잠실', 28], ['사당', 29], ['홍대입구', 23]] },
-]
-const PURPOSES = [
-  { emoji: '🍚', label: '식사' }, { emoji: '🍻', label: '술자리' }, { emoji: '☕', label: '카페' }, { emoji: '🎤', label: '노래방' },
-  { emoji: '🎲', label: '보드게임' }, { emoji: '📚', label: '스터디' }, { emoji: '🎳', label: '실내 스포츠' }, { emoji: '✏️', label: '직접 쓰기' },
+const FAQ = [
+  { q: '무료로 이용할 수 있나요?', a: '네. 모임을 만드는 방장만 카카오로 로그인하고, 참여하는 친구들은 로그인 없이 링크로 들어와요.' },
+  { q: '참여하는 사람도 앱을 설치해야 하나요?', a: '아니요. 받은 링크를 열면 웹에서 바로 출발역과 되는 시간을 넣을 수 있어요.' },
+  { q: '중간 장소는 어떻게 정해지나요?', a: '각자의 출발역에서 실제 대중교통 경로로 이동시간을 계산해요. 가장 오래 걸리는 사람의 시간이 짧으면서 모임 목적에 맞는 동네를 골라 드려요.' },
+  { q: '어느 지역까지 찾을 수 있나요?', a: '서울 · 경기 · 인천 수도권 지하철 638개 역을 기준으로 찾아요.' },
+  { q: '만날 시간도 같이 정할 수 있나요?', a: '후보 날짜를 고르면 각자 되는 시간을 칠하고, 모두 겹치는 시간을 한눈에 보여 드려요.' },
+  { q: '내 출발지가 다른 사람에게 보이나요?', a: '다른 참여자에게는 "○○역 근처"까지만 보여요. 정확한 위치는 저장하지 않아요.' },
+  { q: '추천받은 장소에서 투표도 할 수 있나요?', a: '네. 후보마다 "여기 좋아요"로 투표하고, 방장이 한 곳으로 확정하면 모두에게 약속 카드가 보여요.' },
 ]
 </script>
 
 <template>
   <section class="hero" aria-labelledby="home-title">
     <div class="hero__text">
-      <h1 id="home-title">친구들 사이<br /><mark class="hl">딱 가운데</mark>에서 만나기</h1>
-      <p class="hero__lead">각자 출발역만 넣으면, 모두에게 공평한 약속 장소를 찾아 드려요</p>
+      <h1 id="home-title">친구들과<br /><mark class="hl">딱 중간</mark>에서 만나기</h1>
+      <p class="hero__lead">출발역만 모으면, 모두에게 공평한 약속 장소를 찾아 드려요</p>
       <div class="hero__cta hero__cta--wide">
-        <RouterLink to="/meetings/new" class="btn-big" data-tour="create-hero"><span aria-hidden="true">＋</span> 모임 만들기</RouterLink>
-        <RouterLink to="/prototype" class="btn-soft">출발역만 넣고 바로 찾기</RouterLink>
+        <RouterLink to="/meetings/new" class="btn-big"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
+        <RouterLink to="/prototype" class="btn-text">출발역만 넣고 바로 찾기 <RdvIcon name="chevron" :size="16" /></RouterLink>
       </div>
     </div>
 
-    <div class="stage" role="img" aria-label="네 친구의 출발역에서 선이 모여 가운데 역을 추천하는 그림">
-      <div class="stage__disc"></div>
-      <div class="map">
-        <svg class="map__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path v-for="(f, i) in FRIENDS" :key="f.name" :d="`M${f.x} ${f.y} L50 52`" :stroke="f.line"
-                :style="{ animationDelay: 0.15 * i + 's' }" />
-        </svg>
-        <div v-for="f in FRIENDS" :key="f.name" class="friend" :style="{ left: f.x + '%', top: f.y + '%' }">
-          <span class="friend__dot" :style="{ background: f.color }">{{ f.name.slice(0, 1) }}</span>
-          <span class="friend__tag">{{ f.station }} <b>{{ f.min }}분</b></span>
-        </div>
-        <div class="center">
-          <span class="center__best"><span aria-hidden="true">🏆</span> BEST · 평균 22분</span>
-          <RdvMascot class="center__mascot" mood="wave" :size="78" />
-          <span class="center__spot"></span>
-          <span class="center__name">공덕</span>
-        </div>
+    <div class="map" role="img" aria-label="네 친구의 출발역에서 각자 다른 색 경로가 모여 가운데 역을 추천하는 지도 그림">
+      <svg viewBox="0 0 600 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="600" height="380" class="map__ground" />
+        <!-- 공원 · 강 -->
+        <g class="map__park">
+          <ellipse cx="420" cy="110" rx="70" ry="38" /><ellipse cx="92" cy="300" rx="64" ry="34" /><ellipse cx="250" cy="70" rx="40" ry="22" />
+        </g>
+        <path class="map__river" d="M-10 252 C80 226 150 270 230 248 S360 208 430 232 S540 270 610 236" />
+        <!-- 옅은 노선망 -->
+        <g class="map__net">
+          <ellipse cx="300" cy="200" rx="190" ry="120" stroke="#3fb15a" />
+          <path d="M40 160 C150 170 260 150 360 170 S520 190 600 160" stroke="#f39c32" />
+          <path d="M200 -10 C230 90 260 160 270 240 S300 360 300 390" stroke="#4a76d6" />
+          <path d="M600 90 C500 120 420 150 360 200 S240 300 160 390" stroke="#a875c6" />
+          <path d="M-10 90 C90 110 180 100 250 130" stroke="#d2a53a" />
+        </g>
+        <!-- 사람마다 다른 색 경로 -->
+        <g class="map__routes">
+          <path v-for="(r, i) in ROUTES" :key="r.key" :d="r.d" :stroke="r.color" pathLength="1"
+            :style="{ animationDelay: 0.12 * i + 's' }" />
+        </g>
+        <circle class="map__glow" cx="300" cy="204" r="46" />
+        <g v-for="r in ROUTES" :key="'n' + r.key">
+          <circle :cx="r.at[0]" :cy="r.at[1]" r="8" fill="#fff" :stroke="r.color" stroke-width="4" />
+        </g>
+      </svg>
+      <span v-for="r in ROUTES" :key="'l' + r.key" class="map__label"
+        :style="{ left: (r.label[0] / 6) + '%', top: (r.label[1] / 3.8) + '%' }">
+        <b>{{ r.key }}: {{ r.station }}</b> {{ r.min }}분
+      </span>
+      <RdvMascot class="map__mascot" mood="wave" :size="76" />
+      <div class="map__callout">
+        <p><RdvIcon name="pin" :size="16" class="map__callout-pin" /> <b>추천 중간 지점: 공덕</b></p>
+        <span>평균 이동 26분 · 모두가 공평한 장소</span>
       </div>
     </div>
 
     <div class="hero__cta hero__cta--narrow">
-      <RouterLink to="/meetings/new" class="btn-big"><span aria-hidden="true">＋</span> 모임 만들기</RouterLink>
-      <RouterLink to="/prototype" class="btn-soft">출발역만 넣고 바로 찾기</RouterLink>
+      <RouterLink to="/meetings/new" class="btn-big"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
+      <RouterLink to="/prototype" class="btn-text">출발역만 넣고 바로 찾기 <RdvIcon name="chevron" :size="16" /></RouterLink>
     </div>
-    <p class="hero__foot">무료 · 앱 설치 없음 · 수도권 지하철 638역</p>
   </section>
 
   <section class="block" aria-labelledby="how-title">
-    <h2 id="how-title">이렇게 찾아요</h2>
-    <ol class="steps">
-      <li v-for="s in STEPS" :key="s.n">
-        <span class="steps__n">{{ s.n }}</span>
-        <div>
+    <h2 id="how-title">이렇게 써요</h2>
+    <p class="block__lead">랑데부는 가입 없이 참여하는 무료 약속 장소 추천 서비스예요. 링크 하나로 각자 출발역을 모으고, 모두에게 공평한 곳에서 만나 보세요.</p>
+    <ol class="how">
+      <template v-for="(s, i) in STEPS" :key="s.key">
+        <li class="how__step">
+          <!-- 단계 그림: 얇은 선이 아닌 말랑한 입체 느낌 (그라데이션 + 하이라이트) -->
+          <svg v-if="s.key === 'make'" viewBox="0 0 96 96" class="how__art" aria-hidden="true">
+            <defs><linearGradient id="how-phone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f4f0" /><stop offset="1" stop-color="#dcd7cf" /></linearGradient></defs>
+            <ellipse cx="48" cy="88" rx="22" ry="4" fill="#000" opacity=".08" />
+            <rect x="26" y="10" width="44" height="74" rx="10" transform="rotate(8 48 47)" fill="url(#how-phone)" />
+            <rect x="31" y="20" width="34" height="50" rx="6" transform="rotate(8 48 47)" fill="#fff" />
+            <path d="M50 36c0-5 3.6-8 7.6-8s7.6 3 7.6 8c0 6-7.6 13-7.6 13s-7.6-7-7.6-13Z" transform="rotate(8 48 47) translate(-10 4)" fill="#8b5cf6" />
+            <circle cx="47.6" cy="40" r="2.6" transform="rotate(8 48 47)" fill="#fff" />
+          </svg>
+          <svg v-else-if="s.key === 'share'" viewBox="0 0 96 96" class="how__art" aria-hidden="true">
+            <ellipse cx="48" cy="84" rx="26" ry="4" fill="#000" opacity=".08" />
+            <rect x="12" y="34" width="40" height="26" rx="13" transform="rotate(-20 32 47)" fill="none" stroke="#ff8fc0" stroke-width="10" />
+            <rect x="44" y="38" width="40" height="26" rx="13" transform="rotate(-20 64 51)" fill="none" stroke="#8fb8ff" stroke-width="10" />
+            <path d="M24 40c4-6 10-9 16-9" transform="rotate(-20 32 47)" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7" />
+          </svg>
+          <svg v-else viewBox="0 0 96 96" class="how__art" aria-hidden="true">
+            <defs><linearGradient id="how-pin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ab6" /><stop offset="1" stop-color="#7c3aed" /></linearGradient></defs>
+            <ellipse cx="48" cy="86" rx="16" ry="4" fill="#000" opacity=".1" />
+            <path d="M48 8c17 0 28 12 28 27 0 20-21 34-26 45-1 2-3 2-4 0-5-11-26-25-26-45C20 20 31 8 48 8Z" fill="url(#how-pin)" />
+            <path d="m36 36 8 8 16-16" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <ellipse cx="34" cy="20" rx="7" ry="4" transform="rotate(-30 34 20)" fill="#fff" opacity=".45" />
+          </svg>
           <strong>{{ s.title }}</strong>
-          <p>{{ s.body }}</p>
-        </div>
-      </li>
+        </li>
+        <li v-if="i < STEPS.length - 1" class="how__arrow" aria-hidden="true"><RdvIcon name="chevron" :size="22" /></li>
+      </template>
     </ol>
   </section>
 
-  <section class="block" aria-labelledby="ex-title">
-    <h2 id="ex-title">이렇게 골라 드려요</h2>
-    <div class="examples">
-      <article v-for="e in EXAMPLES" :key="e.place" class="ex">
-        <p class="ex__tag">{{ e.tag }}</p>
-        <p class="ex__place">{{ e.place }}</p>
-        <ul>
-          <li v-for="[from, m] in e.rows" :key="from"><span>{{ from }}</span><b>{{ m }}분</b></li>
-        </ul>
-      </article>
-    </div>
-    <p class="block__note">실제 대중교통 경로로 계산해요. 위 숫자는 예시예요.</p>
-  </section>
-
-  <section class="block" aria-labelledby="purposes-title">
-    <h2 id="purposes-title">어떤 모임이에요?</h2>
-    <div class="purposes">
-      <RouterLink v-for="p in PURPOSES" :key="p.label" to="/meetings/new" class="purpose">
-        <span class="purpose__emoji" aria-hidden="true">{{ p.emoji }}</span>
-        <span>{{ p.label }}</span>
-      </RouterLink>
+  <section class="block" aria-labelledby="faq-title">
+    <h2 id="faq-title">자주 묻는 질문</h2>
+    <div class="faq">
+      <details v-for="(f, i) in FAQ" :key="f.q" class="faq__item" :open="i === 0">
+        <summary>{{ f.q }}<RdvIcon name="chevron-down" :size="20" class="faq__chev" /></summary>
+        <p>{{ f.a }}</p>
+      </details>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* 첫 화면: 모바일은 제목 → 그림 → 버튼, 웹은 왼쪽 글 · 오른쪽 그림 */
-.hero { display: grid; gap: 8px; padding: 12px 0 8px; }
-h1 { margin: 0; font-size: clamp(34px, 8.6vw, 56px); font-weight: 800; line-height: 1.22; letter-spacing: -0.045em; }
-.hero__lead { margin: 14px 0 0; font-size: clamp(16px, 4.2vw, 19px); color: var(--color-text-muted); line-height: 1.55; }
-.hero__cta { display: grid; gap: 10px; }
-.hero__cta--wide { display: none; margin-top: 32px; max-width: 420px; }
-.hero__foot { margin: 10px 0 0; text-align: center; font-size: 13px; color: var(--color-text-muted); }
-.btn-big, .btn-soft { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; border-radius: 18px; font-size: 17px; font-weight: 700; text-decoration: none; transition: transform .12s, background-color .15s; }
-.btn-big { background: var(--color-accent); color: var(--color-on-accent); }
+/* 첫 화면: 모바일은 제목 → 지도 → 버튼, 웹은 왼쪽 글 · 오른쪽 지도 */
+.hero { display: grid; gap: 24px; padding: 16px 0 8px; }
+h1 { margin: 0; font-size: clamp(36px, 9vw, 60px); font-weight: 800; line-height: 1.2; letter-spacing: -0.04em; }
+.hero__lead { margin: 16px 0 0; font-size: clamp(16px, 4.2vw, 20px); color: var(--color-text-muted); line-height: 1.55; }
+.hero__cta { display: grid; gap: 4px; }
+.hero__cta--wide { display: none; margin-top: 36px; max-width: 420px; }
+.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; border-radius: 18px; font-size: 17px; font-weight: 700; text-decoration: none;
+  background: var(--color-accent); color: var(--color-on-accent); transition: transform .12s, background-color .15s; }
 .btn-big:hover { background: var(--color-accent-hover); }
-.btn-soft { min-height: 52px; font-size: 15px; background: var(--color-fill); color: var(--color-text); }
-.btn-soft:hover { background: var(--color-border); }
-.btn-big:active, .btn-soft:active { transform: scale(.98); }
+.btn-big:active { transform: scale(.98); }
+.btn-text { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 48px; font-size: 15px; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
+.btn-text:hover { color: var(--color-text); }
 
-/* 그림: 옅은 원 + 지도 카드 */
-.stage { position: relative; display: grid; place-items: center; padding: 26px 0 18px; }
-.stage__disc { position: absolute; width: min(92vw, 440px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(255 122 182 / .16), rgb(139 92 246 / .10) 60%, transparent 72%); }
-.map { position: relative; width: min(86vw, 380px); aspect-ratio: 1 / .9; border-radius: 32px; background:
-    linear-gradient(var(--color-surface), var(--color-surface)) padding-box;
-  border: 1px solid var(--color-border); box-shadow: 0 30px 60px -30px rgb(60 20 90 / .35); overflow: visible; }
-.map::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: .55;
-  background-image: linear-gradient(var(--color-border) 1px, transparent 1px), linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
-  background-size: 28px 28px; mask-image: radial-gradient(circle at 50% 50%, #000 40%, transparent 85%); }
-.map__lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.map__lines path { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 3 2.4; vector-effect: non-scaling-stroke; stroke-width: 4;
-  opacity: .85; animation: flow 1.4s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -20; } }
-
-.friend { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; }
-.friend__dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; border: 3px solid var(--color-surface); box-shadow: 0 6px 14px -6px rgb(0 0 0 / .35); }
-.friend__tag { padding: 3px 9px; border-radius: 999px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: 12px; white-space: nowrap; color: var(--color-text-muted); }
-.friend__tag b { color: var(--color-text); }
-
-.center { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -78%); display: grid; justify-items: center; }
-.center__best { margin-bottom: 4px; padding: 5px 11px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; font-weight: 800; white-space: nowrap; animation: pop .5s .9s both cubic-bezier(.3,1.6,.5,1); }
-.center__mascot { animation: drop .7s .3s both cubic-bezier(.3,1.4,.5,1); }
-.center__spot { width: 56px; height: 14px; margin-top: -10px; border-radius: 50%; background: radial-gradient(rgb(139 92 246 / .45), transparent 70%); }
-.center__name { margin-top: 2px; padding: 3px 12px; border-radius: 10px; background: #fff; border: 2px solid #7c3aed; color: #191f28; font-size: 13px; font-weight: 800; }
-@keyframes drop { from { transform: translateY(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 지도 그림 */
+.map { position: relative; aspect-ratio: 600 / 380; border-radius: 28px; overflow: hidden; border: 1px solid var(--color-border); background: #f4f3ef; box-shadow: 0 30px 60px -36px rgb(60 20 90 / .35); }
+.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map__ground { fill: #f4f3ef; }
+.map__park ellipse { fill: #e2efd9; }
+.map__river { fill: none; stroke: #cfe2f5; stroke-width: 26; stroke-linecap: round; }
+.map__net path, .map__net ellipse { fill: none; stroke-width: 2.4; opacity: .35; }
+.map__routes path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.1s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.map__glow { fill: rgb(255 79 154 / .18); animation: glow 2.4s ease-in-out infinite; transform-origin: 300px 204px; }
+@keyframes glow { 50% { transform: scale(1.2); opacity: .6; } }
+.map__label { position: absolute; padding: 4px 10px; border-radius: 10px; background: rgb(255 255 255 / .94); box-shadow: 0 4px 12px -6px rgb(0 0 0 / .3); font-size: clamp(10px, 2.6vw, 13px); color: #6e6e69; white-space: nowrap; }
+.map__label b { color: #161616; font-weight: 700; }
+.map__mascot { position: absolute; left: 50%; top: 53.7%; transform: translate(-50%, -96%); animation: drop .7s .5s both cubic-bezier(.3,1.4,.5,1); }
+@keyframes drop { from { transform: translate(-50%, -160%); opacity: 0; } to { transform: translate(-50%, -96%); opacity: 1; } }
+.map__callout { position: absolute; left: 4%; bottom: 6%; padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 10px 24px -12px rgb(0 0 0 / .35); animation: pop .4s 1.2s both cubic-bezier(.3,1.5,.5,1); }
+.map__callout p { margin: 0; display: flex; align-items: center; gap: 4px; font-size: clamp(12px, 3vw, 15px); color: #161616; }
+.map__callout-pin { color: #ff4f9a; }
+.map__callout span { font-size: clamp(10px, 2.5vw, 12px); color: #6e6e69; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* 아래 칸 */
-.block { margin-top: 44px; }
-h2 { margin: 0 0 14px; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
-.block__note { margin: 10px 0 0; font-size: 13px; color: var(--color-text-muted); }
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.steps li { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 22px; background: var(--color-surface); border: 1px solid var(--color-border); }
-.steps__n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--color-accent); color: var(--color-on-accent); font-weight: 800; font-size: 14px; }
-.steps strong { font-size: 16px; }
-.steps p { margin: 2px 0 0; font-size: 14px; color: var(--color-text-muted); line-height: 1.55; }
+.block { margin-top: 64px; }
+h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+.block__lead { margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: var(--color-text-muted); }
+.how { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; }
+.how__step { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.how__step strong { font-size: 16px; font-weight: 700; }
+.how__art { width: clamp(64px, 18vw, 96px); height: auto; }
+.how__arrow { color: var(--color-text-muted); display: grid; place-items: center; margin-bottom: 28px; }
 
-.examples { display: grid; gap: 10px; }
-.ex { padding: 18px 20px; border-radius: 22px; background: var(--color-fill); }
-.ex__tag { margin: 0; font-size: 13px; color: var(--color-text-muted); }
-.ex__place { margin: 2px 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border-strong); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.ex ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 15px; }
-.ex li { display: flex; justify-content: space-between; }
-
-.purposes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.purpose { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 88px; border-radius: 20px; background: var(--color-surface); border: 1px solid var(--color-border); text-decoration: none; font-size: 13px; font-weight: 600; color: var(--color-text); transition: transform .15s, border-color .15s; }
-.purpose:hover { transform: translateY(-2px); border-color: var(--color-border-strong); }
-.purpose__emoji { font-size: 28px; line-height: 1; }
+.faq { margin-top: 18px; border-top: 1px solid var(--color-border); }
+.faq__item { border-bottom: 1px solid var(--color-border); }
+.faq summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 0; font-size: 17px; font-weight: 600; cursor: pointer; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq__chev { color: var(--color-text-muted); transition: transform .2s; }
+.faq__item[open] .faq__chev { transform: rotate(180deg); }
+.faq__item p { margin: -6px 0 20px; font-size: 15px; line-height: 1.65; color: var(--color-text-muted); }
 
 @media (min-width: 768px) {
-  .hero { grid-template-columns: 1.05fr 1fr; align-items: center; gap: 24px; min-height: 560px; padding-top: 24px; }
+  .hero { grid-template-columns: 0.9fr 1.1fr; align-items: center; gap: 40px; min-height: 540px; }
   .hero__cta--wide { display: grid; }
   .hero__cta--narrow { display: none; }
-  .hero__foot { grid-column: 1 / -1; }
-  .map { width: 440px; }
-  .stage__disc { width: 520px; }
-  .steps, .examples { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
-  .purposes { grid-template-columns: repeat(8, 1fr); }
+  .btn-text { justify-content: flex-start; padding-left: 4px; }
+  .block { margin-top: 96px; }
+  h2 { font-size: 28px; }
+  .block__lead { font-size: 18px; }
+  .how { max-width: 900px; margin-inline: auto; margin-top: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .map__lines path, .center__mascot, .center__best { animation: none; }
+  .map__routes path { animation: none; stroke-dashoffset: 0; }
+  .map__mascot, .map__callout, .map__glow { animation: none; }
 }
 </style>
