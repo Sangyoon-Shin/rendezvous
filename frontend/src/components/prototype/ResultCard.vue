@@ -1,6 +1,8 @@
 <script setup>
+import DotSpinner from '@/components/app/DotSpinner.vue'
+import { fetchAreaStory } from '@/api/prototypeApi'
 import RdvIcon from '@/components/app/RdvIcon.vue'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
@@ -17,8 +19,13 @@ import PlaceItem from './PlaceItem.vue'
  * D-60: 사람별 이동 수단·경로는 결과 맨 위 지도 패널이 맡고, 카드는 장소 특징 위주로 둔다.
  * 사람별 환승·도보 같은 세부 이동 정보와 점수·백분위는 상세 보기에만 둔다.
  */
+// 12-19: "이 상권은" 문장을 LLM 이 친구에게 소개하듯 다시 쓰고 테마 태그를 붙인다 (서버가 역 · 목적마다 한 번만 만듦)
+const story = ref(null)
+const storyLoading = ref(false)
 const props = defineProps({
   card: { type: Object, required: true },
+  /** 모임 목적 이름 (상권 소개글을 목적에 맞춰 쓰는 데만) */
+  purpose: { type: String, default: '' },
   dataAsOf: { type: String, default: '' },
   /**
    * 모임 투표·확정 (D-54). 없으면(빠른 추천) 표시하지 않는다.
@@ -94,6 +101,14 @@ const timingText = (t) => {
   return `${clockLabel(t.leaveBy)} 출발 · ${arrive}` + (t.homeStatus === 'LATE' ? ` (마감 ${t.homeBy}보다 ${t.lateMinutes}분 늦음)` : '')
 }
 const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) ? v : v.toFixed(1))
+
+watch(() => [props.card?.candidateAreaId, props.purpose], async ([areaId]) => {
+  story.value = null
+  if (!props.card?.district || !areaId) return
+  storyLoading.value = true
+  story.value = await fetchAreaStory(areaId, props.purpose || undefined)
+  storyLoading.value = false
+}, { immediate: true })
 </script>
 
 <template>
@@ -143,10 +158,16 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) 
         이 상권은
         <span class="district-name">{{ card.district.name }}</span>
       </h4>
-      <p class="district-text">{{ card.district.description }}</p>
-      <p v-if="card.district.purposes?.length" class="district-fit">
-        <BaseBadge v-for="p in card.district.purposes" :key="p" tone="accent">{{ p }} 추천</BaseBadge>
-      </p>
+      <div v-if="storyLoading" class="district-loading">
+        <DotSpinner :size="34" label="동네 소개를 쓰는 중" />
+        <span>랑이가 동네 소개를 쓰고 있어요…</span>
+      </div>
+      <template v-else>
+        <p class="district-text">{{ story?.story ?? card.district.description }}</p>
+        <p class="district-tags">
+          <span v-for="t in (story?.tags?.length ? story.tags : card.district.purposes ?? [])" :key="t" class="tag">#{{ t }}</span>
+        </p>
+      </template>
     </section>
 
     <section v-if="walkCourse" class="place" aria-label="산책 코스">
@@ -372,9 +393,15 @@ ul {
   content: '· ';
 }
 .district {
-  border-left: 3px solid var(--color-border);
-  padding: 2px 0 2px 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgb(255 79 154 / .06), rgb(124 58 237 / .07));
 }
+.district h4 { margin: 0 0 8px; }
+.district-loading { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 14px; color: var(--color-text-muted); }
+.district-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.tag { padding: 4px 10px; border-radius: 999px; background: var(--color-surface); color: #7c3aed; font-size: 13px; font-weight: 700; box-shadow: 0 1px 0 rgb(124 58 237 / .12); }
+:root[data-theme='dark'] .tag { color: #c4b5fd; }
 .district-name {
   font-weight: 500;
   color: var(--color-text-muted);
@@ -384,8 +411,8 @@ ul {
 }
 .district-text {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.7;
 }
 .district-fit {
   display: flex;

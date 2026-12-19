@@ -202,7 +202,7 @@ async function showRoute(candidateId) {
       <p>후보마다 모임에 좋은 점과 가볼 만한 곳이에요. 각자의 이동 수단·경로는 위 지도에서 볼 수 있어요.</p>
     </header>
     <div class="guide-cards">
-      <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf"
+      <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
         :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
         @places="onPlaces(card.candidateAreaId, $event)" @route="showRoute(card.candidateAreaId)"
         @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"

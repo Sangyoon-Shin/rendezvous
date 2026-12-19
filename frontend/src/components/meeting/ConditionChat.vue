@@ -4,6 +4,7 @@
  * 말로 적으면 AI 가 내 이동 조건 · 가능 시간 · 귀가 마감 변경과 방장에게 보낼 제안으로 나눠 보여 주고, 확인을 눌러야 저장한다.
  * 원문은 저장 · 공개하지 않는다 (상윤 결정 2026-12-11).
  */
+import DotSpinner from '@/components/app/DotSpinner.vue'
 import { computed, ref } from 'vue'
 import { applyConditions, previewConditions } from '@/api/meetingApi'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -75,6 +76,10 @@ const confirm = () =>
       </div>
     </form>
 
+    <div v-if="busy && !preview" class="thinking" aria-live="polite">
+      <DotSpinner :size="36" label="말을 조건으로 바꾸는 중" />
+      <span>랑이가 말을 읽고 조건으로 바꾸고 있어요…</span>
+    </div>
     <BaseAlert v-if="error" tone="error" title="처리하지 못했어요.">{{ error.message }}</BaseAlert>
     <BaseAlert v-if="saved" tone="info" :title="saved" />
 
@@ -135,4 +140,5 @@ textarea {
 h4 { margin: 0 0 var(--space-1); font-size: 14px; }
 ul { margin: 0; padding-left: 1.2em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.thinking { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, rgb(255 79 154 / .06), rgb(124 58 237 / .07)); font-size: 14px; color: var(--color-text-muted); }
 </style>
