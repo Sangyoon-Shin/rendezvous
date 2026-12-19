@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BasePanel from '@/components/base/BasePanel.vue'
+import RdvMascot from '@/components/app/RdvMascot.vue'
 
 /**
  * 추천 진행 화면 (명세서 14장 "진행률 표시").
@@ -48,6 +49,15 @@ function percent(item) {
   }
 }
 
+/** 랑이 말풍선: 지금 단계를 쉬운 말로 (12-19 개편) */
+const say = computed(() => {
+  const stage = props.items[0]?.stage
+  if (stage === 'ROUTING') return '친구들 경로를 하나씩 타 보는 중…'
+  if (stage === 'PLACES') return '갈 만한 가게를 고르는 중…'
+  if (stage === 'DONE') return '찾았어요!'
+  return '지하철 노선 따라 가운데를 찾는 중…'
+})
+
 function statusText(item) {
   if (item.stage === 'ROUTING' && item.routesTotal) return `경로 ${item.routesDone ?? 0}/${item.routesTotal}`
   if (item.stage === 'DONE') return '끝'
@@ -57,10 +67,14 @@ function statusText(item) {
 </script>
 
 <template>
-  <BasePanel class="progress" title="추천을 준비하고 있어요" aria-live="polite">
-    <template #subtitle>
-      <p class="muted elapsed">{{ elapsed }}초 지남 · 보통 10~30초 걸려요</p>
-    </template>
+  <BasePanel class="progress" aria-live="polite">
+    <div class="hunt">
+      <RdvMascot mood="search" :size="88" />
+      <div class="hunt__bubble">
+        <strong>{{ say }}</strong>
+        <span class="muted elapsed">{{ elapsed }}초 지남 · 보통 10~30초 걸려요</span>
+      </div>
+    </div>
 
     <div class="jobs" :class="{ 'jobs--two': items.length > 1 }">
       <section v-for="(item, i) in items" :key="i" class="job" :aria-label="item.label + ' 진행'">
@@ -100,8 +114,12 @@ function statusText(item) {
 </template>
 
 <style scoped>
+.hunt { display: flex; align-items: center; gap: 14px; }
+.hunt__bubble { position: relative; display: grid; gap: 2px; padding: 12px 16px; border-radius: 18px; background: var(--color-fill); }
+.hunt__bubble::before { content: ''; position: absolute; left: -7px; top: 50%; width: 14px; height: 14px; background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 3px; }
+.hunt__bubble strong { position: relative; font-size: 16px; }
 .elapsed {
-  margin: 2px 0 0;
+  position: relative;
   font-size: var(--font-sm);
 }
 .jobs {

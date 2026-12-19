@@ -7,6 +7,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 import { todaySeoul } from '@/utils/schedule'
 import { groupMeetings } from '@/utils/departure'
+import RdvMascot from '@/components/app/RdvMascot.vue'
 
 /**
  * 내 모임 (001-member US5, 006-departure-time US4, W-9.6 디자인): 탭(다가오는 약속 · 정하는 중 · 지난 약속) +
@@ -74,7 +75,7 @@ const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하�
         </li>
       </ul>
       <div v-else class="empty">
-        <span aria-hidden="true">🗓️</span>
+        <RdvMascot mood="idle" :size="72" />
         <p>{{ EMPTY[tab] }}</p>
         <RouterLink v-if="tab !== 'past'" to="/meetings/new" class="cta">+ 모임 만들기</RouterLink>
       </div>
@@ -106,8 +107,7 @@ const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하�
 .role.host { background: var(--color-text); color: var(--color-surface); }
 .role.invited { background: rgb(139 92 246 / .12); color: var(--color-brand-text); }
 .chev { flex: none; color: #b0b8c1; }
-.empty { text-align: center; padding: 48px 16px; border-radius: 20px; background: var(--color-surface); display: grid; gap: 8px; justify-items: center; }
-.empty span { font-size: 36px; }
+.empty { text-align: center; padding: 40px 16px; border-radius: 24px; background: var(--color-surface); border: 1px solid var(--color-border); display: grid; gap: 8px; justify-items: center; }
 .empty p { margin: 0; color: var(--color-text-muted); font-weight: 600; }
 .cta { margin-top: 6px; padding: 10px 18px; border-radius: 14px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; text-decoration: none; }
 </style>

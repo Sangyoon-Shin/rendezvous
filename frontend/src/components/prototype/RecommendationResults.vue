@@ -1,5 +1,6 @@
 <script setup>
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import RdvMascot from '@/components/app/RdvMascot.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
 import CandidateRouteMap from './CandidateRouteMap.vue'
@@ -49,6 +50,12 @@ function pickFor(card) {
     busy: d.busy,
   }
 }
+
+// 결과가 처음 뜰 때 랑이가 폴짝 뛰며 "찾았어요!" 한 번, 그다음은 조용히 서 있다 (12-19 개편)
+const cheering = ref(true)
+let cheerTimer
+onMounted(() => { cheerTimer = setTimeout(() => { cheering.value = false }, 2600) })
+onBeforeUnmount(() => clearTimeout(cheerTimer))
 
 const id = useId()
 const mode = ref('busy')
@@ -125,6 +132,10 @@ async function showRoute(candidateId) {
 <template>
   <section class="result-guide" :aria-labelledby="id + '-title'">
     <header class="guide-header">
+      <div class="found" :class="{ 'found--cheer': cheering }">
+        <RdvMascot :mood="cheering ? 'cheer' : 'idle'" :size="cheering ? 84 : 56" />
+        <span class="found__bubble">{{ cheering ? '찾았어요! 🎉' : `${shown.length}곳 골라 왔어요` }}</span>
+      </div>
       <div>
         <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ shown.length }}곳</p>
         <h2 :id="id + '-title'">이번 모임, 어디에서 만날까요?</h2>
@@ -206,9 +217,13 @@ async function showRoute(candidateId) {
   display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap;
   gap: 16px; padding: clamp(18px, 3vw, 28px);
   border: 1px solid var(--color-border); border-radius: var(--radius-lg);
-  background: var(--color-accent-bg);
+  background: var(--color-surface);
 }
-.guide-header h2 { margin: 3px 0 8px; font: 700 clamp(24px, 4vw, 38px)/1.2 var(--font-heading); letter-spacing: var(--tracking-heading); }
+.found { flex-basis: 100%; display: flex; align-items: flex-end; gap: 10px; min-height: 64px; }
+.found__bubble { margin-bottom: 14px; padding: 7px 14px; border-radius: 16px 16px 16px 4px; background: var(--color-fill); font-size: 14px; font-weight: 700; }
+.found--cheer .found__bubble { background: var(--color-accent); color: var(--color-on-accent); animation: bubble .45s .2s both cubic-bezier(.3,1.6,.5,1); }
+@keyframes bubble { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+.guide-header h2 { margin: 3px 0 8px; font: 800 clamp(24px, 4vw, 38px)/1.2 var(--font-heading); letter-spacing: var(--tracking-heading); }
 .guide-header p { margin: 0; color: var(--color-text-muted); }
 .guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
 .guide-header .guide-note { margin-top: 4px; font-size: var(--font-sm); }

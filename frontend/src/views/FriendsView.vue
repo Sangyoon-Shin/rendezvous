@@ -1,4 +1,5 @@
 <script setup>
+import RdvMascot from '@/components/app/RdvMascot.vue'
 import { computed, ref, watch } from 'vue'
 import {
   acceptFriend, addGroup, deleteGroup, dropFriendRequest, fetchFriends, renameGroup, requestFriend, setFavorite, setFriendGroups, unfriend,
@@ -171,7 +172,10 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
           </div>
         </li>
       </ol>
-      <p v-else class="muted">{{ group === 'ALL' ? '아직 친구가 없어요. 위에서 친구 코드로 요청해 보세요.' : group === 'FAV' ? '별을 눌러 즐겨찾기를 추가해 보세요.' : '이 그룹에 넣은 친구가 없어요.' }}</p>
+      <div v-else class="friends-empty">
+        <RdvMascot v-if="group === 'ALL'" mood="wave" :size="64" />
+        <p class="muted">{{ group === 'ALL' ? '아직 친구가 없어요. 위에서 친구 코드로 요청해 보세요.' : group === 'FAV' ? '별을 눌러 즐겨찾기를 추가해 보세요.' : '이 그룹에 넣은 친구가 없어요.' }}</p>
+      </div>
     </BasePanel>
 
     <BasePanel title="그룹 관리">
@@ -194,6 +198,8 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
 </template>
 
 <style scoped>
+.friends-empty { display: grid; justify-items: center; gap: 8px; padding: 12px 0; text-align: center; }
+.friends-empty p { margin: 0; }
 .gap { margin-bottom: var(--space-4); }
 .muted { color: var(--color-text-muted); }
 .small { font-size: var(--font-sm); }
