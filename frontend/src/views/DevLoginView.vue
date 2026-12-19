@@ -13,14 +13,26 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const message = ref('로그인하는 중…')
+const asking = ref(false)
+const name = ref('')
 
-onMounted(async () => {
-  const nickname = String(route.query.as || '').slice(0, 20)
+// ?as= 가 없으면 이름을 받는다 (여러 사람이 각자 폰으로 처음부터 해 볼 때)
+onMounted(() => {
+  const nickname = String(route.query.as || '').trim()
+  if (nickname) login(nickname)
+  else asking.value = true
+})
+
+function submit() {
+  const nickname = name.value.trim()
+  if (!nickname) return
+  asking.value = false
+  login(nickname)
+}
+
+async function login(raw) {
+  const nickname = raw.slice(0, 20)
   const next = String(route.query.next || '/')
-  if (!nickname) {
-    message.value = '?as=닉네임 을 붙여 주세요. 예: /dev/login?as=데모-지영&next=/me/friends'
-    return
-  }
   try {
     await http.get('/api/health')
     await http.post('/api/auth/dev-login', { nickname })
@@ -31,13 +43,23 @@ onMounted(async () => {
       ? '개발용 로그인이 꺼져 있어요. 백엔드를 DEV_LOGIN_ENABLED=true 로 띄워 주세요.'
       : `로그인하지 못했어요: ${e?.message ?? e}`
   }
-})
+}
 </script>
 
 <template>
-  <p class="dev">{{ message }}</p>
+  <form v-if="asking" class="dev" @submit.prevent="submit">
+    <p class="dev__title">테스트로 들어가기</p>
+    <input v-model="name" class="dev__input" maxlength="20" placeholder="내 이름" autofocus>
+    <button class="dev__btn" type="submit" :disabled="!name.trim()">들어가기</button>
+  </form>
+  <p v-else class="dev">{{ message }}</p>
 </template>
 
 <style scoped>
 .dev { padding: 40px 0; text-align: center; color: var(--color-text-muted); }
+form.dev { display: grid; gap: 12px; max-width: 320px; margin: 0 auto; }
+.dev__title { margin: 0; font-size: 20px; font-weight: 700; color: var(--color-text); }
+.dev__input { height: 48px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 12px; font-size: 16px; }
+.dev__btn { height: 48px; border: 0; border-radius: 12px; background: var(--color-accent); color: var(--color-on-accent); font-size: 16px; font-weight: 700; }
+.dev__btn:disabled { opacity: .4; }
 </style>
