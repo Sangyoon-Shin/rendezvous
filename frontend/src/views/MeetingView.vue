@@ -593,7 +593,7 @@ onBeforeUnmount(() => {
             <template v-if="p.preference !== 'OPTIMAL'"> · {{ PREF_LABEL[p.preference] }}</template></span>
           <span v-if="isHost && !p.me" class="kick">
             <BaseButton v-if="p.addedByHost" variant="link" :disabled="busy" @click="startHostEdit(p)">고치기</BaseButton>
-            <BaseButton variant="link" :disabled="busy" @click="kick(p)">빼기</BaseButton>
+            <BaseButton variant="danger" :disabled="busy" @click="kick(p)">빼기</BaseButton>
           </span>
         </li>
         <li v-if="!meeting.participants.length" class="muted">

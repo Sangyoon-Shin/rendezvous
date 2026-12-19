@@ -163,7 +163,7 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
           <span class="met">{{ f.met }}번 만남</span>
           <span class="actions">
             <BaseButton variant="link" :disabled="busy" @click="startEdit(f)">그룹</BaseButton>
-            <BaseButton variant="link" :disabled="busy" @click="remove(f)">끊기</BaseButton>
+            <BaseButton variant="danger" :disabled="busy" @click="remove(f)">끊기</BaseButton>
           </span>
           <div v-if="editing === f.code" class="edit">
             <label v-for="g in data.groups" :key="g.id" class="check"><input v-model="picked" type="checkbox" :value="g.id" /> {{ g.name }}</label>
@@ -185,14 +185,14 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
           <strong>{{ g.name }}</strong><span class="muted small">{{ g.count }}명</span>
           <span class="actions">
             <BaseButton variant="link" :disabled="busy" @click="rename(g)">이름 바꾸기</BaseButton>
-            <BaseButton variant="link" :disabled="busy" @click="removeGroup(g)">지우기</BaseButton>
+            <BaseButton variant="danger" :disabled="busy" @click="removeGroup(g)">지우기</BaseButton>
           </span>
         </li>
       </ul>
       <form class="add" @submit.prevent="makeGroup(newGroup.trim())">
         <label class="sr-only" for="group-name">새 그룹 이름</label>
         <input id="group-name" v-model="newGroup" type="text" maxlength="12" placeholder="예: 동네친구, 대학친구, 직장, SSAFY (12자까지)" />
-        <BaseButton type="submit" :disabled="busy || !newGroup.trim()">만들기</BaseButton>
+        <BaseButton type="submit" variant="primary" :disabled="busy || !newGroup.trim()"><RdvIcon name="plus" :size="16" :stroke="2.4" /> 만들기</BaseButton>
       </form>
     </BasePanel>
   </template>
@@ -208,11 +208,14 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
 .code-row div { display: grid; }
 .code { font-size: 22px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
 .add { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
-.add input { flex: 1; min-width: 0; font: inherit; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; }
+.add input { flex: 1; min-width: 0; }
+.add :deep(.btn) { min-height: var(--control-height); border-radius: var(--radius-md); }
 .requests { margin-top: var(--space-4); }
 .requests h4 { margin: 0 0 var(--space-2); font-size: 14px; }
 .requests ul, .groups { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .requests li, .groups li { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.groups li { padding: 10px 6px 10px 14px; border-radius: 16px; background: var(--color-fill); }
+.groups li .actions { margin-left: auto; display: flex; gap: 2px; }
 .actions { margin-left: auto; display: inline-flex; gap: var(--space-2); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
 .friends { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }

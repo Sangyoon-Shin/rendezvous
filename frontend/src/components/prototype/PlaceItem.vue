@@ -74,7 +74,7 @@ function like() {
     </span>
     <div class="body">
       <strong class="name">{{ place.name }}</strong>
-      <span class="meta">{{ place.detailCategory || place.category }} · {{ from }} 도보 {{ place.walkEstimated === false ? '' : '약 ' }}{{ place.walkMinutes }}분</span>
+      <span class="meta"><b class="cat">{{ place.detailCategory || place.category }}</b> · {{ from }} 도보 {{ place.walkEstimated === false ? '' : '약 ' }}{{ place.walkMinutes }}분</span>
       <span v-if="place.address" class="addr">{{ place.address }}</span>
       <span class="links">
         <a v-if="page" :href="page" target="_blank" rel="noopener noreferrer">리뷰 · 영업시간</a>
@@ -112,6 +112,7 @@ function like() {
 .body { display: grid; gap: 2px; min-width: 0; }
 .name { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { font-size: 13px; color: var(--color-text-muted); }
+.cat { color: var(--color-text); font-weight: 700; }
 .addr { font-size: 12px; color: #b0b8c1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .links a { font-size: 12px; font-weight: 600; text-decoration: none; color: var(--color-text); padding: 4px 10px; border-radius: 999px; background: var(--color-fill); }
