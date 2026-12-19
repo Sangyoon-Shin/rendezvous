@@ -2,6 +2,7 @@
 /**
  * 랑데부 캐릭터 "랑이" — 지도 핀 모양 몸통에 얼굴 (12-19 디자인 개편).
  * mood: idle(기본) | search(돋보기 들고 두리번, 위치 찾는 중) | cheer(두 팔 들고 폴짝, 결과 나옴) | wave(손 흔들기)
+ * holding: 없음 | calendar(시간 정하는 곳) | map(위치 정하는 곳) — 오른손에 든다
  * 움직임 줄이기 설정이면 움직이지 않는다. 장식이라 aria-hidden.
  */
 import { computed } from 'vue'
@@ -9,6 +10,7 @@ import { computed } from 'vue'
 const props = defineProps({
   mood: { type: String, default: 'idle' },
   size: { type: Number, default: 96 },
+  holding: { type: String, default: '' },
 })
 
 let seq = 0
@@ -16,12 +18,15 @@ const uid = `rdv-m-${Date.now().toString(36)}-${seq++}-${Math.random().toString(
 const body = `${uid}-body`
 const shine = `${uid}-shine`
 
-const armsUp = computed(() => props.mood === 'cheer')
+const armsUp = computed(() => props.mood === 'cheer' && !props.holding)
+// 물건을 들면 오른쪽으로 그림이 넓어진다
+const box = computed(() => (props.holding ? '0 0 150 134' : '0 0 120 134'))
+const widthScale = computed(() => (props.holding ? 1.25 : 1))
 </script>
 
 <template>
-  <span class="mascot" :class="'mascot--' + mood" :style="{ width: size + 'px', height: size * 1.12 + 'px' }" aria-hidden="true">
-    <svg viewBox="0 0 120 134" width="100%" height="100%">
+  <span class="mascot" :class="'mascot--' + mood" :style="{ width: size * widthScale + 'px', height: size * 1.12 + 'px' }" aria-hidden="true">
+    <svg :viewBox="box" width="100%" height="100%">
       <defs>
         <linearGradient :id="body" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#ff7ab6" />
@@ -44,7 +49,7 @@ const armsUp = computed(() => props.mood === 'cheer')
         </g>
         <g v-else>
           <ellipse cx="9" cy="70" rx="7" ry="11" transform="rotate(30 9 70)" fill="#ff8fc0" stroke="#fff" stroke-width="2" />
-          <g class="mascot__right-arm"><ellipse cx="111" cy="70" rx="7" ry="11" transform="rotate(-30 111 70)" fill="#9b6af7" stroke="#fff" stroke-width="2" /></g>
+          <g v-if="!holding" class="mascot__right-arm"><ellipse cx="111" cy="70" rx="7" ry="11" transform="rotate(-30 111 70)" fill="#9b6af7" stroke="#fff" stroke-width="2" /></g>
         </g>
 
         <!-- 몸통: 통통한 지도 핀 -->
@@ -71,6 +76,32 @@ const armsUp = computed(() => props.mood === 'cheer')
           <ellipse cx="33" cy="63" rx="6" ry="3.6" fill="#ffc2dc" opacity=".9" />
           <ellipse cx="87" cy="63" rx="6" ry="3.6" fill="#ffc2dc" opacity=".9" />
         </g>
+
+        <!-- 달력 들기 (시간) -->
+        <g v-if="holding === 'calendar'" class="mascot__item" transform="rotate(8 118 86)">
+          <rect x="96" y="64" width="44" height="42" rx="8" fill="#fff" stroke="#e7e1f3" stroke-width="2" />
+          <path d="M96 72a8 8 0 0 1 8-8h28a8 8 0 0 1 8 8v4H96Z" fill="#8b5cf6" />
+          <rect x="105" y="59" width="5" height="10" rx="2.5" fill="#ffc83d" />
+          <rect x="126" y="59" width="5" height="10" rx="2.5" fill="#ffc83d" />
+          <g fill="#ece8f5">
+            <rect x="102" y="82" width="8" height="7" rx="2" /><rect x="114" y="82" width="8" height="7" rx="2" />
+            <rect x="102" y="93" width="8" height="7" rx="2" /><rect x="126" y="93" width="8" height="7" rx="2" />
+          </g>
+          <rect x="126" y="82" width="8" height="7" rx="2" fill="#ff7ab6" />
+          <rect x="114" y="93" width="8" height="7" rx="2" fill="#ff7ab6" />
+        </g>
+        <!-- 지도 들기 (위치) -->
+        <g v-if="holding === 'map'" class="mascot__item" transform="rotate(-6 118 86)">
+          <path d="M94 66l15-5 15 5 15-5v40l-15 5-15-5-15 5Z" fill="#fff" stroke="#e7e1f3" stroke-width="2" stroke-linejoin="round" />
+          <path d="M109 61v40m15-35v40" stroke="#e7e1f3" stroke-width="2" />
+          <path d="M94 88c8-4 14 2 22-2s14-6 23-3" stroke="#9cc7ff" stroke-width="4" fill="none" stroke-linecap="round" />
+          <circle cx="102" cy="74" r="4" fill="#bfe8c8" />
+          <path d="M100 98c6-8 14-12 22-16" stroke="#ff7ab6" stroke-width="2.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round" />
+          <path d="M127 74c0-3 2-5 4.5-5s4.5 2 4.5 5c0 3.5-4.5 8-4.5 8s-4.5-4.5-4.5-8Z" fill="#8b5cf6" />
+          <circle cx="131.5" cy="74" r="1.6" fill="#fff" />
+        </g>
+        <!-- 든 팔 (물건 앞) -->
+        <ellipse v-if="holding" cx="100" cy="86" rx="7" ry="10" transform="rotate(-60 100 86)" fill="#9b6af7" stroke="#fff" stroke-width="2" />
 
         <!-- 돋보기 (찾는 중) -->
         <g v-if="mood === 'search'" class="mascot__lens">
