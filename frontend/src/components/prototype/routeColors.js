@@ -1,7 +1,8 @@
 /**
  * 지도·이동 흐름 그래프가 함께 쓰는 색.
  * - 수단 색: 선 안쪽 (지하철 파랑, 버스 초록, 도보 회색 점선)
- * - 사람 색: 선 바깥 테두리와 출발 표시. 수단 색(파랑·초록·회색)과 헷갈리지 않는 계열만 쓴다.
+ * - 사람 색: 지도에서 그 사람의 경로 선 전체와 출발 표시 (12-19 개편: 수단 구분 없이 사람마다 한 색 선).
+ *   서로 잘 구분되는 선명한 색 순서.
  */
 export const MODE_STYLES = {
   SUBWAY: { label: '지하철', color: '#3b6fd8', dashed: false },
@@ -13,6 +14,6 @@ export const MODE_STYLES = {
 
 export const modeStyle = (mode) => MODE_STYLES[mode] ?? MODE_STYLES.UNKNOWN
 
-export const PERSON_COLORS = ['#e11d48', '#d97706', '#7c3aed', '#db2777', '#ea580c', '#92400e', '#a21caf', '#0f766e']
+export const PERSON_COLORS = ['#ff4f9a', '#f97316', '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#14b8a6', '#ef4444']
 
 export const personColor = (index) => PERSON_COLORS[index % PERSON_COLORS.length]

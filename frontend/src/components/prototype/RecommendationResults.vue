@@ -152,7 +152,7 @@ async function showRoute(candidateId) {
 
     <!-- 지도·참여자별 경로·이동수단 비율 그래프: 결과 맨 위에 항상 (D-60) -->
     <section v-if="mapCard?.arrivalPoint" ref="mapPanel" class="guide-panel map-panel" :aria-labelledby="id + '-map'">
-      <h3 :id="id + '-map'">이동 경로와 이동 수단</h3>
+      <h3 :id="id + '-map'" class="visually-hidden">모두의 이동 경로</h3>
       <CandidateRouteMap :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
         :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname" :places="mapPlaces"
         @select="selected = $event" />
@@ -227,7 +227,7 @@ async function showRoute(candidateId) {
 .guide-header p { margin: 0; color: var(--color-text-muted); }
 .guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
 .guide-header .guide-note { margin-top: 4px; font-size: var(--font-sm); }
-.map-panel { scroll-margin-top: 16px; }
+.map-panel { scroll-margin-top: 16px; padding: 0 !important; border: 0 !important; background: none !important; }
 .cards-head { margin-top: var(--space-2); }
 .cards-head h3 { margin: 0; font: 700 23px/1.3 var(--font-heading); }
 .cards-head p { margin: 4px 0 0; color: var(--color-text-muted); font-size: var(--font-sm); }
