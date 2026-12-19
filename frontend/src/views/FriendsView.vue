@@ -1,4 +1,5 @@
 <script setup>
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import { computed, ref, watch } from 'vue'
 import {
@@ -136,7 +137,7 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
     <BasePanel v-if="top3.length" title="올해 자주 만난 친구" class="gap">
       <ol class="podium">
         <li v-for="(f, n) in top3" :key="f.code" :class="'p' + (n + 1)">
-          <span class="medal" aria-hidden="true">{{ ['🥇', '🥈', '🥉'][n] }}</span>
+          <span class="medal" :class="'medal--' + (n + 1)" aria-hidden="true">{{ n + 1 }}</span>
           <strong>{{ f.nickname }}</strong>
           <span class="muted small">{{ f.met }}번 만남</span>
         </li>
@@ -146,7 +147,7 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
     <BasePanel :title="`친구 ${data.friends.length}명`" class="gap">
       <div class="chips" role="group" aria-label="보기">
         <BaseButton variant="ghost" :pressed="group === 'ALL'" @click="group = 'ALL'">전체 {{ data.friends.length }}</BaseButton>
-        <BaseButton variant="ghost" :pressed="group === 'FAV'" @click="group = 'FAV'">★ 즐겨찾기 {{ favCount }}</BaseButton>
+        <BaseButton variant="ghost" :pressed="group === 'FAV'" @click="group = 'FAV'"><RdvIcon name="star" :size="15" /> 즐겨찾기 {{ favCount }}</BaseButton>
         <BaseButton v-for="g in data.groups" :key="g.id" variant="ghost" :pressed="group === g.id" @click="group = g.id">{{ g.name }} {{ g.count }}</BaseButton>
       </div>
       <ol v-if="friends.length" class="friends">
@@ -223,7 +224,10 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
 .podium { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 .podium li { display: grid; justify-items: center; gap: 2px; padding: 14px 8px; border-radius: var(--radius-md); background: var(--color-fill); text-align: center; }
 .podium li.p1 { background: linear-gradient(160deg, rgb(255 79 154 / .12), rgb(124 58 237 / .14)); }
-.medal { font-size: 26px; line-height: 1; }
+.medal { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff; box-shadow: inset 0 -3px 0 rgb(0 0 0 / .12); }
+.medal--1 { background: linear-gradient(140deg, #ffd66b, #f5a524); }
+.medal--2 { background: linear-gradient(140deg, #e3e6ea, #aab2bd); }
+.medal--3 { background: linear-gradient(140deg, #f2b38a, #c8743f); }
 .who { display: grid; gap: 2px; min-width: 0; }
 .tags { display: flex; gap: 4px; flex-wrap: wrap; }
 .met { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }

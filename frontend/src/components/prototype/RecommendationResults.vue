@@ -134,7 +134,7 @@ async function showRoute(candidateId) {
     <header class="guide-header">
       <div class="found" :class="{ 'found--cheer': cheering }">
         <RdvMascot :mood="cheering ? 'cheer' : 'idle'" :size="cheering ? 84 : 56" />
-        <span class="found__bubble">{{ cheering ? '찾았어요! 🎉' : `${shown.length}곳 골라 왔어요` }}</span>
+        <span class="found__bubble">{{ cheering ? '찾았어요!' : `${shown.length}곳 골라 왔어요` }}</span>
       </div>
       <div>
         <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ shown.length }}곳</p>

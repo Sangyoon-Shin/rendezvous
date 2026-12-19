@@ -1,4 +1,6 @@
 <script setup>
+import RdvMascot from '@/components/app/RdvMascot.vue'
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { addPlace, deletePlace, fetchPlaces, updatePlace } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
@@ -19,7 +21,7 @@ const places = ref([])
 const error = ref(null)
 const busy = ref(false)
 const LABELS = ['집', '회사', '학교']
-const ICON = { 집: '🏠', 회사: '🏢', 학교: '🏫' }
+const ICON = { 집: 'home', 회사: 'building', 학교: 'school' }
 const form = ref(emptyForm())
 const editingId = ref(null)
 
@@ -93,19 +95,19 @@ const remove = (p) =>
 
     <ul v-if="places.length" class="places">
       <li v-for="p in places" :key="p.id" class="place" :class="{ editing: editingId === p.id }">
-        <span class="icon" aria-hidden="true">{{ ICON[p.label] ?? '📍' }}</span>
+        <span class="icon" aria-hidden="true"><RdvIcon :name="ICON[p.label] ?? 'pin'" :size="22" /></span>
         <span class="text"><strong>{{ p.label }}</strong><span>{{ p.displayName }}</span></span>
         <button type="button" class="pill" :disabled="busy" @click="edit(p)">수정</button>
         <button type="button" class="pill pill--danger" :disabled="busy" :aria-label="`${p.label} 지우기`" @click="remove(p)">삭제</button>
       </li>
     </ul>
-    <div v-else class="empty"><span aria-hidden="true">🏠</span><p>저장한 장소가 없어요</p></div>
+    <div v-else class="empty"><RdvMascot mood="idle" holding="map" :size="72" /><p>저장한 장소가 없어요</p></div>
 
     <form class="add" @submit.prevent="save">
       <h2>{{ editingId ? '장소 수정' : '장소 추가' }}</h2>
       <div class="labels" role="group" aria-label="이름">
         <button v-for="l in [...LABELS, '직접 입력']" :key="l" type="button" class="chip" :aria-pressed="String(form.label === l)" @click="form.label = l">
-          {{ ICON[l] ?? '✏️' }} {{ l }}
+          <RdvIcon :name="ICON[l] ?? 'pencil'" :size="16" /> {{ l }}
         </button>
       </div>
       <label v-if="form.label === '직접 입력'" class="sr-only" for="place-custom">이름 적기</label>

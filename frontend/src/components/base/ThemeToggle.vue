@@ -1,4 +1,5 @@
 <script setup>
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed } from 'vue'
 import { useTheme } from '@/composables/useTheme'
 
@@ -6,14 +7,14 @@ import { useTheme } from '@/composables/useTheme'
 const { preference, cycle } = useTheme()
 
 const LABEL = { system: '자동', light: '라이트', dark: '다크' }
-const ICON = { system: '◐', light: '☀', dark: '☾' }
+const ICON = { system: 'contrast', light: 'sun', dark: 'moon' }
 const next = computed(() => ({ system: 'light', light: 'dark', dark: 'system' })[preference.value])
 </script>
 
 <template>
   <button type="button" class="theme-toggle" :aria-label="`화면 테마: ${LABEL[preference]}. 누르면 ${LABEL[next]}`"
           :title="`화면 테마: ${LABEL[preference]}`" @click="cycle">
-    <span aria-hidden="true" class="theme-toggle__icon">{{ ICON[preference] }}</span>
+    <RdvIcon class="theme-toggle__icon" :name="ICON[preference]" :size="16" />
     <span class="theme-toggle__label">{{ LABEL[preference] }}</span>
   </button>
 </template>

@@ -1,4 +1,5 @@
 <script setup>
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed } from 'vue'
 import { timeLabel } from '@/utils/schedule'
 
@@ -39,8 +40,8 @@ const done = computed(() => Boolean(time.value && props.placeName))
     <template v-else>
       <span class="badge badge--soft">약속 정하는 중</span>
       <div class="todo">
-        <span :class="{ ok: time }"><i aria-hidden="true">{{ time ? '✓' : '1' }}</i>{{ time ? timeLabel(time) : '시간 정하기' }}</span>
-        <span :class="{ ok: placeName }"><i aria-hidden="true">{{ placeName ? '✓' : '2' }}</i>{{ placeName || '장소 정하기' }}</span>
+        <span :class="{ ok: time }"><i aria-hidden="true"><RdvIcon v-if="time" name="check" :size="12" :stroke="3" /><template v-else>1</template></i>{{ time ? timeLabel(time) : '시간 정하기' }}</span>
+        <span :class="{ ok: placeName }"><i aria-hidden="true"><RdvIcon v-if="placeName" name="check" :size="12" :stroke="3" /><template v-else>2</template></i>{{ placeName || '장소 정하기' }}</span>
       </div>
     </template>
   </div>
