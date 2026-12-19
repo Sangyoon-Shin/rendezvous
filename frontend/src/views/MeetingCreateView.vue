@@ -97,14 +97,15 @@ function sourceTag(source) {
 
   <BasePanel v-else-if="!created && auth.checked" as="form" padding="lg" @submit.prevent="submit">
     <fieldset class="plain">
-      <legend>모임 목적</legend>
+      <legend><span class="sec-icon" aria-hidden="true">🎯</span>모임 목적</legend>
       <PurposePicker v-model="purpose" v-model:custom-text="customText" :purposes="purposes" />
     </fieldset>
-    <FormField label="모임 이름 (선택)" for="meeting-title">
-      <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="예: 금요일 저녁" />
-    </FormField>
-    <fieldset class="plain">
-      <legend>만날 시간</legend>
+    <fieldset class="plain sec">
+      <legend><span class="sec-icon" aria-hidden="true">✏️</span>모임 이름 <span class="opt">선택</span></legend>
+      <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="예: 금요일 저녁" aria-label="모임 이름" />
+    </fieldset>
+    <fieldset class="plain sec">
+      <legend><span class="sec-icon" aria-hidden="true">🗓️</span>만날 시간</legend>
       <ScheduleSetup v-model="schedule" id-prefix="create" />
     </fieldset>
     <BaseButton type="submit" variant="primary" block :disabled="loading || !scheduleReady">
@@ -159,11 +160,24 @@ function sourceTag(source) {
   padding: 0;
   min-width: 0;
 }
+/* 12-19 개편: 칸마다 동그란 아이콘 머리 + 사이 구분선 */
 legend {
-  font-weight: 700;
-  margin-bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: var(--space-3);
   padding: 0;
+  /* 일반 흐름으로 (fieldset 테두리 위에 걸리지 않게) */
+  float: left;
+  width: 100%;
 }
+legend + * { clear: both; }
+.sec { padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
+.sec-icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--color-fill); font-size: 16px; }
+.opt { font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
+#meeting-title { width: 100%; }
 .muted {
   color: var(--color-text-muted);
   font-size: var(--font-sm);

@@ -31,10 +31,10 @@ const emit = defineEmits(['update:modelValue'])
 
 <style scoped>
 .choices { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: var(--space-2); }
-.choice { display: flex; flex-direction: column; gap: 2px; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); padding: 14px; cursor: pointer; background: var(--color-surface); transition: border-color .15s, background-color .15s, transform .12s; }
+.choice { display: flex; flex-direction: column; gap: 2px; border: 2px solid transparent; border-radius: var(--radius-md); padding: 14px; cursor: pointer; background: var(--color-fill); transition: border-color .15s, background-color .15s, transform .12s; }
 .choice:active { transform: scale(.98); }
-.choice[data-on='true'] { border-color: var(--color-brand); background: rgb(139 92 246 / .08); box-shadow: 0 0 0 3px rgb(139 92 246 / .12); }
-.choice[data-on='true'] .choice__label { color: var(--color-brand-text); }
+/* 12-19 개편: 고르지 않으면 회색 채움, 고르면 흰 바탕 + 검정 테두리 */
+.choice[data-on='true'] { border-color: var(--color-accent); background: var(--color-surface); }
 .choice:has(input:focus-visible) { outline: 2px solid var(--color-text); outline-offset: 2px; }
 .choice__label { font-weight: 700; }
 .choice__hint { font-size: var(--font-xs); color: var(--color-text-muted); }
