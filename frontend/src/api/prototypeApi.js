@@ -30,6 +30,18 @@ export async function searchNearbyPlaces(areaId, query) {
   return data
 }
 
+/** 가게 사진 한 장 { url, source } (없으면 url null). 같은 가게는 브라우저가 하루 캐시한다 */
+const photoCache = new Map()
+export function fetchPlacePhoto(name, address) {
+  const key = `${name}|${address ?? ''}`
+  if (!photoCache.has(key)) {
+    photoCache.set(key, http.get('/api/locations/place-photo', { params: { name, address } })
+      .then(({ data }) => data)
+      .catch(() => ({ url: null })))
+  }
+  return photoCache.get(key)
+}
+
 /** 세부 목적. [{ code, label }] */
 export async function fetchPurposes() {
   const { data } = await http.get('/api/prototype/purposes')
