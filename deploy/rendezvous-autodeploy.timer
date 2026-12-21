@@ -1,0 +1,9 @@
+[Unit]
+Description=Check origin/master every 2 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
