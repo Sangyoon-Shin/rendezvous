@@ -24,6 +24,7 @@ const story = ref(null)
 const storyLoading = ref(false)
 const props = defineProps({
   card: { type: Object, required: true },
+  reason: { type: String, default: '' },
   /** 모임 목적 이름 (상권 소개글을 목적에 맞춰 쓰는 데만) */
   purpose: { type: String, default: '' },
   dataAsOf: { type: String, default: '' },
@@ -115,6 +116,7 @@ watch(() => [props.card?.candidateAreaId, props.purpose], async ([areaId]) => {
       <BaseBadge v-if="pick?.confirmed" tone="good">만날 곳으로 확정</BaseBadge>
     </header>
 
+    <p v-if="reason" class="balance-reason">{{ reason }}</p>
     <div class="trip">
     <p class="glance" :aria-label="`각자 이동시간 요약${card.travel.estimated ? ' (추정)' : ''}`">
       <span class="trip__label" aria-hidden="true">이동</span>
@@ -267,6 +269,7 @@ watch(() => [props.card?.candidateAreaId, props.purpose], async ([areaId]) => {
 .card__head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
 .card__title { flex: 1; min-width: 0; }
 /* 순위 배지 (9355b1f 에 있던 것) */
+.balance-reason { margin: 0; line-height: 1.6; font-size: var(--font-sm); color: var(--color-text-muted); }
 .rank {
   flex: none;
   width: 28px;

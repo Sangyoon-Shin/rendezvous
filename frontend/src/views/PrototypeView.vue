@@ -1,4 +1,5 @@
 <script setup>
+import { recommendationList } from '@/components/prototype/balanced.js'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { usePrototypeStore, MAX_PARTICIPANTS } from '@/stores/prototype'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -17,7 +18,7 @@ import RecommendationProgress from '@/components/prototype/RecommendationProgres
 
 /**
  * 1단계 선택 가능성 프로토타입 (명세서 v2.5 3.5, 21.2).
- * 모임 목적과 참여자(이름·출발지·최대 이동시간)를 받아 후보 최대 3곳을 카드로 보여 준다.
+ * 모임 목적과 참여자(이름·출발지·최대 이동시간)를 받아 후보 최대 5곳을 카드로 보여 준다.
  */
 const store = usePrototypeStore()
 const triedSubmit = ref(false)
@@ -58,7 +59,8 @@ const showProblems = computed(() => triedSubmit.value && store.problems.length >
 const comparisonGroup = computed(() => store.comparison[selectedGroup.value])
 const result = computed(() => comparisonGroup.value?.value ?? store.result)
 const error = computed(() => comparisonGroup.value?.reason ?? store.error)
-const cards = computed(() => result.value?.recommendations ?? [])
+const list = computed(() => recommendationList(result.value, store.comparison.length > 0))
+const cards = computed(() => list.value.cards)
 const estimatedWarning = computed(() => result.value?.warnings?.find((w) => w.code === 'TRAVEL_ESTIMATED'))
 const otherWarnings = computed(() =>
   (result.value?.warnings ?? []).filter((w) => w.code !== 'TRAVEL_ESTIMATED' && w.code !== 'KEYWORD_PLACE_NOT_FOUND'),
@@ -90,7 +92,7 @@ async function submit(compare = false) {
 
 <template>
   <PageHeader eyebrow="빠른 추천 · 로그인 없이" title="출발역만 넣고 바로 찾기">
-    <p>모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 3곳 골라 드려요.</p>
+    <p>모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 5곳 골라 드려요.</p>
   </PageHeader>
 
   <BaseAlert v-if="store.optionsError" tone="error" title="백엔드에 연결하지 못했어요." class="gap-below">
@@ -186,12 +188,11 @@ async function submit(compare = false) {
         뺀 후보: {{ store.excluded.map((x) => x.name).join(', ') }}
         <BaseButton variant="link" :disabled="store.loading" @click="store.includeAll()">다시 포함해서 추천</BaseButton>
       </p>
-      <!-- 평가용 비교(22.9)에서는 "가까운 곳" 보기를 숨긴다: 한쪽(중간 역)에만 없으면 방식이 드러난다 -->
       <RecommendationResults v-if="cards.length" :key="selectedGroup" :cards="cards"
-        :nearby-cards="store.comparison.length ? null : result.nearbyRecommendations"
+        :balanced="list.balanced"
         :purpose="purposeLabel" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
         :origins="store.submittedOrigins" :can-exclude="!store.comparison.length && !store.loading"
-        @exclude="store.excludeAndRetry($event)" @others="store.showOthers()" />
+        @exclude="store.excludeAndRetry($event)" @others="store.showOthers($event)" />
 
       <BaseDisclosure v-if="otherWarnings.length" :summary="`확인하지 못한 후보 ${otherWarnings.length}건`">
         <ul class="warnings">
