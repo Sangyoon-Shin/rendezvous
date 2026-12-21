@@ -1,0 +1,28 @@
+# 랑데부 웹 서버 (W-9.1). DOMAIN 은 docker-compose.prod.yml 이 루트 .env 에서 넘긴다 (예: rendezvous.duckdns.org).
+# 도메인이 이 서버를 가리키고 80 · 443 이 열려 있으면 HTTPS 인증서를 자동으로 받는다.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# 백엔드: API · 카카오 로그인 (같은 출처라 세션 쿠키 · CSRF 가 그대로 동작)
+	@backend path /api/* /oauth2/* /login/oauth2/*
+	handle @backend {
+		reverse_proxy backend:8080
+	}
+
+	# 화면: 해시가 붙은 파일은 오래 캐시, index.html 은 매번 확인
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

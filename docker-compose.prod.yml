@@ -1,0 +1,70 @@
+# 운영 서버(EC2) 실행 (W-9.1). 로컬 개발은 docker-compose.yml(DB 만) 을 그대로 쓴다.
+#   docker compose -f docker-compose.prod.yml up -d --build      (보통은 scripts/deploy.sh 가 부른다)
+# 루트 .env: POSTGRES_* + DOMAIN, backend/.env: 키 · 설정 (secrets.enc 로 복원), frontend/.env.local: 카카오 지도 JS 키
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    # 역 데이터 적재(pipeline.db.load_stage1)가 이 이름으로 psql 을 부른다
+    container_name: meetpoint-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB 를 .env 에 설정하세요}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER 를 .env 에 설정하세요}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 를 .env 에 설정하세요}
+    # 외부에 포트를 열지 않는다 (백엔드 컨테이너만 접속)
+    volumes:
+      - meetpoint-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: meetpoint-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: backend/.env
+    # backend/.env 의 개발용 값을 운영 값으로 덮어쓴다
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ALLOWED_ORIGINS: "https://${DOMAIN:?DOMAIN 을 .env 에 설정하세요}"
+      SESSION_COOKIE_SECURE: "true"
+      FORWARD_HEADERS_STRATEGY: native
+      DEV_LOGIN_ENABLED: ${DEV_LOGIN_ENABLED:-false}
+      SWAGGER_ENABLED: "false"
+      HEALTH_EXPOSE_DETAILS: "false"
+    healthcheck:
+      # JRE 이미지에 curl 이 없을 수 있어 포트가 열렸는지만 본다 (실제 응답 확인은 deploy.sh 가 https 로)
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  web:
+    build: ./frontend
+    container_name: meetpoint-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  meetpoint-db-data:
+  caddy-data:
+  caddy-config:

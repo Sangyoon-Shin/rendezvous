@@ -1,0 +1,11 @@
+# Runner 없이 자동 반영 (scripts/server-setup.sh --auto-pull 이 __DIR__ · __USER__ 를 채워 설치)
+[Unit]
+Description=Rendezvous auto deploy from origin/master
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=__USER__
+Group=docker
+WorkingDirectory=__DIR__
+ExecStart=/usr/bin/bash __DIR__/scripts/auto-deploy.sh

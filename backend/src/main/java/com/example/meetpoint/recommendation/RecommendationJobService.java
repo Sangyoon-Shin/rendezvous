@@ -184,13 +184,16 @@ public class RecommendationJobService {
             history.create(job.id, method.name(), request.subpurposeCode().name(), snapshot(request, near, meeting),
                     job.createdAt, meeting == null ? null : meeting.meetingId());
         }
+        // 접수 시점 상태(PENDING)를 실행 전에 떠 둔다. 실행 뒤에 view() 를 부르면 작업 스레드가 먼저 돌아
+        // RUNNING 이 돌아오는 경합이 생긴다 (12-21 CI 에서 간헐 실패). 진행 상태는 get() 으로 본다.
+        JobView accepted = job.view();
         try {
             executor.execute(() -> run(job, request));
         } catch (RejectedExecutionException e) {
             jobs.remove(job.id);
             throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "추천 요청이 많아요. 잠시 후 다시 시도해 주세요.");
         }
-        return job.view();
+        return accepted;
     }
 
     /** 모임 결과는 공유권한과 경로 공개 범위를 확인하는 모임 조회로만 제공한다. */
