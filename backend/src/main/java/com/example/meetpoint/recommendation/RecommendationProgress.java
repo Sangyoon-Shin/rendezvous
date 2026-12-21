@@ -22,11 +22,11 @@ public interface RecommendationProgress {
      * @param finalScore       큰 번화가 순위에 쓴 목적 적합도 (D-62). 제한을 통과하지 못해 순위에 들지 않았으면 null
      */
     record CandidateOutcome(String stationGroupId, double[] estimatedMinutes, double scoreA, Integer rank,
-                            String excludedReason, List<String> benefitCodes, Integer nearbyRank, Double finalScore) {
+                            String excludedReason, List<String> benefitCodes, Integer nearbyRank, Double finalScore, Integer balancedRank) {
 
         public CandidateOutcome(String stationGroupId, double[] estimatedMinutes, double scoreA, Integer rank,
                                 String excludedReason, List<String> benefitCodes) {
-            this(stationGroupId, estimatedMinutes, scoreA, rank, excludedReason, benefitCodes, null, null);
+            this(stationGroupId, estimatedMinutes, scoreA, rank, excludedReason, benefitCodes, null, null, null);
         }
     }
 

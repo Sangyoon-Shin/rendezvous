@@ -92,7 +92,7 @@ class RecommendationHistoryRepositoryDbTest {
                 new RecommendationResult.Versions("p1-stage1", "s3", "g1", "a1", "2026-09"), List.of(), null, null,
                 List.of(), new RecommendationResult.Usage("kakao", 16, 40, 6), null);
         repo.finish(id, "PARTIAL", null, null, result, List.of(
-                new CandidateOutcome(s.get(0), new double[] {21.4, Double.NaN}, 97.5, 1, null, List.of("MENU_CHOICE", "CAFE_AFTER")),
+                new CandidateOutcome(s.get(0), new double[] {21.4, Double.NaN}, 97.5, 1, null, List.of("MENU_CHOICE", "CAFE_AFTER"), 2, 97.5, 5),
                 new CandidateOutcome(s.get(1), new double[] {30, 28}, 90.0, null, "BLOCKED_BY_LIMIT", List.of()),
                 new CandidateOutcome(s.get(2), new double[] {25, 26}, 88.0, null, "ROUTE_NOT_FOUND", List.of())),
                 t0.plusSeconds(4));
@@ -105,6 +105,8 @@ class RecommendationHistoryRepositoryDbTest {
         assertThat(stored.inputSnapshot()).containsEntry("coordinatesStored", false);
         assertThat(stored.candidates()).hasSize(3);
         assertThat(stored.candidates().get(0).rank()).isEqualTo(1);
+        assertThat(stored.candidates().get(0).balancedRank()).isEqualTo(5);
+        assertThat(stored.candidates().get(0).nearbyRank()).isEqualTo(2);
         assertThat(stored.candidates().get(0).benefitCodes()).containsExactly("MENU_CHOICE", "CAFE_AFTER");
         assertThat(stored.candidates().get(0).name()).isNotBlank();
         assertThat(stored.candidates()).extracting(RecommendationHistoryRepository.StoredCandidate::excludedReason)

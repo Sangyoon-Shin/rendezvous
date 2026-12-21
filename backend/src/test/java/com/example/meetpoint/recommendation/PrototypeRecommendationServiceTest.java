@@ -265,7 +265,7 @@ class PrototypeRecommendationServiceTest {
     void busyCardsUseActivityAndNearbyCardsKeepFairScore() {
         RecommendationResult r = run(city(), Fixtures.routes(9, Map.of(), Map.of()), Subpurpose.DINING_MEAL,
                 p("가", "S0", 90), p("나", "S7", 90));
-        assertThat(r.versions().scoringVersion()).isEqualTo("s6");
+        assertThat(r.versions().scoringVersion()).isEqualTo("s7");
         assertThat(r.recommendations()).isNotEmpty().allSatisfy(c -> assertThat(c.finalScore())
                 .isEqualTo(c.scores().activity()));
         assertThat(r.nearbyRecommendations()).isNotEmpty().allSatisfy(c -> assertThat(c.finalScore())

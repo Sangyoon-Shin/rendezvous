@@ -193,8 +193,8 @@ export const usePrototypeStore = defineStore('prototype', {
       return this.recommend(false, true)
     },
     /** D-57: 지금 보이는 후보를 모두 빼고 다른 후보 보기 */
-    showOthers() {
-      for (const c of this.result?.recommendations ?? []) {
+    showOthers(visible = this.result?.recommendations ?? []) {
+      for (const c of visible) {
         if (!this.excluded.some((x) => x.id === c.candidateAreaId)) {
           this.excluded.push({ id: c.candidateAreaId, name: c.displayName })
         }

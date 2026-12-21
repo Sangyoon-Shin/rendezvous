@@ -534,7 +534,8 @@ public class MeetingService {
         return new RecommendationResult(r.status(), r.subpurposeCode(), r.versions(),
                 hideCards(r.recommendations(), full, member), r.commonSummary(), r.noCandidateWithinLimits(),
                 r.warnings(), r.usage(), r.midpoint(), r.nearbyRecommendations() == null ? null
-                        : hideCards(r.nearbyRecommendations(), full, member), r.customPurpose());
+                        : hideCards(r.nearbyRecommendations(), full, member), r.customPurpose(),
+                r.balancedRecommendations() == null ? null : hideCards(r.balancedRecommendations(), full, member));
     }
 
     private static List<RecommendationResult.Card> hideCards(List<RecommendationResult.Card> in, Set<String> full,

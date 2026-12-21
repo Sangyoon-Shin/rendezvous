@@ -310,6 +310,13 @@ class MeetingDbTest {
 
         String rec1 = insertRecommendation(m.shareToken(), Instant.now().minusSeconds(60), List.of(gangnam, hongdae), sinchon);
 
+        // 다른 보기에서만 노출된 후보도 투표와 확정이 가능하다.
+        jdbc.update("""
+                UPDATE recommendation_candidate SET display_rank = NULL, excluded_reason = 'NOT_SELECTED',
+                    balanced_rank = CASE WHEN station_group_id = ? THEN 5 END,
+                    nearby_rank = CASE WHEN station_group_id = ? THEN 1 END
+                WHERE recommendation_id = ? AND display_rank IS NOT NULL""", gangnam, hongdae, rec1);
+
         // 참여자 투표, 바꾸기
         s.vote(m.shareToken(), bearer(a.participantToken()), new MeetingDtos.PickRequest(rec1, gangnam));
         s.vote(m.shareToken(), bearer(b.participantToken()), new MeetingDtos.PickRequest(rec1, gangnam));
