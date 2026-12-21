@@ -42,7 +42,7 @@ class BalancedRankingTest {
         var picks = BalancedRanking.select(options, t -> t, 45, city);
         assertThat(picks).hasSize(1);
         assertThat(picks.getFirst().area().id()).isEqualTo("S1");
-        assertThat(picks.getFirst().rank()).isBetween(66.19, 66.20);
+        assertThat(picks.getFirst().rank()).isBetween(67.47, 67.48);
     }
 
     /** 부평 · 홍대입구 술자리(12-21) 추정 시간 · 목적 점수로 만든 사례. 개봉 같은 약한 상권 대신 영등포가 3번째에 든다. */
@@ -57,7 +57,7 @@ class BalancedRankingTest {
         var picks = BalancedRanking.select(List.of(bucheon, sillim, gaebong, yeongdeungpo, hongdae, oryu),
                 t -> t, 45, data);
         // 신림은 홍대입구보다 두 사람 모두 느리고 목적 점수도 낮아 먼저 빠진다(기존 규칙).
-        // 홍대입구(36분/0분)는 한 사람이 10분 미만이라 빠진다.
+        // 홍대입구(36분/0분)는 한 사람이 5분 미만이라 빠진다.
         // 1 · 2: 종합 점수 부천 · 영등포, 3~5: 목적 하한 50 을 넘는 후보가 남지 않아 멈춤
         // (예전에는 개봉 · 오류동이 들어왔다)
         assertThat(picks).extracting(p -> p.area().id()).containsExactly("S1", "S4");

@@ -24,11 +24,11 @@ final class BalancedRanking {
     static final double SLOT_SCORE_MARGIN = 5;
 
     /**
-     * 모든 참여자가 최소한 이만큼은 이동하는 곳만 추천한다 (분).
-     * 한 사람 집 앞이라 평균만 짧아 보이는 곳(예: 부평 · 홍대입구에서 홍대입구 45분/0분)을 뺀다.
+     * 모든 참여자가 최소한 이만큼은 이동하는 곳만 추천한다 (분). 한 사람 집 앞(예: 홍대입구 45분/0분)을 막는 안전장치이고,
+     * 그 밖의 불공평은 점수의 시간 차이 항목(25)과 3~5번째 자리의 종합 점수 차이 조건이 거른다.
      * 이런 후보만 남으면 빈 결과 대신 기존대로 고른다.
      */
-    static final int MIN_TRAVEL_MINUTES = 10;
+    static final int MIN_TRAVEL_MINUTES = 5;
 
     static boolean tooClose(Option<?> o) {
         return Arrays.stream(o.minutes()).anyMatch(m -> m < MIN_TRAVEL_MINUTES);
@@ -49,8 +49,9 @@ final class BalancedRanking {
     static <T> Option<T> option(Passed<T> p, int[] minutes, int scale) {
         var stats = Arrays.stream(minutes).summaryStatistics();
         int gap = stats.getMax() - stats.getMin();
-        double score = .60 * p.rank() + 25 * (1 - stats.getAverage() / scale)
-                + 15 * (1 - (double) gap / scale);
+        // 목적 50 + 평균 시간 25 + 시간 차이 25 (12-21 사용자 결정: 60 · 25 · 15 에서 공평성 비중을 올림)
+        double score = .50 * p.rank() + 25 * (1 - stats.getAverage() / scale)
+                + 25 * (1 - (double) gap / scale);
         return new Option<>(p, minutes, stats.getAverage(), gap, score);
     }
 
