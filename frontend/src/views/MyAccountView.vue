@@ -136,8 +136,8 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
 .row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--color-text); text-decoration: none; text-align: left; cursor: pointer; }
 a.row:hover, button.row:hover { background: var(--color-hover-bg); }
 .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--color-fill); font-size: 16px; }
-.row i { margin-left: auto; font-style: normal; font-size: 20px; color: #b0b8c1; }
+.row i { margin-left: auto; font-style: normal; font-size: 20px; color: var(--color-text-subtle); }
 .row__end { margin-left: auto; }
-.leave { display: block; margin: 24px auto 0; border: 0; background: none; box-shadow: none; font-size: 13px; color: #b0b8c1; text-decoration: underline; text-underline-offset: 3px; }
+.leave { display: block; margin: 24px auto 0; border: 0; background: none; box-shadow: none; font-size: 13px; color: var(--color-text-subtle); text-decoration: underline; text-underline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

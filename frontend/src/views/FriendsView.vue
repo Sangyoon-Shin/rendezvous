@@ -102,10 +102,14 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
     <BaseAlert v-if="info" tone="info" :title="info" class="gap" />
 
     <BasePanel title="친구 추가" class="gap">
-      <div class="code-row">
-        <div><span class="muted small">내 친구 코드</span><strong class="code">{{ data.code }}</strong></div>
-        <BaseButton variant="ghost" @click="copyCode">복사</BaseButton>
-      </div>
+      <!-- 12-21 상윤: 내 코드는 바로 보이지 않고 눌러서 연다 -->
+      <details class="my-code">
+        <summary><RdvIcon name="user-plus" :size="18" />내 친구 코드 보기<RdvIcon class="my-code__chev" name="chevron-down" :size="18" /></summary>
+        <div class="code-row">
+          <strong class="code">{{ data.code }}</strong>
+          <BaseButton variant="ghost" @click="copyCode"><RdvIcon name="copy" :size="15" /> 복사</BaseButton>
+        </div>
+      </details>
       <form class="add" @submit.prevent="send">
         <label class="sr-only" for="friend-code">친구 코드</label>
         <input id="friend-code" v-model="codeInput" type="text" maxlength="9" placeholder="친구 코드 8자" autocomplete="off" />
@@ -137,9 +141,12 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
     <BasePanel v-if="top3.length" title="올해 자주 만난 친구" class="gap">
       <ol class="podium">
         <li v-for="(f, n) in top3" :key="f.code" :class="'p' + (n + 1)">
-          <span class="medal" :class="'medal--' + (n + 1)" aria-hidden="true">{{ n + 1 }}</span>
+          <span class="rank">{{ n + 1 }}위</span>
+          <span class="initial" aria-hidden="true">{{ f.nickname.replace(/^데모-/, '').slice(0, 1) }}</span>
           <strong>{{ f.nickname }}</strong>
           <span class="muted small">{{ f.met }}번 만남</span>
+          <!-- 1위 대비 만난 횟수 -->
+          <span class="bar" aria-hidden="true"><i :style="{ width: Math.max(8, (f.met / (top3[0].met || 1)) * 100) + '%' }"></i></span>
         </li>
       </ol>
     </BasePanel>
@@ -204,8 +211,12 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
 .gap { margin-bottom: var(--space-4); }
 .muted { color: var(--color-text-muted); }
 .small { font-size: var(--font-sm); }
-.code-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-bg); }
-.code-row div { display: grid; }
+.my-code { border-radius: var(--radius-md); background: var(--color-fill); }
+.my-code summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 14px 16px; font-weight: 600; cursor: pointer; }
+.my-code summary::-webkit-details-marker { display: none; }
+.my-code__chev { margin-left: auto; color: var(--color-text-muted); transition: transform .2s; }
+.my-code[open] .my-code__chev { transform: rotate(180deg); }
+.code-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 16px 14px; }
 .code { font-size: 22px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
 .add { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
 .add input { flex: 1; min-width: 0; }
@@ -221,16 +232,19 @@ const remove = (f) => { if (confirm(`${f.nickname}님과 친구를 끊을까요?
 .friends { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .friends li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
 .star { border: 0; background: none; box-shadow: none; padding: 4px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; }
-.star svg { fill: none; stroke: #b0b8c1; stroke-width: 1.8; stroke-linejoin: round; transition: transform .2s, fill .2s, stroke .2s; }
+.star svg { fill: none; stroke: var(--color-text-subtle); stroke-width: 1.8; stroke-linejoin: round; transition: transform .2s, fill .2s, stroke .2s; }
 .star.on svg { fill: #ffc93d; stroke: #f5a700; transform: scale(1.08); }
 .star:active svg { transform: scale(.85); }
 .podium { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
-.podium li { display: grid; justify-items: center; gap: 2px; padding: 14px 8px; border-radius: var(--radius-md); background: var(--color-fill); text-align: center; }
-.podium li.p1 { background: linear-gradient(160deg, rgb(255 79 154 / .12), rgb(124 58 237 / .14)); }
-.medal { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff; box-shadow: inset 0 -3px 0 rgb(0 0 0 / .12); }
-.medal--1 { background: linear-gradient(140deg, #ffd66b, #f5a524); }
-.medal--2 { background: linear-gradient(140deg, #e3e6ea, #aab2bd); }
-.medal--3 { background: linear-gradient(140deg, #f2b38a, #c8743f); }
+/* 12-21 상윤: 메달 대신 순위 글자 + 이니셜 원 + 1위 대비 막대 */
+.podium li { position: relative; display: grid; justify-items: center; gap: 4px; padding: 18px 12px 14px; border-radius: var(--radius-md); background: var(--color-fill); text-align: center; }
+.podium li.p1 { background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-primary); }
+.rank { position: absolute; top: 10px; left: 12px; font-size: 13px; font-weight: 800; color: var(--color-text-muted); }
+.p1 .rank { color: var(--color-primary); }
+.initial { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 4px; font-size: 18px; font-weight: 800; color: var(--color-primary); background: var(--color-pick-band); }
+.p1 .initial { background: var(--color-primary); color: #fff; }
+.bar { width: 100%; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--color-border); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); }
 .who { display: grid; gap: 2px; min-width: 0; }
 .tags { display: flex; gap: 4px; flex-wrap: wrap; }
 .met { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }

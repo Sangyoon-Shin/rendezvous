@@ -59,7 +59,7 @@ const active = (t) => (t.exact ? route.path === t.to : route.path.startsWith(t.t
   gap: 2px;
   font-size: 11px;
   font-weight: 500;
-  color: #b0b8c1;
+  color: var(--color-text-subtle);
   text-decoration: none;
 }
 .tabbar__item.is-active { color: var(--color-text); font-weight: 700; }

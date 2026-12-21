@@ -123,7 +123,7 @@ async function signOut() {
 .app__main { flex: 1; width: 100%; padding-top: 28px; padding-bottom: 56px; }
 .app__main--narrow { max-width: 760px; }
 .app__notice { margin-bottom: 16px; }
-.app__footer { margin-top: 48px; font-size: 11px; color: #b0b8c1; text-align: center; }
+.app__footer { margin-top: 48px; font-size: 11px; color: var(--color-text-subtle); text-align: center; }
 .app__footer a { color: inherit; }
 .app__link { border: 0; background: none; padding: 0; font: inherit; color: var(--color-text-muted); text-decoration: underline; cursor: pointer; box-shadow: none; }
 .app__credit { flex-basis: 100%; }

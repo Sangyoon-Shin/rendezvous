@@ -127,7 +127,7 @@ function download() {
 <template>
   <BasePanel title="모임 평가 기록" aria-label="모임 평가 기록">
     <template v-if="record">
-      <p role="status" class="plain">응답을 확정했습니다. 결과 1·2 버튼에서 추천 방식을 확인할 수 있어요.</p>
+      <p role="status" class="plain">응답을 확정했어요. 결과 1·2 버튼에서 추천 방식을 확인할 수 있어요.</p>
       <BaseButton class="start" @click="download">평가 기록 내려받기</BaseButton>
     </template>
     <template v-else>
@@ -143,7 +143,7 @@ function download() {
       <p v-if="answer.state === 'TECHNICAL_FAILURE'" role="status" class="plain">
         이 결과는 기술 실패로 기록됩니다. ({{ answer.errorCode }})
       </p>
-      <p v-else-if="answer.state === 'ANSWERED'" role="status" class="plain">후보가 없어 ‘아니오’로 기록됩니다.</p>
+      <p v-else-if="answer.state === 'ANSWERED'" role="status" class="plain">후보가 없어 ‘아니오’로 기록돼요.</p>
       <fieldset v-else class="question">
         <legend>이 결과의 후보 중 한 곳으로 이번 모임을 잡겠습니까?</legend>
         <ChoiceCards

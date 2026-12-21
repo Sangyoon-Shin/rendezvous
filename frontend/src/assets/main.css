@@ -16,6 +16,7 @@
   --color-fill: #f0efeb;          /* 회색 버튼 · 입력 · 세그먼트 바탕 (따뜻한 회색) */
   --color-text: #161616;
   --color-text-muted: #6e6e69;
+  --color-text-subtle: #a9a8a2;   /* 주소 · 바닥글 · 화살표처럼 한 단계 더 옅은 글자 */
   --color-border: #e9e7e2;
   --color-good: #0f9f73;
   --color-good-bg: #e6f8f1;
@@ -80,6 +81,7 @@
   --color-fill: #242a32;
   --color-text: #eef1f4;
   --color-text-muted: #9aa4b2;
+  --color-text-subtle: #6b7380;
   --color-border: #2a3039;
   --color-good: #4fd6a3;
   --color-good-bg: #12291f;
@@ -167,7 +169,7 @@ textarea {
   transition: background-color .15s, border-color .15s, box-shadow .15s;
 }
 textarea { min-height: 96px; }
-input::placeholder, textarea::placeholder { color: #b0b8c1; }
+input::placeholder, textarea::placeholder { color: var(--color-text-subtle); }
 input[type='text']:focus,
 input[type='search']:focus,
 input[type='number']:focus,

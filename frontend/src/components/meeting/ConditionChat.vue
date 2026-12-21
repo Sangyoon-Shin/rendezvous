@@ -127,16 +127,8 @@ const confirm = () =>
 
 <style scoped>
 .ask { display: flex; flex-direction: column; gap: var(--space-2); }
-textarea {
-  width: 100%;
-  font: inherit;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: inherit;
-  resize: vertical;
-}
+/* 12-21: 입력칸은 공통 모양(main.css 회색 채움)을 따른다 */
+textarea { width: 100%; resize: vertical; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .preview { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); }
 h4 { margin: 0 0 var(--space-1); font-size: 14px; }

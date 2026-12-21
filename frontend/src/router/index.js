@@ -84,7 +84,7 @@ const routes = [
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/views/NotFoundView.vue'),
-        meta: { title: '페이지를 찾을 수 없음' },
+        meta: { title: '페이지를 찾을 수 없어요' },
       },
     ],
   },

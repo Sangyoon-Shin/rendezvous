@@ -108,7 +108,6 @@ const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') 
                 :data-date="d.date" :data-start="t"
                 :aria-label="`${dateLabel(d.date)} ${t} 가능 ${cell(d, i).available.length}명 / ${total}명`"
                 @pointerdown="onDown($event, d, cell(d, i))" @click="onKeyClick($event, d, cell(d, i))">
-                <span v-if="cell(d, i).available.length">{{ cell(d, i).available.length }}</span>
               </button>
             </td>
           </tr>
@@ -176,12 +175,12 @@ td {
   background: var(--color-neutral-bg);
   color: var(--color-text);
 }
-/* 12-19 개편: 많을수록 진한 연보라 (ufree 의 초록 단계처럼 부드럽게) */
+/* 12-21 상윤: 숫자 없이 밝기만으로. 단계 차이를 크게 — 모두 되는 칸(lv4)은 진한 보라로 확 눈에 띄게 */
 .cell { transition: background-color .2s; }
-.lv1 { background: #efe8ff; }
-.lv2 { background: #ddcdff; }
-.lv3 { background: #c2a6ff; }
-.lv4 { background: #8b5cf6; color: #fff; }
+.lv1 { background: #f1ebff; }
+.lv2 { background: #d6c3ff; }
+.lv3 { background: #a985ff; }
+.lv4 { background: #6d28d9; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
 :root[data-theme='dark'] .lv1 { background: #2c2640; }
 :root[data-theme='dark'] .lv2 { background: #3f3366; }
 :root[data-theme='dark'] .lv3 { background: #5e47a6; }

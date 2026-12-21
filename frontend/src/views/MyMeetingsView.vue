@@ -107,7 +107,7 @@ const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하�
 .role { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--color-fill); color: var(--color-text-muted); }
 .role.host { background: var(--color-text); color: var(--color-surface); }
 .role.invited { background: rgb(139 92 246 / .12); color: var(--color-brand-text); }
-.chev { flex: none; color: #b0b8c1; }
+.chev { flex: none; color: var(--color-text-subtle); }
 .empty { text-align: center; padding: 40px 16px; border-radius: 24px; background: var(--color-surface); border: 1px solid var(--color-border); display: grid; gap: 8px; justify-items: center; }
 .empty p { margin: 0; color: var(--color-text-muted); font-weight: 600; }
 .cta { margin-top: 6px; padding: 10px 18px; border-radius: 14px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; text-decoration: none; }
