@@ -47,6 +47,12 @@ final class ApiClient {
         return send(withBody(path, "PUT", json), bearer);
     }
 
+    /** 이미지 같은 바이트 본문 올리기 (프로필 사진) */
+    HttpResponse<String> putBytes(String path, String contentType, byte[] body) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(base + path)).header("Content-Type", contentType)
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(body)), null);
+    }
+
     HttpResponse<String> delete(String path, String bearer) throws Exception {
         return send(HttpRequest.newBuilder(URI.create(base + path)).DELETE(), bearer);
     }
