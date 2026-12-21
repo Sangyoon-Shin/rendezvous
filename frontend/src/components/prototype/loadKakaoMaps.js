@@ -11,7 +11,9 @@ export function loadKakaoMaps() {
     const url = new URL('https://dapi.kakao.com/v2/maps/sdk.js')
     url.searchParams.set('appkey', env.kakaoMapAppKey)
     url.searchParams.set('autoload', 'false')
-    script.src = url.href
+    // 12-21: 가게 핀 묶음(clusterer)과 주변 가게 검색(services).
+    // 쉼표를 %2C 로 바꾸면 카카오가 라이브러리 이름을 못 읽어 지도 전체가 안 뜬다 — 쉼표 그대로 붙인다
+    script.src = url.href + '&libraries=clusterer,services'
     script.async = true
 
     const fail = () => {

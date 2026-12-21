@@ -48,7 +48,7 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
           <ellipse cx="108" cy="34" rx="7" ry="12" transform="rotate(28 108 34)" fill="#c7adff" stroke="#fff" stroke-width="2" />
         </g>
         <g v-else>
-          <ellipse cx="9" cy="70" rx="7" ry="11" transform="rotate(30 9 70)" fill="#ffc9e1" stroke="#fff" stroke-width="2" />
+          <g class="mascot__left-arm"><ellipse cx="9" cy="70" rx="7" ry="11" transform="rotate(30 9 70)" fill="#ffc9e1" stroke="#fff" stroke-width="2" /></g>
           <g v-if="!holding" class="mascot__right-arm"><ellipse cx="111" cy="70" rx="7" ry="11" transform="rotate(-30 111 70)" fill="#c7adff" stroke="#fff" stroke-width="2" /></g>
         </g>
 
@@ -134,6 +134,8 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
 .mascot--cheer .mascot__shadow { animation: shadow .9s cubic-bezier(.3,.7,.4,1) infinite; transform-origin: 60px 128px; }
 .mascot--cheer .mascot__sparks { animation: twinkle 1.2s ease-in-out infinite; transform-origin: 60px 60px; }
 .mascot--wave .mascot__right-arm { animation: wave 1s ease-in-out infinite; transform-origin: 104px 78px; }
+/* 12-21: 왼팔도 반대 방향으로 엇갈려 흔든다 */
+.mascot--wave .mascot__left-arm { animation: wave-left 1s ease-in-out .5s infinite; transform-origin: 16px 78px; }
 .mascot--wave .mascot__figure { animation: breathe 3.2s ease-in-out infinite; }
 
 @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .98); } }
@@ -143,6 +145,7 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
 @keyframes shadow { 0%, 100% { transform: scale(1); opacity: .12; } 45%, 50% { transform: scale(.75); opacity: .07; } }
 @keyframes twinkle { 0%, 100% { opacity: .4; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.04); } }
 @keyframes wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-50deg); } }
+@keyframes wave-left { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(50deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .mascot * { animation: none !important; }

@@ -190,7 +190,7 @@ async function submit(compare = false) {
       </p>
       <RecommendationResults v-if="cards.length" :key="selectedGroup" :cards="cards"
         :balanced="list.balanced"
-        :purpose="purposeLabel" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
+        :purpose="purposeLabel" :purpose-code="result.subpurposeCode" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
         :origins="store.submittedOrigins" :can-exclude="!store.comparison.length && !store.loading"
         @exclude="store.excludeAndRetry($event)" @others="store.showOthers($event)" />
 

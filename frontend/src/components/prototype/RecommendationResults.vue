@@ -11,6 +11,8 @@ const props = defineProps({
   cards: { type: Array, required: true },
   balanced: Boolean,
   purpose: { type: String, default: '' },
+  /** 목적 코드 — 지도에 주변 가게 핀을 찾을 때 쓴다 */
+  purposeCode: { type: String, default: '' },
   dataAsOf: { type: String, default: '' },
   origins: { type: Object, default: () => ({}) },
   sharedMeeting: { type: Boolean, default: false },
@@ -179,8 +181,7 @@ async function showRoute(candidateId) {
         <p v-if="allWithin" class="guide-note">모두 각자의 최대 이동시간 안에 있어요.</p>
       </div>
       <div class="guide-actions">
-        <BaseButton v-if="shown.length > 1" :pressed="view === 'compare'"
-          @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
+        <!-- 12-21 상윤: "후보 비교(후보별 차이)" 버튼은 뺐다 — 카드마다 같은 내용이 이미 있음 -->
         <BaseButton v-if="canExclude" variant="ghost" @click="emit('others', shown)">다른 후보 보기</BaseButton>
       </div>
     </header>
@@ -190,7 +191,30 @@ async function showRoute(candidateId) {
       <h3 :id="id + '-map'" class="visually-hidden">모두의 이동 경로</h3>
       <CandidateRouteMap :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
         :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname" :places="mapPlaces"
-        @select="selected = $event" />
+        :purpose-code="purposeCode" @select="selected = $event">
+        <!-- 12-21 상윤: 후보 카드 슬라이더(천익)를 지도 바로 아래에 — 넘기면 지도도 그 후보로 바뀐다 -->
+        <template #below-map>
+          <header class="cards-head">
+            <div>
+              <h3 :id="id + '-cards'">장소별 특징</h3>
+              <p>좌우로 넘겨 {{ shown.length }}곳을 모두 볼 수 있어요. 앞에 놓인 후보의 경로가 위 지도에 보여요.</p>
+            </div>
+            <div v-if="shown.length > 1" class="slide-nav">
+              <button type="button" class="slide-nav__arrow" aria-label="이전 후보" :disabled="active === 0" @click="goTo(active - 1)">‹</button>
+              <span class="slide-nav__count" aria-live="polite">{{ active + 1 }} / {{ shown.length }}</span>
+              <button type="button" class="slide-nav__arrow" aria-label="다음 후보" :disabled="active >= shown.length - 1" @click="goTo(active + 1)">›</button>
+            </div>
+          </header>
+          <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
+          <div ref="track" class="guide-cards" role="region" :aria-labelledby="id + '-cards'" tabindex="0" @scroll.passive="onTrackScroll">
+            <ResultCard v-for="card in shown" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
+              :reason="balanced ? balancedReason(card) : ''" :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
+              @places="onPlaces(card.candidateAreaId, $event)" @route="showRoute(card.candidateAreaId)"
+              @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
+              @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
+          </div>
+        </template>
+      </CandidateRouteMap>
     </section>
 
     <section v-if="view === 'compare'" class="guide-panel" :aria-labelledby="id + '-panel'">
@@ -232,22 +256,11 @@ async function showRoute(candidateId) {
       </template>
     </section>
 
-    <header class="cards-head">
-      <div>
-        <h3 :id="id + '-cards'">장소별 특징</h3>
-        <p>좌우로 넘겨 {{ shown.length }}곳을 모두 볼 수 있어요. 앞에 놓인 후보의 경로가 위 지도에 보여요.</p>
-      </div>
-      <div v-if="shown.length > 1" class="slide-nav">
-        <button type="button" class="slide-nav__arrow" aria-label="이전 후보" :disabled="active === 0" @click="goTo(active - 1)">‹</button>
-        <span class="slide-nav__count" aria-live="polite">{{ active + 1 }} / {{ shown.length }}</span>
-        <button type="button" class="slide-nav__arrow" aria-label="다음 후보" :disabled="active >= shown.length - 1" @click="goTo(active + 1)">›</button>
-      </div>
-    </header>
-    <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
-    <div ref="track" class="guide-cards" role="region" :aria-labelledby="id + '-cards'" tabindex="0" @scroll.passive="onTrackScroll">
+    <!-- 지도에 표시할 좌표가 없을 때만: 슬라이더 없이 카드 목록 -->
+    <div v-if="!mapCard?.arrivalPoint" class="guide-cards guide-cards--plain">
       <ResultCard v-for="card in shown" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
         :reason="balanced ? balancedReason(card) : ''" :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
-        @places="onPlaces(card.candidateAreaId, $event)" @route="showRoute(card.candidateAreaId)"
+        @places="onPlaces(card.candidateAreaId, $event)"
         @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
         @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
     </div>
@@ -255,7 +268,7 @@ async function showRoute(candidateId) {
 </template>
 
 <style scoped>
-.result-guide { display: grid; gap: var(--space-4); }
+.result-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .guide-header {
   display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap;
   gap: 16px; padding: clamp(18px, 3vw, 28px);
@@ -280,9 +293,11 @@ async function showRoute(candidateId) {
 .guide-cards {
   /* position: relative — 카드 안 절대 위치 요소(사진 · 효과)도 이 틀 안에서 잘리게 (없으면 페이지가 옆으로 늘어남) */
   position: relative; display: flex; gap: 12px; align-items: start; overflow-x: auto; overscroll-behavior-x: contain;
+  min-width: 0; max-width: 100%;
   scroll-snap-type: x mandatory; scroll-behavior: smooth; padding-bottom: 6px; scrollbar-width: thin;
 }
 /* 세로 카드 그대로, 웹은 약 3장 + 다음 카드가 살짝, 폰은 한 장 + 다음 카드가 살짝 */
+.guide-cards--plain { flex-wrap: wrap; }
 .guide-cards > * { flex: 0 0 min(340px, 86%); scroll-snap-align: start; }
 .guide-cards:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .slide-nav { flex: none; display: flex; align-items: center; gap: 6px; }

@@ -82,22 +82,22 @@ const auth = useAuthStore()
 const isHost = computed(() => Boolean(meeting.value?.host) || Boolean(tokens.value.hostToken))
 const me = computed(() => meeting.value?.participants.find((p) => p.me) ?? null)
 /**
- * 양식이 하는 일 (D-56). 기본은 주최자가 참여자를 직접 추가하고, 원하는 사람만 링크로 들어와 스스로 입력한다.
- * - null: 주최자면 "참여자 추가", 링크로 들어온 사람이면 "참여하기"
+ * 양식이 하는 일 (D-56 → 12-21 상윤: 방장도 참여자처럼 직접 참여하고, 다른 사람을 대신 추가하는 기능은 화면에서 뺐다).
+ * - null: 누구든 "참여하기" (방장 포함, 아직 참여 안 했을 때)
  * - { kind: 'self' }: 내 정보 고치기 (링크로 참여한 본인)
  * - { kind: 'host', id, nickname }: 주최자가 추가한 사람 고치기
  */
 const target = ref(null)
 const editing = computed(() => target.value !== null)
 const form = ref(emptyForm())
-const formMode = computed(() => (target.value ? 'edit' : isHost.value ? 'add' : 'join'))
+const formMode = computed(() => (target.value ? 'edit' : 'join'))
 const formTitle = computed(() => (target.value?.kind === 'host' ? `${target.value.nickname} 정보 수정`
   : target.value ? '내 정보 수정' : formMode.value === 'add' ? '참여자 추가' : '참여하기'))
 // 공유 링크로 온 비로그인 사람: "카카오로 로그인하고 이용하기 / 비회원으로 이용하기" 먼저 (001-member US3)
 const guestChosen = ref(false)
 const showJoinChoice = computed(() => Boolean(meeting.value) && !isHost.value && !me.value && !editing.value
   && auth.checked && !auth.loggedIn && !guestChosen.value)
-const showForm = computed(() => editing.value || isHost.value || (!me.value && !showJoinChoice.value))
+const showForm = computed(() => editing.value || (!me.value && !showJoinChoice.value))
 // 로그인 회원이 참여할 때 이름 칸을 닉네임으로 채워 둔다 (바꿀 수 있음, US3-3)
 watch(() => [auth.me, formMode.value], () => {
   if (auth.me && formMode.value === 'join' && !form.value.nickname) form.value.nickname = auth.me.nickname
@@ -727,7 +727,8 @@ onBeforeUnmount(() => {
         <BaseButton v-if="!purposeEditing" variant="ghost" :disabled="busy" @click="startPurposeEdit">모임 목적 바꾸기</BaseButton>
         <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
-      <FriendInvite v-if="auth.loggedIn" :share-token="share" :host-token="tokens.hostToken" />
+      <!-- 12-21 상윤: 시간이 확정되면 참여는 끝난 것이라 친구 초대를 숨긴다 -->
+      <FriendInvite v-if="auth.loggedIn && !meeting.schedule?.confirmedTime" :share-token="share" :host-token="tokens.hostToken" />
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
       <p v-else-if="timeBlocked" class="muted small plain">먼저 위에서 만날 시간을 확정해 주세요.</p>
 
@@ -797,7 +798,7 @@ onBeforeUnmount(() => {
       </div>
       <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
         :balanced="list.balanced"
-        :purpose="purposeText" :data-as-of="job.result.versions?.dataAsOf"
+        :purpose="purposeText" :purpose-code="job.result.subpurposeCode" :data-as-of="job.result.versions?.dataAsOf"
         :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null"
         :decision="pickState" @vote="vote" @unvote="unvote" @confirm="confirmPlace" @unconfirm="unconfirm"
         :can-exclude="isHost && pickable && !busy" @exclude="excludeAndRetry" @others="showOthers" />
