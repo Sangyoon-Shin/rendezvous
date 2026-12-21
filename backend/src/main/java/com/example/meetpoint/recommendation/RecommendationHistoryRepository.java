@@ -58,7 +58,7 @@ public class RecommendationHistoryRepository {
 
     /** 저장된 후보 하나 (요약 조회용). */
     public record StoredCandidate(String stationGroupId, String name, Integer rank, Double scoreA,
-                                  List<String> benefitCodes, String excludedReason) {
+                                  List<String> benefitCodes, String excludedReason, Integer balancedRank, Integer nearbyRank) {
     }
 
     /** DB 에만 남은 추천 (메모리 결과가 지워졌거나 서버가 다시 시작된 뒤). */
@@ -132,8 +132,8 @@ public class RecommendationHistoryRepository {
         jdbc.update(con -> {
             var ps = con.prepareStatement("""
                     INSERT INTO recommendation_candidate (recommendation_id, station_group_id, display_rank, score_a,
-                        final_score, estimated_minutes, benefit_codes, excluded_reason, nearby_rank)
-                    VALUES (?, ?, ?, ?, ?, ?::jsonb, string_to_array(?, ','), ?, ?)""", new String[] {"id"});
+                        final_score, estimated_minutes, benefit_codes, excluded_reason, nearby_rank, balanced_rank)
+                    VALUES (?, ?, ?, ?, ?, ?::jsonb, string_to_array(?, ','), ?, ?, ?)""", new String[] {"id"});
             ps.setString(1, recommendationId);
             ps.setString(2, o.stationGroupId());
             ps.setObject(3, o.rank());
@@ -144,6 +144,7 @@ public class RecommendationHistoryRepository {
             ps.setString(7, String.join(",", o.benefitCodes()));
             ps.setString(8, o.excludedReason());
             ps.setObject(9, o.nearbyRank());
+            ps.setObject(10, o.balancedRank());
             return ps;
         }, key);
         long candidateId = key.getKey().longValue();
@@ -207,7 +208,7 @@ public class RecommendationHistoryRepository {
         }
         List<StoredCandidate> candidates = new ArrayList<>(jdbc.query("""
                 SELECT c.station_group_id, g.name, c.display_rank, c.score_a, array_to_string(c.benefit_codes, ','),
-                       c.excluded_reason
+                       c.excluded_reason, c.balanced_rank, c.nearby_rank
                 FROM recommendation_candidate c JOIN station_group g ON g.id = c.station_group_id
                 WHERE c.recommendation_id = ? ORDER BY c.display_rank NULLS LAST, c.score_a DESC""", (rs, i) -> {
             Integer rank = (Integer) rs.getObject(3);
@@ -220,7 +221,8 @@ public class RecommendationHistoryRepository {
             if (benefits.contains(WalkCourses.EVIDENCE_CODE)) {
                 name = WalkCourses.meetingPoint(stationId, name);
             }
-            return new StoredCandidate(stationId, name, rank, scoreA, benefits, rs.getString(6));
+            return new StoredCandidate(stationId, name, rank, scoreA, benefits, rs.getString(6),
+                    (Integer) rs.getObject(7), (Integer) rs.getObject(8));
         }, id));
         StoredRecommendation r = rows.get(0);
         return Optional.of(new StoredRecommendation(r.id(), r.method(), r.status(), r.stage(), r.errorCode(),

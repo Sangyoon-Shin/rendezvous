@@ -1,4 +1,5 @@
 <script setup>
+import { historyCandidates, recommendationList } from "@/components/prototype/balanced.js"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -408,7 +409,8 @@ const progressItems = computed(() =>
         routesTotal: job.value.progress?.routesTotal }]
     : [],
 )
-const cards = computed(() => job.value?.result?.recommendations ?? [])
+const list = computed(() => recommendationList(job.value?.result))
+const cards = computed(() => list.value.cards)
 
 // ------------------------------------------------------------ 투표·확정 (D-54)
 // 가장 최근 추천이 끝났을 때만 고를 수 있다 (서버도 같은 조건을 확인)
@@ -449,8 +451,8 @@ const excludeAndRetry = (card) => {
   addExcluded([card])
   return recommend(true)
 }
-const showOthers = () => {
-  addExcluded(cards.value)
+const showOthers = (visible) => {
+  addExcluded(visible)
   return recommend(true)
 }
 // 참여자 제안 (W-7): 방장만 보인다. 받아들이면 그대로 쓰고 닫는다
@@ -493,7 +495,7 @@ const confirmedLink = computed(() => {
   const c = confirmed.value
   if (!c) return null
   if (c.arrivalPoint?.walkCourse) return directionsUrl(c.stationName, c.arrivalPoint.lat, c.arrivalPoint.lng, false)
-  const card = c.fromLatestRecommendation && cards.value.find((x) => x.candidateAreaId === c.stationGroupId && x.arrivalPoint)
+  const card = c.fromLatestRecommendation && [...cards.value, ...(job.value?.result?.recommendations ?? []), ...(job.value?.result?.nearbyRecommendations ?? [])].find((x) => x.candidateAreaId === c.stationGroupId && x.arrivalPoint)
   return card ? directionsUrl(c.stationName, card.arrivalPoint.lat, card.arrivalPoint.lng) : searchUrl(c.stationName)
 })
 
@@ -795,13 +797,13 @@ onBeforeUnmount(() => {
           :button-title="confirmed ? '모임 보기' : '투표하러 가기'" />
       </div>
       <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
-        :nearby-cards="job.result.nearbyRecommendations"
+        :balanced="list.balanced"
         :purpose="purposeText" :purpose-code="job.result.subpurposeCode" :data-as-of="job.result.versions?.dataAsOf"
         :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null"
         :decision="pickState" @vote="vote" @unvote="unvote" @confirm="confirmPlace" @unconfirm="unconfirm"
         :can-exclude="isHost && pickable && !busy" @exclude="excludeAndRetry" @others="showOthers" />
       <ul v-else-if="job?.history?.candidates?.length" class="history">
-        <li v-for="c in job.history.candidates.filter((x) => x.rank)" :key="c.stationGroupId">{{ c.rank }}. {{ c.name }}</li>
+        <li v-for="c in historyCandidates(job.history.candidates)" :key="c.stationGroupId">{{ c.rank }}. {{ c.name }}</li>
       </ul>
     </section>
   </template>

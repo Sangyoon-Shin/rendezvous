@@ -401,7 +401,8 @@ public class MeetingRepository {
         return jdbc().query("""
                 SELECT g.name, ? = ANY(c.benefit_codes) AS walk_course
                 FROM recommendation_candidate c JOIN station_group g ON g.id = c.station_group_id
-                WHERE c.recommendation_id = ? AND c.station_group_id = ? AND c.display_rank IS NOT NULL""",
+                WHERE c.recommendation_id = ? AND c.station_group_id = ? AND
+                    (c.display_rank IS NOT NULL OR c.nearby_rank IS NOT NULL OR c.balanced_rank IS NOT NULL)""",
                 (rs, row) -> rs.getBoolean("walk_course") ? WalkCourses.meetingPoint(stationGroupId, rs.getString("name"))
                         : rs.getString("name"), WalkCourses.EVIDENCE_CODE, recommendationId, stationGroupId).stream().findFirst();
     }

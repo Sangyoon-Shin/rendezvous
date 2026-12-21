@@ -49,7 +49,7 @@ public enum Subpurpose {
             List.of(Visit.BOARDGAME, Visit.ESCAPE, Visit.BOARDGAME, Visit.ESCAPE, Visit.CAFE));
 
     public static final String POLICY_VERSION = "p2-leisure";
-    public static final String SCORING_VERSION = "s6";
+    public static final String SCORING_VERSION = "s7";
 
     private final String label;
     private final String requiredMetric;

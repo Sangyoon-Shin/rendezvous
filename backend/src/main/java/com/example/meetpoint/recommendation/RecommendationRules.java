@@ -193,7 +193,8 @@ public final class RecommendationRules {
     public static List<Estimated> shortlist(List<Estimated> all, int[] limits, int size) {
         List<Estimated> inRange = all.stream()
                 .filter(e -> e.maxOverage(limits) <= SEARCH_SLACK_MINUTES)
-                .sorted(Comparator.comparingDouble(Estimated::shortlistScore).reversed()
+                .sorted(Comparator.comparing((Estimated e) -> e.maxOverage(limits) >= 0.5)
+                        .thenComparing(Comparator.comparingDouble(Estimated::shortlistScore).reversed())
                         .thenComparing(e -> e.area().id()))
                 .toList();
         List<Estimated> ordered = !inRange.isEmpty() ? inRange : all.stream()

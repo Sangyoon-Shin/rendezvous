@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
     <!-- 12-21 상윤: 지금 보고 있는 후보의 카드를 지도 바로 아래에 -->
-    <slot name="below-map" />
+    <div class="below-map"><slot name="below-map" /></div>
 
     <FirstTip tip="route-people" holding="map">사람을 누르면 그 사람의 경로가 펼쳐져요. 여러 명을 함께 켜서 볼 수도 있어요.</FirstTip>
     <ul class="route-list">
@@ -643,6 +643,10 @@ onBeforeUnmount(() => {
 .route-steps small { display: block; color: var(--color-text-muted); }
 .route-note { margin: 0; }
 .route-note { font-size: 0.875rem; }
+.below-map {
+  /* 안에 든 가로 슬라이더(후보 카드)가 패널 폭을 넘겨 페이지가 옆으로 밀리지 않게 */
+  min-width: 0; max-width: 100%;
+}
 .map-frame {
   position: relative;
   /* 확대 효과(지도 배율)가 지도 칸 밖으로 넘치지 않게 — 칸 안에서만 확대된다 */
