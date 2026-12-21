@@ -84,7 +84,6 @@ const SUBWAY = [
         <p class="hero__lead">출발역만 모으면, 모두에게 공평한<br class="br-wide" /> 약속 장소를 찾아 드려요</p>
         <div class="hero__cta">
           <RouterLink to="/meetings/new" class="btn-big"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
-          <RouterLink to="/prototype" class="btn-text">출발역만 넣고 바로 찾기 <RdvIcon name="chevron" :size="16" /></RouterLink>
         </div>
       </div>
     </div>
@@ -104,8 +103,6 @@ h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-heig
   background: var(--color-primary); color: var(--color-on-primary);  transition: transform .12s, filter .15s; }
 .btn-big:hover { background: var(--color-primary-hover); }
 .btn-big:active { transform: scale(.98); }
-.btn-text { display: flex; align-items: center; gap: 2px; min-height: 48px; padding-left: 4px; font-size: 15px; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
-.btn-text:hover { color: var(--color-text); }
 
 /* 지도: 오른쪽 넓게, 가장자리로 갈수록 투명 */
 .hero__map { position: absolute; top: 50%; right: 1vw; width: 60vw; max-width: 1060px; aspect-ratio: 900 / 560; transform: translateY(-50%); }
