@@ -1,4 +1,5 @@
 <script setup>
+import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { dateLabel, heatLevel, pickedRange } from '@/utils/schedule'
 
@@ -90,6 +91,7 @@ const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') 
 
 <template>
   <div class="heatmap">
+    <FirstTip v-if="selectable" tip="heatmap-confirm" mood="idle">진할수록 많이 되는 시간이에요. 같은 날짜에서 누른 채 끌어 확정할 시간을 골라 주세요.</FirstTip>
     <div class="scroll">
       <table>
         <caption class="sr-only">날짜별 30분 칸마다 되는 사람 수 (전체 {{ total }}명)</caption>

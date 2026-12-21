@@ -1,4 +1,5 @@
 <script setup>
+import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -201,6 +202,7 @@ async function showRoute(candidateId) {
       <h3 :id="id + '-cards'">장소별 특징</h3>
       <p>후보마다 모임에 좋은 점과 가볼 만한 곳이에요. 각자의 이동 수단·경로는 위 지도에서 볼 수 있어요.</p>
     </header>
+    <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
     <div class="guide-cards">
       <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
         :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"

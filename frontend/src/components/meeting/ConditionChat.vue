@@ -4,6 +4,7 @@
  * 말로 적으면 AI 가 내 이동 조건 · 가능 시간 변경과 방장에게 보낼 제안으로 나눠 보여 주고, 확인을 눌러야 저장한다.
  * 원문은 저장 · 공개하지 않는다 (상윤 결정 2026-12-11).
  */
+import FirstTip from '@/components/app/FirstTip.vue'
 import DotSpinner from '@/components/app/DotSpinner.vue'
 import { computed, ref } from 'vue'
 import { applyConditions, previewConditions } from '@/api/meetingApi'
@@ -67,6 +68,7 @@ const confirm = () =>
 
 <template>
   <BasePanel title="더 하고 싶은 말" class="chat">
+    <FirstTip tip="condition-chat" mood="idle">"일요일은 안 돼", "많이 걷기 싫어"처럼 말로 적으면 AI가 조건으로 바꿔 줘요. 저장 전에 꼭 확인할 수 있어요.</FirstTip>
     <form class="ask" @submit.prevent="ask">
       <label class="sr-only" for="nl-text">더 하고 싶은 말</label>
       <textarea id="nl-text" v-model="text" rows="2" :maxlength="MAX" placeholder="예: 많이 걷는 건 싫어, 일요일은 안 되고 토요일 저녁은 괜찮아" />

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import RdvMascot from '@/components/app/RdvMascot.vue'
+import FirstTip from '@/components/app/FirstTip.vue'
 import { dateLabel, rangesToSlots, slotRows, slotsToRanges, toTime, todaySeoul } from '@/utils/schedule'
 
 /**
@@ -165,10 +165,7 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
 
 <template>
   <form class="form" @submit.prevent="submit">
-    <div class="intro">
-      <RdvMascot mood="idle" holding="calendar" :size="56" />
-      <p>되는 시간을 <b>누른 채 끌어서</b> 칠해 주세요. 여러 날짜도 한 번에 칠할 수 있어요.</p>
-    </div>
+    <FirstTip tip="availability-drag" holding="calendar">되는 시간을 <b>누른 채 끌어서</b> 칠해 주세요. 여러 날짜에 걸쳐 끌면 한 번에 칠해져요.</FirstTip>
 
     <div class="scroll">
       <table class="avail-grid" :style="{ '--cols': candidateDates.length }">

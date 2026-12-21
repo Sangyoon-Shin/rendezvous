@@ -1,4 +1,5 @@
 <script setup>
+import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, createApp, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import { env } from '@/config/env'
@@ -354,6 +355,7 @@ onBeforeUnmount(() => {
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
 
+    <FirstTip tip="route-people" holding="map">사람을 누르면 그 사람의 경로가 펼쳐져요. 여러 명을 함께 켜서 볼 수도 있어요.</FirstTip>
     <ul class="route-list">
       <li v-for="(route, idx) in routes" :key="route.nickname">
         <button

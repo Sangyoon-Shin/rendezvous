@@ -1,4 +1,5 @@
 <script setup>
+import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { createMeeting } from '@/api/meetingApi'
@@ -165,6 +166,7 @@ async function submit() {
         </div>
 
         <div ref="secDate" class="sec" :class="{ shake: shake === 'date' }">
+          <FirstTip tip="create-calendar" holding="calendar">날짜를 누르거나, 누른 채 옆으로 끌면 여러 날을 한 번에 고를 수 있어요.</FirstTip>
           <MonthCalendar v-model="dates" :single="hostMode" />
         </div>
 

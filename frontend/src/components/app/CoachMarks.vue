@@ -4,6 +4,7 @@
  * 화면을 어둡게 덮고 가리키는 자리(data-tour)만 둥글게 밝힌 뒤, 옆에 설명 카드를 띄운다.
  * 첫 방문 때 한 번(브라우저 저장), MY · 바닥의 "사용법 다시 보기"로 언제든 다시 연다. Esc · ←/→ 로도 움직인다.
  */
+import RdvMascot from '@/components/app/RdvMascot.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = defineProps({ open: { type: Boolean, default: false } })
@@ -13,7 +14,7 @@ const STEPS = [
   { target: null, title: '랑데부에 오신 걸 환영해요', body: '친구들 출발지와 되는 시간을 모아서, 가장 먼 사람도 감당할 수 있는 약속 장소를 골라 드려요. 30초면 둘러봐요.' },
   { target: 'create', title: '모임 만들기', body: '목적과 후보 날짜만 고르면 초대 링크가 나와요. 카카오톡으로 보내면 친구들은 앱 없이 바로 참여해요.' },
   { target: 'meetings', title: '내 모임', body: '만든 모임 · 참여한 모임 · 친구가 초대한 모임을 여기서 이어서 해요. 시간 → 장소 투표 → 확정 순서예요.' },
-  { target: 'friends', title: '친구 · 그룹', body: '친구 코드로 친구를 맺고, 동네친구 · 대학친구처럼 그룹으로 정리해요. 올해 자주 만난 친구 순위도 나만 볼 수 있어요.' },
+  { target: 'friends', title: '친구 · 그룹', body: '친구 코드로 친구를 맺고, 그룹 탭에서 동네친구 · 대학친구처럼 묶어요. 올해 자주 만난 친구는 나만 볼 수 있어요.' },
   { target: 'my', title: 'MY', body: '집 · 회사 같은 내 장소를 저장해 두면 출발지를 한 번에 골라요. 화면 테마는 오른쪽 위 버튼으로 바꿔요.' },
 ]
 
@@ -85,7 +86,10 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measure); window.re
           <span class="coach__count">{{ i + 1 }} / {{ STEPS.length }}</span>
           <button type="button" class="coach__skip" @click="finish">건너뛰기</button>
         </div>
-        <h3 class="coach__title">{{ step.title }}</h3>
+        <div class="coach__head">
+          <RdvMascot class="coach__mascot" :mood="i === 0 ? 'wave' : last ? 'cheer' : 'idle'" :holding="step.target === 'create' ? 'calendar' : ''" :size="52" />
+          <h3 class="coach__title">{{ step.title }}</h3>
+        </div>
         <p class="coach__body">{{ step.body }}</p>
         <div class="coach__foot">
           <span class="coach__dots" aria-hidden="true"><i v-for="(_, n) in STEPS" :key="n" :class="{ on: n === i }"></i></span>
@@ -113,7 +117,9 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measure); window.re
 .coach__dots { display: flex; gap: 5px; margin-right: auto; }
 .coach__dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-strong); transition: width .2s; }
 .coach__dots i.on { width: 18px; border-radius: 3px; background: var(--color-text); }
-.coach__btn { border: 0; border-radius: 12px; padding: 9px 16px; font-weight: 700; font-size: 14px; background: var(--color-accent); color: var(--color-on-accent); }
+.coach__btn { border: 0; border-radius: 12px; padding: 9px 16px; font-weight: 700; font-size: 14px; background: var(--color-primary); color: var(--color-on-primary); }
 .coach__btn--ghost { background: var(--color-fill); color: var(--color-text); }
 @media (prefers-reduced-motion: reduce) { .coach__hole, .coach__card { transition: none; } .coach__hole::after { animation: none; } }
+.coach__head { display: flex; align-items: center; gap: 10px; }
+.coach__head .coach__title { margin: 0; }
 </style>
