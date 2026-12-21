@@ -6,6 +6,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import TabBar from '@/components/app/TabBar.vue'
 import SplashScreen from '@/components/app/SplashScreen.vue'
 import CoachMarks from '@/components/app/CoachMarks.vue'
+import UserAvatar from '@/components/app/UserAvatar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { loginNotice } from '@/config/authLinks'
 
@@ -64,7 +65,7 @@ async function signOut() {
         </nav>
         <div class="topbar__right">
           <template v-if="auth.checked">
-            <RouterLink v-if="auth.loggedIn" to="/me" class="topbar__me">{{ auth.me.nickname }}</RouterLink>
+            <RouterLink v-if="auth.loggedIn" to="/me" class="topbar__me"><UserAvatar :src="auth.avatarUrl" :name="auth.me.nickname" :size="26" />{{ auth.me.nickname }}</RouterLink>
             <a v-else :href="auth.loginUrl(route.fullPath)" class="topbar__login">카카오로 시작</a>
           </template>
           <ThemeToggle class="topbar__theme" />
@@ -111,7 +112,7 @@ async function signOut() {
 .topbar__inner { max-width: 1080px; margin: 0 auto; height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 24px; }
 .topbar__brand { text-decoration: none; font-size: 26px; display: inline-flex; flex: none; }
 .topbar__right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.topbar__me { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 7px 12px; border-radius: 999px; background: var(--color-fill); }
+.topbar__me { display: inline-flex; align-items: center; gap: 8px; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--color-fill); }
 .topbar__login { font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); }
 .topbar__theme :deep(.theme-toggle__label) { display: none; }
 .topnav { display: flex; align-items: center; gap: 4px; }

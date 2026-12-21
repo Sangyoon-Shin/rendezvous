@@ -1,0 +1,32 @@
+[
+  {
+    "key": "berry",
+    "name": "베리 랑이",
+    "src": "/avatars/rangi-berry.png"
+  },
+  {
+    "key": "mint",
+    "name": "민트 랑이",
+    "src": "/avatars/rangi-mint.png"
+  },
+  {
+    "key": "lemon",
+    "name": "레몬 랑이",
+    "src": "/avatars/rangi-lemon.png"
+  },
+  {
+    "key": "sky",
+    "name": "하늘 랑이",
+    "src": "/avatars/rangi-sky.png"
+  },
+  {
+    "key": "peach",
+    "name": "복숭아 랑이",
+    "src": "/avatars/rangi-peach.png"
+  },
+  {
+    "key": "grape",
+    "name": "포도 랑이",
+    "src": "/avatars/rangi-grape.png"
+  }
+]

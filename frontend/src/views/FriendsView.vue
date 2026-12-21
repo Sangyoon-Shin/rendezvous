@@ -7,6 +7,8 @@ import { useAuthStore } from '@/stores/auth'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import FirstTip from '@/components/app/FirstTip.vue'
+import UserAvatar from '@/components/app/UserAvatar.vue'
+import { friendAvatarUrl } from '@/api/memberApi'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
@@ -37,6 +39,10 @@ const fav = ref(false)
 
 const currentGroup = ref(null) // 설정 창을 연 그룹
 const groupName = ref('')
+const openGroups = ref([])
+const toggleGroup = (id) => {
+  openGroups.value = openGroups.value.includes(id) ? openGroups.value.filter((x) => x !== id) : [...openGroups.value, id]
+}
 const newGroup = ref('')
 
 async function load() {
@@ -173,7 +179,7 @@ async function removeGroup() {
         <ol>
           <li v-for="(f, n) in top3" :key="f.code">
             <span class="top__rank">{{ n + 1 }}</span>
-            <span class="avatar">{{ initial(f.nickname) }}</span>
+            <UserAvatar :src="friendAvatarUrl(f.code)" :name="f.nickname" :size="40" />
             <span class="top__who"><strong>{{ f.nickname }}</strong><span>{{ f.met }}번 만났어요</span></span>
           </li>
         </ol>
@@ -189,7 +195,7 @@ async function removeGroup() {
       <ul v-if="friends.length" class="list">
         <li v-for="f in friends" :key="f.code">
           <button type="button" class="row" @click="openFriend(f)">
-            <span class="avatar">{{ initial(f.nickname) }}</span>
+            <UserAvatar :src="friendAvatarUrl(f.code)" :name="f.nickname" :size="44" />
             <span class="row__main">
               <strong>{{ f.nickname }}<RdvIcon v-if="f.favorite" class="row__star" name="star" :size="14" label="즐겨찾기" /></strong>
               <span>{{ groupsText(f) || '그룹 없음' }}</span>
@@ -207,17 +213,27 @@ async function removeGroup() {
 
     <!-- 그룹 탭 -->
     <template v-else>
+      <!-- 12-21 상윤: 그룹을 누르면 펼쳐져 멤버 목록. 이름 바꾸기 · 삭제는 오른쪽 설정 버튼 -->
       <ul v-if="data.groups.length" class="list">
-        <li v-for="g in data.groups" :key="g.id">
-          <button type="button" class="row" @click="openGroup(g)">
-            <span class="avatar avatar--group"><RdvIcon name="users" :size="18" /></span>
-            <span class="row__main">
-              <strong>{{ g.name }}</strong>
-              <span>{{ membersOf(g).map((f) => f.nickname).join(', ') || '아직 넣은 친구가 없어요' }}</span>
-            </span>
-            <span class="row__meta">{{ g.count }}명</span>
-            <RdvIcon class="row__chev" name="chevron" :size="18" />
-          </button>
+        <li v-for="g in data.groups" :key="g.id" class="group">
+          <div class="group__head">
+            <button type="button" class="row group__toggle" :aria-expanded="String(openGroups.includes(g.id))" @click="toggleGroup(g.id)">
+              <span class="avatar avatar--group"><RdvIcon name="users" :size="18" /></span>
+              <span class="row__main"><strong>{{ g.name }}</strong><span>친구 {{ g.count }}명</span></span>
+              <RdvIcon class="group__chev" name="chevron-down" :size="18" />
+            </button>
+            <button type="button" class="group__set" :aria-label="g.name + ' 그룹 설정'" @click="openGroup(g)"><RdvIcon name="sliders" :size="18" /></button>
+          </div>
+          <ul v-if="openGroups.includes(g.id)" class="group__members">
+            <li v-for="f in membersOf(g)" :key="f.code">
+              <button type="button" class="member" @click="openFriend(f)">
+                <UserAvatar :src="friendAvatarUrl(f.code)" :name="f.nickname" :size="32" />
+                <span>{{ f.nickname }}</span>
+                <span class="member__met">{{ f.met }}번 만남</span>
+              </button>
+            </li>
+            <li v-if="!membersOf(g).length" class="group__empty">아직 넣은 친구가 없어요. 친구 탭에서 친구를 눌러 이 그룹에 넣어 보세요.</li>
+          </ul>
         </li>
       </ul>
       <div v-else class="empty"><p>그룹을 만들어 친구를 묶어 보세요. 모임에 그룹째 초대할 수 있어요.</p></div>
@@ -375,4 +391,15 @@ async function removeGroup() {
 .sheet__danger { justify-self: center; border: 0; background: none; min-height: 40px; padding: 0 8px; font-size: 14px; font-weight: 600; color: #d13438; }
 .sheet__danger:hover { text-decoration: underline; }
 @media (max-width: 600px) { .top ol { grid-template-columns: 1fr; } }
+.group__head { display: flex; align-items: center; }
+.group__toggle { flex: 1; }
+.group__chev { color: var(--color-text-subtle); transition: transform .2s; }
+.group__toggle[aria-expanded='true'] .group__chev { transform: rotate(180deg); }
+.group__set { flex: none; width: 40px; height: 40px; margin-left: 4px; padding: 0; border: 0; border-radius: 12px; background: none; display: grid; place-items: center; color: var(--color-text-muted); }
+.group__set:hover { background: var(--color-fill); color: var(--color-text); }
+.group__members { list-style: none; margin: 0 0 12px 56px; padding: 6px; border-radius: 14px; background: var(--color-fill); display: grid; gap: 2px; }
+.member { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 15px; font-weight: 600; color: var(--color-text); }
+.member:hover { background: var(--color-surface); }
+.member__met { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--color-text-muted); }
+.group__empty { padding: 10px; font-size: 14px; color: var(--color-text-muted); }
 </style>

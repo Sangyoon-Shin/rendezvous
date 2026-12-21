@@ -2,10 +2,12 @@
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { fetchMyMeetings, fetchPlaces, updateMe, withdraw } from '@/api/memberApi'
+import { deleteAvatar, fetchMyMeetings, fetchPlaces, updateMe, uploadAvatar, withdraw } from '@/api/memberApi'
 import { fetchFriends } from '@/api/friendApi'
 import { useAuthStore } from '@/stores/auth'
 import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseModal from '@/components/base/BaseModal.vue'
+import UserAvatar from '@/components/app/UserAvatar.vue'
 import ThemeToggle from '@/components/base/ThemeToggle.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 
@@ -33,7 +35,45 @@ onMounted(async () => {
     places: p.status === 'fulfilled' ? p.value.length : '–',
   }
 })
-const initial = computed(() => (auth.me?.nickname ?? '?').replace(/^데모-/, '').slice(0, 1))
+// ---------------- 프로필 사진 (12-21): 랑이 캐릭터 고르기 · 내 사진 올리기 · 기본으로
+const CHARACTERS = [
+  { key: 'berry', name: '베리' }, { key: 'mint', name: '민트' }, { key: 'lemon', name: '레몬' },
+  { key: 'sky', name: '하늘' }, { key: 'peach', name: '복숭아' }, { key: 'grape', name: '포도' },
+].map((c) => ({ ...c, src: `/avatars/rangi-${c.key}.png` }))
+const photoOpen = ref(false)
+const fileInput = ref(null)
+
+/** 고른 사진을 256px 정사각형(가운데 자르기) JPEG 로 줄인다 — 서버는 300KB 까지 */
+async function squareJpeg(file) {
+  const bmp = await createImageBitmap(file)
+  const side = Math.min(bmp.width, bmp.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  canvas.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256)
+  return new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.86))
+}
+
+async function setPhoto(make, done) {
+  busy.value = true
+  error.value = null
+  try {
+    await make()
+    await auth.refreshAvatar()
+    toast.value = done
+    photoOpen.value = false
+  } catch (e) {
+    error.value = e
+  } finally {
+    busy.value = false
+  }
+}
+const pickCharacter = (c) => setPhoto(async () => uploadAvatar(await (await fetch(c.src)).blob()), `${c.name} 랑이로 바꿨어요`)
+const onFile = (e) => {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (file) setPhoto(async () => uploadAvatar(await squareJpeg(file)), '프로필 사진을 바꿨어요')
+}
+const resetPhoto = () => setPhoto(() => deleteAvatar(), '기본 프로필로 되돌렸어요')
 
 async function save() {
   busy.value = true
@@ -78,7 +118,10 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
     <BaseAlert v-if="error" tone="error" :title="error.message" class="gap" />
 
     <section class="profile">
-      <span class="avatar" aria-hidden="true">{{ initial }}</span>
+      <button type="button" class="avatar-btn" aria-label="프로필 사진 바꾸기" @click="photoOpen = true">
+        <UserAvatar :src="auth.avatarUrl" :name="auth.me.nickname" :size="64" />
+        <span class="avatar-btn__cam"><RdvIcon name="pencil" :size="12" :stroke="2.4" /></span>
+      </button>
       <div v-if="!editing" class="who">
         <strong>{{ auth.me.nickname }}</strong>
         <span>카카오 로그인</span>
@@ -111,6 +154,22 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
       <li><button type="button" class="row" @click="signOut"><span class="ic"><RdvIcon name="logout" /></span>로그아웃<i aria-hidden="true">›</i></button></li>
     </ul>
     <button type="button" class="leave" :disabled="busy" @click="leave">회원 탈퇴</button>
+
+    <BaseModal :open="photoOpen" title="프로필 사진" @close="photoOpen = false">
+      <div class="photo">
+        <UserAvatar class="photo__now" :src="auth.avatarUrl" :name="auth.me.nickname" :size="96" />
+        <p class="photo__label">랑이 캐릭터 고르기</p>
+        <div class="photo__grid">
+          <button v-for="c in CHARACTERS" :key="c.key" type="button" class="photo__pick" :disabled="busy" @click="pickCharacter(c)">
+            <img :src="c.src" :alt="c.name + ' 랑이'" width="64" height="64" />
+            <span>{{ c.name }}</span>
+          </button>
+        </div>
+        <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="onFile" />
+        <button type="button" class="photo__upload" :disabled="busy" @click="fileInput.click()"><RdvIcon name="plus" :size="16" :stroke="2.4" /> 내 사진 올리기</button>
+        <button v-if="auth.avatarUrl" type="button" class="photo__reset" :disabled="busy" @click="resetPhoto">기본 프로필로 되돌리기</button>
+      </div>
+    </BaseModal>
   </template>
 </template>
 
@@ -118,7 +177,15 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
 .title { margin: 4px 0 18px; font-size: 26px; letter-spacing: -0.03em; }
 .gap { margin-bottom: 12px; }
 .profile { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: var(--color-surface); }
-.avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #fff; background: var(--gradient-splash); }
+.avatar-btn { position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.avatar-btn__cam { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--color-text); color: var(--color-surface); border: 2px solid var(--color-surface); }
+.photo { display: grid; justify-items: center; gap: 14px; }
+.photo__label { justify-self: start; margin: 4px 0 0; font-size: 14px; font-weight: 700; }
+.photo__grid { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.photo__pick { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
+.photo__pick:hover { border-color: var(--color-text); color: var(--color-text); }
+.photo__upload { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border: 0; border-radius: 16px; background: var(--color-primary); color: var(--color-on-primary); font-size: 16px; font-weight: 700; }
+.photo__reset { border: 0; background: none; min-height: 36px; font-size: 14px; font-weight: 600; color: var(--color-text-muted); }
 .who { flex: 1; display: grid; min-width: 0; }
 .who strong { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who span { font-size: 13px; color: var(--color-text-muted); }
