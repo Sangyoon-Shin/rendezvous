@@ -1,7 +1,7 @@
 <script setup>
 import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { dateLabel, heatLevel, pickedRange } from '@/utils/schedule'
+import { dateLabel, heatLevel, hourLabel, pickedRange } from '@/utils/schedule'
 
 /**
  * 겹침 히트맵 (specs/003-schedule US3 · US4). 칸 = 날짜 × 30분, 진할수록 되는 사람이 많다.
@@ -26,6 +26,9 @@ let drag = null             // { moved }
 function cell(day, i) {
   return day.slots[i]
 }
+/** 전원 되는 칸 · 그 덩어리의 첫 칸 (12-21: "모두 가능"을 눈에 띄게) */
+const isAll = (day, i) => total.value > 0 && day.slots[i]?.available.length === total.value
+const allStart = (day, i) => isAll(day, i) && !isAll(day, i - 1)
 
 /** 시작점에서 이 칸까지. 시작점이 없거나 날짜가 다르면 이 칸을 새 시작점으로 */
 function reach(date, start) {
@@ -103,13 +106,15 @@ const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') 
         </thead>
         <tbody>
           <tr v-for="(t, i) in rows" :key="t">
-            <th scope="row" class="time">{{ t.endsWith(':00') ? t : '' }}</th>
+            <th scope="row" class="time"><span v-if="t.endsWith(':00')">{{ hourLabel(t) }}</span></th>
             <td v-for="d in schedule.grid.days" :key="d.date">
               <button type="button" class="cell" :class="['lv' + heatLevel(cell(d, i).available.length, total),
-                { picked: inPicked(d.date, t), focus: focused?.date === d.date && focused?.slot.start === t, pick: selectable }]"
+                { picked: inPicked(d.date, t), focus: focused?.date === d.date && focused?.slot.start === t, pick: selectable,
+                  all: isAll(d, i), 'all-start': allStart(d, i), 'all-end': isAll(d, i) && !isAll(d, i + 1) }]"
                 :data-date="d.date" :data-start="t"
                 :aria-label="`${dateLabel(d.date)} ${t} 가능 ${cell(d, i).available.length}명 / ${total}명`"
                 @pointerdown="onDown($event, d, cell(d, i))" @click="onKeyClick($event, d, cell(d, i))">
+                <span v-if="allStart(d, i)" class="all-tag">모두 가능</span>
               </button>
             </td>
           </tr>
@@ -159,9 +164,14 @@ th.time {
   touch-action: pan-y;
   text-align: right;
   vertical-align: top;
-  color: var(--color-text-muted);
-  font-weight: 600;
+  color: var(--color-text-subtle);
+  font-weight: 500;
+  font-size: 12px;
+  padding-right: 10px;
+  width: 72px;
 }
+/* 12-21: "오후 6시"를 칸 위쪽 줄에 걸쳐 부드럽게 */
+th.time span { display: inline-block; transform: translateY(-7px); }
 td {
   padding: 1px;
   min-width: 56px;
@@ -187,6 +197,17 @@ td {
 :root[data-theme='dark'] .lv2 { background: #3f3366; }
 :root[data-theme='dark'] .lv3 { background: #5e47a6; }
 :root[data-theme='dark'] .lv4 { background: #8b6cf0; }
+/* 전원 되는 칸: 이어 붙인 한 덩어리 + 첫 칸에 "모두 가능" */
+.cell.all { position: relative; border-radius: 0; box-shadow: none; }
+/* 칸 사이 틈을 같은 색으로 메워 한 덩어리로 */
+.cell.all:not(.all-end) { box-shadow: 0 3px 0 0 #6d28d9; }
+:root[data-theme='dark'] .cell.all:not(.all-end) { box-shadow: 0 3px 0 0 #8b6cf0; }
+.cell.all-start { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+.cell.all-end { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+td:has(.cell.all) { padding-top: 0; padding-bottom: 0; }
+.all-tag { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 8px; border-radius: 999px; background: #fff; color: #6d28d9; font-size: 11px; font-weight: 800; white-space: nowrap; pointer-events: none; }
+.all-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
 .legend { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; color: var(--color-text-muted); }
 .legend__sw { width: 18px; height: 18px; border-radius: 5px; }
 .legend__sw.lv0 { background: var(--color-fill); }

@@ -19,6 +19,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +49,7 @@ public class AreaStoryWriter {
     record StoryAnswer(String story, List<String> tags) {
     }
 
+    private static final Logger log = LoggerFactory.getLogger(AreaStoryWriter.class);
     static final int MAX_STORY = 220;
     static final int MAX_TAGS = 5;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
@@ -102,6 +105,7 @@ public class AreaStoryWriter {
         AreaStory fallback = new AreaStory(p.name(), p.description(), p.purposes() == null ? List.of()
                 : p.purposes().stream().map(AreaStoryWriter::tag).filter(t -> !t.isEmpty()).toList(), "RULE");
         if (!props.configured() || !acquire()) {
+            log.info("상권 소개글: LLM 을 부르지 않음 (설정 {} · 오늘 {}회)", props.configured(), usedToday.get());
             return Optional.of(fallback);
         }
         CompletableFuture<StoryAnswer> call = CompletableFuture.supplyAsync(() -> {
@@ -113,7 +117,7 @@ public class AreaStoryWriter {
             }
         }, CALLS);
         try {
-            AreaStory made = clean(p.name(), call.get(props.timeoutMs() * 2L, TimeUnit.MILLISECONDS));
+            AreaStory made = clean(p.name(), call.get(props.timeoutMs() * 2L, TimeUnit.MILLISECONDS), p.description());
             if (made == null) {
                 return Optional.of(fallback);
             }
@@ -124,16 +128,34 @@ public class AreaStoryWriter {
             return Optional.of(fallback);
         } catch (Exception e) {
             call.cancel(true);
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            log.warn("상권 소개글: LLM 실패, 원문으로 ({}: {})", cause.getClass().getSimpleName(),
+                    String.valueOf(cause.getMessage()).lines().findFirst().orElse("").substring(0,
+                            Math.min(160, String.valueOf(cause.getMessage()).lines().findFirst().orElse("").length())));
             return Optional.of(fallback);
         }
     }
 
-    /** 길이 · 개수 맞추기. 글이 비면 null (원래 설명으로). */
-    static AreaStory clean(String name, StoryAnswer a) {
+    /**
+     * 길이 · 개수 맞추기. 글이 비면 null (원래 설명으로).
+     * 모델이 원문에 없는 아쉬운 점("다만 카페는 조금 적어요")을 지어내는 일이 있어, 원문에 "아쉽" · "적은 편"이 없으면
+     * 그런 문장을 뺀다. "~답니다"는 "~해요" 꼴로 맞춘다 (12-21 상윤: 존댓말 통일).
+     */
+    static AreaStory clean(String name, StoryAnswer a, String source) {
         if (a == null || a.story() == null || a.story().isBlank()) {
             return null;
         }
-        String story = a.story().strip();
+        String story = tone(a.story().strip());
+        boolean sourceHasWeakness = source != null && (source.contains("아쉽") || source.contains("적은 편"));
+        if (!sourceHasWeakness) {
+            String kept = Arrays.stream(story.split("(?<=[.!?])\\s+"))
+                    .filter(sentence -> !(sentence.startsWith("다만") || sentence.contains("아쉬") || sentence.contains("조금 적")))
+                    .map(sentence -> sentence.replaceAll(",? ?(하지만|지만) [^,.]*(적어요|아쉬워요)\\.?$", "요."))
+                    .collect(java.util.stream.Collectors.joining(" "));
+            if (!kept.isBlank()) {
+                story = kept;
+            }
+        }
         if (story.length() > MAX_STORY) {
             int cut = story.lastIndexOf('.', MAX_STORY);
             story = cut > 40 ? story.substring(0, cut + 1) : story.substring(0, MAX_STORY);
@@ -149,6 +171,12 @@ public class AreaStoryWriter {
             }
         }
         return new AreaStory(name, story, tags, "LLM");
+    }
+
+    /** 반말 · 딱딱한 끝을 "~해요" 꼴로 */
+    static String tone(String story) {
+        return story.replace("좋답니다", "좋아요").replace("있답니다", "있어요").replace("많답니다", "많아요")
+                .replace("이랍니다", "이에요").replace("답니다", "요").replace("습니다.", "어요.");
     }
 
     /** "#카페 골목" → "카페골목" */

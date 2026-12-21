@@ -34,6 +34,18 @@ class AreaStoryWriterTest {
     }
 
     @Test
+    void dropsInventedWeakness_andFixesTone() {
+        AreaStoryWriter.AreaStory s = AreaStoryWriter.clean("종로3가역 일대", new AreaStoryWriter.StoryAnswer(
+                "종로3가역 일대는 갈 곳이 넉넉해요. 술자리 모임에 아주 좋답니다. 다만 카페는 조금 적어요.", List.of("술집거리")),
+                "큰 번화가라 갈 곳이 넉넉하고, 카페가 북촌로 쪽에 몰려 있다.");
+        assertThat(s.story()).isEqualTo("종로3가역 일대는 갈 곳이 넉넉해요. 술자리 모임에 아주 좋아요.");
+
+        AreaStoryWriter.AreaStory kept = AreaStoryWriter.clean("강남역 일대", new AreaStoryWriter.StoryAnswer(
+                "강남역 일대는 카페가 많아요. 다만 술집은 조금 적어요.", List.of()), "다만 술집은 적은 편이라 술자리에는 아쉽다.");
+        assertThat(kept.story()).endsWith("다만 술집은 조금 적어요.");
+    }
+
+    @Test
     void withoutKey_returnsOriginalDescription() {
         AreaStoryWriter w = new AreaStoryWriter(OFF, id -> PROFILE, in -> {
             throw new AssertionError("LLM 을 부르면 안 됨");
