@@ -420,7 +420,7 @@ function renderMap() {
  * 실제 지도를 한 단계 올리고(선명한 그림으로 교체) 배율을 반으로 되돌린다. 그동안 이름표·묶음은 잠깐 숨긴다.
  */
 const FOCUS_LEVEL = 5
-const FOCUS_MS = 1500
+const FOCUS_MS = 2000
 let focusTimer
 let focusFrame
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
@@ -458,38 +458,49 @@ function focusOn(destination) {
   const target = position(destination)
   if (map.getLevel() > FOCUS_LEVEL) warmTiles(target, map.getLevel())
   focusTimer = setTimeout(() => {
-    const el = container.value
-    if (!map || !el) return
-    const from = map.getLevel()
-    const steps = from - FOCUS_LEVEL
-    if (steps <= 0) return
-    const point = map.getProjection().containerPointFromCoords(target)
-    el.style.transformOrigin = `${point.x}px ${point.y}px`
-    el.style.willChange = 'transform'
-    setOverlaysVisible(false)
-    let level = from
-    const start = performance.now()
-    const frame = (now) => {
-      if (!map) return
-      const k = Math.min(1, (now - start) / FOCUS_MS)
-      const z = steps * easeInOut(k)
-      while (from - level < Math.floor(z) && level > FOCUS_LEVEL) {
-        level -= 1
-        // 짧은 확대 효과로 넘기면 새 그림이 올 때까지 이전 그림을 남겨 두어 하얗게 깜빡이지 않는다
-        map.setLevel(level, { anchor: target, animate: { duration: 1 } })
-      }
-      el.style.transform = k < 1 ? `scale(${2 ** (z - (from - level))})` : ''
-      if (k < 1) {
-        focusFrame = requestAnimationFrame(frame)
-      } else {
-        el.style.willChange = ''
-        clearWarm()
-        map.panTo(target)
-        setOverlaysVisible(true)
-      }
+    if (!map || map.getLevel() <= FOCUS_LEVEL) return
+    // 먼저 도착 지점을 가운데로 (확대 끝에 다시 미끄러지지 않게)
+    map.panTo(target)
+    focusTimer = setTimeout(() => zoomInto(target), 450)
+  }, 700)
+}
+
+/*
+ * 12-21 측정: 카카오 기본 확대를 한 단계씩(애니메이션 400ms = 호출 간격 400ms) 이어 붙이면 단계마다
+ * 확 커졌다가 멈추기를 반복해(0.1초 단위 배율 증가 33→17→8→2→0→0…) 끊겨 보인다. 그래서 CSS 연속 배율을 쓴다.
+ */
+function zoomInto(target) {
+  const el = container.value
+  if (!map || !el) return
+  const from = map.getLevel()
+  const steps = from - FOCUS_LEVEL
+  if (steps <= 0) return
+  const point = map.getProjection().containerPointFromCoords(target)
+  el.style.transformOrigin = `${point.x}px ${point.y}px`
+  el.style.willChange = 'transform'
+  setOverlaysVisible(false)
+  let level = from
+  const start = performance.now()
+  const frame = (now) => {
+    if (!map) return
+    const k = Math.min(1, (now - start) / FOCUS_MS)
+    const z = steps * easeInOut(k)
+    while (from - level < Math.floor(z) && level > FOCUS_LEVEL) {
+      level -= 1
+      // 애니메이션 없이 바로 바꿔야 같은 화면(프레임)에서 배율이 함께 반으로 줄어 덜컥거리지 않는다.
+      // 새 그림은 warmTiles 로 미리 받아 둬서 하얗게 비지 않는다
+      map.setLevel(level, { anchor: target })
     }
-    focusFrame = requestAnimationFrame(frame)
-  }, 900)
+    el.style.transform = k < 1 ? `scale(${2 ** (z - (from - level))})` : ''
+    if (k < 1) {
+      focusFrame = requestAnimationFrame(frame)
+    } else {
+      el.style.willChange = ''
+      clearWarm()
+      setOverlaysVisible(true)
+    }
+  }
+  focusFrame = requestAnimationFrame(frame)
 }
 
 async function connect() {
