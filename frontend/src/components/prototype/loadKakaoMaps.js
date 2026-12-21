@@ -11,6 +11,8 @@ export function loadKakaoMaps() {
     const url = new URL('https://dapi.kakao.com/v2/maps/sdk.js')
     url.searchParams.set('appkey', env.kakaoMapAppKey)
     url.searchParams.set('autoload', 'false')
+    // 12-21: 가게 핀 묶음(clusterer)과 주변 가게 검색(services)
+    url.searchParams.set('libraries', 'clusterer,services')
     script.src = url.href
     script.async = true
 

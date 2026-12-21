@@ -189,7 +189,7 @@ async function submit(compare = false) {
       <!-- 평가용 비교(22.9)에서는 "가까운 곳" 보기를 숨긴다: 한쪽(중간 역)에만 없으면 방식이 드러난다 -->
       <RecommendationResults v-if="cards.length" :key="selectedGroup" :cards="cards"
         :nearby-cards="store.comparison.length ? null : result.nearbyRecommendations"
-        :purpose="purposeLabel" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
+        :purpose="purposeLabel" :purpose-code="result.subpurposeCode" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
         :origins="store.submittedOrigins" :can-exclude="!store.comparison.length && !store.loading"
         @exclude="store.excludeAndRetry($event)" @others="store.showOthers()" />
 

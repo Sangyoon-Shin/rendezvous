@@ -17,8 +17,9 @@ public enum Subpurpose {
             List.of(Visit.RESTAURANT, Visit.RESTAURANT, Visit.BAR, Visit.CAFE, Visit.RESTAURANT)),
     DINING_MEAL("식사", "restaurant_500m",
             List.of(w(Metric.RESTAURANT, 0.5), w(Metric.DIVERSITY, 0.3), w(Metric.ACTIVITY, 0.2)),
-            List.of(Benefit.MENU_CHOICE, Benefit.CAFE_AFTER, Benefit.NEAR_EXIT, Benefit.ONE_RIDE_FOR_ALL),
-            List.of(Visit.RESTAURANT, Visit.RESTAURANT, Visit.RESTAURANT, Visit.RESTAURANT, Visit.CAFE)),
+            // 12-21 상윤: 식사 모임 목록에는 음식점만 (예전: 음식점 4 + 식사 뒤 카페 1 — 카페가 끼어 보였다)
+            List.of(Benefit.MENU_CHOICE, Benefit.NEAR_EXIT, Benefit.ONE_RIDE_FOR_ALL),
+            List.of(Visit.RESTAURANT, Visit.RESTAURANT, Visit.RESTAURANT, Visit.RESTAURANT, Visit.RESTAURANT)),
     DRINKING_GENERAL("술자리", "bar_500m",
             List.of(w(Metric.BAR, 0.5), w(Metric.RESTAURANT, 0.3), w(Metric.ACTIVITY, 0.2)),
             List.of(Benefit.SECOND_ROUND, Benefit.NEAR_EXIT, Benefit.ONE_RIDE_FOR_ALL),

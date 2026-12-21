@@ -5,6 +5,7 @@ import RdvMascot from '@/components/app/RdvMascot.vue'
 import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
 import { personColor } from './routeColors'
+import { searchMapPlaces } from './mapPlaceSearch'
 import { arrivalLabel, arrivalNote } from './arrival'
 import RouteTimeline from './RouteTimeline.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -19,6 +20,8 @@ const props = defineProps({
   viewerNickname: { type: String, default: null },
   /** 카드에서 근처 검색한 결과 { query, places } (R-44). 있으면 번호 표시하고 그 주변으로 확대 */
   places: { type: Object, default: null },
+  /** 모임 목적 코드 (DINING_MEAL 등). 도착 지점 주변 가게 핀을 이 목적으로 찾는다 */
+  purposeCode: { type: String, default: '' },
 })
 defineEmits(['select'])
 
@@ -32,6 +35,11 @@ let map
 let overlays = []
 let polylines = []
 let mascotApps = []
+// 12-21 상윤: 주변 가게 핀 — 멀리서는 묶음(숫자 원), 확대하면 핀으로 갈라지고, 누르면 가게 정보
+let clusterer
+let pinPopup
+let pinSearch = 0
+const pinNote = ref('')
 let resizeObserver
 let disposed = false
 
@@ -82,6 +90,80 @@ function clearMap() {
   polylines.forEach(({ line }) => line.setMap(null))
   overlays = []
   polylines = []
+  clusterer?.clear()
+  pinPopup?.setMap(null)
+  pinNote.value = ''
+}
+
+const PIN_COLOR = '#7c3aed'
+function pinImage(pick) {
+  const fill = pick ? '#ff5fa2' : PIN_COLOR
+  const mark = pick
+    ? '<path d="M14 7.5l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6Z" fill="#fff"/>'
+    : '<circle cx="14" cy="13" r="4.2" fill="#fff"/>'
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">`
+    + `<path d="M14 1C7 1 1.5 6.4 1.5 13.2 1.5 22.5 14 35 14 35s12.5-12.5 12.5-21.8C26.5 6.4 21 1 14 1Z" fill="${fill}" stroke="#fff" stroke-width="2"/>${mark}</svg>`
+  return new sdk.MarkerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
+    new sdk.Size(28, 36), { offset: new sdk.Point(14, 35) })
+}
+
+function el(tag, text, className) {
+  const node = document.createElement(tag)
+  if (text) node.textContent = text
+  if (className) node.className = className
+  return node
+}
+
+/** 핀을 누르면 뜨는 가게 정보 (가볼만한 곳 목록과 같은 내용) */
+function openPinPopup(place, pick) {
+  pinPopup?.setMap(null)
+  const box = el('div', null, 'pin-popup')
+  const close = el('button', '×', 'pin-popup__close')
+  close.type = 'button'
+  close.setAttribute('aria-label', '닫기')
+  close.addEventListener('click', () => pinPopup?.setMap(null))
+  const title = el('strong', place.name)
+  const meta = [place.category, place.distance ? `도착 지점에서 도보 ${Math.max(1, Math.round(place.distance * 1.3 / 75))}분` : '']
+    .filter(Boolean).join(' · ')
+  box.append(close)
+  if (pick) box.append(el('span', '★ 랑데부 추천', 'pin-popup__pick'))
+  box.append(title, el('span', meta, 'pin-popup__meta'))
+  if (place.address) box.append(el('span', place.address, 'pin-popup__addr'))
+  if (place.url) {
+    const link = el('a', '카카오맵에서 보기', 'pin-popup__link')
+    link.href = place.url
+    link.target = '_blank'
+    link.rel = 'noopener'
+    box.append(link)
+  }
+  pinPopup = new sdk.CustomOverlay({ map, position: position(place), content: box, yAnchor: 1.32, zIndex: 9 })
+}
+
+async function addNearbyPins(destination) {
+  if (!sdk.MarkerClusterer || !sdk.services) return
+  const token = ++pinSearch
+  const found = await searchMapPlaces(sdk, props.purposeCode, destination)
+  if (token !== pinSearch || !map) return
+  const picks = new Set((props.card.visitCandidates ?? []).map((v) => String(v.placeId)))
+  clusterer ??= new sdk.MarkerClusterer({
+    map, averageCenter: true, minLevel: 4, gridSize: 56, disableClickZoom: false,
+    styles: [{
+      width: '40px', height: '40px', borderRadius: '20px', background: 'rgba(124, 58, 237, .85)',
+      border: '3px solid #fff', color: '#fff', textAlign: 'center', lineHeight: '34px',
+      fontWeight: '800', fontSize: '14px', boxShadow: '0 2px 6px rgba(0,0,0,.25)',
+    }],
+  })
+  const markers = found.map((place) => {
+    const pick = picks.has(String(place.id))
+    const marker = new sdk.Marker({ position: position(place), image: pinImage(pick), title: place.name, zIndex: pick ? 3 : 2 })
+    sdk.event.addListener(marker, 'click', () => openPinPopup(place, pick))
+    return marker
+  })
+  clusterer.addMarkers(markers)
+  const pickCount = found.filter((p) => picks.has(String(p.id))).length
+  pinNote.value = found.length
+    ? `주변 가게 ${found.length}곳${pickCount ? ` · ★ 추천 ${pickCount}곳` : ''} · 확대하면 하나씩 보여요`
+    : ''
 }
 
 /** 검색한 가게: 번호 원. 누르면 이름이 펼쳐진다. */
@@ -267,6 +349,7 @@ function renderMap() {
   }
   addDestination(destination)
   placePoints.value.forEach(addPlaceMarker)
+  if (!placePoints.value.length) addNearbyPins(destination)
 
   updateHighlight()
   map.relayout()
@@ -326,6 +409,7 @@ onBeforeUnmount(() => {
   disposed = true
   resizeObserver?.disconnect()
   clearMap()
+  pinSearch += 1
   map = undefined
 })
 </script>
@@ -347,6 +431,7 @@ onBeforeUnmount(() => {
 
     <div v-if="env.kakaoMapAppKey" class="map-frame">
       <div ref="container" class="map" aria-label="카카오 지도"></div>
+      <p v-if="pinNote && mapState === 'ready'" class="map-pin-note">{{ pinNote }}</p>
       <p v-if="mapState === 'loading'" class="map-message" role="status">지도 불러오는 중…</p>
       <div v-else-if="mapState === 'failed'" class="map-message" role="status">
         <p>지도를 불러오지 못했어요. 카카오맵 JavaScript 키와 사이트 도메인을 확인해 주세요.</p>
@@ -400,6 +485,25 @@ onBeforeUnmount(() => {
 .route-note { margin: 0; }
 .route-note { font-size: 0.875rem; }
 .map-frame { position: relative; }
+.map-pin-note {
+  position: absolute; left: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 5px 10px;
+  border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--color-text);
+  font-size: 12px; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, .15); pointer-events: none;
+}
+:deep(.pin-popup) {
+  position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 190px; max-width: 240px;
+  padding: 12px 30px 12px 14px; border-radius: 14px; background: #fff; color: #1f1633;
+  box-shadow: 0 4px 16px rgba(43, 22, 64, .22); font-size: 12px; line-height: 1.45; white-space: normal;
+}
+:deep(.pin-popup strong) { font-size: 14px; }
+:deep(.pin-popup__pick) { color: #d6336c; font-weight: 800; font-size: 11px; }
+:deep(.pin-popup__meta) { color: #5b4d73; font-weight: 600; }
+:deep(.pin-popup__addr) { color: #7b6f8f; }
+:deep(.pin-popup__link) { margin-top: 2px; color: var(--color-primary); font-weight: 700; text-decoration: none; }
+:deep(.pin-popup__close) {
+  position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 18px; line-height: 1;
+  color: #9a8fb0; cursor: pointer;
+}
 .map {
   height: clamp(260px, 45vw, 440px);
   background: var(--color-surface);

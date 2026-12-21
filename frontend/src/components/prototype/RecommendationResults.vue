@@ -17,6 +17,8 @@ const props = defineProps({
   cards: { type: Array, required: true },
   nearbyCards: { type: Array, default: null },
   purpose: { type: String, default: '' },
+  /** 목적 코드 — 지도에 주변 가게 핀을 찾을 때 쓴다 */
+  purposeCode: { type: String, default: '' },
   dataAsOf: { type: String, default: '' },
   origins: { type: Object, default: () => ({}) },
   sharedMeeting: { type: Boolean, default: false },
@@ -145,8 +147,7 @@ async function showRoute(candidateId) {
         <ToggleGroup v-if="hasNearby" v-model="mode" class="mode-toggle" label="추천 기준" :options="MODES" />
       </div>
       <div class="guide-actions">
-        <BaseButton v-if="shown.length > 1" :pressed="view === 'compare'"
-          @click="openPanel(view === 'compare' ? null : 'compare')">후보 비교</BaseButton>
+        <!-- 12-21 상윤: "후보 비교(후보별 차이)" 패널은 뺐다 — 카드마다 같은 내용이 이미 있음 -->
         <BaseButton v-if="canExclude" variant="ghost" @click="emit('others')">다른 후보 보기</BaseButton>
       </div>
     </header>
@@ -155,7 +156,7 @@ async function showRoute(candidateId) {
     <section v-if="mapCard?.arrivalPoint" ref="mapPanel" class="guide-panel map-panel" :aria-labelledby="id + '-map'">
       <h3 :id="id + '-map'" class="visually-hidden">모두의 이동 경로</h3>
       <CandidateRouteMap :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
-        :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname" :places="mapPlaces"
+        :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname" :places="mapPlaces" :purpose-code="purposeCode"
         @select="selected = $event" />
     </section>
 
