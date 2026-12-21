@@ -6,6 +6,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import TabBar from '@/components/app/TabBar.vue'
 import SplashScreen from '@/components/app/SplashScreen.vue'
 import CoachMarks from '@/components/app/CoachMarks.vue'
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { loginNotice } from '@/config/authLinks'
 
@@ -67,6 +68,8 @@ async function signOut() {
             <RouterLink v-if="auth.loggedIn" to="/me" class="topbar__me">{{ auth.me.nickname }}</RouterLink>
             <a v-else :href="auth.loginUrl(route.fullPath)" class="topbar__login">카카오로 시작</a>
           </template>
+          <!-- 폰은 위 메뉴가 없어서 사용법을 아이콘으로 둔다 (웹은 위 메뉴 "사용법"). 로그인 전에도 갈 수 있게 -->
+          <RouterLink to="/guide" class="topbar__help" aria-label="사용법 · 자주 묻는 질문" title="사용법"><RdvIcon name="help" :size="18" /></RouterLink>
           <ThemeToggle class="topbar__theme" />
         </div>
       </div>
@@ -112,8 +115,9 @@ async function signOut() {
 .topbar__brand { text-decoration: none; font-size: 26px; display: inline-flex; flex: none; }
 .topbar__right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .topbar__me { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 7px 12px; border-radius: 999px; background: var(--color-fill); }
-.topbar__login { font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); }
+.topbar__login { white-space: nowrap; font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); }
 .topbar__theme :deep(.theme-toggle__label) { display: none; }
+.topbar__help { display: none; }
 .topnav { display: flex; align-items: center; gap: 4px; }
 .topnav__link { padding: 8px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--color-text-muted); text-decoration: none; white-space: nowrap; }
 .topnav__link:hover { color: var(--color-text); background: var(--color-fill); }
@@ -134,10 +138,23 @@ async function signOut() {
   .topbar__inner { height: 56px; padding: 0 16px 0 18px; }
   .topbar__brand { font-size: 25px; }
   .topnav { display: none; }
+  .topbar__right { gap: 6px; }
+  .topbar__login { padding: 8px 12px; }
+  .topbar__me { max-width: 6em; font-size: 13px; padding: 7px 10px; }
+  .topbar__help { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-muted); }
+  .topbar__help:hover { color: var(--color-text); border-color: var(--color-border-strong); }
   .app__main { padding-top: 12px; padding-bottom: calc(var(--tabbar-height) + 40px + env(safe-area-inset-bottom, 0px)); }
   .app__footer { margin-top: 40px; }
 }
 /* 태블릿: 메뉴 글자를 조금 줄인다 */
+/* 아주 좁은 폰(360 미만): 로고 · 로그인 버튼을 줄여 한 줄에 */
+@media (max-width: 359px) {
+  .topbar__inner { padding: 0 12px 0 14px; }
+  .topbar__brand { font-size: 21px; }
+  .topbar__right { gap: 4px; }
+  .topbar__login { padding: 7px 10px; font-size: 12px; }
+  .topbar__help { width: 36px; height: 36px; }
+}
 @media (min-width: 768px) and (max-width: 1023px) {
   .topbar__inner { gap: 12px; padding: 0 16px; }
   .topnav__link { padding: 8px 8px; font-size: 14px; }
