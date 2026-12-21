@@ -11,6 +11,7 @@ import RouteTimeline from './RouteTimeline.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
+import PlaceItem from './PlaceItem.vue'
 
 const props = defineProps({
   card: { type: Object, required: true },
@@ -37,9 +38,10 @@ let polylines = []
 let mascotApps = []
 // 12-21 상윤: 주변 가게 핀 — 멀리서는 묶음(숫자 원), 확대하면 핀으로 갈라지고, 누르면 가게 정보
 let clusterer
-let pinPopup
 let pinSearch = 0
 const pinNote = ref('')
+// 누른 핀의 가게 — 지도 아래쪽에 가볼만한 곳과 같은 가게 카드로 띄운다
+const activePin = ref(null)
 let resizeObserver
 let disposed = false
 
@@ -91,52 +93,52 @@ function clearMap() {
   overlays = []
   polylines = []
   clusterer?.clear()
-  pinPopup?.setMap(null)
+  activePin.value = null
   pinNote.value = ''
 }
 
-const PIN_COLOR = '#7c3aed'
+/**
+ * 가게 핀 = 랑이 (12-21 상윤): 지도 핀 모양 몸통이 손가락으로 가게 자리를 가리킨다.
+ * 가볼만한 곳 목록에 있는 가게는 진한 분홍 + 별.
+ */
 function pinImage(pick) {
-  const fill = pick ? '#ff5fa2' : PIN_COLOR
-  const mark = pick
-    ? '<path d="M14 7.5l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6Z" fill="#fff"/>'
-    : '<circle cx="14" cy="13" r="4.2" fill="#fff"/>'
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36">`
-    + `<path d="M14 1C7 1 1.5 6.4 1.5 13.2 1.5 22.5 14 35 14 35s12.5-12.5 12.5-21.8C26.5 6.4 21 1 14 1Z" fill="${fill}" stroke="#fff" stroke-width="2"/>${mark}</svg>`
+  const [top, bottom] = pick ? ['#ff8cc0', '#e64990'] : ['#e7d6ff', '#a98af0']
+  const star = pick
+    ? '<circle cx="35" cy="8" r="7" fill="#ffc83d" stroke="#fff" stroke-width="1.5"/>'
+      + '<path d="M35 4.2l1.1 2.3 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4Z" fill="#fff"/>'
+    : ''
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52">`
+    + `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>`
+    + `<ellipse cx="20" cy="50" rx="6" ry="1.6" fill="#000" opacity=".18"/>`
+    // 몸통 (핀 모양) — 끝이 가게 자리
+    + `<path d="M20 4c9 0 15.5 6.6 15.5 15 0 9.6-9 16-13.6 25.6-.8 1.6-3 1.6-3.8 0C13.5 35 4.5 28.6 4.5 19 4.5 10.6 11 4 20 4Z" fill="url(#g)" stroke="#fff" stroke-width="2"/>`
+    + `<ellipse cx="13.5" cy="11" rx="3.4" ry="2" transform="rotate(-30 13.5 11)" fill="#fff" opacity=".5"/>`
+    // 얼굴
+    + `<ellipse cx="15.5" cy="18" rx="1.7" ry="2.2" fill="#2b1640"/><ellipse cx="24.5" cy="18" rx="1.7" ry="2.2" fill="#2b1640"/>`
+    + `<path d="M17.5 22.5q2.5 2.4 5 0" stroke="#2b1640" stroke-width="1.6" stroke-linecap="round" fill="none"/>`
+    + `<ellipse cx="12" cy="21.5" rx="2" ry="1.2" fill="#ff9cc6" opacity=".8"/><ellipse cx="28" cy="21.5" rx="2" ry="1.2" fill="#ff9cc6" opacity=".8"/>`
+    // 가리키는 팔 + 손가락 (오른쪽 아래, 핀 끝 쪽)
+    + `<path d="M33 26q5 6 1.5 13" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>`
+    + `<path d="M33 26q5 6 1.5 13" stroke="${bottom}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`
+    + `<path d="M34.5 39l-3.5 4" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M34.5 39l-3.5 4" stroke="${bottom}" stroke-width="2" stroke-linecap="round"/>`
+    + star + `</svg>`
   return new sdk.MarkerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
-    new sdk.Size(28, 36), { offset: new sdk.Point(14, 35) })
+    new sdk.Size(44, 52), { offset: new sdk.Point(20, 47) })
 }
 
-function el(tag, text, className) {
-  const node = document.createElement(tag)
-  if (text) node.textContent = text
-  if (className) node.className = className
-  return node
-}
-
-/** 핀을 누르면 뜨는 가게 정보 (가볼만한 곳 목록과 같은 내용) */
-function openPinPopup(place, pick) {
-  pinPopup?.setMap(null)
-  const box = el('div', null, 'pin-popup')
-  const close = el('button', '×', 'pin-popup__close')
-  close.type = 'button'
-  close.setAttribute('aria-label', '닫기')
-  close.addEventListener('click', () => pinPopup?.setMap(null))
-  const title = el('strong', place.name)
-  const meta = [place.category, place.distance ? `도착 지점에서 도보 ${Math.max(1, Math.round(place.distance * 1.3 / 75))}분` : '']
-    .filter(Boolean).join(' · ')
-  box.append(close)
-  if (pick) box.append(el('span', '★ 랑데부 추천', 'pin-popup__pick'))
-  box.append(title, el('span', meta, 'pin-popup__meta'))
-  if (place.address) box.append(el('span', place.address, 'pin-popup__addr'))
-  if (place.url) {
-    const link = el('a', '카카오맵에서 보기', 'pin-popup__link')
-    link.href = place.url
-    link.target = '_blank'
-    link.rel = 'noopener'
-    box.append(link)
+/** 지도 검색 결과를 가볼만한 곳 카드(PlaceItem) 모양으로 */
+function pinPlace(place, pick) {
+  return {
+    placeId: 'kakao:' + place.id,
+    name: place.name,
+    category: place.category,
+    address: place.address,
+    placeUrl: place.url,
+    phone: place.phone,
+    walkMinutes: place.distance ? Math.max(1, Math.round(place.distance * 1.3 / 75)) : null,
+    walkEstimated: false,
+    pick,
   }
-  pinPopup = new sdk.CustomOverlay({ map, position: position(place), content: box, yAnchor: 1.32, zIndex: 9 })
 }
 
 async function addNearbyPins(destination) {
@@ -145,8 +147,9 @@ async function addNearbyPins(destination) {
   const found = await searchMapPlaces(sdk, props.purposeCode, destination)
   if (token !== pinSearch || !map) return
   const picks = new Set((props.card.visitCandidates ?? []).map((v) => String(v.placeId)))
+  if (!clusterer) sdk.event.addListener(map, 'click', () => { activePin.value = null })
   clusterer ??= new sdk.MarkerClusterer({
-    map, averageCenter: true, minLevel: 4, gridSize: 56, disableClickZoom: false,
+    map, averageCenter: true, minLevel: 5, gridSize: 48, minClusterSize: 3, disableClickZoom: false,
     styles: [{
       width: '40px', height: '40px', borderRadius: '20px', background: 'rgba(124, 58, 237, .85)',
       border: '3px solid #fff', color: '#fff', textAlign: 'center', lineHeight: '34px',
@@ -156,7 +159,10 @@ async function addNearbyPins(destination) {
   const markers = found.map((place) => {
     const pick = picks.has(String(place.id))
     const marker = new sdk.Marker({ position: position(place), image: pinImage(pick), title: place.name, zIndex: pick ? 3 : 2 })
-    sdk.event.addListener(marker, 'click', () => openPinPopup(place, pick))
+    sdk.event.addListener(marker, 'click', () => {
+      activePin.value = pinPlace(place, pick)
+      map.panTo(position(place))
+    })
     return marker
   })
   clusterer.addMarkers(markers)
@@ -286,6 +292,8 @@ function addDestination(point) {
   app.mount(holder)
   mascotApps.push(app)
   overlays.push(new sdk.CustomOverlay({ map, position: position(point), content: wrap, yAnchor: 0.92, zIndex: 3 }))
+  // 카카오가 씌우는 바깥 칸도 클릭을 통과시킨다 — 바로 아래 가게 묶음(숫자 원)을 누를 수 있게
+  requestAnimationFrame(() => { if (wrap.parentElement) wrap.parentElement.style.pointerEvents = 'none' })
 }
 
 const averageMinutes = computed(() => {
@@ -431,7 +439,12 @@ onBeforeUnmount(() => {
 
     <div v-if="env.kakaoMapAppKey" class="map-frame">
       <div ref="container" class="map" aria-label="카카오 지도"></div>
-      <p v-if="pinNote && mapState === 'ready'" class="map-pin-note">{{ pinNote }}</p>
+      <p v-if="pinNote && mapState === 'ready' && !activePin" class="map-pin-note">{{ pinNote }}</p>
+      <div v-if="activePin" class="pin-card" role="dialog" aria-label="가게 정보">
+        <span v-if="activePin.pick" class="pin-card__pick">★ 랑데부가 고른 가볼만한 곳</span>
+        <button type="button" class="pin-card__close" aria-label="닫기" @click="activePin = null">×</button>
+        <ul class="pin-card__list"><PlaceItem :key="activePin.placeId" :place="activePin" from="도착 지점에서" /></ul>
+      </div>
       <p v-if="mapState === 'loading'" class="map-message" role="status">지도 불러오는 중…</p>
       <div v-else-if="mapState === 'failed'" class="map-message" role="status">
         <p>지도를 불러오지 못했어요. 카카오맵 JavaScript 키와 사이트 도메인을 확인해 주세요.</p>
@@ -439,6 +452,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <p v-else class="muted route-note">지도 표시에는 카카오맵 JavaScript 키 설정이 필요해요.</p>
+
+    <!-- 12-21 상윤: 지금 보고 있는 후보의 카드를 지도 바로 아래에 -->
+    <slot name="below-map" />
 
     <FirstTip tip="route-people" holding="map">사람을 누르면 그 사람의 경로가 펼쳐져요. 여러 명을 함께 켜서 볼 수도 있어요.</FirstTip>
     <ul class="route-list">
@@ -490,19 +506,16 @@ onBeforeUnmount(() => {
   border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--color-text);
   font-size: 12px; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, .15); pointer-events: none;
 }
-:deep(.pin-popup) {
-  position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 190px; max-width: 240px;
-  padding: 12px 30px 12px 14px; border-radius: 14px; background: #fff; color: #1f1633;
-  box-shadow: 0 4px 16px rgba(43, 22, 64, .22); font-size: 12px; line-height: 1.45; white-space: normal;
+.pin-card {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 3; max-width: 460px;
+  padding: 10px 12px 4px; border-radius: 16px; background: var(--color-surface, #fff);
+  box-shadow: 0 6px 20px rgba(43, 22, 64, .22);
 }
-:deep(.pin-popup strong) { font-size: 14px; }
-:deep(.pin-popup__pick) { color: #d6336c; font-weight: 800; font-size: 11px; }
-:deep(.pin-popup__meta) { color: #5b4d73; font-weight: 600; }
-:deep(.pin-popup__addr) { color: #7b6f8f; }
-:deep(.pin-popup__link) { margin-top: 2px; color: var(--color-primary); font-weight: 700; text-decoration: none; }
-:deep(.pin-popup__close) {
-  position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 18px; line-height: 1;
-  color: #9a8fb0; cursor: pointer;
+.pin-card__list { list-style: none; margin: 0; padding: 0; }
+.pin-card__pick { display: block; margin: 0 28px 2px 0; color: #d6336c; font-size: 12px; font-weight: 800; }
+.pin-card__close {
+  position: absolute; top: 4px; right: 8px; z-index: 1; border: 0; background: none; font-size: 22px; line-height: 1;
+  color: var(--color-text-subtle, #8a8199); cursor: pointer;
 }
 .map {
   height: clamp(260px, 45vw, 440px);

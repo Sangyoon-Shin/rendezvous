@@ -41,6 +41,7 @@ export async function searchMapPlaces(sdk, purposeCode, point, radius = 700) {
     address: p.road_address_name || p.address_name,
     distance: Number(p.distance) || null,
     url: p.place_url,
+    phone: p.phone || null,
     lat: Number(p.y),
     lng: Number(p.x),
   }))

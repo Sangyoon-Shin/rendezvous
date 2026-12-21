@@ -72,6 +72,9 @@ const placeSearch = ref(null)
 const hasNearby = computed(() => Boolean(props.nearbyCards?.length))
 const shown = computed(() => (mode.value === 'nearby' && hasNearby.value ? props.nearbyCards : props.cards))
 const allWithin = computed(() => shown.value.every((card) => card.travel.allWithinLimits))
+// 12-21 상윤: 지금 지도에 보이는 후보는 지도 바로 아래에, 나머지는 아래 "다른 후보"로
+const otherCards = computed(() => (mapCard.value?.arrivalPoint
+  ? shown.value.filter((card) => card.candidateAreaId !== mapCard.value.candidateAreaId) : shown.value))
 const mapCard = computed(() => shown.value.find((card) => card.candidateAreaId === selected.value) ?? shown.value[0])
 const shortestMax = computed(() => Math.min(...shown.value.map((card) => card.travel.maxMinutes)))
 const lead = computed(() => mode.value === 'nearby' && hasNearby.value
@@ -157,7 +160,15 @@ async function showRoute(candidateId) {
       <h3 :id="id + '-map'" class="visually-hidden">모두의 이동 경로</h3>
       <CandidateRouteMap :card="mapCard" :cards="shown.filter((card) => card.arrivalPoint)"
         :origins="origins" :shared-meeting="sharedMeeting" :viewer-nickname="viewerNickname" :places="mapPlaces" :purpose-code="purposeCode"
-        @select="selected = $event" />
+        @select="selected = $event">
+        <template #below-map>
+          <ResultCard :key="'map' + mode + mapCard.candidateAreaId" class="map-panel__card" :card="mapCard" :data-as-of="dataAsOf"
+            :purpose="purpose" :pick="pickFor(mapCard)" :can-exclude="canExclude" @exclude="emit('exclude', mapCard)"
+            @places="onPlaces(mapCard.candidateAreaId, $event)" @route="showRoute(mapCard.candidateAreaId)"
+            @vote="emit('vote', mapCard.candidateAreaId)" @unvote="emit('unvote')"
+            @confirm="emit('confirm', mapCard.candidateAreaId)" @unconfirm="emit('unconfirm')" />
+        </template>
+      </CandidateRouteMap>
     </section>
 
     <section v-if="view === 'compare'" class="guide-panel" :aria-labelledby="id + '-panel'">
@@ -199,13 +210,13 @@ async function showRoute(candidateId) {
       </template>
     </section>
 
-    <header class="cards-head">
-      <h3 :id="id + '-cards'">장소별 특징</h3>
-      <p>후보마다 모임에 좋은 점과 가볼 만한 곳이에요. 각자의 이동 수단·경로는 위 지도에서 볼 수 있어요.</p>
+    <header v-if="otherCards.length" class="cards-head">
+      <h3 :id="id + '-cards'">다른 후보</h3>
+      <p>지도 위 번호를 누르거나 카드의 "경로 보기"를 누르면 그 후보가 지도와 함께 위에 보여요.</p>
     </header>
     <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
     <div class="guide-cards">
-      <ResultCard v-for="card in shown" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
+      <ResultCard v-for="card in otherCards" :key="mode + card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
         :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
         @places="onPlaces(card.candidateAreaId, $event)" @route="showRoute(card.candidateAreaId)"
         @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
@@ -230,6 +241,7 @@ async function showRoute(candidateId) {
 .guide-header p { margin: 0; color: var(--color-text-muted); }
 .guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
 .guide-header .guide-note { margin-top: 4px; font-size: var(--font-sm); }
+.map-panel__card { margin-top: 14px; }
 .map-panel { scroll-margin-top: 16px; padding: 0 !important; border: 0 !important; background: none !important; }
 .cards-head { margin-top: var(--space-2); }
 .cards-head h3 { margin: 0; font: 700 23px/1.3 var(--font-heading); }
