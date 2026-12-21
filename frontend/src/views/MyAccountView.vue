@@ -106,7 +106,8 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
     </ul>
     <ul class="menu">
       <li><div class="row"><span class="ic"><RdvIcon name="sun" /></span>화면 테마<ThemeToggle class="row__end" /></div></li>
-      <li><button type="button" class="row" @click="openTour"><span class="ic"><RdvIcon name="bulb" /></span>사용법 다시 보기<i aria-hidden="true">›</i></button></li>
+      <li><RouterLink to="/guide" class="row"><span class="ic"><RdvIcon name="book" /></span>사용법 · 자주 묻는 질문<i aria-hidden="true">›</i></RouterLink></li>
+      <li><button type="button" class="row" @click="openTour"><span class="ic"><RdvIcon name="bulb" /></span>화면 안내 다시 보기<i aria-hidden="true">›</i></button></li>
       <li><button type="button" class="row" @click="signOut"><span class="ic"><RdvIcon name="logout" /></span>로그아웃<i aria-hidden="true">›</i></button></li>
     </ul>
     <button type="button" class="leave" :disabled="busy" @click="leave">회원 탈퇴</button>

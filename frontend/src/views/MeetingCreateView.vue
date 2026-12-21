@@ -238,9 +238,10 @@ async function submit() {
 .opt__text span { font-size: 13px; color: var(--color-text-muted); }
 .next-hint { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--color-text-muted); }
 .btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; border: 0; border-radius: 18px;
-  background: var(--color-accent); color: var(--color-on-accent); font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s, transform .12s; }
+  background: var(--gradient-cta); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 12px 26px -14px rgb(124 58 237 / .75); transition: filter .2s, color .2s, transform .12s; }
+.btn-big:hover:not(:disabled) { filter: brightness(1.05); }
 .btn-big:active { transform: scale(.98); }
-.btn-big--wait { background: var(--color-fill); color: var(--color-text-muted); }
+.btn-big--wait { background: var(--color-fill); color: var(--color-text-muted); box-shadow: none; }
 
 .login { justify-items: center; text-align: center; padding: 36px 24px; gap: 10px; }
 .login h2 { margin: 8px 0 0; font-size: 20px; }

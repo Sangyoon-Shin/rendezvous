@@ -3,9 +3,9 @@ import { computed, createApp, h, onBeforeUnmount, onMounted, ref, watch } from '
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
-import { modeStyle, personColor } from './routeColors'
+import { personColor } from './routeColors'
 import { arrivalLabel, arrivalNote } from './arrival'
-import TravelFlow from './TravelFlow.vue'
+import RouteTimeline from './RouteTimeline.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
@@ -23,7 +23,8 @@ defineEmits(['select'])
 
 const container = ref(null)
 const mapState = ref(env.kakaoMapAppKey ? 'loading' : 'unconfigured')
-const activeRoute = ref(null)
+// 12-19: 여러 사람 경로를 같이 볼 수 있게 (누를 때마다 켜고 끔)
+const activeRoutes = ref(new Set())
 
 let sdk
 let map
@@ -210,10 +211,11 @@ const averageMinutes = computed(() => {
 })
 
 function updateHighlight() {
+  const picked = activeRoutes.value
   for (const { line, nickname, kind } of polylines) {
-    const shown = activeRoute.value === null || activeRoute.value === nickname
+    const shown = picked.size === 0 || picked.has(nickname)
     line.setOptions(shown ? LINE[kind].on : LINE[kind].off)
-    line.setZIndex(shown && activeRoute.value !== null ? 2 : 1)
+    line.setZIndex(shown && picked.size ? 2 : 1)
   }
 }
 
@@ -299,16 +301,25 @@ async function connect() {
   }
 }
 
+/** 타임라인 출발 이름: "○○역 근처"는 한 번만 */
+function startLabel(route) {
+  const name = route.origin?.name || route.originNear || '출발지'
+  return route.partial && !name.endsWith('근처') ? name + ' 근처' : name
+}
+
 function toggleRoute(nickname) {
-  activeRoute.value = activeRoute.value === nickname ? null : nickname
+  const next = new Set(activeRoutes.value)
+  if (next.has(nickname)) next.delete(nickname)
+  else next.add(nickname)
+  activeRoutes.value = next
 }
 
 watch([() => props.card, routes], () => {
-  activeRoute.value = null
+  activeRoutes.value = new Set()
   renderMap()
 })
 watch(() => props.places, renderMap)
-watch(activeRoute, updateHighlight)
+watch(activeRoutes, updateHighlight)
 onMounted(connect)
 onBeforeUnmount(() => {
   disposed = true
@@ -349,8 +360,8 @@ onBeforeUnmount(() => {
           type="button"
           class="route-item"
           :style="{ '--route-color': route.color }"
-          :aria-expanded="route.legs.length && !route.sameStation ? activeRoute === route.nickname : undefined"
-          :aria-pressed="route.legs.length ? undefined : activeRoute === route.nickname"
+          :aria-expanded="route.legs.length && !route.sameStation ? activeRoutes.has(route.nickname) : undefined"
+          :aria-pressed="route.legs.length ? undefined : activeRoutes.has(route.nickname)"
           :disabled="route.sameStation || (!route.legs.length && (mapState !== 'ready' || !validPoint(route.origin)))"
           @click="toggleRoute(route.nickname)"
         >
@@ -367,27 +378,19 @@ onBeforeUnmount(() => {
           <span v-else class="muted">교통수단 미확인 · 환승 {{ route.transferCount }}회</span>
           <span v-if="!route.withinLimit" class="muted">설정한 이동 조건 초과</span>
         </button>
-        <div v-if="activeRoute === route.nickname && route.legs.length" class="route-details">
-          <ol class="route-steps">
-            <li v-for="(leg, i) in route.legs" :key="i">
-              <strong>{{ modeStyle(leg.mode).label }}{{ leg.lineNames?.length ? ' ' + leg.lineNames.join(' / ') : '' }}</strong>
-              <span>{{ leg.durationSeconds == null ? '시간 미확인' : leg.durationSeconds < 60 ? '1분 미만' : `약 ${Math.round(leg.durationSeconds / 60)}분` }}</span>
-              <small v-if="leg.boardingStop && leg.alightingStop">{{ leg.boardingStop }} → {{ leg.alightingStop }}</small>
-            </li>
-          </ol>
-          <TravelFlow v-if="!route.partial" :participant="route" :estimated-mode="card.travel.estimated"
-            :uid="'flow-' + card.candidateAreaId + '-' + idx" />
+        <div v-if="activeRoutes.has(route.nickname) && route.legs.length" class="route-details">
+          <RouteTimeline :legs="route.legs" :color="route.color"
+            :start-label="startLabel(route)"
+            :end-label="arrivalLabel(card)" :total-minutes="route.durationMinutes" :transfer-count="route.transferCount" />
         </div>
       </li>
     </ul>
-    <p v-if="activeRoute && !card.travel.estimated && routes.some((route) => !route.partial && route.legs.length)" class="muted route-note">
-      빗금 칸은 추정값이에요. 처음·끝 도보는 출발지·도착역과 승하차 지점의 직선거리로, 대기·기타는 총시간에서 나머지를 뺀 값이에요.
-    </p>
+
   </BasePanel>
 </template>
 
 <style scoped>
-.route-details { padding: var(--space-3); }
+.route-details { padding: 14px 16px 4px; margin-top: 8px; border-radius: 18px; border: 1px solid var(--color-border); background: var(--color-surface); }
 .route-steps { margin: 0; padding-inline-start: var(--space-5); }
 .route-steps li { padding: var(--space-1) 0; }
 .route-steps span { margin-inline-start: var(--space-2); color: var(--color-text-muted); }
@@ -436,7 +439,7 @@ onBeforeUnmount(() => {
 }
 .route-item strong { white-space: nowrap; }
 .route-item span.muted { grid-column: 1 / -1; font-size: 0.875rem; }
-.route-item[aria-pressed='true'], .route-item[aria-expanded='true'] { outline: 2px solid currentColor; outline-offset: -2px; }
+.route-item[aria-pressed='true'], .route-item[aria-expanded='true'] { background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--route-color); }
 .route-item:disabled { cursor: default; }
 .route-person { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .person-dot {

@@ -31,6 +31,8 @@ public class RateLimiter {
         SEARCH_NEARBY(120, Duration.ofHours(1)),
         /** 가게 사진 (카카오 이미지 검색, 가게 카드마다 1회): 시간당 600회 [가설] */
         PLACE_PHOTO(600, Duration.ofHours(1)),
+        /** 상권 소개글 (LLM, 역 · 목적마다 서버 메모리에 한 번만 만든다): 시간당 120회 [가설] */
+        AREA_STORY(120, Duration.ofHours(1)),
         /**
          * 추천 시작 (빠른 추천·비교 버전·모임 추천 공통, 카카오 경로 약 16회씩): 시간당 8회 [가설].
          * 한 사람이 하루 경로 한도를 다 써서 모두가 "내일 다시"를 보는 것을 막는다 (2026-12-02 점검 B-5).

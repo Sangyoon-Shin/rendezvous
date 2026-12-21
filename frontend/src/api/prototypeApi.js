@@ -42,6 +42,18 @@ export function fetchPlacePhoto(name, address) {
   return photoCache.get(key)
 }
 
+/** 추천 카드 상권 소개글 { name, story, tags[], source: LLM|RULE } (상권 없으면 null) */
+const storyCache = new Map()
+export function fetchAreaStory(areaId, purpose) {
+  const key = `${areaId}|${purpose ?? ''}`
+  if (!storyCache.has(key)) {
+    storyCache.set(key, http.get(`/api/areas/${encodeURIComponent(areaId)}/story`, { params: { purpose } })
+      .then(({ status, data }) => (status === 204 ? null : data))
+      .catch(() => null))
+  }
+  return storyCache.get(key)
+}
+
 /** 세부 목적. [{ code, label }] */
 export async function fetchPurposes() {
   const { data } = await http.get('/api/prototype/purposes')

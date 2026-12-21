@@ -32,6 +32,12 @@ const routes = [
         meta: { title: '모임 평가 집계' },
       },
       {
+        path: 'guide',
+        name: 'guide',
+        component: () => import('@/views/GuideView.vue'),
+        meta: { title: '사용법' },
+      },
+      {
         path: 'meetings/new',
         name: 'meeting-create',
         component: () => import('@/views/MeetingCreateView.vue'),

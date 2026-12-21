@@ -29,9 +29,9 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
     <svg :viewBox="box" width="100%" height="100%">
       <defs>
         <linearGradient :id="body" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#ff7ab6" />
-          <stop offset=".55" stop-color="#b265f7" />
-          <stop offset="1" stop-color="#7c3aed" />
+          <stop offset="0" stop-color="#ffc0dd" />
+          <stop offset=".55" stop-color="#dcc2ff" />
+          <stop offset="1" stop-color="#b79cff" />
         </linearGradient>
         <radialGradient :id="shine" cx=".32" cy=".24" r=".5">
           <stop offset="0" stop-color="#fff" stop-opacity=".55" />
@@ -44,16 +44,16 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
       <g class="mascot__figure">
         <!-- 팔 (몸통 뒤) -->
         <g v-if="armsUp">
-          <ellipse cx="12" cy="34" rx="7" ry="12" transform="rotate(-28 12 34)" fill="#ff8fc0" stroke="#fff" stroke-width="2" />
-          <ellipse cx="108" cy="34" rx="7" ry="12" transform="rotate(28 108 34)" fill="#9b6af7" stroke="#fff" stroke-width="2" />
+          <ellipse cx="12" cy="34" rx="7" ry="12" transform="rotate(-28 12 34)" fill="#ffc9e1" stroke="#fff" stroke-width="2" />
+          <ellipse cx="108" cy="34" rx="7" ry="12" transform="rotate(28 108 34)" fill="#c7adff" stroke="#fff" stroke-width="2" />
         </g>
         <g v-else>
-          <ellipse cx="9" cy="70" rx="7" ry="11" transform="rotate(30 9 70)" fill="#ff8fc0" stroke="#fff" stroke-width="2" />
-          <g v-if="!holding" class="mascot__right-arm"><ellipse cx="111" cy="70" rx="7" ry="11" transform="rotate(-30 111 70)" fill="#9b6af7" stroke="#fff" stroke-width="2" /></g>
+          <ellipse cx="9" cy="70" rx="7" ry="11" transform="rotate(30 9 70)" fill="#ffc9e1" stroke="#fff" stroke-width="2" />
+          <g v-if="!holding" class="mascot__right-arm"><ellipse cx="111" cy="70" rx="7" ry="11" transform="rotate(-30 111 70)" fill="#c7adff" stroke="#fff" stroke-width="2" /></g>
         </g>
 
-        <!-- 몸통: 통통한 지도 핀 -->
-        <path d="M60 6C89 6 108 27 108 54c0 30-27 50-42 70-3 4-9 4-12 0C39 104 12 84 12 54 12 27 31 6 60 6Z" :fill="`url(#${body})`" />
+        <!-- 몸통: 통통한 지도 핀 (12-19: 형 의견으로 파스텔 베리 — 연분홍 → 연보라) -->
+        <path d="M60 6C89 6 108 27 108 54c0 30-27 50-42 70-3 4-9 4-12 0C39 104 12 84 12 54 12 27 31 6 60 6Z" :fill="`url(#${body})`" stroke="#a98af0" stroke-opacity=".35" stroke-width="2" />
         <path d="M60 6C89 6 108 27 108 54c0 30-27 50-42 70-3 4-9 4-12 0C39 104 12 84 12 54 12 27 31 6 60 6Z" :fill="`url(#${shine})`" />
         <ellipse cx="38" cy="26" rx="9" ry="5" transform="rotate(-30 38 26)" fill="#fff" opacity=".45" />
 
@@ -73,8 +73,8 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
             </g>
             <path d="M52 66q8 8 16 0" stroke="#2b1640" stroke-width="4" stroke-linecap="round" fill="none" />
           </template>
-          <ellipse cx="33" cy="63" rx="6" ry="3.6" fill="#ffc2dc" opacity=".9" />
-          <ellipse cx="87" cy="63" rx="6" ry="3.6" fill="#ffc2dc" opacity=".9" />
+          <ellipse cx="33" cy="63" rx="6" ry="3.6" fill="#ff9cc6" opacity=".75" />
+          <ellipse cx="87" cy="63" rx="6" ry="3.6" fill="#ff9cc6" opacity=".75" />
         </g>
 
         <!-- 달력 들기 (시간) -->
@@ -101,7 +101,7 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
           <circle cx="131.5" cy="74" r="1.6" fill="#fff" />
         </g>
         <!-- 든 팔 (물건 앞) -->
-        <ellipse v-if="holding" cx="100" cy="86" rx="7" ry="10" transform="rotate(-60 100 86)" fill="#9b6af7" stroke="#fff" stroke-width="2" />
+        <ellipse v-if="holding" cx="100" cy="86" rx="7" ry="10" transform="rotate(-60 100 86)" fill="#c7adff" stroke="#fff" stroke-width="2" />
 
         <!-- 돋보기 (찾는 중) -->
         <g v-if="mood === 'search'" class="mascot__lens">

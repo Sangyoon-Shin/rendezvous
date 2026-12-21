@@ -40,6 +40,8 @@
   --color-brand: #8b5cf6;         /* 지도 핀 · 강조 숫자 · AI */
   --color-brand-text: #7c3aed;
   --gradient-brand: linear-gradient(90deg, #ff4f9a, #7c3aed);
+  /* 12-19: 모임 만들기 · 다음 · 참여하기 같은 핵심 버튼은 로고 베리 그라데이션 */
+  --gradient-cta: linear-gradient(100deg, #ff4f9a 0%, #c04ff0 55%, #7c3aed 100%);
   --gradient-splash: linear-gradient(135deg, #ff4f9a 0%, #a855f7 55%, #7c3aed 100%);
 
   /* 글꼴: 본문 · 제목 모두 Pretendard, 워드마크만 Pacifico */

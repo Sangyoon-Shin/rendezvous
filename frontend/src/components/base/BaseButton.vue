@@ -1,7 +1,7 @@
 <script setup>
 /**
  * 공통 버튼.
- * - variant: primary(주 행동) | secondary(보조) | ghost(테두리만, 작은 보조) | link(글자 링크) | icon(정사각 아이콘)
+ * - variant: primary(주 행동) | secondary(보조) | ghost(회색 알약) | link(작은 글자 알약, 밑줄 없음) | danger(빼기 · 지우기, 빨간 글자 알약) | icon(정사각 아이콘)
  * - pressed 를 주면 토글 버튼(aria-pressed)으로 동작한다
  * 기본 type 은 "button" — 폼 제출은 type="submit" 을 명시한다.
  */
@@ -81,18 +81,21 @@ defineProps({
   font-size: 14px;
   box-shadow: none;
 }
-.btn--link {
+.btn--link,
+.btn--danger {
   border: 0;
-  background: none;
+  background: transparent;
   box-shadow: none;
-  padding: 0;
-  min-height: 0;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
   color: var(--color-text-muted);
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-size: 13px;
+  font-weight: 600;
 }
-.btn--link:hover:not(:disabled) { background: none; color: var(--color-text); }
+.btn--link:hover:not(:disabled) { background: var(--color-fill); color: var(--color-text); }
+.btn--danger { color: #e5484d; }
+.btn--danger:hover:not(:disabled) { background: rgb(229 72 77 / .1); color: #d13438; }
 .btn--icon { width: 44px; padding: 0; font-size: 18px; line-height: 1; border-radius: 50%; }
 .btn[aria-pressed='true'],
 .btn[aria-pressed='true']:hover:not(:disabled) {
