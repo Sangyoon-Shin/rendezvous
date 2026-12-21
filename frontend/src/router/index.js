@@ -103,6 +103,12 @@ if (import.meta.env.DEV) {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  // 다른 화면으로 가면 맨 위부터 (뒤로 가기는 보던 자리로). 같은 화면 안 쿼리만 바뀔 때는 그대로 둔다
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.path === from.path) return false
+    return { top: 0 }
+  },
 })
 
 router.afterEach((to) => {

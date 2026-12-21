@@ -36,8 +36,9 @@ spring:
     # Spring AI (W-6, specs/004-spring-ai plan R1). GMS 는 OpenAI 호환. 값은 app.gms 와 같은 환경 변수에서 읽는다.
     # 키가 없어도 서버가 뜨도록 api-key 기본값을 둔다 (헌법 VI) — 그때는 SpringAiPurposeLlm.available() 이 false 라 부르지 않는다
     openai:
-      base-url: ${GMS_API_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
-      api-key: ${GMS_API_KEY:not-configured}
+      # OPENAI_API_KEY 가 있으면 GMS 대신 OpenAI 를 직접 쓴다 (GMS 토큰 소진 대비, 12-21). 주소는 OPENAI_API_BASE_URL
+      base-url: ${OPENAI_API_BASE_URL:${GMS_API_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}}
+      api-key: ${OPENAI_API_KEY:${GMS_API_KEY:not-configured}}
       chat:
         options:
           model: ${GMS_MODEL:gpt-4o-mini}
@@ -125,8 +126,9 @@ app:
     local-daily-cap: ${KAKAO_LOCAL_DAILY_CAP:0}
   gms:
     # SSAFY GMS (OpenAI 호환). 직접 입력 목적 중 사전에 없는 말만 해석한다 (D-40). 키가 비면 사전만 쓴다
-    api-key: ${GMS_API_KEY:}
-    base-url: ${GMS_API_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+    # spring.ai.openai 와 같은 규칙: OPENAI_API_KEY 가 있으면 그것 먼저
+    api-key: ${OPENAI_API_KEY:${GMS_API_KEY:}}
+    base-url: ${OPENAI_API_BASE_URL:${GMS_API_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}}
     model: ${GMS_MODEL:gpt-4o-mini}
     timeout-ms: ${EXTERNAL_API_TIMEOUT_MS:5000}
     purpose-enabled: ${PURPOSE_LLM_ENABLED:true}
