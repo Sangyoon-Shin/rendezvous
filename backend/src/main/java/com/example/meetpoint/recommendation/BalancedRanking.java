@@ -23,6 +23,15 @@ final class BalancedRanking {
      */
     static final double SLOT_SCORE_MARGIN = 5;
 
+    /**
+     * 치우친 후보: 일행 중 가장 오래 걸리는 사람과 가장 짧은 사람의 차이가 최대 허용 시간의 절반을 넘는 곳.
+     * 한 사람 집 앞이라 평균만 짧아 보이는 곳(예: 부평 · 홍대입구에서 홍대입구 45분/0분)을 뺀다.
+     * 이런 후보만 남으면 빈 결과 대신 기존대로 고른다.
+     */
+    static boolean skewed(Option<?> o, int scale) {
+        return o.spread() * 2 > scale;
+    }
+
     record Option<T>(Passed<T> candidate, int[] minutes, double average, int spread, double score) {
         boolean dominates(Option<T> other) {
             if (candidate.rank() < other.candidate.rank()) return false;
@@ -50,6 +59,8 @@ final class BalancedRanking {
                 .thenComparingInt(o -> o.candidate.maxMinutes()).thenComparing(o -> o.candidate.area().id());
         var pool = all.stream().filter(o -> o.candidate.rank() >= RecommendationRules.NEARBY_MIN_ACTIVITY)
                 .filter(o -> all.stream().noneMatch(q -> q.dominates(o))).sorted(balance).toList();
+        var even = pool.stream().filter(o -> !skewed(o, scale)).toList();
+        if (!even.isEmpty()) pool = even;
         List<Passed<T>> picks = new ArrayList<>();
         if (pool.isEmpty()) return picks;
         int fastest = pool.stream().mapToInt(o -> o.candidate.maxMinutes()).min().orElseThrow();
