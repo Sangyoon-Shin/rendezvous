@@ -12,6 +12,22 @@
 
 ## 2026-12-21
 
+### 제출 산출물: ERD · Schema.sql · Class Diagram · API 설계서 · UseCase · 요구사항 정의서 · 화면정의서 · WBS (`artifact/`, 🟩)
+
+- **무엇을**: 최종 제출(backend · frontend · artifact)용 `artifact/schema.sql`(V1~V19 적용 뒤 최종 스키마를 영역별로 한 파일에, 한국어 주석) · `artifact/ERD.md`(Mermaid: 전체 관계 요약 + 영역별 전체 컬럼 4장 + 설계 메모).
+- **왜**: SSAFY Final Project 명세서 산출물(ER Diagram, DB Schema.sql). 명세서 예시(MySQL · MyBatis)가 아니라 실제 구현(PostgreSQL + PostGIS) 기준으로 쓰기로 함. 이름은 "랑데부".
+- **확인**: 빈 DB 에 `schema.sql` 을 올려 `pg_dump --schema-only` 결과를 로컬 DB(V19)와 비교 → 줄 단위로 같음(테이블 23 · 제약 · 인덱스 · FK). ERD 그림은 이 PC 브라우저에서 Mermaid 를 불러오지 못해 렌더링 확인 못 함.
+- **Class Diagram** (`artifact/ClassDiagram.md`): 계층 구조(Controller – Service – Repository, 명세서의 Mapper 자리 설명) + 패키지 표, 영역별 Mermaid 5장(회원·친구 / 모임·일정·출발 / 추천·교통·장소 / 생성형 AI / 보안·예외). 클래스 · 메서드 이름은 소스에서 뽑아 대조(오버로드는 `Actor` 버전 하나로).
+- **API 설계서** (`artifact/API.md`): 공통 규칙(인증 · 권한 표기, 상태 코드, 오류 응답 · 코드 15개) + 목록 62개(OpenAPI 59 + 카카오 로그인 · 콜백 · 로그아웃, 명세서 F13xx 번호 연결) + API 상세 + 스키마 81개. 필드 표는 `/v3/api-docs` 에서 자동 생성 — `tools/docs/gen_api_doc.py`. 권한 · 성공 코드는 컨트롤러 · 서비스(`requireHost` 등)에서 확인. 소스의 매핑 59개와 OpenAPI 59개가 같음을 확인.
+- **UseCase** (`artifact/UseCase.md`): 액터 6(방문자 · 참여자 · 회원 · 방장 + 카카오 · 생성형 AI), 유스케이스 24개. Mermaid flowchart 로 유스케이스 표기(전체 1장 + 회원 / 모임·일정 / 추천·결정 3장, include · extend) + 명세 표(설명 · 선행 조건 · 명세서 번호 · API 번호).
+- **요구사항 정의서** (`artifact/Requirements.md`): 명세서 번호 체계 그대로 — 필수 F1301~F1310(모임 = 자율 도메인 데이터), 추가 F1311~F1325, 심화(외부 API) F1331~F1338, 심화(AI) F1341~F1343, 비기능 NF1301~NF1312. 각 행에 UC · API 번호. F1309 는 아이디 · 비밀번호 대신 카카오 OAuth 라고 차이를 적음. 수치(참여 8명 · 내 장소 10 · 친구 200 · 요청 제한 · AI 일 상한 · 카카오 한도 처리)는 코드 · 설정에서 확인.
+- **화면정의서** (`artifact/Screens.md` + `artifact/screens/*.png` 19장, 4.2MB): 화면 목록 13개(SCR-00~12 + 카카오 로그인 외부 화면, URL · 접근 · UC · F · API 번호), 화면 흐름(Mermaid), 공통 영역(위 메뉴 · 모바일 탭 바), 화면별 캡처와 번호 요소 표(설명 · 규칙). 모임 화면은 방장 · 참여하기 창 · 방문자로 나누고, 방장 화면은 6구역으로 잘라 실음. 모바일 2장(홈 · 모임).
+  - 캡처: `tools/dev/demo_meeting.py --until confirmed --friends` 로 데모 모임(4명, 시간 · 장소 확정, 실제 카카오 경로) → 로컬 `/dev/login` 으로 들어가 Playwright(이미 있던 chromium-1248)로 1440×900 · 390×844 촬영. 시작 화면(splash) · 코치마크가 걷힌 뒤 찍음.
+  - 확인: 오류 표시 방식(`BaseAlert`), 회원 탈퇴 확인 창, 참여 창 단계, 내 장소 최대 10 · 그룹 이름 12자 등은 코드에서 대조해 고침.
+- **WBS** (`artifact/WBS.md`): 팀 내부 `docs/WBS.md`(W-번호)를 제출용 6단계(기획 · 설계 · 구현 · 테스트 · 배포 · 산출물)로 다시 묶음. WBS 구조도(Mermaid) · 단계별 표(담당 · 시작 · 종료 · 상태 · 결과물 · W-번호) · 간트 · 담당별 요약(병합 제외 커밋: 천익 116, 상윤 100). 날짜는 git 커밋 기준이고, 안 한 일(배포 · 카카오 앱 이름 · README · PPT · 영상 · 리허설)은 "예정"으로만 둠. `docs/WBS.md` 자체는 고치지 않음(상윤 담당 행 상태가 실제와 다른 것 — W-9.6 🔄 등 — 은 그대로).
+- **남은 것**: GitLab 에서 `ERD.md` · `ClassDiagram.md` · `UseCase.md` · `Screens.md` · `WBS.md` 그림 표시 확인, PPT 용 이미지. 남은 제출물: 발표 PPT · 시연 영상, README 이름 정리, 배포.
+- **주의**: 캡처 · `schema.sql`(V19) · API 설계서는 `fix/design-feedback`(V20 프로필 사진, 화면 손봄) 병합 전 master 기준. 제출 전에 다시 뽑아야 함.
+
 ### 프로필 사진 · 그룹 펼치기 (`fix/design-feedback`)
 
 - **무엇을**: MY 프로필 동그라미를 누르면 프로필 사진 창 — 랑이 캐릭터 6종(베리 · 민트 안경 · 레몬 리본 · 하늘 모자 · 복숭아 헤드폰 · 포도 별, `frontend/public/avatars/rangi-*.png`, SVG 원본 함께) 중 고르기, 내 사진 올리기(화면에서 256px 정사각형 JPEG 로 줄임), 기본으로 되돌리기. 서버는 V20 `member_avatar`(회원 표와 분리, 탈퇴하면 함께 삭제), `PUT/GET/DELETE /api/me/avatar`, `GET /api/me/avatar/info`, 친구 사진은 `GET /api/me/friends/{code}/avatar`(친구만). 형식은 Content-Type 을 믿지 않고 파일 머리(PNG · JPEG · WebP)로만 확인해 SVG 등은 400, 300KB 넘으면 400. 상단 바 · 친구 목록 · 순위에 사진. 그룹 탭은 이름 아래 이름 나열 대신 눌러서 펼치면 멤버 목록(사진 · 만난 횟수), 이름 바꾸기 · 삭제는 오른쪽 설정 버튼. 데모 회원 8명에게 캐릭터 사진 `tools/dev/demo_avatars.py`.
