@@ -54,12 +54,11 @@ async function signOut() {
     <header class="topbar">
       <div class="topbar__inner">
         <RouterLink to="/" class="topbar__brand" aria-label="랑데부 홈"><span class="wordmark">Rendezvous</span></RouterLink>
-        <!-- 웹에서만 보이는 메뉴 (폰에서는 아래 탭) -->
+        <!-- 웹에서만 보이는 메뉴 (폰에서는 아래 탭). 빠른 추천은 홈 입구로만 -->
         <nav class="topnav" aria-label="주 메뉴">
           <RouterLink to="/" class="topnav__link" :class="{ 'is-active': route.path === '/' }" data-tour="home">홈</RouterLink>
           <RouterLink to="/me/meetings" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/meetings') }" data-tour="meetings">내 모임</RouterLink>
           <RouterLink to="/me/friends" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/friends') }" data-tour="friends">친구</RouterLink>
-          <RouterLink to="/prototype" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/prototype') }">빠른 추천</RouterLink>
           <RouterLink to="/guide" class="topnav__link" :class="{ 'is-active': route.path === '/guide' }">사용법</RouterLink>
           <RouterLink to="/me" class="topnav__link" :class="{ 'is-active': route.path === '/me' }" data-tour="my">MY</RouterLink>
           <RouterLink to="/meetings/new" class="topnav__create" data-tour="create">+ 모임 만들기</RouterLink>
