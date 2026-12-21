@@ -104,7 +104,8 @@ public final class DepartureCalculator {
                 r.noCandidateWithinLimits(), r.warnings(), r.usage(), r.midpoint(),
                 r.nearbyRecommendations() == null ? null
                         : decorate(r.nearbyRecommendations(), start, end, homeByByNickname),
-                r.customPurpose());
+                r.customPurpose(), r.balancedRecommendations() == null ? null
+                        : decorate(r.balancedRecommendations(), start, end, homeByByNickname));
     }
 
     private static List<Card> decorate(List<Card> cards, int start, int end, Map<String, Integer> homeBy) {

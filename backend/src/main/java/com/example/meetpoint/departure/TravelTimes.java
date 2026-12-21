@@ -146,8 +146,8 @@ public class TravelTimes {
         if (r == null || r.recommendations() == null) {
             return Map.of();
         }
-        Optional<Card> card = Stream.concat(r.recommendations().stream(),
-                        r.nearbyRecommendations() == null ? Stream.empty() : r.nearbyRecommendations().stream())
+        Optional<Card> card = Stream.of(r.recommendations(), r.nearbyRecommendations(), r.balancedRecommendations())
+                .filter(java.util.Objects::nonNull).flatMap(java.util.Collection::stream)
                 .filter(c -> stationId.equals(c.candidateAreaId())).findFirst();
         if (card.isEmpty()) {
             return Map.of();

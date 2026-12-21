@@ -100,7 +100,7 @@ public class PrototypeRecommendationService {
     }
 
     /**
-     * 결과 카드 최대 6장(큰 번화가 3 + 가까운 곳 3, 겹치면 한 번) × (장소 분류 최대 3가지 + 직접 입력 검색어 1, D-40)
+     * 세 보기의 역별 검색을 공유하고 검색어와 대표 업종을 먼저 확보한다.
      */
     static final int PLACE_CALLS_PER_JOB = 24;
     /** 직접 입력 검색어로 찾은 가게를 카드 방문 후보 앞에 최대 몇 곳 둘지 (D-40) */
@@ -375,18 +375,18 @@ public class PrototypeRecommendationService {
                     warnings.add(new Warning("ROUTE_NOT_FOUND", ps.get(i).nickname()
                             + "님의 경로를 하나도 찾지 못했어요. 출발지를 확인해 주세요.", null));
                 }
-                progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of(), List.of()));
+                progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of(), List.of(), List.of()));
                 return withCustom(result("FAILED", purpose, data, List.of(), null, null, warnings, estimated,
                         calls.get(), 0, midpointInfo), custom);
             }
         }
         boolean partial = warnings.stream().anyMatch(w -> w.candidateAreaId() != null);
 
-        // 4. 순위: 큰 번화가 보기(목적 적합도 우선)와 가까운 곳 보기 (D-38)
+        // 4. 기존 두 보기 순위. 균형 추천은 산책·중간역 분기 이후 계산한다.
         List<Passed<Trip[]>> ranked = midpoint ? passed : walk ? WalkCourses.rank(passed) : RecommendationRules.rank(passed);
         List<Passed<Trip[]>> nearbyRanked = midpoint || walk ? List.of() : RecommendationRules.rankNearby(nearbyPassed);
         if (ranked.isEmpty()) {
-            progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of(), List.of()));
+            progress.candidates(outcomes(shortlist, excluded, finalScores, List.of(), List.of(), List.of(), List.of()));
             // 명세서 14장: 완전한 후보(모든 참여자 경로 확인)가 0개면 FAILED. 제한 때문에 없는 것은 DONE + 안내
             boolean noComplete = complete.isEmpty() && !shortlist.isEmpty();
             String status = noComplete ? "FAILED" : partial ? "PARTIAL" : "DONE";
@@ -409,7 +409,7 @@ public class PrototypeRecommendationService {
                 evidence.add(new BenefitEvaluator.Result(List.of(reason), List.of(), List.of()));
                 cards.add(card(cards.size() + 1, p, ps, origins, fit, List.of(), List.of(), estimated, course));
             }
-            progress.candidates(outcomes(shortlist, excluded, finalScores, ranked, evidence, List.of()));
+            progress.candidates(outcomes(shortlist, excluded, finalScores, ranked, evidence, List.of(), List.of()));
             return withCustom(result(partial ? "PARTIAL" : "DONE", purpose, data, cards,
                     "모두의 이동 제한을 지킨 코스 중, 최장 이동시간이 가장 짧은 곳과 15분 이내인 곳을 산책 코스 점수로 정렬했어요.",
                     null, warnings, estimated, calls.get(), 0, null, null), custom);
@@ -427,12 +427,28 @@ public class PrototypeRecommendationService {
                 default -> { }
             }
         }
-        // 두 보기에 같은 후보가 있으면 가게 검색은 한 번만 (요청 처리 중 메모리에서만, 17.4)
+        List<Passed<Trip[]>> balanced = midpoint ? List.of() : BalancedRanking.select(passed,
+                trips -> java.util.Arrays.stream(trips).mapToInt(t -> t.route().minutes()).toArray(),
+                java.util.Arrays.stream(limits).max().orElseThrow(), data);
+        // 각 역에 대표 업종과 키워드 조회를 보장하고 남는 예산을 균형 보기부터 배분한다.
+        var ids = new java.util.LinkedHashSet<String>();
+        for (var group : List.of(balanced, ranked, nearbyRanked)) {
+            group.forEach(p -> ids.add(p.area().id()));
+        }
+        int available = PLACE_CALLS_PER_JOB - (fit.keyword() == null ? 0 : ids.size());
+        Map<String, Integer> allowance = new java.util.HashMap<>();
+        int index = 0;
+        for (String id : ids) {
+            allowance.put(id, available / ids.size() + (index++ < available % ids.size() ? 1 : 0));
+        }
+        var orderedKinds = new java.util.LinkedHashSet<>(purpose.visitMix());
+        orderedKinds.addAll(kinds);
         Map<String, Map<Visit, List<Place>>> foundByArea = new java.util.HashMap<>();
         java.util.function.Function<StationArea, Map<Visit, List<Place>>> placesOf = area ->
                 foundByArea.computeIfAbsent(area.id(), id -> {
                     Map<Visit, List<Place>> found = new EnumMap<>(Visit.class);
-                    for (Visit k : kinds) {
+                    for (Visit k : orderedKinds) {
+                        if (found.size() >= allowance.get(id)) break;
                         placeCalls.incrementAndGet();
                         found.put(k, places.search(k, area.destLat(), area.destLon(), PLACE_RADIUS_METERS));
                     }
@@ -453,13 +469,16 @@ public class PrototypeRecommendationService {
         View nearby = midpoint ? null
                 : view(nearbyRanked, placesOf, keywordOf, ps, origins, fit, estimated, warnings, fitRanks);
 
-        progress.candidates(outcomes(shortlist, excluded, finalScores, ranked, main.benefits(), nearbyRanked));
+        View combined = balanced.isEmpty() ? null
+                : view(balanced, placesOf, keywordOf, ps, origins, fit, estimated, warnings, fitRanks);
+        progress.candidates(outcomes(shortlist, excluded, finalScores, ranked, main.benefits(), nearbyRanked, balanced));
         log.info("Prototype recommendation: purpose={}, theme={}, participants={}, shortlist={}, routeCalls={}, results={}+{}",
                 purpose, fit.theme() == null ? "-" : fit.theme().code(), n, shortlist.size(), calls.get(),
                 main.cards().size(), nearby == null ? 0 : nearby.cards().size());
         return withCustom(result(partial ? "PARTIAL" : "DONE", purpose, data, main.cards(),
                 BenefitEvaluator.commonSummary(main.benefits()), null, warnings, estimated, calls.get(),
-                placeCalls.get(), midpointInfo, nearby == null ? null : nearby.cards()), custom);
+                placeCalls.get(), midpointInfo, nearby == null ? null : nearby.cards()), custom)
+                .withBalanced(combined == null ? null : combined.cards());
     }
 
     private static RecommendationResult withCustom(RecommendationResult r, RecommendationResult.CustomPurposeView c) {
@@ -471,7 +490,7 @@ public class PrototypeRecommendationService {
                 r.nearbyRecommendations(), c);
     }
 
-    /** 한 보기(3곳)의 카드와 이점 판정. 이점 비교("다른 후보보다 짧음")는 같은 보기 안에서만 한다. */
+    /** 한 보기의 카드와 이점 판정. 이점 비교("다른 후보보다 짧음")는 같은 보기 안에서만 한다. */
     private record View(List<Card> cards, List<BenefitEvaluator.Result> benefits) {
     }
 
@@ -511,7 +530,7 @@ public class PrototypeRecommendationService {
                 log.debug("Benefit {} dropped for {}: no evidence place", missing, p.area().id());
             }
             cards.add(card(c + 1, p, ps, origins, fit, benefits.get(c).benefits(), visits, estimated, null)
-                    .withPurposeFit(PurposeFitExplainer.explain(p.area(), fit, p.rank(), keywordPlaces.size(),
+                    .withPurposeFit(PurposeFitExplainer.explain(p.area(), fit, fit.activity(p.area()), keywordPlaces.size(),
                             fitRanks)));
         }
         return new View(cards, benefits);
@@ -548,7 +567,12 @@ public class PrototypeRecommendationService {
                                                                           Map<String, Double> finalScores,
                                                                           List<Passed<Trip[]>> ranked,
                                                                           List<BenefitEvaluator.Result> benefits,
-                                                                          List<Passed<Trip[]>> nearbyRanked) {
+                                                                          List<Passed<Trip[]>> nearbyRanked,
+                                                                          List<Passed<Trip[]>> balanced) {
+        Map<String, Integer> balancedOf = new java.util.HashMap<>();
+        for (int c = 0; c < balanced.size(); c++) {
+            balancedOf.put(balanced.get(c).area().id(), c + 1);
+        }
         Map<String, Integer> nearbyOf = new java.util.HashMap<>();
         for (int c = 0; c < nearbyRanked.size(); c++) {
             nearbyOf.put(nearbyRanked.get(c).area().id(), c + 1);
@@ -568,7 +592,7 @@ public class PrototypeRecommendationService {
             Integer rank = rankOf.get(id);
             String reason = rank != null ? null : excluded.getOrDefault(id, "NOT_SELECTED");
             return new RecommendationProgress.CandidateOutcome(id, e.estimates().clone(), e.activity(), rank, reason,
-                    codesOf.getOrDefault(id, List.of()), nearbyOf.get(id), finalScores.get(id));
+                    codesOf.getOrDefault(id, List.of()), nearbyOf.get(id), finalScores.get(id), balancedOf.get(id));
         }).toList();
     }
 

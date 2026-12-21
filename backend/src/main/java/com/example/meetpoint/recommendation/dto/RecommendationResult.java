@@ -24,7 +24,20 @@ public record RecommendationResult(
         Usage usage,
         Midpoint midpoint,
         List<Card> nearbyRecommendations,
-        CustomPurposeView customPurpose) {
+        CustomPurposeView customPurpose,
+        List<Card> balancedRecommendations) {
+
+    public RecommendationResult(String status, String subpurposeCode, Versions versions, List<Card> recommendations,
+                                String commonSummary, NoCandidate noCandidateWithinLimits, List<Warning> warnings,
+                                Usage usage, Midpoint midpoint, List<Card> nearbyRecommendations, CustomPurposeView customPurpose) {
+        this(status, subpurposeCode, versions, recommendations, commonSummary, noCandidateWithinLimits, warnings,
+                usage, midpoint, nearbyRecommendations, customPurpose, null);
+    }
+
+    public RecommendationResult withBalanced(List<Card> balanced) {
+        return new RecommendationResult(status, subpurposeCode, versions, recommendations, commonSummary,
+                noCandidateWithinLimits, warnings, usage, midpoint, nearbyRecommendations, customPurpose, balanced);
+    }
 
     /** 직접 입력 목적이 없는 형식. */
     public RecommendationResult(String status, String subpurposeCode, Versions versions, List<Card> recommendations,
