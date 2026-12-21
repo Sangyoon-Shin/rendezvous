@@ -73,4 +73,21 @@ docker compose -f docker-compose.prod.yml logs web      # HTTPS 인증서 발급
 
 - 운영에서는 개발용 로그인이 꺼진다 (`DEV_LOGIN_ENABLED=false`). 시연용 데모가 필요하면 루트 `.env` 에 `DEV_LOGIN_ENABLED=true` 를 넣고 `bash scripts/deploy.sh --no-pull` — 시연이 끝나면 반드시 지운다.
 - 키를 바꾸면 로컬에서 `bash scripts/secrets.sh lock` → 커밋 → 서버에서 `bash scripts/secrets.sh unlock` → `deploy.sh`.
-- 비용: t3.medium 이 시간당 약 0.05달러(주 9달러 안팎). 다 쓰면 인스턴스를 **종료**하고 Elastic IP 를 **해제**한다 (붙지 않은 IP 도 요금).
+- 비용: 실제 구성(t3.small)은 6절. 프로젝트가 끝나면 인스턴스를 **종료**하고 Elastic IP 를 **해제**한다 (붙지 않은 IP 도 요금).
+
+## 6. 지금 운영 중인 서버 (12-21)
+
+| 항목 | 값 |
+| --- | --- |
+| 주소 | https://rdv-ssafy.duckdns.org (인증서 Let's Encrypt, 자동 갱신) |
+| 서버 | AWS 무료 플랜 프로젝트 "Rendezvous", 시드니(ap-southeast-2), EC2 t3.small + 스왑 2GB, Ubuntu 24.04 |
+| 고정 IP | 탄력적 IP `3.24.229.127` (DuckDNS 에 이 IP) |
+| 접속 | `ssh -i ~/.ssh/rendezvous-key.pem ubuntu@3.24.229.127` (키는 상윤 PC) · 서버 폴더 `~/rendezvous` |
+| 자동 배포 | GitLab Runner `rendezvous-ec2`(shell, 태그 `rendezvous`), sudoers `/etc/sudoers.d/rendezvous-deploy` 로 `deploy.sh` 만 ubuntu 권한 |
+| 카카오 | Redirect URI · JS 사이트 도메인에 `https://rdv-ssafy.duckdns.org` 와 `http://localhost:5173` **둘 다** (하나만 두면 다른 쪽 지도 401 · 로그인 KOE006). 호출 허용 IP 는 비움 |
+
+- **비용**: 월 약 $26 (서버 시간당 약 $0.026 ≈ $19, 저장 30GB ≈ $3, 공인 IPv4 ≈ $3.6). $100 크레딧으로 약 3개월 반. 크레딧 · 청구서는 하루쯤 늦게 반영된다.
+- **껐다 켜기**: EC2 → 인스턴스 → 인스턴스 상태 → **중지**(종료 아님!) / **시작**. Docker · Runner · 스왑 · 컨테이너(`restart: unless-stopped`)가 부팅 때 자동으로 올라와 2~3분 뒤 사이트가 열린다. 꺼 둔 동안 병합된 것은 켠 뒤 Run pipeline 으로 한 번 배포. 꺼도 저장 공간 · 고정 IP 요금은 나간다.
+- **카카오 경로 하루 한도**: 로컬과 운영이 같은 REST 키를 쓴다. 카카오가 한도 초과로 답하면(`external_api_usage.quota_hit`) 그날은 양쪽 모두 추천이 안 된다. 화면만 확인할 때는 로컬 백엔드를 `TRANSIT_PROVIDER=estimate` 로 띄우면 경로를 우리 역 그래프로 추정해 한도를 쓰지 않는다(경로선은 역 사이 직선).
+- **남은 것**: 보안 그룹 SSH(22)를 전체 공개에서 필요할 때만 내 IP 로.
+
