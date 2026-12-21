@@ -45,6 +45,23 @@ class BalancedRankingTest {
         assertThat(picks.getFirst().rank()).isBetween(66.19, 66.20);
     }
 
+    /** 부평 · 홍대입구 술자리(12-21) 추정 시간 · 목적 점수로 만든 사례. 개봉 같은 약한 상권 대신 영등포가 3번째에 든다. */
+    @Test
+    void laterSlotsNeedFitAndCloseOverallScore() {
+        var bucheon = candidate(1, 78.2, 10, 31);
+        var sillim = candidate(2, 76.1, 37, 19);
+        var gaebong = candidate(3, 34.3, 19, 22);
+        var yeongdeungpo = candidate(4, 66.4, 27, 18);
+        var hongdae = candidate(5, 78.7, 36, 0);
+        var oryu = candidate(6, 44.6, 17, 24);
+        var picks = BalancedRanking.select(List.of(bucheon, sillim, gaebong, yeongdeungpo, hongdae, oryu),
+                t -> t, 45, data);
+        // 신림은 홍대입구보다 두 사람 모두 느리고 목적 점수도 낮아 먼저 빠진다(기존 규칙).
+        // 1 · 2: 종합 점수, 3: 평균 시간(하한 · 점수 차이 안) → 영등포,
+        // 4 · 5: 목적 하한 50 을 넘는 후보가 남지 않아 멈춤 (예전에는 개봉 · 오류동이 들어왔다)
+        assertThat(picks).extracting(p -> p.area().id()).containsExactly("S1", "S5", "S4");
+    }
+
     @Test
     void fiveCardsShareBudgetAndAreRecorded() {
         var service = new PrototypeRecommendationService(null, null, Fixtures.places(),
