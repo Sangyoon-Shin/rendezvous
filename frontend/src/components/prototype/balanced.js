@@ -17,10 +17,6 @@ export function balancedReason(card) {
   return `목적 적합도 ${fit}점에 평균 ${time} ${average}분과 일행 간 최대 차이 ${gap}분을 반영했어요.`
 }
 
-export function visibleCandidates(cards, expanded) {
-  return expanded ? cards : cards.slice(0, 3)
-}
-
 export function historyCandidates(cards) {
   const key = cards.some(c => c.balancedRank) ? 'balancedRank' : 'rank'
   return cards.filter(c => c[key]).map(c => ({ ...c, rank: c[key] })).sort((a, b) => a.rank - b.rank)
