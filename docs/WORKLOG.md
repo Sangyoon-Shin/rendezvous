@@ -10,6 +10,17 @@
 
 ---
 
+## 2026-12-21 (천익) 제출 산출물 갱신 · 발표 PPT (docs/artifacts-refresh)
+
+- **왜**: 산출물(!22)은 디자인 피드백 · 균형 추천 · 추천 지도 병합 전 master 기준이었다. 제출 전에 12-21 저녁 master(V21)에 맞췄다.
+- **schema.sql · ERD**: V20 `member_avatar`, V21 `recommendation_candidate.balanced_rank` 추가. 테이블 수를 다시 세어 25개로 고쳤다(전에 적은 23개가 틀렸음). 빈 DB 에 `schema.sql` 을 실행해 25개 생성 확인.
+- **API 설계서**: 프로필 사진 API 5개를 API-63 ~ 67 로 끝에 붙였다 (앞 번호는 다른 산출물이 쓰므로 그대로). `tools/docs/gen_api_doc.py` 목록과 OpenAPI 차이 0 (OAuth 주소 3개는 원래 OpenAPI 밖).
+- **Class Diagram**: AvatarController · AvatarRepository, BalancedRanking 추가.
+- **요구사항 · 유스케이스**: F1326 · UC-25 프로필 사진 추가. 귀가 마감(F1320 · UC-23)과 방장의 참여자 대신 추가(F1313 · UC-13)는 화면에서 빠지고 서버 기능만 남았다고 적었다.
+- **화면정의서**: 20장 모두 다시 찍었다 (`demo_meeting.py --until confirmed --friends` + `demo_avatars.py`). 만날 시간(후보 시간 3개 · 전체 시간표 접기), 출발 시각(귀가 입력 없음), 주최자(확정 뒤 친구 초대 숨김), 추천 5곳 · 가게 묶음 지도 · 카드 슬라이드, MY 프로필 사진, 친구 · 그룹 탭에 맞게 표를 고쳤다.
+- **발표 PPT** `artifact/랑데부_08조_발표.pptx` (16장, 발표자 노트): 새 캡처로 바꾸고 최대 3곳 → 5곳, 배포 완료, 숫자(MR 25+ · 결정 91 · 테스트 279)를 고쳤다. 생성 스크립트는 pptxgenjs, Keynote 로 16장 렌더 확인.
+- **남은 것**: 캡처는 실행 중이던 로컬 백엔드(식사 목록 음식점만 바꾼 Subpurpose 변경 전)로 찍어서, 식사 후보 카드 가게 목록에 카페가 1곳씩 보인다. 시연 영상(3분)과 README 이름(MeetPoint → 랑데부).
+
 ## 2026-12-21 (상윤) 모임 화면 피드백 반영 (feat/meeting-feedback)
 
 - 방장도 참여자와 똑같이 "출발역을 알려 주세요 → 참여하기"로 들어온다. 방장이 다른 사람을 대신 추가하는 화면은 뺐다 (링크로 각자 참여).
