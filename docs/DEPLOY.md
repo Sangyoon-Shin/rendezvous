@@ -20,8 +20,10 @@ GitLab master 병합 ─▶ Runner(EC2) ─▶ 테스트 ─▶ scripts/deploy.s
 
 ## 1. AWS 콘솔 (직접)
 
-1. **EC2 → 인스턴스 시작**: 리전 서울(ap-northeast-2), Ubuntu Server 24.04 LTS, **t3.medium**, 스토리지 **30GB gp3**, 키 페어 새로 만들기(.pem 보관).
-2. **보안 그룹**: 22(SSH) 내 IP만, 80 · 443 모든 곳(0.0.0.0/0). 5432 · 8080 은 열지 않는다.
+1. **EC2 → 인스턴스 시작**: Ubuntu Server 24.04 LTS, **t3.medium**(무료 플랜이면 t3.small + 스왑 2GB), 스토리지 **30GB gp3**, 키 페어 새로 만들기(.pem 보관).
+   - 리전은 서울(ap-northeast-2)이 좋지만, 무료 플랜 프로젝트는 할당된 리전만 쓸 수 있다 (12-21 실제: 시드니 ap-southeast-2, t3.small).
+2. **보안 그룹**: 22(SSH), 80 · 443 모든 곳(0.0.0.0/0, IPv4). 5432 · 8080 은 열지 않는다.
+   - 핫스팟에서 "내 IP"를 고르면 IPv6 규칙이 생겨 IPv4 SSH 가 막힌다 — 그 규칙을 지우고 IPv4 로 새로 추가.
 3. **Elastic IP** 할당 → 인스턴스에 연결 (껐다 켜도 IP 유지).
 4. **Billing → Budgets**: 월 20달러 경고 알림.
 
