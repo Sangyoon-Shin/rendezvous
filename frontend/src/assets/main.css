@@ -40,8 +40,10 @@
   --color-brand: #8b5cf6;         /* 지도 핀 · 강조 숫자 · AI */
   --color-brand-text: #7c3aed;
   --gradient-brand: linear-gradient(90deg, #ff4f9a, #7c3aed);
-  /* 12-19: 모임 만들기 · 다음 · 참여하기 같은 핵심 버튼은 로고 베리 그라데이션 */
-  --gradient-cta: linear-gradient(100deg, #ff4f9a 0%, #c04ff0 55%, #7c3aed 100%);
+  /* 12-21 상윤: 버튼은 그라데이션 없이 한 가지 색 (여기 한 줄로 전체 버튼 색을 바꾼다) */
+  --color-primary: #7c3aed;
+  --color-primary-hover: #6d28d9;
+  --color-on-primary: #ffffff;
   --gradient-splash: linear-gradient(135deg, #ff4f9a 0%, #a855f7 55%, #7c3aed 100%);
 
   /* 글꼴: 본문 · 제목 모두 Pretendard, 워드마크만 Pacifico */
@@ -99,6 +101,8 @@
   --color-pick: #8b6cf0;
   --color-pick-band: rgb(139 108 240 / 0.3);
   --color-on-pick: #ffffff;
+  --color-primary: #8b5cf6;
+  --color-primary-hover: #7c3aed;
   --color-brand: #a78bfa;
   --color-brand-text: #c4b5fd;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);

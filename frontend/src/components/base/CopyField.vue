@@ -88,8 +88,8 @@ onBeforeUnmount(() => clearTimeout(timer))
   padding: 0 16px;
   border: 0;
   border-radius: 13px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: 700;
   font-size: 14px;
 }

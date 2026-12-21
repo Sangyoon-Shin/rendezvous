@@ -51,9 +51,9 @@ defineProps({
 .btn:disabled { cursor: default; opacity: 0.4; }
 .btn--block { width: 100%; }
 .btn--primary {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
   font-weight: 700;
   min-height: 56px;
   padding: 10px 22px;
@@ -61,17 +61,7 @@ defineProps({
   font-size: 17px;
   box-shadow: none;
 }
-.btn--primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .22) 50%, transparent 65%);
-  transform: translateX(-120%);
-  transition: transform .7s;
-  pointer-events: none;
-}
-.btn--primary:hover:not(:disabled) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
-.btn--primary:hover:not(:disabled)::after { transform: translateX(120%); }
+.btn--primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 .btn--ghost {
   background: var(--color-fill);
   min-height: 36px;
@@ -104,5 +94,5 @@ defineProps({
   color: var(--color-on-accent);
   box-shadow: none;
 }
-@media (prefers-reduced-motion: reduce) { .btn--primary::after { display: none; } .btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 </style>

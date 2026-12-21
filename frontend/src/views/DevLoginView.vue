@@ -60,6 +60,6 @@ async function login(raw) {
 form.dev { display: grid; gap: 12px; max-width: 320px; margin: 0 auto; }
 .dev__title { margin: 0; font-size: 20px; font-weight: 700; color: var(--color-text); }
 .dev__input { height: 48px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 12px; font-size: 16px; }
-.dev__btn { height: 48px; border: 0; border-radius: 12px; background: var(--color-accent); color: var(--color-on-accent); font-size: 16px; font-weight: 700; }
+.dev__btn { height: 48px; border: 0; border-radius: 12px; background: var(--color-primary); color: var(--color-on-primary); font-size: 16px; font-weight: 700; }
 .dev__btn:disabled { opacity: .4; }
 </style>

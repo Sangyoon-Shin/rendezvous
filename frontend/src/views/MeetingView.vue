@@ -90,8 +90,8 @@ const target = ref(null)
 const editing = computed(() => target.value !== null)
 const form = ref(emptyForm())
 const formMode = computed(() => (target.value ? 'edit' : isHost.value ? 'add' : 'join'))
-const formTitle = computed(() => (target.value?.kind === 'host' ? `${target.value.nickname} 고치기`
-  : target.value ? '내 정보 고치기' : formMode.value === 'add' ? '참여자 추가' : '참여하기'))
+const formTitle = computed(() => (target.value?.kind === 'host' ? `${target.value.nickname} 정보 수정`
+  : target.value ? '내 정보 수정' : formMode.value === 'add' ? '참여자 추가' : '참여하기'))
 // 공유 링크로 온 비로그인 사람: "카카오로 로그인하고 이용하기 / 비회원으로 이용하기" 먼저 (001-member US3)
 const guestChosen = ref(false)
 const showJoinChoice = computed(() => Boolean(meeting.value) && !isHost.value && !me.value && !editing.value
@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
           <span class="muted">{{ p.hasLocation ? p.displayLocation : '출발지 없음' }} · 최대 {{ p.maxTravelMinutes }}분
             <template v-if="p.preference !== 'OPTIMAL'"> · {{ PREF_LABEL[p.preference] }}</template></span>
           <span v-if="isHost && !p.me" class="kick">
-            <BaseButton v-if="p.addedByHost" variant="link" :disabled="busy" @click="startHostEdit(p)">고치기</BaseButton>
+            <BaseButton v-if="p.addedByHost" variant="link" :disabled="busy" @click="startHostEdit(p)">수정</BaseButton>
             <BaseButton variant="danger" :disabled="busy" @click="kick(p)">빼기</BaseButton>
           </span>
         </li>
@@ -606,7 +606,7 @@ onBeforeUnmount(() => {
       <ul class="perks">
         <li>저장해 둔 집 · 회사를 출발지로 바로 골라요</li>
         <li>내가 참여한 모임을 한곳에서 다시 볼 수 있어요</li>
-        <li>다른 기기에서도 이어서 고칠 수 있어요</li>
+        <li>다른 기기에서도 이어서 수정할 수 있어요</li>
       </ul>
       <div class="row">
         <a :href="auth.loginUrl(route.fullPath)" class="go">카카오로 로그인하고 이용하기</a>
@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
     </BasePanel>
 
     <BaseAlert v-if="showClaim" tone="info" class="gap" title="이 브라우저에서 한 참여를 내 계정에 연결할까요?">
-      연결하면 다른 기기에서도 로그인만으로 내 정보를 고칠 수 있어요.
+      연결하면 다른 기기에서도 로그인만으로 내 정보를 수정할 수 있어요.
       <template #actions>
         <BaseButton variant="primary" :disabled="busy" @click="claim">연결하기</BaseButton>
         <BaseButton variant="ghost" @click="claimDismissed = true">괜찮아요</BaseButton>
@@ -690,7 +690,7 @@ onBeforeUnmount(() => {
       </div>
     </BaseModal>
     <div v-if="me && !editing" class="row gap">
-      <BaseButton variant="ghost" @click="startEdit">내 정보 고치기</BaseButton>
+      <BaseButton variant="ghost" @click="startEdit">내 정보 수정</BaseButton>
       <BaseButton variant="ghost" :disabled="busy" :aria-pressed="me.shareRoute" @click="toggleShareRoute">
         {{ me.shareRoute ? '내 경로 공개 끄기' : '내 경로 다른 참여자에게 공개' }}
       </BaseButton>
@@ -854,7 +854,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: var(--space-3);
 }
-/* 터치 화면: 이름 옆 "고치기"·"빼기"(26×24px)를 손가락으로 누를 수 있는 크기로 */
+/* 터치 화면: 이름 옆 "수정"·"빼기"(26×24px)를 손가락으로 누를 수 있는 크기로 */
 @media (max-width: 600px) {
   .kick .btn {
     min-width: 44px;
@@ -941,7 +941,7 @@ onBeforeUnmount(() => {
 .join-card__text { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .join-card__text strong { font-size: 17px; }
 .join-card__text span { font-size: 13px; color: var(--color-text-muted); }
-.join-card__btn { flex: 1 1 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--gradient-cta); color: #fff; font-weight: 700; }
+.join-card__btn { flex: 1 1 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
 .steps { display: grid; gap: 14px; }
 .steps__art { display: grid; place-items: center; }
 .steps__lead { margin: -4px 0 4px; text-align: center; color: var(--color-text-muted); }
@@ -954,7 +954,7 @@ onBeforeUnmount(() => {
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--color-fill); border: 2px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; }
 .pill[data-on='true'] { background: var(--color-surface); border-color: var(--color-accent); font-weight: 700; }
-.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--gradient-cta); color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 12px 26px -14px rgb(124 58 237 / .75); }
+.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--color-primary); color: var(--color-on-primary); font-size: 17px; font-weight: 700; box-shadow: none; }
 .btn-big--wait, .btn-big:disabled { background: var(--color-fill); color: var(--color-text-muted); opacity: 1; box-shadow: none; }
 .joined { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; }
 .joined p { margin: 0 0 8px; color: var(--color-text-muted); line-height: 1.6; }

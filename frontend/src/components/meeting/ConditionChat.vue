@@ -1,7 +1,7 @@
 <script setup>
 /**
  * "더 하고 싶은 말" (W-7, specs/005-nl-conditions · 005-nl-conditions-2). 본인 참여자만 쓴다.
- * 말로 적으면 AI 가 내 이동 조건 · 가능 시간 · 귀가 마감 변경과 방장에게 보낼 제안으로 나눠 보여 주고, 확인을 눌러야 저장한다.
+ * 말로 적으면 AI 가 내 이동 조건 · 가능 시간 변경과 방장에게 보낼 제안으로 나눠 보여 주고, 확인을 눌러야 저장한다.
  * 원문은 저장 · 공개하지 않는다 (상윤 결정 2026-12-11).
  */
 import DotSpinner from '@/components/app/DotSpinner.vue'
@@ -24,10 +24,12 @@ const busy = ref(false)
 const error = ref(null)
 const saved = ref('')
 
-const isTime = (c) => c.field === 'homeBy' || c.field.startsWith('availability:')
-const moveChanges = computed(() => preview.value?.changes.filter((c) => !isTime(c)) ?? [])
-const timeChanges = computed(() => preview.value?.changes.filter(isTime) ?? [])
-const hasAnything = computed(() => preview.value && (preview.value.changes.length || preview.value.suggestions.length))
+// 12-21: 귀가 마감은 쓰지 않는다 — 미리보기에서 빼고, 저장할 때도 보내지 않는다
+const isTime = (c) => c.field.startsWith('availability:')
+const shown = computed(() => preview.value?.changes.filter((c) => c.field !== 'homeBy') ?? [])
+const moveChanges = computed(() => shown.value.filter((c) => !isTime(c)))
+const timeChanges = computed(() => shown.value.filter(isTime))
+const hasAnything = computed(() => preview.value && (shown.value.length || preview.value.suggestions.length))
 const KIND_LABEL = { EXCLUDE_STATION: '후보에서 빼 주세요', PURPOSE: '이런 목적이면 좋겠어요' }
 
 async function run(fn) {
@@ -50,11 +52,11 @@ const ask = () =>
 
 const confirm = () =>
   run(async () => {
-    const r = await applyConditions(props.participantId, props.participantToken, preview.value.patch)
+    const r = await applyConditions(props.participantId, props.participantToken,
+      { ...preview.value.patch, homeBy: null, clearHomeBy: false })
     const parts = []
     if (moveChanges.value.length) parts.push('내 조건을 바꿨어요')
     if (r.availabilityDays) parts.push(`가능 시간 ${r.availabilityDays}일을 넣었어요`)
-    if (r.homeByChanged) parts.push('귀가 마감을 바꿨어요')
     if (r.suggestionsAdded) parts.push(`방장에게 제안 ${r.suggestionsAdded}개를 보냈어요`)
     saved.value = parts.join(' · ') || '바뀐 내용이 없어요'
     preview.value = null
@@ -67,7 +69,7 @@ const confirm = () =>
   <BasePanel title="더 하고 싶은 말" class="chat">
     <form class="ask" @submit.prevent="ask">
       <label class="sr-only" for="nl-text">더 하고 싶은 말</label>
-      <textarea id="nl-text" v-model="text" rows="2" :maxlength="MAX" placeholder="예: 많이 걷는 건 싫어, 일요일은 안 되고 밤 10시까지는 집에 가야 해" />
+      <textarea id="nl-text" v-model="text" rows="2" :maxlength="MAX" placeholder="예: 많이 걷는 건 싫어, 일요일은 안 되고 토요일 저녁은 괜찮아" />
       <div class="row">
         <span class="muted small">{{ text.length }}/{{ MAX }}</span>
         <BaseButton type="submit" variant="primary" :disabled="busy || !text.trim()">
@@ -85,8 +87,8 @@ const confirm = () =>
 
     <template v-if="preview">
       <BaseAlert v-if="preview.source === 'UNAVAILABLE'" tone="warning" title="지금은 글을 조건으로 바꿀 수 없어요.">
-        "내 정보 고치기"에서 직접 바꿔 주세요.
-        <template #actions><BaseButton variant="ghost" @click="emit('edit')">내 정보 고치기</BaseButton></template>
+        "내 정보 수정"에서 직접 바꿔 주세요.
+        <template #actions><BaseButton variant="ghost" @click="emit('edit')">내 정보 수정</BaseButton></template>
       </BaseAlert>
       <div v-else class="preview" aria-live="polite">
         <section v-if="moveChanges.length">
@@ -113,7 +115,7 @@ const confirm = () =>
             <li v-for="(n, i) in preview.notApplied" :key="i">{{ n }}</li>
           </ul>
         </section>
-        <p v-if="!hasAnything" class="muted small plain">바꿀 조건을 찾지 못했어요. 다르게 적거나 직접 고쳐 주세요.</p>
+        <p v-if="!hasAnything" class="muted small plain">바꿀 조건을 찾지 못했어요. 다르게 적거나 직접 수정해 주세요.</p>
         <div class="row">
           <BaseButton v-if="hasAnything" variant="primary" :disabled="busy" @click="confirm">이대로 저장</BaseButton>
           <BaseButton variant="ghost" :disabled="busy" @click="preview = null">취소</BaseButton>

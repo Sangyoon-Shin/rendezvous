@@ -238,8 +238,8 @@ async function submit() {
 .opt__text span { font-size: 13px; color: var(--color-text-muted); }
 .next-hint { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--color-text-muted); }
 .btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; border: 0; border-radius: 18px;
-  background: var(--gradient-cta); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 12px 26px -14px rgb(124 58 237 / .75); transition: filter .2s, color .2s, transform .12s; }
-.btn-big:hover:not(:disabled) { filter: brightness(1.05); }
+  background: var(--color-primary); color: var(--color-on-primary); font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: none; transition: filter .2s, color .2s, transform .12s; }
+.btn-big:hover:not(:disabled) { background: var(--color-primary-hover); }
 .btn-big:active { transform: scale(.98); }
 .btn-big--wait { background: var(--color-fill); color: var(--color-text-muted); box-shadow: none; }
 
@@ -258,7 +258,7 @@ async function submit() {
 
 /* 만든 뒤 축하 */
 .done { position: relative; display: grid; justify-items: center; text-align: center; padding: 24px 0 8px; max-width: 520px; margin: 0 auto; }
-.done__badge { margin: 0; padding: 6px 18px; border-radius: 10px; background: var(--gradient-brand); color: #fff; font-size: clamp(30px, 9vw, 44px); font-weight: 900; letter-spacing: -0.03em; transform: rotate(-3deg); animation: stamp .5s .15s both cubic-bezier(.3,1.6,.5,1); }
+.done__badge { margin: 0; padding: 6px 18px; border-radius: 10px; background: var(--color-primary); color: #fff; font-size: clamp(30px, 9vw, 44px); font-weight: 900; letter-spacing: -0.03em; transform: rotate(-3deg); animation: stamp .5s .15s both cubic-bezier(.3,1.6,.5,1); }
 @keyframes stamp { from { transform: rotate(-3deg) scale(1.8); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
 .done__mascot { margin-top: 18px; }
 .done__title { margin: 12px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }

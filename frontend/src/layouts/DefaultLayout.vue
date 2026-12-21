@@ -112,14 +112,14 @@ async function signOut() {
 .topbar__brand { text-decoration: none; font-size: 26px; display: inline-flex; flex: none; }
 .topbar__right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .topbar__me { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 7px 12px; border-radius: 999px; background: var(--color-fill); }
-.topbar__login { font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); }
+.topbar__login { font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); }
 .topbar__theme :deep(.theme-toggle__label) { display: none; }
 .topnav { display: flex; align-items: center; gap: 4px; }
 .topnav__link { padding: 8px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--color-text-muted); text-decoration: none; white-space: nowrap; }
 .topnav__link:hover { color: var(--color-text); background: var(--color-fill); }
 .topnav__link.is-active { color: var(--color-text); font-weight: 700; }
-.topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-accent); border: 2px solid transparent;
-  background: linear-gradient(var(--color-accent), var(--color-accent)) padding-box, var(--gradient-brand) border-box; }
+.topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-primary); border: 0;
+  background: var(--color-primary); }
 .app__main { flex: 1; width: 100%; padding-top: 28px; padding-bottom: 56px; }
 .app__main--narrow { max-width: 760px; }
 .app__notice { margin-bottom: 16px; }

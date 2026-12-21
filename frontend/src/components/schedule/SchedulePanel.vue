@@ -106,7 +106,7 @@ const confirm = () => run(() => withConfirm((ok) => confirmTime(props.shareToken
   .then(() => { picked.value = null })
 
 const unconfirm = () => run(async () => {
-  if (!window.confirm('확정을 취소하면 참여자가 다시 시간을 고칠 수 있어요. 장소 추천 · 투표는 그대로예요. 취소할까요?')) return
+  if (!window.confirm('확정을 취소하면 참여자가 다시 시간을 수정할 수 있어요. 장소 추천 · 투표는 그대로예요. 취소할까요?')) return
   schedule.value = await unconfirmTime(props.shareToken, props.tokens.hostToken)
 })
 
@@ -163,7 +163,7 @@ const names = (list) => list.map((x) => x.nickname).join(', ')
       </BaseAlert>
 
       <BaseDisclosure v-if="schedule.editable && answerable.length"
-        :summary="schedule.myAvailability ? '내 시간 고치기' : '되는 시간 넣기'" :open="!schedule.myAvailability">
+        :summary="schedule.myAvailability ? '내 시간 수정' : '되는 시간 넣기'" :open="!schedule.myAvailability">
         <BaseSelect v-if="answerOptions.length > 1" :model-value="answerFor" :options="answerOptions"
           aria-label="누구의 시간을 넣을까요" @update:model-value="answerFor = $event" />
         <AvailabilityForm :candidate-dates="schedule.candidateDates" :initial="answerInitial" :busy="busy"

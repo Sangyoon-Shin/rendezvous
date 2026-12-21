@@ -98,7 +98,7 @@ const EMPTY = { upcoming: '다가오는 약속이 없어요', deciding: '정하�
 .date { flex: none; width: 56px; height: 64px; border-radius: 16px; display: grid; place-items: center; align-content: center; background: var(--color-fill); line-height: 1.1; }
 .date b { font-size: 22px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .date small { font-size: 11px; font-weight: 600; opacity: .8; }
-.date.on { background: var(--gradient-splash); color: #fff; }
+.date.on { background: var(--color-primary); color: #fff; }
 .date--tbd { font-size: 20px; gap: 2px; }
 .body { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .row1 { display: flex; align-items: center; gap: 8px; min-width: 0; }

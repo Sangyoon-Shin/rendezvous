@@ -101,8 +101,8 @@ h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-heig
 .hero__lead { margin: 20px 0 0; font-size: clamp(16px, 1.6vw, 20px); color: var(--color-text-muted); line-height: 1.6; }
 .hero__cta { display: grid; gap: 4px; margin-top: 36px; max-width: 400px; }
 .btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; border-radius: 18px; font-size: 18px; font-weight: 700; text-decoration: none;
-  background: var(--gradient-cta); color: #fff; box-shadow: 0 14px 30px -14px rgb(124 58 237 / .7); transition: transform .12s, filter .15s; }
-.btn-big:hover { filter: brightness(1.05); }
+  background: var(--color-primary); color: var(--color-on-primary);  transition: transform .12s, filter .15s; }
+.btn-big:hover { background: var(--color-primary-hover); }
 .btn-big:active { transform: scale(.98); }
 .btn-text { display: flex; align-items: center; gap: 2px; min-height: 48px; padding-left: 4px; font-size: 15px; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
 .btn-text:hover { color: var(--color-text); }
@@ -135,7 +135,7 @@ h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-heig
 .m-label b { color: #161616; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .m-center { position: absolute; transform: translate(-50%, -88%); display: grid; justify-items: center; }
-.m-center__bubble { margin-bottom: 4px; padding: 7px 14px; border-radius: 999px; background: var(--gradient-cta); color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap;
+.m-center__bubble { margin-bottom: 4px; padding: 7px 14px; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap;
   box-shadow: 0 10px 22px -10px rgb(255 79 154 / .8); opacity: 0; animation: pop .5s cubic-bezier(.3,1.6,.5,1) 2.2s forwards; }
 .m-center__mascot { opacity: 0; animation: drop .7s cubic-bezier(.3,1.4,.5,1) 1.8s forwards; }
 .m-center__name { margin-top: 4px; padding: 4px 12px; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 700; color: #161616; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .3);
