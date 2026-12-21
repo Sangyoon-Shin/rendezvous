@@ -185,6 +185,7 @@ async function addNearbyPins(destination) {
         fontWeight: '800', fontSize: '14px', boxShadow: '0 2px 6px rgba(0,0,0,.25)',
       })),
     })
+    if (flying) clusterer.setMap(null)
     sdk.event.addListener(map, 'click', () => { activePin.value = null; clusterList.value = null; focusMarker?.setMap(null) })
     sdk.event.addListener(clusterer, 'clusterclick', (cluster) => {
       const inside = cluster.getMarkers().map((m) => m.rdvPlace).filter(Boolean)
@@ -397,6 +398,14 @@ function renderMap() {
 
   updateHighlight()
   map.relayout()
+  // 같은 후보 · 같은 보기에서 다시 그릴 때(가게 검색 결과 · 경로 목록 갱신 등)는 카메라를 다시 움직이지 않는다
+  const cameraKey = [props.card.candidateAreaId, pointKey(destination), placePoints.value.length ? 'places' : 'routes'].join('|')
+  if (cameraKey === lastCameraKey) {
+    if (flying) setOverlaysVisible(false)
+    return
+  }
+  lastCameraKey = cameraKey
+  stopFly()   // 이전 후보로 가던 이동은 여기서 끊는다 (늦게 온 idle 이 옛 목적지로 데려가지 않게)
   if (placePoints.value.length) {
     // 검색한 가게가 있으면 도착점과 가게 주변으로 확대 (반경 500m)
     const bounds = new sdk.LatLngBounds()
@@ -409,42 +418,91 @@ function renderMap() {
   } else {
     const bounds = new sdk.LatLngBounds()
     for (const point of locations.values()) bounds.extend(position(point))
-    map.setBounds(bounds, 120, 56, 40, 56)
-    focusOn(destination)
+    flyTo(destination, () => map.setBounds(bounds, 120, 56, 40, 56))
   }
 }
 
 /**
- * 12-21 상윤: 모두의 경로를 한 번 보여 준 뒤 도착 지점을 가운데로 옮기고, 처음 배율에서 마지막 배율(레벨 5, 축척 약 250m)로
- * 한 번에 확대한다 (단계를 나누지 않음 — 나누면 단계마다 멈췄다 가서 끊겨 보였다).
+ * 도시 전체(모두의 경로) → 추천역 Fly-to (12-21).
+ * - map.jump(좌표, 레벨, 애니메이션) 한 번으로 중심 이동과 확대를 같이 한다. 측정해 보니 레벨 차 2 · 380ms 단계로 나누면
+ *   단계 사이에 한 번 멈춰(0.1초당 배율 135 31 12 6 → 89 …) 끊겨 보여서, 한 번에 1초로 간다 (0.1초당 285 49 27 18 … 1).
+ * - 고정 setTimeout 없이 지도 idle 이벤트로 이어 간다: 전체 경로 화면이 다 그려지면(idle) 출발, 도착하면(idle) 끝.
+ * - 이동하는 동안 이름표 · 도착 표시 · 가게 묶음은 숨기고, 다 도착한 뒤에 보인다. 경로 선은 그대로 둔다.
+ * - 마지막 배율의 지도 그림은 보이지 않는 지도로 미리 받아 둬서 도착하자마자 선명하다.
  */
 const FOCUS_LEVEL = 5
-// 카카오 확대는 처음 0.1초에 크게 커지고 천천히 멈춘다 — 길게 잡아야 처음에 덜 깨져 보인다
-const FOCUS_MS = 2000
-let focusTimer
-// 마지막 배율의 지도 그림을 보이지 않는 지도로 미리 받아 둔다 (확대가 끝나자마자 선명하게)
-let warmNode
-function warmFinal(target) {
-  warmNode?.remove()
-  warmNode = document.createElement('div')
-  Object.assign(warmNode.style, { position: 'fixed', left: '-20000px', top: '0', pointerEvents: 'none',
-    width: container.value.offsetWidth + 'px', height: container.value.offsetHeight + 'px' })
-  document.body.append(warmNode)
-  new sdk.Map(warmNode, { center: target, level: FOCUS_LEVEL, draggable: false })   // eslint-disable-line no-new
+const FLY_MS = 1000
+let lastCameraKey = null
+let flying = false
+let flyListeners = []
+
+function onceIdle(handler) {
+  const listener = () => {
+    sdk.event.removeListener(map, 'idle', listener)
+    flyListeners = flyListeners.filter((l) => l !== listener)
+    handler()
+  }
+  flyListeners.push(listener)
+  sdk.event.addListener(map, 'idle', listener)
 }
 
-function focusOn(destination) {
-  clearTimeout(focusTimer)
+function stopFly() {
+  flyListeners.forEach((listener) => sdk?.event.removeListener(map, 'idle', listener))
+  flyListeners = []
+  flying = false
+}
+
+function setOverlaysVisible(visible) {
+  overlays.forEach((overlay) => overlay.setVisible(visible))
+  clusterer?.setMap(visible ? map : null)
+}
+
+// 미리 받기용 지도도 한 번만 만들고, 이후에는 중심만 옮긴다
+let warmNode
+let warmMap
+function warmFinal(target) {
+  if (!warmMap) {
+    warmNode = document.createElement('div')
+    Object.assign(warmNode.style, { position: 'fixed', left: '-20000px', top: '0', pointerEvents: 'none',
+      width: container.value.offsetWidth + 'px', height: container.value.offsetHeight + 'px' })
+    document.body.append(warmNode)
+    warmMap = new sdk.Map(warmNode, { center: target, level: FOCUS_LEVEL, draggable: false })
+  } else {
+    warmMap.setCenter(target)
+  }
+}
+
+/**
+ * @param showAll 전체 경로가 보이게 맞추는 함수 (setBounds). 카카오는 setBounds 안에서 바로 idle 을 보내기도 해서
+ *   듣기를 먼저 걸고 부른다. 지도가 안 움직였으면 idle 이 안 오므로 그때는 바로 출발한다.
+ */
+function flyTo(destination, showAll) {
+  stopFly()
   const target = position(destination)
-  if (map.getLevel() > FOCUS_LEVEL) warmFinal(target)
-  focusTimer = setTimeout(() => {
-    if (!map || map.getLevel() <= FOCUS_LEVEL) return
-    map.panTo(target)
-    focusTimer = setTimeout(() => {
-      map?.setLevel(FOCUS_LEVEL, { anchor: target, animate: { duration: FOCUS_MS } })
-      focusTimer = setTimeout(() => { warmNode?.remove(); warmNode = undefined }, FOCUS_MS + 500)
-    }, 400)
-  }, 700)
+  flying = true
+  setOverlaysVisible(false)
+  const finish = () => {
+    stopFly()
+    setOverlaysVisible(true)
+  }
+  const go = () => {
+    if (map.getLevel() <= FOCUS_LEVEL) {
+      finish()
+      return
+    }
+    warmFinal(target)
+    onceIdle(finish)
+    map.jump(target, FOCUS_LEVEL, { animate: { duration: FLY_MS } })
+  }
+  const before = map.getLevel() + '|' + map.getCenter().toString()
+  let started = false
+  onceIdle(() => { started = true; go() })
+  showAll()
+  if (!started && before === map.getLevel() + '|' + map.getCenter().toString()) {
+    stopFly()
+    flying = true
+    go()
+  }
 }
 
 async function connect() {
@@ -453,9 +511,12 @@ async function connect() {
   try {
     sdk = await loadKakaoMaps()
     if (disposed) return
-    map = new sdk.Map(container.value, { center: position(props.card.arrivalPoint), level: 7 })
-    resizeObserver = new ResizeObserver(() => map?.relayout())
-    resizeObserver.observe(container.value)
+    // 지도는 한 번만 만든다 (다시 시도 · 후보 바꾸기에서 새로 만들지 않음)
+    if (!map) {
+      map = new sdk.Map(container.value, { center: position(props.card.arrivalPoint), level: 7 })
+      resizeObserver = new ResizeObserver(() => map?.relayout())
+      resizeObserver.observe(container.value)
+    }
     renderMap()
     mapState.value = 'ready'
   } catch {
@@ -486,9 +547,10 @@ onMounted(connect)
 onBeforeUnmount(() => {
   disposed = true
   resizeObserver?.disconnect()
-  clearMap()
-  clearTimeout(focusTimer)
+  stopFly()
   warmNode?.remove()
+  warmMap = undefined
+  clearMap()
   pinSearch += 1
   map = undefined
 })
