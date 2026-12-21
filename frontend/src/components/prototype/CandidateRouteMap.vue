@@ -415,92 +415,36 @@ function renderMap() {
 }
 
 /**
- * 12-21 상윤: 모두의 경로를 한 번 보여 준 뒤, 약 1.5초에 걸쳐 도착 지점으로 쭉 확대 (레벨 5, 축척 약 250m).
- * 카카오 지도의 단계 확대는 뚝뚝 끊겨서, 지도 그림을 CSS 로 연속 확대하다가 두 배가 될 때마다
- * 실제 지도를 한 단계 올리고(선명한 그림으로 교체) 배율을 반으로 되돌린다. 그동안 이름표·묶음은 잠깐 숨긴다.
+ * 12-21 상윤: 모두의 경로를 한 번 보여 준 뒤 도착 지점을 가운데로 옮기고, 처음 배율에서 마지막 배율(레벨 5, 축척 약 250m)로
+ * 한 번에 확대한다 (단계를 나누지 않음 — 나누면 단계마다 멈췄다 가서 끊겨 보였다).
  */
 const FOCUS_LEVEL = 5
+// 카카오 확대는 처음 0.1초에 크게 커지고 천천히 멈춘다 — 길게 잡아야 처음에 덜 깨져 보인다
 const FOCUS_MS = 2000
 let focusTimer
-let focusFrame
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
-
-function setOverlaysVisible(visible) {
-  overlays.forEach((overlay) => overlay.setVisible?.(visible))
-  if (clusterer) clusterer.setMap(visible ? map : null)
-}
-
-/**
- * 확대 도중 한 단계 올릴 때 새 그림이 아직 안 받아져 하얗게 깜빡이지 않도록, 거쳐 갈 단계마다
- * 보이지 않는 작은 지도를 하나씩 띄워 그림을 미리 받아 둔다 (브라우저 캐시). 확대가 끝나면 지운다.
- */
-let warmNodes = []
-function warmTiles(target, from) {
-  clearWarm()
-  const { offsetWidth: width, offsetHeight: height } = container.value
-  for (let level = from - 1; level >= FOCUS_LEVEL; level -= 1) {
-    const el = document.createElement('div')
-    Object.assign(el.style, { position: 'fixed', left: '-20000px', top: '0', width: width + 'px', height: height + 'px',
-      pointerEvents: 'none' })
-    document.body.append(el)
-    new sdk.Map(el, { center: target, level, draggable: false })   // eslint-disable-line no-new
-    warmNodes.push(el)
-  }
-}
-function clearWarm() {
-  warmNodes.forEach((el) => el.remove())
-  warmNodes = []
+// 마지막 배율의 지도 그림을 보이지 않는 지도로 미리 받아 둔다 (확대가 끝나자마자 선명하게)
+let warmNode
+function warmFinal(target) {
+  warmNode?.remove()
+  warmNode = document.createElement('div')
+  Object.assign(warmNode.style, { position: 'fixed', left: '-20000px', top: '0', pointerEvents: 'none',
+    width: container.value.offsetWidth + 'px', height: container.value.offsetHeight + 'px' })
+  document.body.append(warmNode)
+  new sdk.Map(warmNode, { center: target, level: FOCUS_LEVEL, draggable: false })   // eslint-disable-line no-new
 }
 
 function focusOn(destination) {
   clearTimeout(focusTimer)
-  cancelAnimationFrame(focusFrame)
   const target = position(destination)
-  if (map.getLevel() > FOCUS_LEVEL) warmTiles(target, map.getLevel())
+  if (map.getLevel() > FOCUS_LEVEL) warmFinal(target)
   focusTimer = setTimeout(() => {
     if (!map || map.getLevel() <= FOCUS_LEVEL) return
-    // 먼저 도착 지점을 가운데로 (확대 끝에 다시 미끄러지지 않게)
     map.panTo(target)
-    focusTimer = setTimeout(() => zoomInto(target), 450)
+    focusTimer = setTimeout(() => {
+      map?.setLevel(FOCUS_LEVEL, { anchor: target, animate: { duration: FOCUS_MS } })
+      focusTimer = setTimeout(() => { warmNode?.remove(); warmNode = undefined }, FOCUS_MS + 500)
+    }, 400)
   }, 700)
-}
-
-/*
- * 12-21 측정: 카카오 기본 확대를 한 단계씩(애니메이션 400ms = 호출 간격 400ms) 이어 붙이면 단계마다
- * 확 커졌다가 멈추기를 반복해(0.1초 단위 배율 증가 33→17→8→2→0→0…) 끊겨 보인다. 그래서 CSS 연속 배율을 쓴다.
- */
-function zoomInto(target) {
-  const el = container.value
-  if (!map || !el) return
-  const from = map.getLevel()
-  const steps = from - FOCUS_LEVEL
-  if (steps <= 0) return
-  const point = map.getProjection().containerPointFromCoords(target)
-  el.style.transformOrigin = `${point.x}px ${point.y}px`
-  el.style.willChange = 'transform'
-  setOverlaysVisible(false)
-  let level = from
-  const start = performance.now()
-  const frame = (now) => {
-    if (!map) return
-    const k = Math.min(1, (now - start) / FOCUS_MS)
-    const z = steps * easeInOut(k)
-    while (from - level < Math.floor(z) && level > FOCUS_LEVEL) {
-      level -= 1
-      // 애니메이션 없이 바로 바꿔야 같은 화면(프레임)에서 배율이 함께 반으로 줄어 덜컥거리지 않는다.
-      // 새 그림은 warmTiles 로 미리 받아 둬서 하얗게 비지 않는다
-      map.setLevel(level, { anchor: target })
-    }
-    el.style.transform = k < 1 ? `scale(${2 ** (z - (from - level))})` : ''
-    if (k < 1) {
-      focusFrame = requestAnimationFrame(frame)
-    } else {
-      el.style.willChange = ''
-      clearWarm()
-      setOverlaysVisible(true)
-    }
-  }
-  focusFrame = requestAnimationFrame(frame)
 }
 
 async function connect() {
@@ -544,8 +488,7 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   clearMap()
   clearTimeout(focusTimer)
-  cancelAnimationFrame(focusFrame)
-  clearWarm()
+  warmNode?.remove()
   pinSearch += 1
   map = undefined
 })
