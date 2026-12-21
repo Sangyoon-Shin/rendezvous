@@ -109,3 +109,65 @@ export function slotRows(from, to) {
   for (let t = from; t < to; t += SLOT) out.push(t)
   return out
 }
+
+/** 1080 · "18:00" → "오후 6시", "18:30" → "오후 6시 30분", 0 → "자정", 1440 → "밤 12시", 720 → "낮 12시" (12-21: 딱딱한 24시 표기 대신) */
+export function hourLabel(t) {
+  const m = typeof t === 'number' ? t : toMinutes(t)
+  if (m === 0) return '자정'
+  if (m === 24 * 60) return '밤 12시'
+  const h = Math.floor(m / 60)
+  const min = m % 60
+  const base = h === 12 ? '낮 12시' : h < 12 ? `오전 ${h}시` : `오후 ${h - 12}시`
+  return min ? `${base} ${min}분` : base
+}
+
+/** { start, end } "HH:mm" → "오후 6시 ~ 10시" (같은 오전 · 오후면 뒤쪽 앞말을 줄인다) */
+export function rangeLabel(r) {
+  const a = hourLabel(r.start)
+  const b = hourLabel(r.end)
+  const pa = a.split(' ')[0]
+  return b.startsWith(pa + ' ') && !b.startsWith('낮') ? `${a} ~ ${b.slice(pa.length + 1)}` : `${a} ~ ${b}`
+}
+
+/**
+ * 가장 많이 겹치는 후보 시간 n개 (12-21 상윤: 방장이 표에서 다시 끌지 않고 셋 중 하나를 고르게).
+ * 날짜마다 "k명 이상 되는 이어진 칸"을 k = 전원 → 절반까지 모아, 사람 수 많은 순 → 긴 순(4시간까지 같게) → 날짜 · 시각 순.
+ * 1시간 넘는 구간을 먼저 쓰고, 같은 날짜에서 겹치는 구간은 하나만. 반환 [{ date, start, end, count, total, missing[] }]
+ * schedule.grid.days[{ date, slots[{ start, available[ids] }] }], schedule.participants[{ id }]
+ */
+export function topTimeCandidates(schedule, n = 3) {
+  const total = schedule?.participants?.length ?? 0
+  const days = schedule?.grid?.days ?? []
+  if (!total || !days.length) return []
+  const runs = []
+  for (const day of days) {
+    for (let k = total; k >= Math.max(1, Math.ceil(total / 2)); k--) {
+      let from = null
+      const close = (i) => {
+        if (from === null) return
+        const slots = day.slots.slice(from, i)
+        const count = Math.min(...slots.map((s) => s.available.length))
+        const common = slots.map((s) => new Set(s.available)).reduce((a, b) => new Set([...a].filter((x) => b.has(x))))
+        runs.push({ date: day.date, start: slots[0].start, end: toTime(toMinutes(slots.at(-1).start) + SLOT), count, total,
+          minutes: slots.length * SLOT, ids: [...common] })
+        from = null
+      }
+      day.slots.forEach((s, i) => {
+        if (s.available.length >= k) { if (from === null) from = i } else close(i)
+      })
+      close(day.slots.length)
+    }
+  }
+  const score = (a, b) => (b.count - a.count) || (Math.min(b.minutes, 240) - Math.min(a.minutes, 240))
+    || a.date.localeCompare(b.date) || toMinutes(a.start) - toMinutes(b.start)
+  const overlaps = (a, b) => a.date === b.date && toMinutes(a.start) < toMinutes(b.end) && toMinutes(b.start) < toMinutes(a.end)
+  const pick = []
+  for (const pool of [runs.filter((r) => r.minutes >= 60), runs]) {
+    for (const r of [...pool].sort(score)) {
+      if (pick.length >= n) break
+      if (!pick.some((p) => overlaps(p, r))) pick.push(r)
+    }
+  }
+  const everyone = schedule.participants.map((p) => p.id)
+  return pick.sort(score).map(({ ids, minutes, ...r }) => ({ ...r, missing: everyone.filter((id) => !ids.includes(id)) }))
+}

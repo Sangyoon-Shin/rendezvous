@@ -26,7 +26,7 @@ http.interceptors.response.use(
       return Promise.reject(
         new ApiError({
           code: body.code || 'HTTP_' + error.response.status,
-          message: body.message || '요청을 처리하지 못했습니다.',
+          message: body.message || '요청을 처리하지 못했어요.',
           status: error.response.status,
           requestId: body.requestId || error.response.headers['x-request-id'],
           fieldErrors: body.fieldErrors || [],
@@ -35,10 +35,10 @@ http.interceptors.response.use(
       )
     }
     if (error.code === 'ECONNABORTED') {
-      return Promise.reject(new ApiError({ code: 'TIMEOUT', message: '서버 응답이 지연되고 있습니다.', status: 0 }))
+      return Promise.reject(new ApiError({ code: 'TIMEOUT', message: '서버 응답이 늦어지고 있어요. 잠시 뒤 다시 시도해 주세요.', status: 0 }))
     }
     return Promise.reject(
-      new ApiError({ code: 'NETWORK_ERROR', message: '서버에 연결할 수 없습니다.', status: 0 }),
+      new ApiError({ code: 'NETWORK_ERROR', message: '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.', status: 0 }),
     )
   },
 )

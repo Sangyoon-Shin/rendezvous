@@ -87,19 +87,11 @@ const tripWarnings = computed(() => {
   if (over.length) out.push(`${over.join(', ')}: 설정한 이동 조건 초과`)
   for (const p of props.card.participants) if (p.walkNote) out.push(`${p.nickname}: ${p.walkNote}`)
   if (props.card.travel.spreadNote) out.push(props.card.travel.spreadNote)
-  // 약속 시간이 확정된 모임: 귀가 마감을 못 지키는 사람 (006-departure-time, 표시만 · 순위 그대로)
-  const late = props.card.participants.filter((p) => p.timing?.homeStatus === 'LATE')
-  if (late.length) {
-    out.push(`귀가 마감 못 지키는 사람 ${late.length}명: ` + late.map((p) => `${p.nickname}(${p.timing.lateMinutes}분 늦음)`).join(', '))
-  }
   return out
 })
 /** 각자 이동 줄의 출발 · 도착 (약속 시간이 확정된 모임만) */
-const timingText = (t) => {
-  if (!t) return ''
-  const arrive = clockLabel(t.homeArrival) + ' 도착'
-  return `${clockLabel(t.leaveBy)} 출발 · ${arrive}` + (t.homeStatus === 'LATE' ? ` (마감 ${t.homeBy}보다 ${t.lateMinutes}분 늦음)` : '')
-}
+// 12-21: 귀가 표시는 뺐다 — 늦어도 몇 시에 출발하면 되는지만
+const timingText = (t) => (t ? `${clockLabel(t.leaveBy)} 출발` : '')
 const fmt = (v) => (v === null || v === undefined ? '—' : Number.isInteger(v) ? v : v.toFixed(1))
 
 watch(() => [props.card?.candidateAreaId, props.purpose], async ([areaId]) => {
@@ -242,7 +234,7 @@ watch(() => [props.card?.candidateAreaId, props.purpose], async ([areaId]) => {
           <span class="meta">
             환승 {{ p.transferCount }}회<template v-if="p.walkingMinutes != null"> · 도보 {{ p.walkingEstimated ? '약 ' : '' }}{{ p.walkingMinutes }}분</template><template v-if="PREFERENCE_LABEL[p.preference]"> · {{ PREFERENCE_LABEL[p.preference] }}</template>
           </span>
-          <span v-if="p.timing" class="meta" :class="{ 'meta--late': p.timing.homeStatus === 'LATE' }">{{ timingText(p.timing) }}</span>
+          <span v-if="p.timing" class="meta" >{{ timingText(p.timing) }}</span>
         </li>
       </ul>
       <h5>점수·근거</h5>

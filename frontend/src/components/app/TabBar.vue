@@ -59,7 +59,7 @@ const active = (t) => (t.exact ? route.path === t.to : route.path.startsWith(t.t
   gap: 2px;
   font-size: 11px;
   font-weight: 500;
-  color: #b0b8c1;
+  color: var(--color-text-subtle);
   text-decoration: none;
 }
 .tabbar__item.is-active { color: var(--color-text); font-weight: 700; }
@@ -73,17 +73,11 @@ const active = (t) => (t.exact ? route.path === t.to : route.path.startsWith(t.t
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--color-on-accent);
-  border: 3px solid transparent;
-  background:
-    linear-gradient(var(--color-accent), var(--color-accent)) padding-box,
-    conic-gradient(from var(--ang, 0deg), #ff4f9a, #a855f7, #7c3aed, #ff4f9a) border-box;
+  color: var(--color-on-primary);
+  border: 3px solid var(--color-surface);
+  background: var(--color-primary);
   box-shadow: 0 10px 24px -8px rgb(0 0 0 / .5);
-  animation: fab-spin 6s linear infinite;
 }
-@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes fab-spin { to { --ang: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .tabbar__fab { animation: none; } }
 /* 웹(768px 이상)에서는 위 메뉴를 쓴다 */
 @media (min-width: 768px) { .tabbar { display: none; } }
 </style>

@@ -17,7 +17,7 @@ export function loadKakaoMaps() {
     const fail = () => {
       clearTimeout(timeout)
       script.remove()
-      reject(new Error('카카오 지도 SDK를 불러오지 못했습니다.'))
+      reject(new Error('카카오 지도를 불러오지 못했어요.'))
     }
     const timeout = setTimeout(fail, 10000)
     script.onerror = fail

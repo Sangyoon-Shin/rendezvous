@@ -65,7 +65,7 @@ const done = computed(() => Boolean(time.value && props.placeName))
   grid-template-columns: 96px 0 1fr;
   gap: 0;
   color: #fff;
-  background: var(--gradient-splash);
+  background: var(--color-primary);
   box-shadow: 0 18px 36px -20px rgb(124 58 237 / .8);
   overflow: hidden;
   -webkit-mask: radial-gradient(circle 12px at 96px 0, transparent 98%, #000) top / 100% 51% no-repeat,

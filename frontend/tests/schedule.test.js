@@ -48,3 +48,33 @@ test('드래그로 칠한 칸 ↔ 구간', async () => {
     [{ start: '09:00', end: '12:00' }, { start: '20:00', end: '24:00' }])
   assert.equal(slotRows(540, 1440).length, 30)
 })
+
+import { hourLabel, rangeLabel, topTimeCandidates } from '../src/utils/schedule.js'
+
+test('시각을 말로 (오전 · 오후 · 자정)', () => {
+  assert.equal(hourLabel('18:00'), '오후 6시')
+  assert.equal(hourLabel('09:30'), '오전 9시 30분')
+  assert.equal(hourLabel('12:00'), '낮 12시')
+  assert.equal(hourLabel(0), '자정')
+  assert.equal(rangeLabel({ start: '18:00', end: '22:00' }), '오후 6시 ~ 10시')
+  assert.equal(rangeLabel({ start: '11:00', end: '13:00' }), '오전 11시 ~ 오후 1시')
+})
+
+test('후보 시간 3개: 전원 되는 긴 구간이 먼저, 겹치지 않게', () => {
+  const people = [{ id: 1 }, { id: 2 }, { id: 3 }]
+  const slots = (avail) => avail.map((a, i) => ({ start: toTime(17 * 60 + i * 30), available: a }))
+  const schedule = {
+    participants: people,
+    grid: { days: [
+      // 금: 17:00~18:00 셋 다, 그 뒤 둘
+      { date: '2026-12-25', slots: slots([[1, 2, 3], [1, 2, 3], [1, 2], [1, 2], [1], []]) },
+      // 토: 18:00~20:00 셋 다 (2시간)
+      { date: '2026-12-26', slots: slots([[1], [1, 2], [1, 2, 3], [1, 2, 3], [1, 2, 3], [1, 2, 3]]) },
+    ] },
+  }
+  const top = topTimeCandidates(schedule)
+  assert.equal(top.length, 2)
+  assert.deepEqual(top[0], { date: '2026-12-26', start: '18:00', end: '20:00', count: 3, total: 3, missing: [] })
+  assert.deepEqual([top[1].date, top[1].start, top[1].end, top[1].count], ['2026-12-25', '17:00', '18:00', 3])
+  assert.deepEqual(topTimeCandidates({ participants: [], grid: { days: [] } }), [])
+})

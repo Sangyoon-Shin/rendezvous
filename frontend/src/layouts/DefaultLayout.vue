@@ -6,6 +6,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import TabBar from '@/components/app/TabBar.vue'
 import SplashScreen from '@/components/app/SplashScreen.vue'
 import CoachMarks from '@/components/app/CoachMarks.vue'
+import UserAvatar from '@/components/app/UserAvatar.vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { loginNotice } from '@/config/authLinks'
@@ -65,7 +66,7 @@ async function signOut() {
         </nav>
         <div class="topbar__right">
           <template v-if="auth.checked">
-            <RouterLink v-if="auth.loggedIn" to="/me" class="topbar__me">{{ auth.me.nickname }}</RouterLink>
+            <RouterLink v-if="auth.loggedIn" to="/me" class="topbar__me"><UserAvatar :src="auth.avatarUrl" :name="auth.me.nickname" :size="26" />{{ auth.me.nickname }}</RouterLink>
             <a v-else :href="auth.loginUrl(route.fullPath)" class="topbar__login">카카오로 시작</a>
           </template>
           <!-- 폰은 위 메뉴가 없어서 사용법을 아이콘으로 둔다 (웹은 위 메뉴 "사용법"). 로그인 전에도 갈 수 있게 -->
@@ -114,20 +115,20 @@ async function signOut() {
 .topbar__inner { max-width: 1080px; margin: 0 auto; height: 64px; padding: 0 24px; display: flex; align-items: center; gap: 24px; }
 .topbar__brand { text-decoration: none; font-size: 26px; display: inline-flex; flex: none; }
 .topbar__right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.topbar__me { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 7px 12px; border-radius: 999px; background: var(--color-fill); }
-.topbar__login { white-space: nowrap; font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-accent); color: var(--color-on-accent); }
+.topbar__me { display: inline-flex; align-items: center; gap: 8px; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--color-fill); }
+.topbar__login { white-space: nowrap; font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); }
 .topbar__theme :deep(.theme-toggle__label) { display: none; }
 .topbar__help { display: none; }
 .topnav { display: flex; align-items: center; gap: 4px; }
 .topnav__link { padding: 8px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--color-text-muted); text-decoration: none; white-space: nowrap; }
 .topnav__link:hover { color: var(--color-text); background: var(--color-fill); }
 .topnav__link.is-active { color: var(--color-text); font-weight: 700; }
-.topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-accent); border: 2px solid transparent;
-  background: linear-gradient(var(--color-accent), var(--color-accent)) padding-box, var(--gradient-brand) border-box; }
+.topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-primary); border: 0;
+  background: var(--color-primary); }
 .app__main { flex: 1; width: 100%; padding-top: 28px; padding-bottom: 56px; }
 .app__main--narrow { max-width: 760px; }
 .app__notice { margin-bottom: 16px; }
-.app__footer { margin-top: 48px; font-size: 11px; color: #b0b8c1; text-align: center; }
+.app__footer { margin-top: 48px; font-size: 11px; color: var(--color-text-subtle); text-align: center; }
 .app__footer a { color: inherit; }
 .app__link { border: 0; background: none; padding: 0; font: inherit; color: var(--color-text-muted); text-decoration: underline; cursor: pointer; box-shadow: none; }
 .app__credit { flex-basis: 100%; }

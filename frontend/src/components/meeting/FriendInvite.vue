@@ -103,6 +103,5 @@ h4 { margin: 0; font-size: 14px; }
 .small { font-size: var(--font-sm); margin: 0; }
 .confirm { padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); display: grid; gap: var(--space-2); }
 .confirm p { margin: 0; }
-select { font: inherit; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

@@ -1,8 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import RdvMascot from '@/components/app/RdvMascot.vue'
-import { dateLabel, rangesToSlots, slotRows, slotsToRanges, toTime, todaySeoul } from '@/utils/schedule'
+import FirstTip from '@/components/app/FirstTip.vue'
+import { dateLabel, hourLabel, rangeLabel, rangesToSlots, slotRows, slotsToRanges, toTime, todaySeoul } from '@/utils/schedule'
 
 /**
  * 가능 시간 입력 (specs/003-schedule US2). 날짜 × 30분 칸 표에서 누른 채 끌어 칠한다(빈 칸에서 시작하면 칠하기,
@@ -78,6 +78,14 @@ function apply(d, t, paint) {
 
 // ------------------------------------------------------------ 드래그 (마우스 · 터치 공통 pointer 이벤트)
 let drag = null   // { paint, from: { d, t }, snapshot }
+// 12-21: 끄는 동안 손가락 옆에 지금 칠하는 범위를 보여 준다
+const bubble = ref(null) // { x, y, text, paint }
+function showBubble(e, d0, d1, t0, t1, paint) {
+  const ds = [d0, d1].sort()
+  const days = ds[0] === ds[1] ? dateLabel(ds[0]) : `${dateLabel(ds[0])}–${dateLabel(ds[1])}`
+  bubble.value = { x: e.clientX, y: e.clientY, paint,
+    text: `${days} ${rangeLabel({ start: toTime(Math.min(t0, t1)), end: toTime(Math.max(t0, t1) + 30) })}` }
+}
 
 function cellAt(e) {
   const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot]')
@@ -93,6 +101,7 @@ function onDown(e, d, t) {
   e.preventDefault()
   drag = { paint: !isOn(d, t), from: { d, t }, at: `${d}|${t}`, snapshot: snapshot() }
   apply(d, t, drag.paint)
+  showBubble(e, d, d, t, t, drag.paint)
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
   window.addEventListener('pointercancel', onUp)
@@ -165,13 +174,10 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
 
 <template>
   <form class="form" @submit.prevent="submit">
-    <div class="intro">
-      <RdvMascot mood="idle" holding="calendar" :size="56" />
-      <p>되는 시간을 <b>누른 채 끌어서</b> 칠해 주세요. 여러 날짜도 한 번에 칠할 수 있어요.</p>
-    </div>
+    <FirstTip tip="availability-drag" holding="calendar">되는 시간을 <b>누른 채 끌어서</b> 칠해 주세요. 여러 날짜에 걸쳐 끌면 한 번에 칠해져요.</FirstTip>
 
     <div class="scroll">
-      <table class="avail-grid" :style="{ '--cols': candidateDates.length }">
+      <table class="avail-grid" :class="{ dragging: bubble }" :style="{ '--cols': candidateDates.length }">
         <thead>
           <tr>
             <th scope="col" class="corner"><span class="sr-only">시각</span></th>
@@ -188,7 +194,7 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
         </thead>
         <tbody>
           <tr v-for="t in rows" :key="t">
-            <th scope="row" class="time">{{ t % 60 === 0 ? toTime(t) : '' }}</th>
+            <th scope="row" class="time"><span v-if="t % 60 === 0">{{ hourLabel(t) }}</span></th>
             <td v-for="d in candidateDates" :key="d" :class="{ none: draft[d]?.type === 'NONE', past: past(d) }">
               <button type="button" class="cell" :class="[{ on: isOn(d, t), allday: draft[d]?.type === 'ALL_DAY' }, edge(d, t)]"
                 :data-date="d" :data-slot="t" :disabled="past(d)" :aria-pressed="String(isOn(d, t))"
@@ -200,6 +206,11 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
         </tbody>
       </table>
     </div>
+    <Teleport to="body">
+      <div v-if="bubble" class="drag-bubble" :class="{ erase: !bubble.paint }" :style="{ left: bubble.x + 'px', top: bubble.y + 'px' }" aria-hidden="true">
+        {{ bubble.paint ? '' : '지우기 · ' }}{{ bubble.text }}
+      </div>
+    </Teleport>
     <BaseButton v-if="!showEarly" variant="link" class="early" @click="showEarly = true">이른 시간(00:00 ~ 09:00)도 보기</BaseButton>
 
     <ul class="summary" aria-live="polite">
@@ -247,7 +258,7 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
   border-collapse: collapse;
   table-layout: fixed;
   width: 100%;
-  min-width: calc(52px + 92px * var(--cols, 2));
+  min-width: calc(76px + 92px * var(--cols, 2));
   user-select: none;
   -webkit-user-select: none;
 }
@@ -262,7 +273,7 @@ thead th {
   min-width: 84px;
 }
 thead th.corner {
-  width: 52px;
+  width: 76px;
   min-width: 0;
 }
 .date {
@@ -281,13 +292,15 @@ thead th.corner {
   padding: 0 6px;
   font-size: var(--font-xs);
 }
+/* 12-21: "오후 6시"를 칸 위쪽 줄에 걸쳐 옅고 부드럽게 */
+th.time span { display: inline-block; transform: translateY(-8px); }
 th.time {
   text-align: right;
   vertical-align: top;
-  padding: 0 var(--space-2) 0 0;
-  font-size: var(--font-xs);
-  font-weight: 600;
-  color: var(--color-text-muted);
+  padding: 0 10px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-subtle);
   white-space: nowrap;
   /* 휴대폰: 이 칸을 끌면 표가 스크롤된다 (칸 위에서는 칠하기) */
   touch-action: pan-y;
@@ -302,7 +315,7 @@ td {
   display: block;
   width: 100%;
   min-width: 0;
-  height: 22px;
+  height: 26px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -310,8 +323,11 @@ td {
   box-shadow: inset 0 1px 0 var(--color-surface);
   cursor: pointer;
   touch-action: none;
-  transition: background-color .16s ease, border-radius .16s ease;
+  transition: background-color .12s ease;
 }
+.cell:hover:not(.on):not(:disabled) { background: var(--color-border); }
+/* 끄는 동안은 색이 바로 바뀌게 (늦게 따라오는 느낌 없앰) */
+.dragging .cell { transition: none; }
 tr:nth-child(even) .cell {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .55);
 }
@@ -364,4 +380,12 @@ th.past {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+</style>
+
+<style>
+/* 끄는 동안 뜨는 범위 말풍선 (body 로 옮겨 그려서 scoped 밖) */
+.drag-bubble { position: fixed; z-index: 95; transform: translate(14px, -130%); padding: 6px 12px; border-radius: 12px; background: #161616; color: #fff;
+  font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .4); }
+.drag-bubble.erase { background: #6e6e69; }
+
 </style>

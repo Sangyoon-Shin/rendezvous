@@ -113,14 +113,14 @@ function like() {
 .name { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { font-size: 13px; color: var(--color-text-muted); }
 .cat { color: var(--color-text); font-weight: 700; }
-.addr { font-size: 12px; color: #b0b8c1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.addr { font-size: 12px; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .links a { font-size: 12px; font-weight: 600; text-decoration: none; color: var(--color-text); padding: 4px 10px; border-radius: 999px; background: var(--color-fill); }
 .links a:hover { background: var(--color-border); }
 
 /* 하트: 누르면 커졌다 돌아오며 작은 점이 퍼진다 */
 .heart { position: relative; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; }
-.heart svg { fill: none; stroke: #b0b8c1; stroke-width: 1.8; transition: fill .2s, stroke .2s; }
+.heart svg { fill: none; stroke: var(--color-text-subtle); stroke-width: 1.8; transition: fill .2s, stroke .2s; }
 .heart.on svg { fill: #ff4f7a; stroke: #ff4f7a; }
 .heart.pop svg { animation: heart-pop .45s cubic-bezier(.2,1.6,.4,1); }
 .burst { position: absolute; inset: 0; pointer-events: none; }

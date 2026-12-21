@@ -65,3 +65,21 @@ export async function fetchMyMeetings() {
   const { data } = await http.get('/api/me/meetings')
   return data
 }
+
+/** 프로필 사진 (12-21): { version } — 없으면 version null */
+export async function fetchAvatarInfo() {
+  const { data } = await http.get('/api/me/avatar/info')
+  return data
+}
+
+/** 이미지 Blob(PNG · JPEG · WebP, 300KB 이하)을 그대로 올린다 */
+export async function uploadAvatar(blob) {
+  await http.put('/api/me/avatar', blob, { headers: { 'Content-Type': blob.type || 'image/png' } })
+}
+
+export async function deleteAvatar() {
+  await http.delete('/api/me/avatar')
+}
+
+export const myAvatarUrl = (version) => (version ? `/api/me/avatar?v=${version}` : null)
+export const friendAvatarUrl = (code) => `/api/me/friends/${encodeURIComponent(code)}/avatar`
