@@ -141,10 +141,10 @@ function pinPlace(place) {
 
 /*
  * 묶음 기준 (12-21, 흔히 쓰는 값): 묶음 칸 60px (Mapbox 50 · Leaflet 80 사이), 2곳부터 묶고,
- * 가장 가까운 두 단계(레벨 1·2)에서만 낱개 핀. 8곳 이하 묶음을 누르면 확대 대신 그 가게들을 목록으로 —
+ * 가장 가까운 단계(레벨 1)에서만 낱개 핀 — 골목에 가게가 촘촘한 번화가는 레벨 2 에서도 핀이 겹쳐서 한 단계 더 묶는다. 8곳 이하 묶음을 누르면 확대 대신 그 가게들을 목록으로 —
  * 너무 붙어 있어 핀으로는 누르기 어려운 곳을 위한 것 (Leaflet 은 부채꼴로 펼치는 방식).
  */
-const CLUSTER = { gridSize: 60, minClusterSize: 2, minLevel: 3, listUpTo: 8 }
+const CLUSTER = { gridSize: 60, minClusterSize: 2, minLevel: 2, listUpTo: 8 }
 // 묶음 목록에서 고른 가게만 잠깐 띄우는 핀
 let focusMarker
 const clusterList = ref(null)
@@ -627,7 +627,13 @@ onBeforeUnmount(() => {
 .route-steps small { display: block; color: var(--color-text-muted); }
 .route-note { margin: 0; }
 .route-note { font-size: 0.875rem; }
-.map-frame { position: relative; }
+.map-frame {
+  position: relative;
+  /* 확대 효과(지도 배율)가 지도 칸 밖으로 넘치지 않게 — 칸 안에서만 확대된다 */
+  overflow: hidden;
+  border-radius: 20px;
+  isolation: isolate;
+}
 .map-pin-note {
   position: absolute; left: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 5px 10px;
   border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--color-text);
