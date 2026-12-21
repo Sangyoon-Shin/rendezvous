@@ -94,6 +94,8 @@ function clearMap() {
   polylines = []
   clusterer?.clear()
   activePin.value = null
+  clusterList.value = null
+  focusMarker?.setMap(null)
   pinNote.value = ''
 }
 
@@ -141,34 +143,67 @@ function pinPlace(place, pick) {
   }
 }
 
+/*
+ * 묶음 기준 (12-21, 흔히 쓰는 값): 묶음 칸 60px (Mapbox 50 · Leaflet 80 사이), 2곳부터 묶고,
+ * 가장 가까운 두 단계(레벨 1·2)에서만 낱개 핀. 8곳 이하 묶음을 누르면 확대 대신 그 가게들을 목록으로 —
+ * 너무 붙어 있어 핀으로는 누르기 어려운 곳을 위한 것 (Leaflet 은 부채꼴로 펼치는 방식).
+ */
+const CLUSTER = { gridSize: 60, minClusterSize: 2, minLevel: 3, listUpTo: 8 }
+// 묶음 목록에서 고른 가게만 잠깐 띄우는 핀
+let focusMarker
+const clusterList = ref(null)
+
+function showPlace(place, pick) {
+  activePin.value = pinPlace(place, pick)
+  clusterList.value = null
+  focusMarker?.setMap(null)
+  if (map.getLevel() >= CLUSTER.minLevel) {
+    focusMarker = new sdk.Marker({ map, position: position(place), image: pinImage(pick), zIndex: 6 })
+  }
+  map.panTo(position(place))
+}
+
 async function addNearbyPins(destination) {
   if (!sdk.MarkerClusterer || !sdk.services) return
   const token = ++pinSearch
-  const found = await searchMapPlaces(sdk, props.purposeCode, destination)
+  const picksList = props.card.visitCandidates ?? []
+  const found = await searchMapPlaces(sdk, props.purposeCode, destination, { picks: picksList })
   if (token !== pinSearch || !map) return
-  const picks = new Set((props.card.visitCandidates ?? []).map((v) => String(v.placeId)))
-  if (!clusterer) sdk.event.addListener(map, 'click', () => { activePin.value = null })
-  clusterer ??= new sdk.MarkerClusterer({
-    map, averageCenter: true, minLevel: 5, gridSize: 48, minClusterSize: 3, disableClickZoom: false,
-    styles: [{
-      width: '40px', height: '40px', borderRadius: '20px', background: 'rgba(124, 58, 237, .85)',
-      border: '3px solid #fff', color: '#fff', textAlign: 'center', lineHeight: '34px',
-      fontWeight: '800', fontSize: '14px', boxShadow: '0 2px 6px rgba(0,0,0,.25)',
-    }],
-  })
+  const picks = new Set(picksList.map((v) => String(v.placeId).replace(/^kakao:/, '')))
+  if (!clusterer) {
+    clusterer = new sdk.MarkerClusterer({
+      map, averageCenter: true, disableClickZoom: true,
+      gridSize: CLUSTER.gridSize, minClusterSize: CLUSTER.minClusterSize, minLevel: CLUSTER.minLevel,
+      calculator: [10, 30],
+      styles: [36, 44, 54].map((size) => ({
+        width: size + 'px', height: size + 'px', borderRadius: '50%', background: 'rgba(124, 58, 237, .85)',
+        border: '3px solid #fff', color: '#fff', textAlign: 'center', lineHeight: (size - 6) + 'px',
+        fontWeight: '800', fontSize: '14px', boxShadow: '0 2px 6px rgba(0,0,0,.25)',
+      })),
+    })
+    sdk.event.addListener(map, 'click', () => { activePin.value = null; clusterList.value = null; focusMarker?.setMap(null) })
+    sdk.event.addListener(clusterer, 'clusterclick', (cluster) => {
+      const inside = cluster.getMarkers().map((m) => m.rdvPlace).filter(Boolean)
+      if (inside.length <= CLUSTER.listUpTo) {
+        activePin.value = null
+        clusterList.value = inside.sort((a, b) => Number(b.pick) - Number(a.pick) || a.distance - b.distance)
+      } else {
+        clusterList.value = null
+        map.setLevel(Math.max(1, map.getLevel() - 1), { anchor: cluster.getCenter(), animate: { duration: 350 } })
+      }
+    })
+  }
   const markers = found.map((place) => {
     const pick = picks.has(String(place.id))
     const marker = new sdk.Marker({ position: position(place), image: pinImage(pick), title: place.name, zIndex: pick ? 3 : 2 })
-    sdk.event.addListener(marker, 'click', () => {
-      activePin.value = pinPlace(place, pick)
-      map.panTo(position(place))
-    })
+    marker.rdvPlace = { ...place, pick }
+    sdk.event.addListener(marker, 'click', () => showPlace(place, pick))
     return marker
   })
   clusterer.addMarkers(markers)
-  const pickCount = found.filter((p) => picks.has(String(p.id))).length
+  const pickCount = markers.filter((m) => m.rdvPlace.pick).length
   pinNote.value = found.length
-    ? `주변 가게 ${found.length}곳${pickCount ? ` · ★ 추천 ${pickCount}곳` : ''} · 확대하면 하나씩 보여요`
+    ? `주변 가게 ${found.length}곳${pickCount ? ` · ★ 추천 ${pickCount}곳` : ''} · 원을 누르면 가까이 보여요`
     : ''
 }
 
@@ -374,7 +409,34 @@ function renderMap() {
     const bounds = new sdk.LatLngBounds()
     for (const point of locations.values()) bounds.extend(position(point))
     map.setBounds(bounds, 120, 56, 40, 56)
+    focusOn(destination)
   }
+}
+
+/**
+ * 12-21 상윤: 모두의 경로를 한 번 보여 준 뒤, 약 1.5초에 걸쳐 도착 지점으로 서서히 확대 (레벨 5, 축척 약 250m).
+ * 카카오 지도는 한 번에 여러 단계를 부드럽게 넘기지 못해 한 단계씩 나눠 확대한다.
+ */
+const FOCUS_LEVEL = 5
+let focusTimer
+function focusOn(destination) {
+  clearTimeout(focusTimer)
+  const target = position(destination)
+  focusTimer = setTimeout(() => {
+    if (!map) return
+    const steps = map.getLevel() - FOCUS_LEVEL
+    if (steps <= 0) return
+    map.panTo(target)
+    const each = Math.round(1500 / steps)
+    let left = steps
+    const step = () => {
+      if (!map || left <= 0) return
+      left -= 1
+      map.setLevel(map.getLevel() - 1, { anchor: target, animate: { duration: each } })
+      focusTimer = setTimeout(step, each)
+    }
+    focusTimer = setTimeout(step, 250)
+  }, 700)
 }
 
 async function connect() {
@@ -417,6 +479,7 @@ onBeforeUnmount(() => {
   disposed = true
   resizeObserver?.disconnect()
   clearMap()
+  clearTimeout(focusTimer)
   pinSearch += 1
   map = undefined
 })
@@ -440,6 +503,18 @@ onBeforeUnmount(() => {
     <div v-if="env.kakaoMapAppKey" class="map-frame">
       <div ref="container" class="map" aria-label="카카오 지도"></div>
       <p v-if="pinNote && mapState === 'ready' && !activePin" class="map-pin-note">{{ pinNote }}</p>
+      <div v-if="clusterList" class="cluster-list" role="dialog" aria-label="이 근처 가게">
+        <p class="cluster-list__head">이 근처 가게 {{ clusterList.length }}곳
+          <button type="button" class="pin-card__close" aria-label="닫기" @click="clusterList = null">×</button></p>
+        <ul>
+          <li v-for="p in clusterList" :key="p.id">
+            <button type="button" @click="showPlace(p, p.pick)">
+              <strong><span v-if="p.pick" class="cluster-list__pick">★</span>{{ p.name }}</strong>
+              <span>{{ p.category }}<template v-if="p.distance"> · 도보 {{ Math.max(1, Math.round(p.distance * 1.3 / 75)) }}분</template></span>
+            </button>
+          </li>
+        </ul>
+      </div>
       <div v-if="activePin" class="pin-card" role="dialog" aria-label="가게 정보">
         <span v-if="activePin.pick" class="pin-card__pick">★ 랑데부가 고른 가볼만한 곳</span>
         <button type="button" class="pin-card__close" aria-label="닫기" @click="activePin = null">×</button>
@@ -511,6 +586,20 @@ onBeforeUnmount(() => {
   padding: 10px 12px 4px; border-radius: 16px; background: var(--color-surface, #fff);
   box-shadow: 0 6px 20px rgba(43, 22, 64, .22);
 }
+.cluster-list {
+  position: absolute; top: 10px; right: 10px; z-index: 3; width: min(280px, calc(100% - 20px));
+  border-radius: 16px; background: var(--color-surface, #fff); box-shadow: 0 6px 20px rgba(43, 22, 64, .22); overflow: hidden;
+}
+.cluster-list__head { position: relative; margin: 0; padding: 10px 36px 8px 14px; font-size: 13px; font-weight: 800; border-bottom: 1px solid var(--color-border, #eee); }
+.cluster-list ul { list-style: none; margin: 0; padding: 4px 0; max-height: 236px; overflow-y: auto; }
+.cluster-list li button {
+  display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 7px 14px; border: 0; background: none;
+  text-align: left; cursor: pointer; font: inherit; color: inherit;
+}
+.cluster-list li button:hover, .cluster-list li button:focus-visible { background: var(--color-surface-muted, #f6f2ff); }
+.cluster-list li strong { font-size: 13px; }
+.cluster-list li span { font-size: 12px; color: var(--color-text-subtle, #8a8199); }
+.cluster-list__pick { margin-right: 4px; color: #e64990 !important; font-size: 13px !important; }
 .pin-card__list { list-style: none; margin: 0; padding: 0; }
 .pin-card__pick { display: block; margin: 0 28px 2px 0; color: #d6336c; font-size: 12px; font-weight: 800; }
 .pin-card__close {
