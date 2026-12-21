@@ -101,14 +101,11 @@ function clearMap() {
 
 /**
  * 가게 핀 = 랑이 (12-21 상윤): 지도 핀 모양 몸통이 손가락으로 가게 자리를 가리킨다.
- * 가볼만한 곳 목록에 있는 가게는 진한 분홍 + 별.
+ * 고른 가게(selected)는 진한 분홍. ("랑데부가 고른 가게" 별 표시는 뺐다 — 고르는 기준이 분명하지 않아서)
  */
-function pinImage(pick) {
-  const [top, bottom] = pick ? ['#ff8cc0', '#e64990'] : ['#e7d6ff', '#a98af0']
-  const star = pick
-    ? '<circle cx="35" cy="8" r="7" fill="#ffc83d" stroke="#fff" stroke-width="1.5"/>'
-      + '<path d="M35 4.2l1.1 2.3 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4Z" fill="#fff"/>'
-    : ''
+function pinImage(selected = false) {
+  const [top, bottom] = selected ? ['#ff8cc0', '#e64990'] : ['#e7d6ff', '#a98af0']
+  const star = ''
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52">`
     + `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>`
     + `<ellipse cx="20" cy="50" rx="6" ry="1.6" fill="#000" opacity=".18"/>`
@@ -129,7 +126,7 @@ function pinImage(pick) {
 }
 
 /** 지도 검색 결과를 가볼만한 곳 카드(PlaceItem) 모양으로 */
-function pinPlace(place, pick) {
+function pinPlace(place) {
   return {
     placeId: 'kakao:' + place.id,
     name: place.name,
@@ -139,7 +136,6 @@ function pinPlace(place, pick) {
     phone: place.phone,
     walkMinutes: place.distance ? Math.max(1, Math.round(place.distance * 1.3 / 75)) : null,
     walkEstimated: false,
-    pick,
   }
 }
 
@@ -152,24 +148,32 @@ const CLUSTER = { gridSize: 60, minClusterSize: 2, minLevel: 3, listUpTo: 8 }
 // 묶음 목록에서 고른 가게만 잠깐 띄우는 핀
 let focusMarker
 const clusterList = ref(null)
+const listPicked = ref(null)
 
-function showPlace(place, pick) {
-  activePin.value = pinPlace(place, pick)
-  clusterList.value = null
+function markPlace(place) {
   focusMarker?.setMap(null)
-  if (map.getLevel() >= CLUSTER.minLevel) {
-    focusMarker = new sdk.Marker({ map, position: position(place), image: pinImage(pick), zIndex: 6 })
-  }
+  focusMarker = new sdk.Marker({ map, position: position(place), image: pinImage(true), zIndex: 6 })
   map.panTo(position(place))
+}
+
+/** 핀을 눌렀을 때: 가게 카드 하나 */
+function showPlace(place) {
+  activePin.value = pinPlace(place)
+  clusterList.value = null
+  markPlace(place)
+}
+
+/** 묶음 목록에서 가게를 눌렀을 때: 목록은 그대로 두고 그 자리에 분홍 핀 */
+function pickFromList(place) {
+  listPicked.value = place.id
+  markPlace(place)
 }
 
 async function addNearbyPins(destination) {
   if (!sdk.MarkerClusterer || !sdk.services) return
   const token = ++pinSearch
-  const picksList = props.card.visitCandidates ?? []
-  const found = await searchMapPlaces(sdk, props.purposeCode, destination, { picks: picksList })
+  const found = await searchMapPlaces(sdk, props.purposeCode, destination)
   if (token !== pinSearch || !map) return
-  const picks = new Set(picksList.map((v) => String(v.placeId).replace(/^kakao:/, '')))
   if (!clusterer) {
     clusterer = new sdk.MarkerClusterer({
       map, averageCenter: true, disableClickZoom: true,
@@ -186,7 +190,8 @@ async function addNearbyPins(destination) {
       const inside = cluster.getMarkers().map((m) => m.rdvPlace).filter(Boolean)
       if (inside.length <= CLUSTER.listUpTo) {
         activePin.value = null
-        clusterList.value = inside.sort((a, b) => Number(b.pick) - Number(a.pick) || a.distance - b.distance)
+        listPicked.value = null
+        clusterList.value = inside.sort((a, b) => a.distance - b.distance).map((p) => ({ ...pinPlace(p), raw: p }))
       } else {
         clusterList.value = null
         map.setLevel(Math.max(1, map.getLevel() - 1), { anchor: cluster.getCenter(), animate: { duration: 350 } })
@@ -194,17 +199,13 @@ async function addNearbyPins(destination) {
     })
   }
   const markers = found.map((place) => {
-    const pick = picks.has(String(place.id))
-    const marker = new sdk.Marker({ position: position(place), image: pinImage(pick), title: place.name, zIndex: pick ? 3 : 2 })
-    marker.rdvPlace = { ...place, pick }
-    sdk.event.addListener(marker, 'click', () => showPlace(place, pick))
+    const marker = new sdk.Marker({ position: position(place), image: pinImage(), title: place.name, zIndex: 2 })
+    marker.rdvPlace = place
+    sdk.event.addListener(marker, 'click', () => showPlace(place))
     return marker
   })
   clusterer.addMarkers(markers)
-  const pickCount = markers.filter((m) => m.rdvPlace.pick).length
-  pinNote.value = found.length
-    ? `주변 가게 ${found.length}곳${pickCount ? ` · ★ 추천 ${pickCount}곳` : ''} · 원을 누르면 가까이 보여요`
-    : ''
+  pinNote.value = found.length ? `역에서 걸어서 5분 안 가게 ${found.length}곳 · 원을 누르면 가까이 보여요` : ''
 }
 
 /** 검색한 가게: 번호 원. 누르면 이름이 펼쳐진다. */
@@ -414,29 +415,81 @@ function renderMap() {
 }
 
 /**
- * 12-21 상윤: 모두의 경로를 한 번 보여 준 뒤, 약 1.5초에 걸쳐 도착 지점으로 서서히 확대 (레벨 5, 축척 약 250m).
- * 카카오 지도는 한 번에 여러 단계를 부드럽게 넘기지 못해 한 단계씩 나눠 확대한다.
+ * 12-21 상윤: 모두의 경로를 한 번 보여 준 뒤, 약 1.5초에 걸쳐 도착 지점으로 쭉 확대 (레벨 5, 축척 약 250m).
+ * 카카오 지도의 단계 확대는 뚝뚝 끊겨서, 지도 그림을 CSS 로 연속 확대하다가 두 배가 될 때마다
+ * 실제 지도를 한 단계 올리고(선명한 그림으로 교체) 배율을 반으로 되돌린다. 그동안 이름표·묶음은 잠깐 숨긴다.
  */
 const FOCUS_LEVEL = 5
+const FOCUS_MS = 1500
 let focusTimer
+let focusFrame
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+
+function setOverlaysVisible(visible) {
+  overlays.forEach((overlay) => overlay.setVisible?.(visible))
+  if (clusterer) clusterer.setMap(visible ? map : null)
+}
+
+/**
+ * 확대 도중 한 단계 올릴 때 새 그림이 아직 안 받아져 하얗게 깜빡이지 않도록, 거쳐 갈 단계마다
+ * 보이지 않는 작은 지도를 하나씩 띄워 그림을 미리 받아 둔다 (브라우저 캐시). 확대가 끝나면 지운다.
+ */
+let warmNodes = []
+function warmTiles(target, from) {
+  clearWarm()
+  const { offsetWidth: width, offsetHeight: height } = container.value
+  for (let level = from - 1; level >= FOCUS_LEVEL; level -= 1) {
+    const el = document.createElement('div')
+    Object.assign(el.style, { position: 'fixed', left: '-20000px', top: '0', width: width + 'px', height: height + 'px',
+      pointerEvents: 'none' })
+    document.body.append(el)
+    new sdk.Map(el, { center: target, level, draggable: false })   // eslint-disable-line no-new
+    warmNodes.push(el)
+  }
+}
+function clearWarm() {
+  warmNodes.forEach((el) => el.remove())
+  warmNodes = []
+}
+
 function focusOn(destination) {
   clearTimeout(focusTimer)
+  cancelAnimationFrame(focusFrame)
   const target = position(destination)
+  if (map.getLevel() > FOCUS_LEVEL) warmTiles(target, map.getLevel())
   focusTimer = setTimeout(() => {
-    if (!map) return
-    const steps = map.getLevel() - FOCUS_LEVEL
+    const el = container.value
+    if (!map || !el) return
+    const from = map.getLevel()
+    const steps = from - FOCUS_LEVEL
     if (steps <= 0) return
-    map.panTo(target)
-    const each = Math.round(1500 / steps)
-    let left = steps
-    const step = () => {
-      if (!map || left <= 0) return
-      left -= 1
-      map.setLevel(map.getLevel() - 1, { anchor: target, animate: { duration: each } })
-      focusTimer = setTimeout(step, each)
+    const point = map.getProjection().containerPointFromCoords(target)
+    el.style.transformOrigin = `${point.x}px ${point.y}px`
+    el.style.willChange = 'transform'
+    setOverlaysVisible(false)
+    let level = from
+    const start = performance.now()
+    const frame = (now) => {
+      if (!map) return
+      const k = Math.min(1, (now - start) / FOCUS_MS)
+      const z = steps * easeInOut(k)
+      while (from - level < Math.floor(z) && level > FOCUS_LEVEL) {
+        level -= 1
+        // 짧은 확대 효과로 넘기면 새 그림이 올 때까지 이전 그림을 남겨 두어 하얗게 깜빡이지 않는다
+        map.setLevel(level, { anchor: target, animate: { duration: 1 } })
+      }
+      el.style.transform = k < 1 ? `scale(${2 ** (z - (from - level))})` : ''
+      if (k < 1) {
+        focusFrame = requestAnimationFrame(frame)
+      } else {
+        el.style.willChange = ''
+        clearWarm()
+        map.panTo(target)
+        setOverlaysVisible(true)
+      }
     }
-    focusTimer = setTimeout(step, 250)
-  }, 700)
+    focusFrame = requestAnimationFrame(frame)
+  }, 900)
 }
 
 async function connect() {
@@ -480,6 +533,8 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   clearMap()
   clearTimeout(focusTimer)
+  cancelAnimationFrame(focusFrame)
+  clearWarm()
   pinSearch += 1
   map = undefined
 })
@@ -507,16 +562,13 @@ onBeforeUnmount(() => {
         <p class="cluster-list__head">이 근처 가게 {{ clusterList.length }}곳
           <button type="button" class="pin-card__close" aria-label="닫기" @click="clusterList = null">×</button></p>
         <ul>
-          <li v-for="p in clusterList" :key="p.id">
-            <button type="button" @click="showPlace(p, p.pick)">
-              <strong><span v-if="p.pick" class="cluster-list__pick">★</span>{{ p.name }}</strong>
-              <span>{{ p.category }}<template v-if="p.distance"> · 도보 {{ Math.max(1, Math.round(p.distance * 1.3 / 75)) }}분</template></span>
-            </button>
-          </li>
+          <!-- 가게 카드를 누르면 지도에 그 자리 핀 (안의 링크 · 버튼은 그대로 동작) -->
+          <PlaceItem v-for="p in clusterList" :key="p.placeId" :place="p" from="도착 지점에서"
+            :class="{ 'cluster-list__on': listPicked === p.raw.id }"
+            @click="(e) => !e.target.closest('a, button') && pickFromList(p.raw)" />
         </ul>
       </div>
       <div v-if="activePin" class="pin-card" role="dialog" aria-label="가게 정보">
-        <span v-if="activePin.pick" class="pin-card__pick">★ 랑데부가 고른 가볼만한 곳</span>
         <button type="button" class="pin-card__close" aria-label="닫기" @click="activePin = null">×</button>
         <ul class="pin-card__list"><PlaceItem :key="activePin.placeId" :place="activePin" from="도착 지점에서" /></ul>
       </div>
@@ -587,21 +639,16 @@ onBeforeUnmount(() => {
   box-shadow: 0 6px 20px rgba(43, 22, 64, .22);
 }
 .cluster-list {
-  position: absolute; top: 10px; right: 10px; z-index: 3; width: min(280px, calc(100% - 20px));
-  border-radius: 16px; background: var(--color-surface, #fff); box-shadow: 0 6px 20px rgba(43, 22, 64, .22); overflow: hidden;
+  position: absolute; top: 10px; right: 10px; bottom: 10px; z-index: 3; display: flex; flex-direction: column;
+  width: min(440px, calc(100% - 20px)); border-radius: 16px; background: var(--color-surface, #fff);
+  box-shadow: 0 6px 20px rgba(43, 22, 64, .22); overflow: hidden;
 }
-.cluster-list__head { position: relative; margin: 0; padding: 10px 36px 8px 14px; font-size: 13px; font-weight: 800; border-bottom: 1px solid var(--color-border, #eee); }
-.cluster-list ul { list-style: none; margin: 0; padding: 4px 0; max-height: 236px; overflow-y: auto; }
-.cluster-list li button {
-  display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 7px 14px; border: 0; background: none;
-  text-align: left; cursor: pointer; font: inherit; color: inherit;
-}
-.cluster-list li button:hover, .cluster-list li button:focus-visible { background: var(--color-surface-muted, #f6f2ff); }
-.cluster-list li strong { font-size: 13px; }
-.cluster-list li span { font-size: 12px; color: var(--color-text-subtle, #8a8199); }
-.cluster-list__pick { margin-right: 4px; color: #e64990 !important; font-size: 13px !important; }
+.cluster-list__head { position: relative; margin: 0; padding: 12px 40px 10px 16px; font-size: 14px; font-weight: 800; border-bottom: 1px solid var(--color-border, #eee); }
+.cluster-list ul { list-style: none; margin: 0; padding: 4px 12px; flex: 1; overflow-y: auto; }
+.cluster-list ul > :deep(*) { cursor: pointer; border-radius: 12px; }
+.cluster-list ul > :deep(*:hover) { background: var(--color-surface-muted, #f8f5ff); }
+.cluster-list ul > .cluster-list__on { background: var(--color-pick-band, #fbeaf3); }
 .pin-card__list { list-style: none; margin: 0; padding: 0; }
-.pin-card__pick { display: block; margin: 0 28px 2px 0; color: #d6336c; font-size: 12px; font-weight: 800; }
 .pin-card__close {
   position: absolute; top: 4px; right: 8px; z-index: 1; border: 0; background: none; font-size: 22px; line-height: 1;
   color: var(--color-text-subtle, #8a8199); cursor: pointer;

@@ -4,6 +4,7 @@
  *
  * 카카오 장소 검색은 한 번에 최대 45곳(15곳 × 3쪽)이라, 주변을 네 칸으로 나눠 찾고
  * 꽉 찬 칸(45곳)은 다시 네 칸으로 나눈다. 그래서 번화가에서도 실제 분포대로 묶음이 갈라진다.
+ * 범위는 도착역에서 걸어서 5분 남짓(반경 450m) — 역이 바뀌면 이동 방법이 달라지므로 옆 역 골목까지 넓히지 않는다 (12-21).
  */
 const QUERY = {
   DINING_MEAL: { category: 'FD6' },
@@ -73,11 +74,10 @@ function quarters(rect) {
   ]
 }
 
-/**
- * 도착 지점 주변(기본 반경 약 800m 사각형)의 목적 가게.
- * pickNames: 가볼만한 곳 목록 가게 — 주변 검색에 빠졌으면 이름으로 한 번 더 찾아 꼭 넣는다.
- */
-export async function searchMapPlaces(sdk, purposeCode, point, { radius = 800, picks = [] } = {}) {
+export const SEARCH_RADIUS = 450
+
+/** 도착 지점 주변(반경 450m 원)의 목적 가게 */
+export async function searchMapPlaces(sdk, purposeCode, point, { radius = SEARCH_RADIUS } = {}) {
   if (!sdk.services) return []
   const key = [purposeCode, point.lat.toFixed(5), point.lng.toFixed(5), radius].join('|')
   if (cache.has(key)) return cache.get(key)
@@ -96,16 +96,8 @@ export async function searchMapPlaces(sdk, purposeCode, point, { radius = 800, p
       for (const sub of quarters(rect)) add((await searchRect(sdk, places, query, sub)).found)
     }
   }
-  // 가볼만한 곳 목록 가게가 빠졌으면 이름으로 찾아 넣는다 (★ 핀이 꼭 보이게)
-  for (const pick of picks) {
-    const id = String(pick.placeId ?? '').replace(/^kakao:/, '')
-    if (!id || byId.has(id)) continue
-    const hit = await new Promise((resolve) => places.keywordSearch(pick.name, (result, status) =>
-      resolve(status === sdk.services.Status.OK ? result.find((p) => p.id === id) : null),
-    { location: new sdk.LatLng(point.lat, point.lng), radius: 2000 }))
-    if (hit) add([hit])
-  }
-  const list = [...byId.values()]
+  // 사각형 모서리는 원 밖이라 뺀다
+  const list = [...byId.values()].filter((p) => p.distance <= radius)
   cache.set(key, list)
   return list
 }
