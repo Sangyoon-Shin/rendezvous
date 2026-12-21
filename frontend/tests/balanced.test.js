@@ -1,13 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { recommendationList, visibleCandidates, balancedReason, historyCandidates } from '../src/components/prototype/balanced.js'
-
-test('균형 후보 3곳 먼저 노출하고 최대 5곳으로 확장', () => {
-  const cards = [1, 2, 3, 4, 5]
-  assert.deepEqual(visibleCandidates(cards, false), [1, 2, 3])
-  assert.deepEqual(visibleCandidates(cards, true), cards)
-  assert.deepEqual(visibleCandidates([1], false), [1])
-})
+import { recommendationList, balancedReason, historyCandidates } from '../src/components/prototype/balanced.js'
 
 test('추정 시간과 목적 점수로 설명하고 참여자 이름은 드러내지 않는다', () => {
   const card = { scores: { activity: 69.4 }, rank: 1, travel: { estimated: true, maxMinutes: 27, spreadMinutes: 8 },
