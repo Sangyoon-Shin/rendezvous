@@ -105,31 +105,33 @@ const detailRows = computed(() => {
 <template>
   <div class="heatmap">
     <FirstTip v-if="selectable" tip="heatmap-confirm" mood="idle">진할수록 많이 되는 시간이에요. 같은 날짜에서 누른 채 끌어 확정할 시간을 골라 주세요.</FirstTip>
-    <div class="scroll">
-      <table>
-        <caption class="sr-only">날짜별 30분 칸마다 되는 사람 수 (전체 {{ total }}명)</caption>
-        <thead>
-          <tr>
-            <th scope="col"><span class="sr-only">시각</span></th>
-            <th v-for="d in schedule.grid.days" :key="d.date" scope="col">{{ dateLabel(d.date) }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(t, i) in rows" :key="t">
-            <th scope="row" class="time"><span v-if="t.endsWith(':00')">{{ hourLabel(t) }}</span></th>
-            <td v-for="d in schedule.grid.days" :key="d.date">
-              <button type="button" class="cell" :class="['lv' + heatLevel(cell(d, i).available.length, total),
-                { picked: inPicked(d.date, t), focus: focused?.date === d.date && focused?.slot.start === t, pick: selectable,
-                  all: isAll(d, i), 'all-start': allStart(d, i), 'all-end': isAll(d, i) && !isAll(d, i + 1) }]"
-                :data-date="d.date" :data-start="t"
-                :aria-label="`${dateLabel(d.date)} ${t} 가능 ${cell(d, i).available.length}명 / ${total}명`"
-                @pointerdown="onDown($event, d, cell(d, i))" @click="onKeyClick($event, d, cell(d, i))">
-                <span v-if="allStart(d, i)" class="all-tag">모두 가능</span>
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="frame" :style="{ '--cols': schedule.grid.days.length }">
+      <div class="scroll">
+        <table>
+          <caption class="sr-only">날짜별 30분 칸마다 되는 사람 수 (전체 {{ total }}명)</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">시각</span></th>
+              <th v-for="d in schedule.grid.days" :key="d.date" scope="col">{{ dateLabel(d.date) }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(t, i) in rows" :key="t">
+              <th scope="row" class="time"><span v-if="t.endsWith(':00')">{{ hourLabel(t) }}</span></th>
+              <td v-for="d in schedule.grid.days" :key="d.date">
+                <button type="button" class="cell" :class="['lv' + heatLevel(cell(d, i).available.length, total),
+                  { picked: inPicked(d.date, t), focus: focused?.date === d.date && focused?.slot.start === t, pick: selectable,
+                    all: isAll(d, i), 'all-start': allStart(d, i), 'all-end': isAll(d, i) && !isAll(d, i + 1) }]"
+                  :data-date="d.date" :data-start="t"
+                  :aria-label="`${dateLabel(d.date)} ${t} 가능 ${cell(d, i).available.length}명 / ${total}명`"
+                  @pointerdown="onDown($event, d, cell(d, i))" @click="onKeyClick($event, d, cell(d, i))">
+                  <span v-if="allStart(d, i)" class="all-tag">모두 가능</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <p class="legend" aria-hidden="true">
       <span>가능한 사람 적음</span><i v-for="n in 5" :key="n" class="legend__sw" :class="'lv' + (n - 1)"></i><span>많음</span>
@@ -149,12 +151,20 @@ const detailRows = computed(() => {
   display: grid;
   gap: var(--space-2);
 }
-.scroll {
-  overflow-x: auto;
-  max-height: 420px;
-  overflow-y: auto;
+/* 테두리는 바깥 틀에 둔다: 스크롤바가 둥근 모서리를 덮지 않게 (AvailabilityForm 과 같은 모양) */
+.frame {
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 20px;
+  padding: 8px 4px 8px 0;
+}
+.scroll {
+  overflow: auto;
+  max-height: 420px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 table {
   border-collapse: collapse;
@@ -162,7 +172,7 @@ table {
 }
 th {
   position: sticky;
-  top: 0;
+  top: -1px; /* 0 이면 맨 위 1px 로 칸이 비친다 */
   background: var(--color-surface);
   font-size: var(--font-xs);
   padding: var(--space-1) var(--space-2);
@@ -246,6 +256,21 @@ table {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-sm);
+}
+/* PC: 되는 시간 넣는 표와 같은 칸 너비(최대 180px)로 가운데에 둔다 */
+@media (min-width: 768px) {
+  .frame {
+    --grid-w: calc(76px + 182px * var(--cols, 2));
+    justify-self: center;
+    width: min(100%, calc(var(--grid-w) + 25px)); /* 좌우 여백 · 테두리 10px + 스크롤바 최대 15px */
+  }
+  table {
+    table-layout: fixed;
+    width: min(100%, var(--grid-w));
+    min-width: calc(76px + 80px * var(--cols, 2));
+    margin: 0 auto;
+  }
+  thead th:first-child { width: 76px; }
 }
 .sr-only {
   position: absolute;

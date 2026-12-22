@@ -16,13 +16,18 @@ export function toTime(minutes) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
-/** 고를 수 있는 시각 목록 [{ value: "HH:mm", label }]. 시작은 00:00 ~ 23:30, 끝은 00:30 ~ 24:00 */
+/** 고를 수 있는 시각 목록 [{ value: "HH:mm", label: "오후 6시" }]. 시작은 00:00 ~ 23:30, 끝은 00:30 ~ 24:00 */
 export function timeOptions(kind) {
   const out = []
   const from = kind === 'end' ? SLOT : 0
   const to = kind === 'end' ? 24 * 60 : 24 * 60 - SLOT
-  for (let t = from; t <= to; t += SLOT) out.push({ value: toTime(t), label: toTime(t) })
+  for (let t = from; t <= to; t += SLOT) out.push({ value: toTime(t), label: hourLabel(t) })
   return out
+}
+
+/** 시작 시각을 바꿨을 때 맞춰 줄 끝 시각: 2시간 뒤, 자정을 넘으면 24:00 */
+export function defaultEnd(start) {
+  return toTime(Math.min(toMinutes(start) + 120, 24 * 60))
 }
 
 /** 겹치거나 맞닿은 구간 합치기 (FR-010). 입력 [{start, end}] "HH:mm" */

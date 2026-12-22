@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FirstTip from '@/components/app/FirstTip.vue'
 import { dateLabel, hourLabel, rangeLabel, rangesToSlots, slotRows, slotsToRanges, toTime, todaySeoul } from '@/utils/schedule'
@@ -24,6 +24,8 @@ const emit = defineEmits(['save'])
 const MAX_RANGES = 6
 /** 기본 표는 09:00 ~ 24:00, "이른 시간도 보기"를 누르면 00:00 부터 */
 const DEFAULT_FROM = 9 * 60
+/** 처음 열면 약속이 많은 저녁(17:00)부터 보이게 표를 내려 둔다 */
+const EVENING_FROM = 17 * 60
 const ALL_SLOTS = slotRows(0, 24 * 60)
 const today = todaySeoul()
 const DAY_TYPES = [['ALL_DAY', '종일', '종일 가능'], ['NONE', '안 돼요', '안 돼요']]
@@ -50,6 +52,36 @@ watch(() => [props.candidateDates, props.initial], () => {
 
 const rows = computed(() => slotRows(showEarly.value ? 0 : DEFAULT_FROM, 24 * 60))
 const past = (d) => d < today
+
+// ------------------------------------------------------------ 처음 보이는 위치
+const scroller = ref(null)
+let seen = null
+
+/** 저녁이 맨 위에 오게. 이미 칠한 더 이른 시간이 있으면 그 시간부터 */
+function scrollToEvening() {
+  const painted = Object.values(draft.value).flatMap((x) => [...x.slots])
+  const from = Math.min(EVENING_FROM, ...painted)
+  const el = scroller.value
+  const row = el.querySelector(`[data-slot="${from}"]`)
+  if (!row) return
+  el.scrollTop += row.getBoundingClientRect().top - el.querySelector('thead th').getBoundingClientRect().bottom
+}
+// 접힌 칸 안에서는 표를 내려도 적용되지 않는다. 처음 화면에 보일 때 한 번만 맞춘다
+onMounted(() => {
+  seen = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return
+    seen.disconnect()
+    scrollToEvening()
+  })
+  seen.observe(scroller.value)
+})
+onBeforeUnmount(() => seen?.disconnect())
+
+async function openEarly() {
+  showEarly.value = true
+  await nextTick()
+  scroller.value.scrollTop = 0
+}
 
 function isOn(d, t) {
   const x = draft.value[d]
@@ -153,7 +185,7 @@ const summary = computed(() => props.candidateDates.map((d) => {
   const x = draft.value[d]
   const ranges = x?.type === 'RANGES' ? slotsToRanges([...x.slots]) : []
   const text = !x?.type ? '응답 안 함' : x.type === 'ALL_DAY' ? '종일 가능' : x.type === 'NONE' ? '안 돼요'
-    : ranges.map((r) => `${r.start}~${r.end}`).join(', ')
+    : ranges.map(rangeLabel).join(', ')
   return { d, ranges, text, tooMany: ranges.length > MAX_RANGES }
 }))
 const tooMany = computed(() => summary.value.some((s) => s.tooMany))
@@ -170,47 +202,49 @@ function submit() {
   dirty.value = false
 }
 
-const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${isOn(d, t) ? '가능' : '선택 안 함'}`
+const cellLabel = (d, t) => `${dateLabel(d)} ${rangeLabel({ start: toTime(t), end: toTime(t + 30) })} ${isOn(d, t) ? '가능' : '선택 안 함'}`
 </script>
 
 <template>
   <form class="form" @submit.prevent="submit">
     <FirstTip tip="availability-drag" holding="calendar">되는 시간을 <b>누른 채 끌어서</b> 칠해 주세요. 여러 날짜에 걸쳐 끌면 한 번에 칠해져요.</FirstTip>
 
-    <div class="scroll">
-      <table class="avail-grid" :class="{ dragging: bubble }" :style="{ '--cols': candidateDates.length }">
-        <thead>
-          <tr>
-            <th scope="col" class="corner"><span class="sr-only">시각</span></th>
-            <th v-for="d in candidateDates" :key="d" scope="col" :class="{ past: past(d) }">
-              <span class="date">{{ dateLabel(d) }}</span>
-              <span class="day-buttons">
-                <button v-for="[type, text, label] in DAY_TYPES" :key="type" type="button" class="day-btn" :disabled="past(d)"
-                  :aria-pressed="String(draft[d]?.type === type)" :aria-label="`${dateLabel(d)} ${label}`" @click="setType(d, type)">{{ text }}</button>
-              </span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="t in rows" :key="t">
-            <th scope="row" class="time"><span v-if="t % 60 === 0">{{ hourLabel(t) }}</span></th>
-            <td v-for="d in candidateDates" :key="d" :class="{ none: draft[d]?.type === 'NONE', past: past(d) }">
-              <button type="button" class="cell" :class="[{ on: isOn(d, t), allday: draft[d]?.type === 'ALL_DAY' }, edge(d, t)]"
-                :data-date="d" :data-slot="t" :disabled="past(d)" :aria-pressed="String(isOn(d, t))"
-                :aria-label="cellLabel(d, t)"
-                @pointerdown="onDown($event, d, t)" @keydown.enter.prevent="toggleKey(d, t)"
-                @keydown.space.prevent="toggleKey(d, t)" @click.prevent />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="frame" :style="{ '--cols': candidateDates.length }">
+      <div ref="scroller" class="scroll">
+        <table class="avail-grid" :class="{ dragging: bubble }">
+          <thead>
+            <tr>
+              <th scope="col" class="corner"><span class="sr-only">시각</span></th>
+              <th v-for="d in candidateDates" :key="d" scope="col" :class="{ past: past(d) }">
+                <span class="date">{{ dateLabel(d) }}</span>
+                <span class="day-buttons">
+                  <button v-for="[type, text, label] in DAY_TYPES" :key="type" type="button" class="day-btn" :disabled="past(d)"
+                    :aria-pressed="String(draft[d]?.type === type)" :aria-label="`${dateLabel(d)} ${label}`" @click="setType(d, type)">{{ text }}</button>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="t in rows" :key="t">
+              <th scope="row" class="time"><span v-if="t % 60 === 0">{{ hourLabel(t) }}</span></th>
+              <td v-for="d in candidateDates" :key="d" :class="{ none: draft[d]?.type === 'NONE', past: past(d) }">
+                <button type="button" class="cell" :class="[{ on: isOn(d, t), allday: draft[d]?.type === 'ALL_DAY' }, edge(d, t)]"
+                  :data-date="d" :data-slot="t" :disabled="past(d)" :aria-pressed="String(isOn(d, t))"
+                  :aria-label="cellLabel(d, t)"
+                  @pointerdown="onDown($event, d, t)" @keydown.enter.prevent="toggleKey(d, t)"
+                  @keydown.space.prevent="toggleKey(d, t)" @click.prevent />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <Teleport to="body">
       <div v-if="bubble" class="drag-bubble" :class="{ erase: !bubble.paint }" :style="{ left: bubble.x + 'px', top: bubble.y + 'px' }" aria-hidden="true">
         {{ bubble.paint ? '' : '지우기 · ' }}{{ bubble.text }}
       </div>
     </Teleport>
-    <BaseButton v-if="!showEarly" variant="link" class="early" @click="showEarly = true">이른 시간(00:00 ~ 09:00)도 보기</BaseButton>
+    <BaseButton v-if="!showEarly" variant="link" class="early" @click="openEarly">이른 시간(자정 ~ 오전 9시)도 보기</BaseButton>
 
     <ul class="summary" aria-live="polite">
       <li v-for="s in summary" :key="s.d" :class="{ bad: s.tooMany }">
@@ -246,12 +280,20 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
     display: inline;
   }
 }
+/* 테두리는 바깥 틀에 둔다: 스크롤되는 칸에 두면 스크롤바가 둥근 모서리를 덮어 오른쪽이 잘려 보인다 */
+.frame {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 8px 4px 8px 0;
+}
 .scroll {
   overflow: auto;
   max-height: 60vh;
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
-  padding: 4px 8px 8px 0;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 .avail-grid {
   border-collapse: collapse;
@@ -263,10 +305,10 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
 }
 thead th {
   position: sticky;
-  top: 0;
+  top: -1px; /* 0 이면 맨 위 1px 로 칸 선이 비친다 */
   z-index: 1;
   background: var(--color-surface);
-  padding: var(--space-1);
+  padding: 1px var(--space-1) var(--space-1);
   font-size: var(--font-xs);
   vertical-align: bottom;
   min-width: 84px;
@@ -367,6 +409,16 @@ th.past {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+/* PC: 날짜가 적어도 칸이 길게 늘어나지 않게 180px(+ 좌우 여백 6px)로 맞추고 가운데에 둔다. 날짜가 많아 넘치면 좁아진다 */
+@media (min-width: 768px) {
+  .frame {
+    --grid-w: calc(76px + 186px * var(--cols, 2));
+    justify-self: center;
+    width: min(100%, calc(var(--grid-w) + 25px)); /* 좌우 여백 · 테두리 10px + 스크롤바 최대 15px */
+  }
+  .avail-grid { width: min(100%, var(--grid-w)); margin: 0 auto; }
+  .early, .summary, .row { justify-self: center; }
 }
 .sr-only {
   position: absolute;
