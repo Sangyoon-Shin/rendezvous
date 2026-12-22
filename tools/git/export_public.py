@@ -107,16 +107,16 @@ def export(dst: Path) -> None:
             "#   잠그기 (키를 바꾼 뒤):  bash scripts/secrets.sh lock     → secrets.enc 는 비공개 저장소에서만 커밋")
 
     # 키 안내
-    readme = dst / "README.md"
+    readme = dst / "docs/DEVELOPMENT.md"
     text = readme.read_text(encoding="utf-8")
     start = text.index("**다른 PC로 옮길 때:**")
     end = text.index("```", text.index("```", start) + 3) + 3
     readme.write_text(text[:start] + "**여러 PC 사이에 키 옮기기:** `bash scripts/secrets.sh lock` 으로 세 파일을 암호를 건 "
                       "`secrets.enc` 하나로 묶고 다른 PC에서 `unlock` 으로 푼다. **비공개 저장소에서만** 쓰고, 이 공개 "
                       "저장소에는 올리지 않는다(`.gitignore`·커밋 전 검사가 막음)." + text[end:], encoding="utf-8")
-    replace(readme, "- **코드:** [MIT](LICENSE)가 있으면 그 조건을 따른다.", "- **코드:** [MIT License](LICENSE).")
+    replace(readme, "- **코드:** [MIT](../LICENSE)가 있으면 그 조건을 따른다.", "- **코드:** [MIT License](../LICENSE).")
     replace(dst / "CLAUDE.md", "키가 바뀌면 `bash scripts/secrets.sh lock` 으로 `secrets.enc` 를 다시 만들어 커밋한다.",
-            "공개 저장소에는 `secrets.enc` 가 없다. 키는 `.env.example` 을 복사해 직접 넣는다 (README \"빠른 시작\").")
+            "공개 저장소에는 `secrets.enc` 가 없다. 키는 `.env.example` 을 복사해 직접 넣는다 (docs/DEVELOPMENT.md \"빠른 시작\").")
     (dst / "LICENSE").write_text(LICENSE, encoding="utf-8")
 
     strip_course_marks(dst)
