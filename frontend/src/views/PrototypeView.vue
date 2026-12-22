@@ -92,7 +92,7 @@ async function submit(compare = false) {
 </script>
 
 <template>
-  <PageHeader title="출발역만 넣고 바로 찾기" />
+  <PageHeader title="어디서 만나면 좋을지 바로 찾기" />
 
   <BaseAlert v-if="store.optionsError" tone="error" title="백엔드에 연결하지 못했어요." class="gap-below">
     {{ store.optionsError.message }} ({{ store.optionsError.code }})
@@ -101,7 +101,7 @@ async function submit(compare = false) {
     </template>
   </BaseAlert>
 
-  <FirstTip tip="quick-search" holding="map" class="gap-below">두 사람 이상의 출발지를 넣고 "추천 받기"를 누르면 모두가 오기 좋은 곳을 찾아 드려요.</FirstTip>
+  <FirstTip tip="quick-search" holding="map" class="gap-below">나와 친구들이 각자 출발하는 역을 넣어 주세요. 예를 들면 나는 홍대입구, 친구는 잠실이에요.</FirstTip>
 
   <BasePanel as="form" padding="lg" novalidate @submit.prevent="submit()">
     <fieldset>

@@ -2,12 +2,14 @@
 import { RouterLink } from 'vue-router'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * 홈 (12-19 개편 3차, 상윤): 첫 화면 하나로 꽉 채운다. 왼쪽 큰 제목 · 모임 만들기, 오른쪽(웹) · 아래(폰)는
  * 가장자리로 갈수록 투명해지는 지도 위에 사람마다 다른 색 경로가 출발역에서 뻗어 나와 가운데로 모이고, 그 자리에 랑이.
  * "이렇게 써요" · 자주 묻는 질문은 상단 메뉴 "사용법"(GuideView) 으로 옮겼다.
  */
+const auth = useAuthStore()
 const CENTER = [430, 300]
 const ROUTES = [
   { key: 'a', station: '홍대입구', min: 24, from: '#ff9a5c', to: '#ff4f9a', start: [150, 140],
@@ -84,7 +86,8 @@ const SUBWAY = [
         <p class="hero__lead">각자 출발역을 알려 주세요.<br />모두가 오기 좋은 곳을 찾아드려요.</p>
         <div class="hero__cta">
           <RouterLink to="/meetings/new" class="btn-big" data-tour="home-create"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
-          <RouterLink to="/prototype" class="btn-sub" data-tour="home-quick"><RdvIcon name="search" :size="18" :stroke="2.2" /> 로그인 없이 바로 찾아보기</RouterLink>
+          <RouterLink to="/prototype" class="btn-sub" data-tour="home-quick" aria-describedby="quick-help"><RdvIcon name="search" :size="18" :stroke="2.2" /> {{ auth.loggedIn ? '모임 없이' : '로그인 없이' }} 바로 찾아보기</RouterLink>
+          <p id="quick-help" class="hero__help">나와 친구들이 출발하는 역을 넣으면,<br />다 같이 만나기 좋은 곳을 알려 드려요.</p>
         </div>
       </div>
     </div>
@@ -109,6 +112,7 @@ h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-heig
   background: var(--color-fill); color: var(--color-text); transition: transform .12s, background-color .15s; }
 .btn-sub:hover { background: var(--color-border); }
 .btn-sub:active { transform: scale(.98); }
+.hero__help { margin: 0; text-align: center; font-size: 14px; line-height: 1.55; color: var(--color-text-muted); }
 
 /* 지도: 오른쪽 넓게, 가장자리로 갈수록 투명 */
 .hero__map { position: absolute; top: 50%; right: 1vw; width: 60vw; max-width: 1060px; aspect-ratio: 900 / 560; transform: translateY(-50%); }
@@ -161,6 +165,8 @@ h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-heig
   .m-label { font-size: 12px; padding: 4px 9px; left: clamp(16%, var(--x), 84% - 104px); }
 }
 @media (max-width: 767px) { .hero { margin-top: -12px; margin-bottom: 0; } }
+/* 작은 폰은 지도가 낮아 말풍선이 위 설명 글에 닿는다 */
+@media (max-width: 380px) { .hero__map { margin-top: 32px; } }
 @media (prefers-reduced-motion: reduce) {
   .m-route path { animation: none; stroke-dashoffset: 0; }
   .m-start, .m-label, .m-center__bubble, .m-center__mascot, .m-center__name, .m-spot { animation: none; opacity: 1; }
