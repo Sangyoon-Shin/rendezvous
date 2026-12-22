@@ -3,7 +3,7 @@
 [목차와 검색이 있는 HTML 열람본](index.html#API)
 
 - 대상: 랑데부 백엔드 REST API (Spring Boot). 엔드포인트 **67개**
-- 기준: 실제 컨트롤러 코드와 springdoc 이 만든 OpenAPI 문서 (`/v3/api-docs`). 요청·응답 필드 표는 OpenAPI 에서 자동으로 뽑았다.
+- 기준: 기본 실행 시 OpenAPI 63개, Spring Security 인증 경로 3개, 개발용 로그인 1개. 실제 컨트롤러 코드와 springdoc 이 만든 OpenAPI 문서 (`/v3/api-docs`). 요청·응답 필드 표는 OpenAPI 에서 자동으로 뽑았다.
 - Swagger UI: 백엔드 실행 뒤 `http://localhost:8080/swagger-ui/index.html`
 
 ## 1. 공통 규칙
@@ -87,7 +87,7 @@
 | 추천 | API-33 ~ 34 | 운영 | API-62 |
 | 투표 · 확정 | API-35 ~ 38 | 프로필 사진 | API-63 ~ 67 |
 
-요구사항 열: 명세서의 필수 번호(F1301~F1310), 또는 추가·심화 기능.
+요구사항 열은 요구사항 정의서의 기능 번호다. API-30, 45, 47~49는 현재 화면에서 직접 호출하지 않는 서버 기능이다.
 
 | No | 분류 | 메서드 | URI | 기능 | 권한 | 성공 | 요구사항 |
 |---|---|---|---|---|---|---|---|
@@ -99,65 +99,65 @@
 | API-06 | 회원 | `PATCH` | `/api/me` | 내 정보 수정 | 로그인 | 200 | F1307 |
 | API-07 | 회원 | `DELETE` | `/api/me` | 회원 탈퇴 | 로그인 | 204 | F1308 |
 | API-08 | 회원 | `GET` | `/api/me/meetings` | 내 모임 목록 | 로그인 | 200 | F1302 |
-| API-09 | 회원 | `GET` | `/api/me/places` | 내 장소 목록 | 로그인 | 200 | 추가 |
-| API-10 | 회원 | `POST` | `/api/me/places` | 내 장소 추가 | 로그인 | 201 | 추가 |
-| API-11 | 회원 | `PATCH` | `/api/me/places/{id}` | 내 장소 수정 | 로그인 | 200 | 추가 |
-| API-12 | 회원 | `DELETE` | `/api/me/places/{id}` | 내 장소 삭제 | 로그인 | 204 | 추가 |
-| API-13 | 회원 | `POST` | `/api/me/participations/claim` | 비회원 참여를 내 계정에 연결 | 로그인 | 200 | 추가 |
-| API-14 | 친구 | `GET` | `/api/me/friends` | 친구 화면 조회 | 로그인 | 200 | 추가 |
-| API-15 | 친구 | `POST` | `/api/me/friends/requests` | 친구 요청 | 로그인 | 200 | 추가 |
-| API-16 | 친구 | `POST` | `/api/me/friends/requests/{code}/accept` | 친구 요청 수락 | 로그인 | 200 | 추가 |
-| API-17 | 친구 | `DELETE` | `/api/me/friends/requests/{code}` | 친구 요청 취소·거절 | 로그인 | 204 | 추가 |
-| API-18 | 친구 | `DELETE` | `/api/me/friends/{code}` | 친구 끊기 | 로그인 | 204 | 추가 |
-| API-19 | 친구 | `PUT` | `/api/me/friends/{code}/favorite` | 즐겨찾기 설정 | 로그인 | 204 | 추가 |
-| API-20 | 친구 | `PUT` | `/api/me/friends/{code}/groups` | 친구의 그룹 지정 | 로그인 | 204 | 추가 |
-| API-21 | 친구 | `POST` | `/api/me/friends/groups` | 그룹 만들기 | 로그인 | 201 | 추가 |
-| API-22 | 친구 | `PATCH` | `/api/me/friends/groups/{id}` | 그룹 이름 바꾸기 | 로그인 | 204 | 추가 |
-| API-23 | 친구 | `DELETE` | `/api/me/friends/groups/{id}` | 그룹 삭제 | 로그인 | 204 | 추가 |
-| API-24 | 친구 | `POST` | `/api/meetings/{shareToken}/invites` | 친구를 모임에 초대 | 방장 | 200 | 추가 |
+| API-09 | 회원 | `GET` | `/api/me/places` | 내 장소 목록 | 로그인 | 200 | F1321 |
+| API-10 | 회원 | `POST` | `/api/me/places` | 내 장소 추가 | 로그인 | 201 | F1321 |
+| API-11 | 회원 | `PATCH` | `/api/me/places/{id}` | 내 장소 수정 | 로그인 | 200 | F1321 |
+| API-12 | 회원 | `DELETE` | `/api/me/places/{id}` | 내 장소 삭제 | 로그인 | 204 | F1321 |
+| API-13 | 회원 | `POST` | `/api/me/participations/claim` | 비회원 참여를 내 계정에 연결 | 로그인 | 200 | F1322 |
+| API-14 | 친구 | `GET` | `/api/me/friends` | 친구 화면 조회 | 로그인 | 200 | F1323 |
+| API-15 | 친구 | `POST` | `/api/me/friends/requests` | 친구 요청 | 로그인 | 200 | F1323 |
+| API-16 | 친구 | `POST` | `/api/me/friends/requests/{code}/accept` | 친구 요청 수락 | 로그인 | 200 | F1323 |
+| API-17 | 친구 | `DELETE` | `/api/me/friends/requests/{code}` | 친구 요청 취소·거절 | 로그인 | 204 | F1323 |
+| API-18 | 친구 | `DELETE` | `/api/me/friends/{code}` | 친구 끊기 | 로그인 | 204 | F1323 |
+| API-19 | 친구 | `PUT` | `/api/me/friends/{code}/favorite` | 즐겨찾기 설정 | 로그인 | 204 | F1324 |
+| API-20 | 친구 | `PUT` | `/api/me/friends/{code}/groups` | 친구의 그룹 지정 | 로그인 | 204 | F1324 |
+| API-21 | 친구 | `POST` | `/api/me/friends/groups` | 그룹 만들기 | 로그인 | 201 | F1324 |
+| API-22 | 친구 | `PATCH` | `/api/me/friends/groups/{id}` | 그룹 이름 바꾸기 | 로그인 | 204 | F1324 |
+| API-23 | 친구 | `DELETE` | `/api/me/friends/groups/{id}` | 그룹 삭제 | 로그인 | 204 | F1324 |
+| API-24 | 친구 | `POST` | `/api/meetings/{shareToken}/invites` | 친구를 모임에 초대 | 방장 | 200 | F1325 |
 | API-25 | 모임 | `POST` | `/api/meetings` | 모임 만들기 | 로그인 | 201 | F1301 |
 | API-26 | 모임 | `GET` | `/api/meetings/{shareToken}` | 모임 조회 | 링크 소유자 | 200 | F1302 |
 | API-27 | 모임 | `PATCH` | `/api/meetings/{shareToken}` | 모임 수정 | 방장 | 200 | F1303 |
 | API-28 | 모임 | `DELETE` | `/api/meetings/{shareToken}` | 모임 삭제 | 방장 | 204 | F1304 |
-| API-29 | 참여자 | `POST` | `/api/meetings/{shareToken}/participants` | 모임 참여 | 링크 소유자 | 201 | 추가 |
-| API-30 | 참여자 | `POST` | `/api/meetings/{shareToken}/participants/by-host` | 방장이 참여자 대신 추가 | 방장 | 201 | 추가 |
-| API-31 | 참여자 | `PATCH` | `/api/participants/{id}` | 참여자 조건 수정 | 본인·방장 | 200 | 추가 |
-| API-32 | 참여자 | `DELETE` | `/api/participants/{id}` | 참여자 빼기 | 본인·방장 | 204 | 추가 |
-| API-33 | 추천 | `POST` | `/api/meetings/{shareToken}/recommendations` | 모임 추천 시작 | 방장 | 202 | 심화 |
-| API-34 | 추천 | `GET` | `/api/recommendations/{id}` | 모임 추천 조회 | 링크 소유자 | 200 | 심화 |
-| API-35 | 투표·확정 | `POST` | `/api/meetings/{shareToken}/vote` | 장소 투표 | 참여자 | 200 | 추가 |
-| API-36 | 투표·확정 | `DELETE` | `/api/meetings/{shareToken}/vote` | 투표 취소 | 참여자 | 200 | 추가 |
-| API-37 | 투표·확정 | `POST` | `/api/meetings/{shareToken}/confirmation` | 장소 확정 | 방장 | 200 | 추가 |
-| API-38 | 투표·확정 | `DELETE` | `/api/meetings/{shareToken}/confirmation` | 장소 확정 취소 | 방장 | 200 | 추가 |
-| API-39 | 일정 | `GET` | `/api/meetings/{shareToken}/schedule` | 일정 조회 | 링크 소유자 | 200 | 추가 |
-| API-40 | 일정 | `PUT` | `/api/meetings/{shareToken}/schedule` | 일정 방식 변경 | 방장 | 200 | 추가 |
-| API-41 | 일정 | `PUT` | `/api/participants/{id}/availability` | 가능 시간 입력 | 본인·방장 | 200 | 추가 |
-| API-42 | 일정 | `POST` | `/api/meetings/{shareToken}/schedule/confirmation` | 시간 확정 | 방장 | 200 | 추가 |
-| API-43 | 일정 | `DELETE` | `/api/meetings/{shareToken}/schedule/confirmation` | 시간 확정 취소 | 방장 | 200 | 추가 |
-| API-44 | 일정 | `PUT` | `/api/participants/{id}/attendance` | 참석 여부 | 본인·방장 | 200 | 추가 |
-| API-45 | 출발 시각 | `PUT` | `/api/participants/{id}/home-by` | 귀가 마감 입력 | 본인·방장 | 200 | 추가 |
-| API-46 | 출발 시각 | `GET` | `/api/meetings/{shareToken}/departures` | 사람별 출발 시각 | 참여자·방장 | 200 | 심화 |
-| API-47 | AI | `POST` | `/api/participants/{id}/conditions/preview` | 자연어 조건 미리보기 | 본인 | 200 | F1310, F1314 |
-| API-48 | AI | `POST` | `/api/participants/{id}/conditions/apply` | 자연어 조건 적용 | 본인 | 200 | F1310 |
-| API-49 | AI | `DELETE` | `/api/meetings/{shareToken}/suggestions/{id}` | 참여자 제안 지우기 | 방장 | 204 | 추가 |
-| API-50 | AI | `POST` | `/api/prototype/purposes/interpret` | 직접 입력 목적 해석 | 공개 | 200 | F1310 |
-| API-51 | AI | `GET` | `/api/areas/{areaId}/story` | 상권 소개글 | 공개 | 200 / 204 | F1314 |
-| API-52 | 빠른 추천 | `GET` | `/api/prototype/stations` | 역 목록 | 공개 | 200 | F1302 |
-| API-53 | 빠른 추천 | `GET` | `/api/prototype/purposes` | 모임 목적 목록 | 공개 | 200 | - |
-| API-54 | 빠른 추천 | `POST` | `/api/prototype/recommendation-jobs` | 빠른 추천 시작 | 공개 | 202 | 심화 |
-| API-55 | 빠른 추천 | `GET` | `/api/prototype/recommendation-jobs/{jobId}` | 빠른 추천 조회 | 공개 | 200 | 심화 |
-| API-56 | 빠른 추천 | `POST` | `/api/prototype/recommendations` | 추천 (동기) | 공개 | 200 | 심화 |
-| API-57 | 빠른 추천 | `POST` | `/api/prototype/recommendations/midpoint` | 중간 지점 추천 (동기) | 공개 | 200 | 심화 |
-| API-58 | 빠른 추천 | `GET` | `/api/prototype/quota` | 외부 API 사용량 | 공개 | 200 | - |
-| API-59 | 장소 | `GET` | `/api/locations/search` | 출발지 검색 | 공개 | 200 | 심화 |
-| API-60 | 장소 | `GET` | `/api/locations/nearby` | 주변 가게 검색 | 공개 | 200 | 심화 |
-| API-61 | 장소 | `GET` | `/api/locations/place-photo` | 가게 사진 | 공개 | 200 | 심화 |
+| API-29 | 참여자 | `POST` | `/api/meetings/{shareToken}/participants` | 모임 참여 | 링크 소유자 | 201 | F1311 |
+| API-30 | 참여자 | `POST` | `/api/meetings/{shareToken}/participants/by-host` | 방장이 참여자 대신 추가 | 방장 | 201 | F1313 |
+| API-31 | 참여자 | `PATCH` | `/api/participants/{id}` | 참여자 조건 수정 | 본인 또는 대리 등록한 방장 | 200 | F1312 |
+| API-32 | 참여자 | `DELETE` | `/api/participants/{id}` | 참여자 빼기 | 본인·방장 | 204 | F1312 |
+| API-33 | 추천 | `POST` | `/api/meetings/{shareToken}/recommendations` | 모임 추천 시작 | 방장 | 202 | F1331, F1333 |
+| API-34 | 추천 | `GET` | `/api/recommendations/{id}` | 모임 추천 조회 | 링크 소유자 | 200 | F1331, F1332, F1333 |
+| API-35 | 투표·확정 | `POST` | `/api/meetings/{shareToken}/vote` | 장소 투표 | 참여자 | 200 | F1315 |
+| API-36 | 투표·확정 | `DELETE` | `/api/meetings/{shareToken}/vote` | 투표 취소 | 참여자 | 200 | F1315 |
+| API-37 | 투표·확정 | `POST` | `/api/meetings/{shareToken}/confirmation` | 장소 확정 | 방장 | 200 | F1316 |
+| API-38 | 투표·확정 | `DELETE` | `/api/meetings/{shareToken}/confirmation` | 장소 확정 취소 | 방장 | 200 | F1316 |
+| API-39 | 일정 | `GET` | `/api/meetings/{shareToken}/schedule` | 일정 조회 | 링크 소유자 | 200 | F1317, F1318 |
+| API-40 | 일정 | `PUT` | `/api/meetings/{shareToken}/schedule` | 일정 방식 변경 | 방장 | 200 | F1317 |
+| API-41 | 일정 | `PUT` | `/api/participants/{id}/availability` | 가능 시간 입력 | 본인 또는 대리 등록한 방장 | 200 | F1318 |
+| API-42 | 일정 | `POST` | `/api/meetings/{shareToken}/schedule/confirmation` | 시간 확정 | 방장 | 200 | F1317 |
+| API-43 | 일정 | `DELETE` | `/api/meetings/{shareToken}/schedule/confirmation` | 시간 확정 취소 | 방장 | 200 | F1317 |
+| API-44 | 일정 | `PUT` | `/api/participants/{id}/attendance` | 참석 여부 | 본인 또는 대리 등록한 방장 | 200 | F1319 |
+| API-45 | 출발 시각 | `PUT` | `/api/participants/{id}/home-by` | 귀가 마감 입력 | 본인 또는 대리 등록한 방장 | 200 | F1320 |
+| API-46 | 출발 시각 | `GET` | `/api/meetings/{shareToken}/departures` | 사람별 출발 시각 | 참여자·방장 | 200 | F1338 |
+| API-47 | AI | `POST` | `/api/participants/{id}/conditions/preview` | 자연어 조건 미리보기 | 본인 | 200 | F1310, F1342 |
+| API-48 | AI | `POST` | `/api/participants/{id}/conditions/apply` | 자연어 조건 적용 | 본인 | 200 | F1310, F1342 |
+| API-49 | AI | `DELETE` | `/api/meetings/{shareToken}/suggestions/{id}` | 참여자 제안 지우기 | 방장 | 204 | F1342 |
+| API-50 | AI | `POST` | `/api/prototype/purposes/interpret` | 직접 입력 목적 해석 | 공개 | 200 | F1310, F1341 |
+| API-51 | AI | `GET` | `/api/areas/{areaId}/story` | 상권 소개글 | 공개 | 200 / 204 | F1343 |
+| API-52 | 빠른 추천 | `GET` | `/api/prototype/stations` | 역 목록 | 공개 | 200 | F1337 |
+| API-53 | 빠른 추천 | `GET` | `/api/prototype/purposes` | 모임 목적 목록 | 공개 | 200 | F1301, F1337 |
+| API-54 | 빠른 추천 | `POST` | `/api/prototype/recommendation-jobs` | 빠른 추천 시작 | 공개 | 202 | F1333, F1337 |
+| API-55 | 빠른 추천 | `GET` | `/api/prototype/recommendation-jobs/{jobId}` | 빠른 추천 조회 | 공개 | 200 | F1333, F1337 |
+| API-56 | 빠른 추천 | `POST` | `/api/prototype/recommendations` | 추천 (동기) | 공개 | 200 | F1337 |
+| API-57 | 빠른 추천 | `POST` | `/api/prototype/recommendations/midpoint` | 중간 지점 추천 (동기) | 공개 | 200 | F1337 |
+| API-58 | 빠른 추천 | `GET` | `/api/prototype/quota` | 외부 API 사용량 | 공개 | 200 | F1337 |
+| API-59 | 장소 | `GET` | `/api/locations/search` | 출발지 검색 | 공개 | 200 | F1334 |
+| API-60 | 장소 | `GET` | `/api/locations/nearby` | 주변 가게 검색 | 공개 | 200 | F1335 |
+| API-61 | 장소 | `GET` | `/api/locations/place-photo` | 가게 사진 | 공개 | 200 | F1335 |
 | API-62 | 운영 | `GET` | `/api/health` | 상태 확인 | 공개 | 200 / 503 | - |
-| API-63 | 프로필 사진 | `GET` | `/api/me/avatar/info` | 내 사진 버전 | 로그인 | 200 | 추가 |
-| API-64 | 프로필 사진 | `GET` | `/api/me/avatar` | 내 사진 보기 | 로그인 | 200 | 추가 |
-| API-65 | 프로필 사진 | `PUT` | `/api/me/avatar` | 내 사진 올리기 | 로그인 | 204 | 추가 |
-| API-66 | 프로필 사진 | `DELETE` | `/api/me/avatar` | 내 사진 지우기 | 로그인 | 204 | 추가 |
-| API-67 | 프로필 사진 | `GET` | `/api/me/friends/{code}/avatar` | 친구 사진 보기 | 로그인 | 200 | 추가 |
+| API-63 | 프로필 사진 | `GET` | `/api/me/avatar/info` | 내 사진 버전 | 로그인 | 200 | F1326 |
+| API-64 | 프로필 사진 | `GET` | `/api/me/avatar` | 내 사진 보기 | 로그인 | 200 | F1326 |
+| API-65 | 프로필 사진 | `PUT` | `/api/me/avatar` | 내 사진 올리기 | 로그인 | 204 | F1326 |
+| API-66 | 프로필 사진 | `DELETE` | `/api/me/avatar` | 내 사진 지우기 | 로그인 | 204 | F1326 |
+| API-67 | 프로필 사진 | `GET` | `/api/me/friends/{code}/avatar` | 친구 사진 보기 | 로그인 | 200 | F1326 |
 
 ## 3. API 상세
 
@@ -243,7 +243,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-09 내 장소 목록
 
-`GET /api/me/places` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`GET /api/me/places` · 권한: 로그인 · 성공: 200 · 요구사항: F1321
 
 자주 쓰는 출발지(집, 회사 등).
 
@@ -251,7 +251,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-10 내 장소 추가
 
-`POST /api/me/places` · 권한: 로그인 · 성공: 201 · 요구사항: 추가
+`POST /api/me/places` · 권한: 로그인 · 성공: 201 · 요구사항: F1321
 
 개수 상한을 넘으면 409.
 
@@ -268,7 +268,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-11 내 장소 수정
 
-`PATCH /api/me/places/{id}` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`PATCH /api/me/places/{id}` · 권한: 로그인 · 성공: 200 · 요구사항: F1321
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -287,7 +287,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-12 내 장소 삭제
 
-`DELETE /api/me/places/{id}` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`DELETE /api/me/places/{id}` · 권한: 로그인 · 성공: 204 · 요구사항: F1321
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -297,7 +297,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-13 비회원 참여를 내 계정에 연결
 
-`POST /api/me/participations/claim` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`POST /api/me/participations/claim` · 권한: 로그인 · 성공: 200 · 요구사항: F1322
 
 로그인 전에 참여자 토큰으로 참여한 기록을 회원에 붙인다.
 
@@ -314,7 +314,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-14 친구 화면 조회
 
-`GET /api/me/friends` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`GET /api/me/friends` · 권한: 로그인 · 성공: 200 · 요구사항: F1323
 
 내 친구 코드, 친구, 받은·보낸 요청, 그룹.
 
@@ -322,7 +322,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-15 친구 요청
 
-`POST /api/me/friends/requests` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`POST /api/me/friends/requests` · 권한: 로그인 · 성공: 200 · 요구사항: F1323
 
 상대 친구 코드로 요청한다. 상대도 나에게 요청했으면 바로 친구가 된다.
 
@@ -336,7 +336,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-16 친구 요청 수락
 
-`POST /api/me/friends/requests/{code}/accept` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`POST /api/me/friends/requests/{code}/accept` · 권한: 로그인 · 성공: 200 · 요구사항: F1323
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -346,7 +346,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-17 친구 요청 취소·거절
 
-`DELETE /api/me/friends/requests/{code}` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`DELETE /api/me/friends/requests/{code}` · 권한: 로그인 · 성공: 204 · 요구사항: F1323
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -356,7 +356,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-18 친구 끊기
 
-`DELETE /api/me/friends/{code}` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`DELETE /api/me/friends/{code}` · 권한: 로그인 · 성공: 204 · 요구사항: F1323
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -366,7 +366,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-19 즐겨찾기 설정
 
-`PUT /api/me/friends/{code}/favorite` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`PUT /api/me/friends/{code}/favorite` · 권한: 로그인 · 성공: 204 · 요구사항: F1324
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -382,7 +382,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-20 친구의 그룹 지정
 
-`PUT /api/me/friends/{code}/groups` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`PUT /api/me/friends/{code}/groups` · 권한: 로그인 · 성공: 204 · 요구사항: F1324
 
 보낸 그룹 목록으로 통째로 바꾼다.
 
@@ -400,7 +400,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-21 그룹 만들기
 
-`POST /api/me/friends/groups` · 권한: 로그인 · 성공: 201 · 요구사항: 추가
+`POST /api/me/friends/groups` · 권한: 로그인 · 성공: 201 · 요구사항: F1324
 
 **Request Body** `GroupRequest`
 
@@ -412,7 +412,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-22 그룹 이름 바꾸기
 
-`PATCH /api/me/friends/groups/{id}` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`PATCH /api/me/friends/groups/{id}` · 권한: 로그인 · 성공: 204 · 요구사항: F1324
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -428,7 +428,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-23 그룹 삭제
 
-`DELETE /api/me/friends/groups/{id}` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`DELETE /api/me/friends/groups/{id}` · 권한: 로그인 · 성공: 204 · 요구사항: F1324
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -438,7 +438,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-24 친구를 모임에 초대
 
-`POST /api/meetings/{shareToken}/invites` · 권한: 방장 · 성공: 200 · 요구사항: 추가
+`POST /api/meetings/{shareToken}/invites` · 권한: 방장 · 성공: 200 · 요구사항: F1325
 
 초대받은 친구의 "내 모임"에 표시된다.
 
@@ -525,7 +525,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-29 모임 참여
 
-`POST /api/meetings/{shareToken}/participants` · 권한: 링크 소유자 · 성공: 201 · 요구사항: 추가
+`POST /api/meetings/{shareToken}/participants` · 권한: 링크 소유자 · 성공: 201 · 요구사항: F1311
 
 닉네임·출발지·이동 조건을 넣는다. 비회원도 가능하며, 응답의 `participantToken` 으로 이후 본인을 확인한다.
 
@@ -550,7 +550,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-30 방장이 참여자 대신 추가
 
-`POST /api/meetings/{shareToken}/participants/by-host` · 권한: 방장 · 성공: 201 · 요구사항: 추가
+`POST /api/meetings/{shareToken}/participants/by-host` · 권한: 방장 · 성공: 201 · 요구사항: F1313
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -574,7 +574,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-31 참여자 조건 수정
 
-`PATCH /api/participants/{id}` · 권한: 본인·방장 · 성공: 200 · 요구사항: 추가
+`PATCH /api/participants/{id}` · 권한: 본인 또는 대리 등록한 방장 · 성공: 200 · 요구사항: F1312
 
 보낸 항목만 바꾼다. `clear…` 로 제한 해제.
 
@@ -602,7 +602,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-32 참여자 빼기
 
-`DELETE /api/participants/{id}` · 권한: 본인·방장 · 성공: 204 · 요구사항: 추가
+`DELETE /api/participants/{id}` · 권한: 본인·방장 · 성공: 204 · 요구사항: F1312
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -615,7 +615,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-33 모임 추천 시작
 
-`POST /api/meetings/{shareToken}/recommendations` · 권한: 방장 · 성공: 202 · 요구사항: 심화
+`POST /api/meetings/{shareToken}/recommendations` · 권한: 방장 · 성공: 202 · 요구사항: F1331, F1333
 
 비동기 작업을 만들고 바로 돌려준다. 진행 상황은 추천 조회로 확인.
 
@@ -635,7 +635,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-34 모임 추천 조회
 
-`GET /api/recommendations/{id}` · 권한: 링크 소유자 · 성공: 200 · 요구사항: 심화
+`GET /api/recommendations/{id}` · 권한: 링크 소유자 · 성공: 200 · 요구사항: F1331, F1332, F1333
 
 진행 단계·결과 카드. `X-Share-Token` 필수.
 
@@ -652,7 +652,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-35 장소 투표
 
-`POST /api/meetings/{shareToken}/vote` · 권한: 참여자 · 성공: 200 · 요구사항: 추가
+`POST /api/meetings/{shareToken}/vote` · 권한: 참여자 · 성공: 200 · 요구사항: F1315
 
 가장 최근 추천의 후보 중 하나에 한 표. 다시 보내면 바뀐다.
 
@@ -672,7 +672,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-36 투표 취소
 
-`DELETE /api/meetings/{shareToken}/vote` · 권한: 참여자 · 성공: 200 · 요구사항: 추가
+`DELETE /api/meetings/{shareToken}/vote` · 권한: 참여자 · 성공: 200 · 요구사항: F1315
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -683,7 +683,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-37 장소 확정
 
-`POST /api/meetings/{shareToken}/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: 추가
+`POST /api/meetings/{shareToken}/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: F1316
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -701,7 +701,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-38 장소 확정 취소
 
-`DELETE /api/meetings/{shareToken}/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: 추가
+`DELETE /api/meetings/{shareToken}/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: F1316
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -714,7 +714,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-39 일정 조회
 
-`GET /api/meetings/{shareToken}/schedule` · 권한: 링크 소유자 · 성공: 200 · 요구사항: 추가
+`GET /api/meetings/{shareToken}/schedule` · 권한: 링크 소유자 · 성공: 200 · 요구사항: F1317, F1318
 
 후보 날짜, 30분 단위 가능 시간 표, 모두 되는 시간, 참석 여부.
 
@@ -727,7 +727,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-40 일정 방식 변경
 
-`PUT /api/meetings/{shareToken}/schedule` · 권한: 방장 · 성공: 200 · 요구사항: 추가
+`PUT /api/meetings/{shareToken}/schedule` · 권한: 방장 · 성공: 200 · 요구사항: F1317
 
 날짜 투표(POLL) 또는 방장 지정(HOST).
 
@@ -749,7 +749,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-41 가능 시간 입력
 
-`PUT /api/participants/{id}/availability` · 권한: 본인·방장 · 성공: 200 · 요구사항: 추가
+`PUT /api/participants/{id}/availability` · 권한: 본인 또는 대리 등록한 방장 · 성공: 200 · 요구사항: F1318
 
 날짜별로 시간대·종일·불가를 넣는다.
 
@@ -768,7 +768,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-42 시간 확정
 
-`POST /api/meetings/{shareToken}/schedule/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: 추가
+`POST /api/meetings/{shareToken}/schedule/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: F1317
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -788,7 +788,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-43 시간 확정 취소
 
-`DELETE /api/meetings/{shareToken}/schedule/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: 추가
+`DELETE /api/meetings/{shareToken}/schedule/confirmation` · 권한: 방장 · 성공: 200 · 요구사항: F1317
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -799,9 +799,9 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-44 참석 여부
 
-`PUT /api/participants/{id}/attendance` · 권한: 본인·방장 · 성공: 200 · 요구사항: 추가
+`PUT /api/participants/{id}/attendance` · 권한: 본인 또는 대리 등록한 방장 · 성공: 200 · 요구사항: F1319
 
-확정된 시간에 갈 수 있는지.
+방장이 처음부터 시간을 지정한 모임(HOST)에서 참석 여부를 기록한다.
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -820,7 +820,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-45 귀가 마감 입력
 
-`PUT /api/participants/{id}/home-by` · 권한: 본인·방장 · 성공: 200 · 요구사항: 추가
+`PUT /api/participants/{id}/home-by` · 권한: 본인 또는 대리 등록한 방장 · 성공: 200 · 요구사항: F1320
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -837,7 +837,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-46 사람별 출발 시각
 
-`GET /api/meetings/{shareToken}/departures` · 권한: 참여자·방장 · 성공: 200 · 요구사항: 심화
+`GET /api/meetings/{shareToken}/departures` · 권한: 참여자·방장 · 성공: 200 · 요구사항: F1338
 
 확정 장소·시간 기준으로 늦어도 출발할 시각과 귀가 예상 시각.
 
@@ -852,7 +852,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-47 자연어 조건 미리보기
 
-`POST /api/participants/{id}/conditions/preview` · 권한: 본인 · 성공: 200 · 요구사항: F1310, F1314
+`POST /api/participants/{id}/conditions/preview` · 권한: 본인 · 성공: 200 · 요구사항: F1310, F1342
 
 한 문장을 AI(Spring AI + Tool)가 출발역·이동 조건·가능 시간으로 바꿔 보여 준다. 저장은 하지 않는다.
 
@@ -871,7 +871,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-48 자연어 조건 적용
 
-`POST /api/participants/{id}/conditions/apply` · 권한: 본인 · 성공: 200 · 요구사항: F1310
+`POST /api/participants/{id}/conditions/apply` · 권한: 본인 · 성공: 200 · 요구사항: F1310, F1342
 
 미리보기에서 사용자가 확인한 `patch` 를 저장한다.
 
@@ -900,7 +900,7 @@ Spring Security 가 처리하는 주소라 OpenAPI 문서에는 없다.
 
 #### API-49 참여자 제안 지우기
 
-`DELETE /api/meetings/{shareToken}/suggestions/{id}` · 권한: 방장 · 성공: 204 · 요구사항: 추가
+`DELETE /api/meetings/{shareToken}/suggestions/{id}` · 권한: 방장 · 성공: 204 · 요구사항: F1342
 
 AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
@@ -914,7 +914,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-50 직접 입력 목적 해석
 
-`POST /api/prototype/purposes/interpret` · 권한: 공개 · 성공: 200 · 요구사항: F1310
+`POST /api/prototype/purposes/interpret` · 권한: 공개 · 성공: 200 · 요구사항: F1310, F1341
 
 "보드게임 카페" 같은 말을 사전 → 없으면 LLM 순서로 테마·검색어로 바꾼다.
 
@@ -929,7 +929,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-51 상권 소개글
 
-`GET /api/areas/{areaId}/story` · 권한: 공개 · 성공: 200 / 204 · 요구사항: F1314
+`GET /api/areas/{areaId}/story` · 권한: 공개 · 성공: 200 / 204 · 요구사항: F1343
 
 우리 DB 의 상권 설명을 LLM 이 친구에게 소개하듯 다시 쓰고 태그를 붙인다. AI 를 못 쓰면 204.
 
@@ -944,7 +944,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-52 역 목록
 
-`GET /api/prototype/stations` · 권한: 공개 · 성공: 200 · 요구사항: F1302
+`GET /api/prototype/stations` · 권한: 공개 · 성공: 200 · 요구사항: F1337
 
 출발역 선택용 (수도권 638곳).
 
@@ -952,13 +952,13 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-53 모임 목적 목록
 
-`GET /api/prototype/purposes` · 권한: 공개 · 성공: 200
+`GET /api/prototype/purposes` · 권한: 공개 · 성공: 200 · 요구사항: F1301, F1337
 
 **Response** `PurposeOption[]` — 필드는 4절
 
 #### API-54 빠른 추천 시작
 
-`POST /api/prototype/recommendation-jobs` · 권한: 공개 · 성공: 202 · 요구사항: 심화
+`POST /api/prototype/recommendation-jobs` · 권한: 공개 · 성공: 202 · 요구사항: F1333, F1337
 
 모임 없이 출발지만으로 추천. 비동기.
 
@@ -979,7 +979,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-55 빠른 추천 조회
 
-`GET /api/prototype/recommendation-jobs/{jobId}` · 권한: 공개 · 성공: 200 · 요구사항: 심화
+`GET /api/prototype/recommendation-jobs/{jobId}` · 권한: 공개 · 성공: 200 · 요구사항: F1333, F1337
 
 | 파라미터 | 위치 | 타입 | 필수 | 설명 |
 |---|---|---|---|---|
@@ -989,7 +989,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-56 추천 (동기)
 
-`POST /api/prototype/recommendations` · 권한: 공개 · 성공: 200 · 요구사항: 심화
+`POST /api/prototype/recommendations` · 권한: 공개 · 성공: 200 · 요구사항: F1337
 
 결과가 나올 때까지 기다린다. 시험·평가용.
 
@@ -1006,7 +1006,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-57 중간 지점 추천 (동기)
 
-`POST /api/prototype/recommendations/midpoint` · 권한: 공개 · 성공: 200 · 요구사항: 심화
+`POST /api/prototype/recommendations/midpoint` · 권한: 공개 · 성공: 200 · 요구사항: F1337
 
 목적 없이 이동시간만 보는 비교용.
 
@@ -1023,7 +1023,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-58 외부 API 사용량
 
-`GET /api/prototype/quota` · 권한: 공개 · 성공: 200
+`GET /api/prototype/quota` · 권한: 공개 · 성공: 200 · 요구사항: F1337
 
 카카오 API 오늘 호출 수·한도.
 
@@ -1033,7 +1033,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-59 출발지 검색
 
-`GET /api/locations/search` · 권한: 공개 · 성공: 200 · 요구사항: 심화
+`GET /api/locations/search` · 권한: 공개 · 성공: 200 · 요구사항: F1334
 
 역 이름 → 우리 역 데이터, 그 밖의 장소·주소 → 카카오 검색.
 
@@ -1045,7 +1045,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-60 주변 가게 검색
 
-`GET /api/locations/nearby` · 권한: 공개 · 성공: 200 · 요구사항: 심화
+`GET /api/locations/nearby` · 권한: 공개 · 성공: 200 · 요구사항: F1335
 
 추천된 역 근처에서 검색어로 가게를 찾는다 (카카오 장소 API).
 
@@ -1058,7 +1058,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-61 가게 사진
 
-`GET /api/locations/place-photo` · 권한: 공개 · 성공: 200 · 요구사항: 심화
+`GET /api/locations/place-photo` · 권한: 공개 · 성공: 200 · 요구사항: F1335
 
 카카오 이미지 검색 결과 한 장 (저장하지 않음).
 
@@ -1083,7 +1083,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-63 내 사진 버전
 
-`GET /api/me/avatar/info` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`GET /api/me/avatar/info` · 권한: 로그인 · 성공: 200 · 요구사항: F1326
 
 사진이 없으면 `version` 이 null. 화면이 이미지 주소 뒤에 붙여 바뀐 사진을 다시 받는다.
 
@@ -1091,7 +1091,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-64 내 사진 보기
 
-`GET /api/me/avatar` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`GET /api/me/avatar` · 권한: 로그인 · 성공: 200 · 요구사항: F1326
 
 이미지 바이트를 그대로 돌려준다. 사진이 없으면 404.
 
@@ -1099,7 +1099,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-65 내 사진 올리기
 
-`PUT /api/me/avatar` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`PUT /api/me/avatar` · 권한: 로그인 · 성공: 204 · 요구사항: F1326
 
 본문 = 이미지 바이트 (화면이 256px 정사각형으로 줄여 보냄). 300KB 이하, 파일 앞부분으로 PNG · JPEG · WebP 만 받는다 (SVG 등은 400).
 
@@ -1109,7 +1109,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-66 내 사진 지우기
 
-`DELETE /api/me/avatar` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+`DELETE /api/me/avatar` · 권한: 로그인 · 성공: 204 · 요구사항: F1326
 
 기본 캐릭터로 돌아간다.
 
@@ -1117,7 +1117,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 #### API-67 친구 사진 보기
 
-`GET /api/me/friends/{code}/avatar` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+`GET /api/me/friends/{code}/avatar` · 권한: 로그인 · 성공: 200 · 요구사항: F1326
 
 친구 사이일 때만. 친구가 아니거나 없는 코드면 404.
 

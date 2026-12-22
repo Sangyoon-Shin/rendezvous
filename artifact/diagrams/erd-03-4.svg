@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="202" viewBox="0 0 640 202" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="meeting_vote">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">meeting_vote</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">TABLE</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="72.76" font-size="14" fill="#08665c" font-weight="700" text-anchor="start">PK,FK</text>
+<text x="110" y="73.44" font-size="16" fill="#173458" font-weight="600" text-anchor="start">recommendation_id</text>
+<text x="610" y="73.1" font-size="15" fill="#235692" font-weight="500" text-anchor="end">varchar</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="101.76" font-size="14" fill="#08665c" font-weight="700" text-anchor="start">PK,FK</text>
+<text x="110" y="102.44" font-size="16" fill="#173458" font-weight="600" text-anchor="start">participant_id</text>
+<text x="610" y="102.1" font-size="15" fill="#235692" font-weight="500" text-anchor="end">bigint</text>
+<rect x="14" y="111" width="612" height="48" rx="3" fill="#f2f6fb"/>
+<text x="27" y="130.76" font-size="14" fill="#08665c" font-weight="700" text-anchor="start"></text>
+<text x="110" y="131.44" font-size="16" fill="#173458" font-weight="600" text-anchor="start">station_group_id</text>
+<text x="610" y="131.1" font-size="15" fill="#235692" font-weight="500" text-anchor="end">varchar</text>
+<text x="110" y="150.76" font-size="14" fill="#50657d" font-weight="500" text-anchor="start">논리 참조</text>
+<rect x="14" y="159" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="178.76" font-size="14" fill="#08665c" font-weight="700" text-anchor="start"></text>
+<text x="110" y="179.44" font-size="16" fill="#173458" font-weight="600" text-anchor="start">voted_at</text>
+<text x="610" y="179.1" font-size="15" fill="#235692" font-weight="500" text-anchor="end">timestamptz</text>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="444" viewBox="0 0 640 444" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="MeetingController">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">MeetingController</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;RestController&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+create(CreateMeetingRequest) CreateMeetingResponse</text>
+<rect x="14" y="111" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="131.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+get(shareToken) MeetingView</text>
+<rect x="14" y="140" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="160.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+update(shareToken, UpdateMeetingRequest) MeetingView</text>
+<rect x="14" y="169" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="189.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+delete(shareToken) void</text>
+<rect x="14" y="198" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="218.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+join(shareToken, JoinRequest) JoinResponse</text>
+<rect x="14" y="227" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="247.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+addByHost(shareToken, JoinRequest) ParticipantView</text>
+<rect x="14" y="256" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="276.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+updateParticipant(id, req) ParticipantView</text>
+<rect x="14" y="285" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="305.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+deleteParticipant(id) void</text>
+<rect x="14" y="314" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="334.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+vote(shareToken, PickRequest) MeetingView</text>
+<rect x="14" y="343" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="363.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+confirm(shareToken, PickRequest) MeetingView</text>
+<rect x="14" y="372" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="392.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+recommend(shareToken, method) JobView</text>
+<rect x="14" y="401" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="421.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+recommendation(id) JobView</text>
+</svg>

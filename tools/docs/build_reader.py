@@ -1,4 +1,4 @@
-"""산출물 열람본 생성. npm install --prefix /tmp/rdv-reader marked@15 mermaid@11.12.2
+"""산출물 열람본 생성. npm install --prefix /tmp/rdv-reader marked@15 mermaid@11.12.2 @viz-js/viz@3.25.0
 python3 tools/docs/build_reader.py /tmp/rdv-reader/node_modules
 """
 from pathlib import Path
@@ -14,6 +14,11 @@ here = Path(__file__).resolve().parent
 root = here.parents[1] / 'artifact'
 modules = Path(sys.argv[1]).resolve()
 docs = {}
+for script in ('usecase.py', 'diagrams.py'):
+    subprocess.run([sys.executable, str(here / script)], check=True)
+
+
+subprocess.run([sys.executable, str(here/'models.py'), str(modules)], check=True)
 
 
 def add(key, name, path, body):
@@ -55,7 +60,7 @@ with zipfile.ZipFile(path) as deck:
         if notes and notes[-1] == str(i):
             notes.pop()
         body += f'\n## {i:02}　{html.escape(title)}\n\n'
-        body += '\n'.join('- '+html.escape(s) for s in lines if not s.isdecimal())
+        body += '\n'.join('- '+html.escape(s) for s in lines)
         body += '\n\n> **발표자 노트**\n>\n> ' + ' '.join(map(html.escape, notes)) + '\n'
 add('talk','발표 자료 · 읽기용',path,body)
 js = """const md=require('marked');let data=JSON.parse(require('fs').readFileSync(0,'utf8'));
@@ -63,6 +68,16 @@ for(const doc of Object.values(data))doc.body=md.parse(doc.body);
 process.stdout.write(JSON.stringify(data))"""
 payload = subprocess.run(['node','-e',js],cwd=modules.parent,input=json.dumps(docs),
                          capture_output=True,text=True,check=True).stdout
+# 그림을 불러오기 전에 공간을 확보해 목차 이동 위치가 바뀌지 않게 한다.
+def reserve_space(match):
+    image = ET.parse(root / match[1]).getroot()
+    _, _, w, h = image.attrib['viewBox'].split()
+    return f'<img src="{match[1]}" width="{w}" height="{h}"'
+
+rendered = json.loads(payload)
+for doc in rendered.values():
+    doc['body'] = re.sub(r'<img src="([^"]+\.svg)"', reserve_space, doc['body'])
+payload = json.dumps(rendered, ensure_ascii=False)
 template = (here/'reader.html').read_text()
 (root/'index.html').write_text(template.replace('/*DOCS*/',payload.replace('<','\\u003c')))
 lib = modules/'mermaid'

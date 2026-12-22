@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="580" viewBox="0 0 640 580" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="GlobalExceptionHandler · BusinessException · ErrorCode · ErrorResponse">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">GlobalExceptionHandler</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;RestControllerAdvice&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+handleBusiness(BusinessException) ErrorResponse</text>
+<rect x="14" y="111" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="131.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+handleValidation(...) ErrorResponse</text>
+<rect x="14" y="140" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="160.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+handleUnexpected(Exception) ErrorResponse</text>
+<rect x="14" y="183" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="208.12" font-size="18" fill="white" font-weight="650" text-anchor="start">BusinessException</text>
+<text x="610" y="206.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="224" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="244.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+errorCode() ErrorCode</text>
+<rect x="14" y="267" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="292.12" font-size="18" fill="white" font-weight="650" text-anchor="start">ErrorCode</text>
+<text x="610" y="290.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="308" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="328.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;enumeration&gt;&gt;</text>
+<rect x="14" y="337" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="357.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+status() HttpStatus</text>
+<rect x="14" y="366" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="386.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+defaultMessage() String</text>
+<rect x="14" y="409" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="434.12" font-size="18" fill="white" font-weight="650" text-anchor="start">ErrorResponse</text>
+<text x="610" y="432.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="450" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="470.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;record&gt;&gt;</text>
+<rect x="14" y="479" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="499.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">String code</text>
+<rect x="14" y="508" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="528.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">String message</text>
+<rect x="14" y="537" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="557.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">int status</text>
+</svg>

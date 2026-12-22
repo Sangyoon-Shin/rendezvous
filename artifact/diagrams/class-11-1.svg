@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="522" viewBox="0 0 640 522" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="TransitRouteClient · KakaoTransitRouteClient · PlaceSearchClient · KakaoPlaceSearchClient">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">TransitRouteClient</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;interface&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+route(fromLat, fromLon, toLat, toLon) RouteResult</text>
+<rect x="14" y="125" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="150.12" font-size="18" fill="white" font-weight="650" text-anchor="start">KakaoTransitRouteClient</text>
+<text x="610" y="148.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="166" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="186.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Component&gt;&gt;</text>
+<rect x="14" y="195" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="215.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+route(...) RouteResult</text>
+<rect x="14" y="224" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="244.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+routes(...) List~RouteResult~</text>
+<rect x="14" y="267" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="292.12" font-size="18" fill="white" font-weight="650" text-anchor="start">PlaceSearchClient</text>
+<text x="610" y="290.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="308" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="328.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;interface&gt;&gt;</text>
+<rect x="14" y="337" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="357.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+search(kind, lat, lon, radius) List~Place~</text>
+<rect x="14" y="380" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="405.12" font-size="18" fill="white" font-weight="650" text-anchor="start">KakaoPlaceSearchClient</text>
+<text x="610" y="403.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="421" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="441.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Component&gt;&gt;</text>
+<rect x="14" y="450" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="470.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+search(...) List~Place~</text>
+<rect x="14" y="479" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="499.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+searchKeyword(query, lat, lon, radius) List~Place~</text>
+</svg>

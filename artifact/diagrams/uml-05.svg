@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="984.0" height="740.0" viewBox="0 0 984.0 740.0" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" aria-label="참여 조건 해석" role="img">
+<rect x="0" y="0" width="984.0" height="740.0" rx="0" fill="#f6f9fd" stroke="none"/>
+<text x="30" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#173458">참여 조건 해석</text>
+<text x="30" y="64" font-size="16" font-weight="500" text-anchor="start" fill="#425d7c">UML   /   6개 클래스   ·   5개 관계</text>
+<rect x="30" y="79" width="924.0" height="1" rx="0" fill="#c9d8e7" stroke="none"/>
+<g transform="translate(30 710.0)">
+<g id="edge1" class="edge">
+<title>ConditionController&#45;&gt;ConditionService</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M462,-438.03C462,-415.26 462,-390.63 462,-367.82"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="462,-356.63 467.04,-367.83 462.33,-360.22 462.33,-367.83 462,-367.83 461.68,-367.83 461.68,-360.22 456.96,-367.83 462,-356.63"/>
+</g>
+<g id="edge3" class="edge">
+<title>ConditionService&#45;&gt;ConditionAgent</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M341.12,-207.14C300.14,-182.43 254.56,-154.96 214.27,-130.68"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="204.78,-124.95 216.98,-126.42 208.02,-126.53 214.54,-130.46 214.37,-130.74 214.21,-131.01 207.69,-127.09 211.77,-135.05 204.78,-124.95"/>
+</g>
+<g id="edge2" class="edge">
+<title>ConditionService&#45;&gt;MeetingService</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M421.71,-207.14C400.4,-168.61 375.37,-123.34 359.12,-93.96"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="353.91,-84.54 363.74,-91.9 355.93,-87.52 359.62,-94.18 359.33,-94.34 359.05,-94.5 355.36,-87.84 354.92,-96.78 353.91,-84.54"/>
+</g>
+<g id="edge4" class="edge">
+<title>ConditionService&#45;&gt;ScheduleService</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M502.29,-207.14C523.6,-168.61 548.63,-123.34 564.88,-93.96"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="570.09,-84.54 569.08,-96.78 568.64,-87.84 564.95,-94.5 564.67,-94.34 564.38,-94.18 568.07,-87.52 560.26,-91.9 570.09,-84.54"/>
+</g>
+<g id="edge5" class="edge">
+<title>ConditionService&#45;&gt;DepartureService</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M582.88,-207.14C650.06,-166.64 729.6,-118.7 777.9,-89.58"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="787.46,-83.82 780.47,-93.92 784.55,-85.95 778.04,-89.88 777.87,-89.6 777.7,-89.32 784.22,-85.39 775.27,-85.28 787.46,-83.82"/>
+</g>
+<g transform="translate(289.5 -610.0)"><title>ConditionController</title><rect x="0" y="0" width="345" height="172" rx="7" fill="#fff" stroke="#24559b"/><rect x="0" y="0" width="345" height="58" rx="6" fill="#24559b" stroke="none"/><rect x="0" y="51" width="345" height="7" rx="0" fill="#24559b" stroke="none"/><text x="172.5" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«RestController»</text><text x="172.5" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">ConditionController</text><rect x="0" y="90" width="345" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+preview(id, PreviewRequest) Preview</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+apply(id, Patch) ApplyResult</text><text x="13" y="160" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+dismiss(shareToken, id) void</text></g>
+<g transform="translate(197.0 -355.0)"><title>ConditionService</title><rect x="0" y="0" width="530" height="148" rx="7" fill="#fff" stroke="#087965"/><rect x="0" y="0" width="530" height="58" rx="6" fill="#087965" stroke="none"/><rect x="0" y="51" width="530" height="7" rx="0" fill="#087965" stroke="none"/><text x="265.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Service»</text><text x="265.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">ConditionService</text><rect x="0" y="90" width="530" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+preview(participantId, Actor, text, clientIp) Preview</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+apply(participantId, Actor, Patch, clientIp) ApplyResult</text></g>
+<g transform="translate(0.0 -124.0)"><title>ConditionAgent</title><rect x="0" y="0" width="204" height="124" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="204" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="204" height="7" rx="0" fill="#485c72" stroke="none"/><text x="102.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«AI»</text><text x="102.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">ConditionAgent</text><rect x="0" y="90" width="204" height="1" rx="0" fill="#93a8bd" stroke="none"/></g>
+<g transform="translate(240.0 -83.0)"><title>MeetingService</title><rect x="0" y="0" width="204" height="42" rx="7" fill="#fff" stroke="#087965"/><rect x="0" y="0" width="204" height="42" rx="6" fill="#087965" stroke="none"/><text x="102.0" y="28" font-size="17" font-weight="700" text-anchor="middle" fill="white">MeetingService</text></g>
+<g transform="translate(480.0 -83.0)"><title>ScheduleService</title><rect x="0" y="0" width="204" height="42" rx="7" fill="#fff" stroke="#087965"/><rect x="0" y="0" width="204" height="42" rx="6" fill="#087965" stroke="none"/><text x="102.0" y="28" font-size="17" font-weight="700" text-anchor="middle" fill="white">ScheduleService</text></g>
+<g transform="translate(720.0 -83.0)"><title>DepartureService</title><rect x="0" y="0" width="204" height="42" rx="7" fill="#fff" stroke="#087965"/><rect x="0" y="0" width="204" height="42" rx="6" fill="#087965" stroke="none"/><text x="102.0" y="28" font-size="17" font-weight="700" text-anchor="middle" fill="white">DepartureService</text></g>
+</g></svg>

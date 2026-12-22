@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="292" viewBox="0 0 640 292" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="상단 메뉴에서 이동하기">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="32.46" font-size="19" fill="#173458" font-weight="700" text-anchor="start">상단 메뉴에서 이동하기</text>
+<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">메뉴별 이동 경로</text>
+<path d="M20 49H620" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="75" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="99.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">메뉴</text>
+<rect x="77" y="66" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="99.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">내 모임</text>
+<text x="264" y="99.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">SCR-09 → 내가 만든 모임 선택 → SCR-05</text>
+<rect x="21" y="151" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="175.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">메뉴</text>
+<rect x="77" y="142" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="175.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">친구 · 그룹</text>
+<text x="264" y="175.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">SCR-11  ·  친구와 그룹 관리</text>
+<rect x="21" y="227" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="251.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">메뉴</text>
+<rect x="77" y="218" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="251.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">MY</text>
+<text x="264" y="251.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">SCR-08 → 내 장소 선택 → SCR-10</text>
+</svg>

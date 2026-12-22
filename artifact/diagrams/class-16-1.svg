@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="580" viewBox="0 0 640 580" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="SecurityConfig · CurrentMember · Actor · Tokens">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">SecurityConfig</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Configuration&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">카카오 OAuth2 로그인 · 로그아웃</text>
+<rect x="14" y="111" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="131.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">CSRF 쿠키 · 로그인 요청 제한 필터</text>
+<rect x="14" y="154" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="179.12" font-size="18" fill="white" font-weight="650" text-anchor="start">CurrentMember</text>
+<text x="610" y="177.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="195" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="215.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+id() Long</text>
+<rect x="14" y="224" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="244.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+actor(bearer) Actor</text>
+<rect x="14" y="267" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="292.12" font-size="18" fill="white" font-weight="650" text-anchor="start">Actor</text>
+<text x="610" y="290.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="308" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="328.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;record&gt;&gt;</text>
+<rect x="14" y="337" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="357.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">String bearer</text>
+<rect x="14" y="366" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="386.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">Long memberId</text>
+<rect x="14" y="395" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="415.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+isMember() boolean</text>
+<rect x="14" y="438" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="463.12" font-size="18" fill="white" font-weight="650" text-anchor="start">Tokens</text>
+<text x="610" y="461.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="479" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="499.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+newToken() String</text>
+<rect x="14" y="508" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="528.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+hash(token) String</text>
+<rect x="14" y="537" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="557.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+bearer(authorization) String</text>
+</svg>

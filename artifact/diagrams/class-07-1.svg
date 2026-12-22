@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="609" viewBox="0 0 640 609" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="DepartureController · DepartureService · DepartureRepository · TravelTimes">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">DepartureController</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;RestController&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+homeBy(id, HomeByRequest) HomeByView</text>
+<rect x="14" y="111" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="131.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+departures(shareToken) DeparturesView</text>
+<rect x="14" y="154" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="179.12" font-size="18" fill="white" font-weight="650" text-anchor="start">DepartureService</text>
+<text x="610" y="177.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="195" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="215.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Service&gt;&gt;</text>
+<rect x="14" y="224" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="244.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+saveHomeBy(participantId, Actor, minutes, ip) HomeByView</text>
+<rect x="14" y="253" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="273.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+departures(shareToken, Actor, ip) DeparturesView</text>
+<rect x="14" y="296" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="321.12" font-size="18" fill="white" font-weight="650" text-anchor="start">DepartureRepository</text>
+<text x="610" y="319.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="337" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="357.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Repository&gt;&gt;</text>
+<rect x="14" y="366" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="386.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+homeBys(meetingId)</text>
+<rect x="14" y="395" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="415.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+saveHomeBy(...)</text>
+<rect x="14" y="424" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="444.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+estimatedMinutes(...)</text>
+<rect x="14" y="467" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="492.12" font-size="18" fill="white" font-weight="650" text-anchor="start">TravelTimes</text>
+<text x="610" y="490.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="508" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="528.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Component&gt;&gt;</text>
+<rect x="14" y="537" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="557.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+lookup(...)</text>
+<rect x="14" y="566" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="586.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">사람별 이동시간 조회</text>
+</svg>

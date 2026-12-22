@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="430" viewBox="0 0 620 430" text-anchor="middle" font-family="Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<rect x="0" y="0" width="620" height="430" rx="0" fill="#ffffff" stroke="none"/>
+<text x="60" y="29.1" font-size="15" fill="#425772" font-weight="600">사용자</text>
+<text x="244" y="29.1" font-size="15" fill="#425772" font-weight="600">유스케이스</text>
+<text x="505" y="29.1" font-size="15" fill="#425772" font-weight="600">세부 동작 · 조건</text>
+<path d="M16 46H604" stroke="#d7e1ed"/>
+<rect x="16" y="90" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="115.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 110H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="78" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="102.76" font-size="14" fill="#285da7" font-weight="600">UC-08</text>
+<text x="244" y="126.78" font-size="17" fill="#142b48" font-weight="600">모임 만들기</text>
+<path d="M358 110H377V83H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="58" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="76.76" font-size="14" fill="#08675b" font-weight="600">필수</text>
+<text x="500" y="97.44" font-size="16" fill="#142b48" font-weight="600">목적 고르기</text>
+<path d="M358 110H377V137H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="112" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="130.76" font-size="14" fill="#08675b" font-weight="600">조건</text>
+<text x="500" y="151.44" font-size="16" fill="#142b48" font-weight="600">필요할 때 AI 해석</text>
+<path d="M16 174H604" stroke="#d7e1ed"/>
+<rect x="16" y="196" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="221.78" font-size="17" fill="white" font-weight="600">방장</text>
+<path d="M104 216H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="184" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="208.76" font-size="14" fill="#285da7" font-weight="600">UC-09</text>
+<text x="244" y="232.78" font-size="17" fill="#142b48" font-weight="600">모임 수정 · 삭제</text>
+<path d="M358 216H377V216H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="191" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="209.76" font-size="14" fill="#08675b" font-weight="600">대상</text>
+<text x="500" y="230.44" font-size="16" fill="#142b48" font-weight="600">내가 만든 모임</text>
+<path d="M16 258H604" stroke="#d7e1ed"/>
+<rect x="16" y="280" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="305.78" font-size="17" fill="white" font-weight="600">방장</text>
+<path d="M104 300H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="268" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="292.76" font-size="14" fill="#285da7" font-weight="600">UC-10</text>
+<text x="244" y="316.78" font-size="17" fill="#142b48" font-weight="600">참여 링크 공유</text>
+<path d="M358 300H377V300H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="275" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="293.76" font-size="14" fill="#08675b" font-weight="600">선택</text>
+<text x="500" y="314.44" font-size="16" fill="#142b48" font-weight="600">카카오톡으로 공유</text>
+<path d="M16 342H604" stroke="#d7e1ed"/>
+<rect x="16" y="364" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="389.78" font-size="17" fill="white" font-weight="600">방장</text>
+<path d="M104 384H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="352" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="376.76" font-size="14" fill="#285da7" font-weight="600">UC-14</text>
+<text x="244" y="400.78" font-size="17" fill="#142b48" font-weight="600">친구 초대</text>
+<path d="M358 384H377V384H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="359" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="377.76" font-size="14" fill="#08675b" font-weight="600">대상</text>
+<text x="500" y="398.44" font-size="16" fill="#142b48" font-weight="600">등록한 친구</text>
+</svg>
