@@ -2,10 +2,11 @@
 import ConfettiBurst from '@/components/app/ConfettiBurst.vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { dateLabel, dateLong, rangeLabel, timeLeft } from '@/utils/schedule'
+import { dateEn, dateLabel, rangeLabel, timeEn, timeLeft } from '@/utils/schedule'
+import WriterRangi from './WriterRangi.vue'
 import StampPrint from './StampPrint.vue'
 import StampRangi from './StampRangi.vue'
-import { HIT_SECONDS, playStamp } from './stampScene'
+import { HIT_SECONDS, playTicket } from './stampScene'
 
 /**
  * 모임 화면 맨 위 약속 요약 (specs/003-schedule US6, FR-030): 확정된 날짜, 시간과 장소.
@@ -26,16 +27,17 @@ const steps = computed(() => [
   { label: '시간', value: time.value ? `${dateLabel(time.value.date)} ${rangeLabel(time.value)}` : '' },
   { label: '장소', value: props.placeName },
 ])
-const dayText = computed(() => dateLong(time.value.date))
 
 // 남은 시간: 1초마다 다시 센다
 const now = ref(new Date())
 const left = computed(() => (done.value ? timeLeft(time.value, now.value) : null))
-const dday = computed(() => (left.value.days > 0 ? `D-${left.value.days}` : '오늘'))
+const dday = computed(() => (left.value.days > 0 ? `D-${left.value.days}` : 'D-Day'))
 let clock
 
-// 도장 찍는 장면: 확정 창에서 "약속 보기"를 누른 뒤 한 번(waiting → play), 그 뒤로는 "도장 다시 찍기"로.
+// 글씨를 쓰고 도장 찍는 장면: 확정 창에서 "약속 보기"를 누른 뒤 한 번(waiting → play), 그 뒤로는 "도장 다시 찍기"로.
 // 평소에는 이미 찍혀 있고 랑이가 티켓 위에 서 있다
+const stage = ref(null)
+const writer = ref(null)
 const actor = ref(null)
 const spot = ref(null)
 const body = ref(null)
@@ -49,7 +51,7 @@ async function play() {
   if (playing.value || !actor.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   playing.value = true
   shots.value++
-  scene = playStamp({ actor: actor.value, spot: spot.value, body: body.value, print: print.value, cast: cast.value, puffs: puffs.value })
+  scene = playTicket({ stage: stage.value, writer: writer.value, lines: [...stage.value.querySelectorAll('.facts dt, .facts dd, .left')], actor: actor.value, spot: spot.value, body: body.value, print: print.value, cast: cast.value, puffs: puffs.value })
   await scene.done
   playing.value = false
 }
@@ -64,7 +66,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="schedule?.mode" class="wrap" role="status">
-    <div v-if="done" class="stage" :class="{ 'stage--waiting': waiting }">
+    <div v-if="done" ref="stage" class="stage" :class="{ 'stage--waiting': waiting }">
       <ConfettiBurst v-if="shots" :key="shots" wide :after="HIT_SECONDS" />
       <button v-if="!waiting" type="button" class="again" :disabled="playing" @click="play">도장 다시 찍기</button>
       <div ref="body" class="body">
@@ -73,19 +75,19 @@ onBeforeUnmount(() => {
           <div class="main">
             <span v-if="title" class="title">{{ title }}</span>
             <strong class="place">{{ placeName }}</strong>
-            <dl class="facts">
-              <div><dt>날짜</dt><dd>{{ dayText }}</dd></div>
-              <div><dt>시간</dt><dd>{{ rangeLabel(time) }}</dd></div>
-              <div v-if="people"><dt>인원</dt><dd>{{ people }}명</dd></div>
+            <dl class="facts" lang="en">
+              <div><dt>Date</dt><dd>{{ dateEn(time.date) }}</dd></div>
+              <div><dt>Time</dt><dd>{{ timeEn(time.start) }}</dd></div>
+              <div v-if="people"><dt>Guests</dt><dd>{{ people }}</dd></div>
             </dl>
           </div>
           <div class="stub">
             <strong v-if="left.state === 'past'" class="left left--text">지난 약속</strong>
             <strong v-else-if="left.state === 'now'" class="left left--text">지금 만나는 중</strong>
             <template v-else>
-              <strong class="left">{{ dday }}</strong>
+              <strong class="left" :class="{ 'left--long': dday.length > 3 }">{{ dday }}</strong>
               <div class="clock" aria-hidden="true">
-                <div v-for="[value, unit] in [[left.hours, '시간'], [left.minutes, '분'], [left.seconds, '초']]" :key="unit">
+                <div v-for="[value, unit] in [[left.hours, 'Hrs'], [left.minutes, 'Min'], [left.seconds, 'Sec']]" :key="unit">
                   <span class="flip" :class="{ 'flip--long': value.length > 2 }"><b :key="value">{{ value }}</b></span>{{ unit }}
                 </div>
               </div>
@@ -98,6 +100,7 @@ onBeforeUnmount(() => {
         <div ref="cast" class="cast" />
         <i v-for="n in 10" :key="n" ref="puffs" class="puff" />
       </div>
+      <div ref="writer" class="writer"><WriterRangi :busy="playing" /></div>
       <div ref="actor" class="actor"><StampRangi :idle="!playing && !waiting" /></div>
     </div>
     <div v-else class="steps">
@@ -112,6 +115,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .wrap { container-type: inline-size; }
+/* 붓 든 랑이가 화면 끝을 넘어도 페이지가 옆으로 밀리지 않게, 화면 여백까지만 그린다 */
+.wrap { --edge: 20px; margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); overflow-x: clip; }
+@media (min-width: 640px) { .wrap { --edge: 24px; } }
+@media (min-width: 1101px) { .wrap { --edge: calc((100vw - 1032px) / 2 - 10px); } }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .step { position: relative; display: grid; gap: 2px; padding: 14px 44px 14px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
 .step__label { font-size: 13px; color: var(--color-text-muted); }
@@ -138,17 +145,20 @@ onBeforeUnmount(() => {
 .main { display: grid; align-content: space-between; gap: 4px; min-width: 0; min-height: 212px; padding: 22px 22px 20px; }
 .title { padding-right: 142px; font-size: 15px; font-weight: 700; }
 .place { padding-right: 142px; font-size: 34px; font-weight: 900; line-height: 1.15; letter-spacing: -0.04em; overflow-wrap: anywhere; word-break: keep-all; }
-.facts { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 0; }
-.facts dt { font-size: 14px; font-weight: 700; }
-.facts dd { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+/* 날짜, 시작 시각, 인원과 남은 시간의 단위는 영어 필기체 (D-106) */
+.facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 8px; margin: 0; font-family: var(--font-ticket); }
+/* Playball 은 굵기가 하나라 작은 글자는 테두리로 진하게 한다 */
+.facts dt { font-size: 16px; line-height: 1.2; -webkit-text-stroke: .5px; }
+.facts dd { margin: 4px 0 0; font-size: min(23px, 6.4cqi); line-height: 1.15; white-space: nowrap; }
 .stub { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; border-top: 2px dashed rgb(255 255 255 / .6); background: rgb(59 7 100 / .16); }
-.left { font-size: 30px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
-.left--text { font-size: 20px; }
+.left { font-family: var(--font-ticket); font-size: 38px; font-weight: 400; line-height: 1; white-space: nowrap; -webkit-text-stroke: 1px; }
+.left--long { font-size: min(34px, 9cqi); }
+.left--text { font-family: var(--font-sans); font-size: 20px; font-weight: 900; letter-spacing: -0.03em; -webkit-text-stroke: 0; }
 
 /* 남은 시간: 넘어가는 숫자판 */
 .clock { display: flex; gap: 7px; font-variant-numeric: tabular-nums; }
-.clock > div { text-align: center; font-size: 13px; font-weight: 700; line-height: 1.5; }
-.flip { position: relative; display: grid; place-items: center; min-width: 48px; height: 44px; padding: 0 6px; border-radius: 9px; overflow: hidden; background: #2e1065; font-size: 24px; line-height: 1; }
+.clock > div { text-align: center; font-family: var(--font-ticket); font-size: 15px; line-height: 1.6; -webkit-text-stroke: .4px; }
+.flip { position: relative; display: grid; place-items: center; min-width: 48px; height: 44px; padding: 0 6px; border-radius: 9px; overflow: hidden; background: #2e1065; font-family: var(--font-sans); -webkit-text-stroke: 0; font-size: 24px; line-height: 1; }
 .flip::after { content: ""; position: absolute; inset: 50% 0 auto; height: 1.5px; background: #12062b; }
 .flip--long { font-size: 20px; }
 .flip b { font-weight: 900; animation: flip .32s ease-out; }
@@ -158,7 +168,9 @@ onBeforeUnmount(() => {
 .actor { position: absolute; right: calc(24px + var(--spot) * .22); bottom: calc(100% - 3px); width: calc(var(--spot) * .56); transform-origin: 50% 94%; pointer-events: none; }
 .cast { position: absolute; inset: 20% 4% 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(45 10 90 / .55), transparent); opacity: 0; }
 .puff { position: absolute; left: 50%; top: 60%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; opacity: 0; }
-.stage--waiting :is(.actor, .body > .spot) { visibility: hidden; }
+/* 회전과 크기의 중심이 붓끝 (WriterRangi 의 14, 140 / 190, 158) */
+.writer { position: absolute; left: 0; top: 0; z-index: 1; width: 122px; opacity: 0; transform-origin: 7.37% 88.6%; pointer-events: none; }
+.stage--waiting :is(.actor, .body > .spot, .facts, .left) { visibility: hidden; }
 
 /* 티켓 바로 위 빈자리: 좁으면 왼쪽, 넓으면 랑이 오른쪽 */
 .again { position: absolute; left: 4px; bottom: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--color-primary); font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; transition: opacity .2s; }
@@ -167,6 +179,7 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) { .flip b { animation: none; } .again { display: none; } }
 
 @container (min-width: 640px) {
+  .writer { width: 178px; }
   .stage { --spot: 172px; margin-top: 104px; }
   .ticket {
     --stub: 232px;
@@ -180,12 +193,17 @@ onBeforeUnmount(() => {
   .title, .place { padding-right: 0; }
   .title { font-size: 16px; }
   .place { font-size: 48px; }
-  .facts { gap: 10px 32px; }
-  .facts dd { font-size: 19px; }
+  .facts { justify-content: flex-start; gap: 10px 36px; }
+  .facts dt { font-size: 22px; -webkit-text-stroke-width: .7px; }
+  .facts dd { font-size: 35px; }
+  /* 태블릿 세로: 도장 옆 자리가 좁다 */
+  @container (max-width: 859px) { .facts { gap: 6px 22px; } .facts dt { font-size: 15px; } .facts dd { margin-top: 0; font-size: 23px; } }
   .stub { flex-direction: column; justify-content: center; gap: 18px; border-top: 0; border-left: 2px dashed rgb(255 255 255 / .6); }
-  .left { font-size: 46px; }
+  .left { font-size: 58px; -webkit-text-stroke-width: 1.4px; }
+  .left--long { font-size: 52px; }
   .left--text { font-size: 24px; }
   .clock { gap: 8px; }
+  .clock > div { font-size: 18px; }
   .flip { min-width: 56px; height: 54px; font-size: 29px; }
   .flip--long { font-size: 23px; }
   .spot { top: 50%; right: 264px; margin-top: calc(var(--spot) / -2); }
