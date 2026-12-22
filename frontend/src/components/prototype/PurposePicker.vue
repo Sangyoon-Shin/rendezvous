@@ -31,7 +31,7 @@ const value = computed({
     <div class="pills" role="radiogroup" aria-label="모임 목적">
       <label v-for="o in options" :key="o.value" class="pill" :data-on="value === o.value">
         <input v-model="value" type="radio" :name="name" :value="o.value" class="visually-hidden" />
-        {{ o.label }}
+        <slot name="icon" :code="o.value" />{{ o.label }}
       </label>
     </div>
     <FormField v-if="value === OTHER_PURPOSE" class="custom-purpose" label="모임 목적 직접 입력" :for="inputId">

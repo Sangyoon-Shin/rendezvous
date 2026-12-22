@@ -1,5 +1,4 @@
 <script setup>
-import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { createMeeting } from '@/api/meetingApi'
@@ -21,12 +20,17 @@ import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 import { useAuthStore } from '@/stores/auth'
 
 /**
- * 모임 만들기 (명세서 3.1-1~2). 12-19 개편(상윤, ufree 참고):
- * 왼쪽 카드 = 목적 · 달력(· 방장이 정하면 시간), 오른쪽 카드 = 추가 설정 스위치 + "다음".
+ * 모임 만들기 (명세서 3.1-1~2).
+ * 목적과 일정 결정 방식을 고른 뒤 날짜를 선택한다.
  * "다음"은 아직 안 채운 칸을 알려 주고 그 칸으로 데려간다. 다 채우면 마지막 창에서 모임 이름을 정하고 만든다.
  * 만들면 랑이가 폭죽과 함께 뛰고 참여 링크 공유로 이어진다.
  * 001-member: 방장은 회원만. 로그인한 방장은 어느 기기에서든 로그인으로 방장 기능을 쓴다.
  */
+const purposeIcons = {
+  DINING_MEAL: 'food', DRINKING_GENERAL: 'bar', CAFE_TALK: 'cafe', SOCIAL_GENERAL: 'users',
+  HOBBY_KARAOKE: 'mic', HOBBY_BOARDGAME: 'dice', SPORTS_INDOOR: 'ball', STUDY_GROUP: 'book',
+  [OTHER_PURPOSE]: 'pencil',
+}
 const auth = useAuthStore()
 const purposes = ref([])
 const purpose = ref('DINING_MEAL')
@@ -146,7 +150,7 @@ async function submit() {
   <template v-else>
     <header class="head">
       <h1>모임 만들기</h1>
-      <RdvMascot class="head__mascot" mood="idle" holding="calendar" :size="80" />
+      <RdvMascot v-if="!auth.loggedIn" class="head__mascot" mood="idle" holding="calendar" :size="80" />
     </header>
 
     <BaseAlert v-if="error" tone="error" title="모임을 만들지 못했어요." class="gap">{{ error.message }}</BaseAlert>
@@ -159,19 +163,28 @@ async function submit() {
     </section>
 
     <div v-else-if="auth.checked" class="layout">
-      <section class="card">
-        <div ref="secPurpose" class="sec" :class="{ shake: shake === 'purpose' }">
-          <h2 class="sec__title"><span class="sec__icon"><RdvIcon name="target" :size="18" /></span>모임 목적</h2>
-          <PurposePicker v-model="purpose" v-model:custom-text="customText" :purposes="purposes" />
+      <section ref="secPurpose" class="sec" :class="{ shake: shake === 'purpose' }">
+        <h2 class="sec__title">무엇을 할까요?</h2>
+        <PurposePicker v-model="purpose" v-model:custom-text="customText" :purposes="purposes">
+          <template #icon="{ code }">
+            <RdvIcon :name="purposeIcons[code] || 'target'" :size="20" />
+          </template>
+        </PurposePicker>
+        <div class="opt">
+          <strong>방장이 날짜와 시간 정하기</strong>
+          <BaseSwitch :model-value="hostMode" label="방장이 날짜와 시간 정하기" @update:model-value="setHostMode" />
         </div>
+        <p class="opt-help">끄면 친구들이 가능한 시간을 함께 골라요.</p>
+      </section>
 
+      <section>
         <div ref="secDate" class="sec" :class="{ shake: shake === 'date' }">
-          <FirstTip tip="create-calendar" holding="calendar">날짜를 누르거나, 누른 채 옆으로 끌면 여러 날을 한 번에 고를 수 있어요.</FirstTip>
+          <h2 class="sec__title">언제가 좋을까요?</h2>
           <MonthCalendar v-model="dates" :single="hostMode" />
         </div>
 
         <div v-if="hostMode" ref="secTime" class="sec" :class="{ shake: shake === 'time' }">
-          <h2 class="sec__title"><span class="sec__icon"><RdvIcon name="clock" :size="18" /></span>만날 시간</h2>
+          <h2 class="sec__title">만날 시간</h2>
           <div class="times">
             <BaseSelect v-model="start" :options="START" aria-label="시작 시각" />
             <span aria-hidden="true">~</span>
@@ -180,23 +193,12 @@ async function submit() {
         </div>
       </section>
 
-      <aside class="side">
-        <section class="card card--tight">
-          <h2 class="side__title">추가 설정</h2>
-          <div class="opt">
-            <span class="sec__icon"><RdvIcon name="clock" :size="18" /></span>
-            <div class="opt__text">
-              <strong>방장이 날짜 · 시간 정하기</strong>
-              <span>후보 날짜를 묻지 않고 바로 정해요</span>
-            </div>
-            <BaseSwitch :model-value="hostMode" label="방장이 날짜 · 시간 정하기" @update:model-value="setHostMode" />
-          </div>
-        </section>
-        <p class="next-hint" aria-live="polite">{{ missing ? missing.text : '좋아요! 이제 이름만 정하면 돼요' }}</p>
+      <div class="actions">
+        <p class="visually-hidden" aria-live="polite">{{ missing ? missing.text : '좋아요! 이제 이름만 정하면 돼요' }}</p>
         <button type="button" class="btn-big" :class="{ 'btn-big--wait': missing }" @click="next">
           다음 <RdvIcon name="arrow" :size="20" :stroke="2.2" />
         </button>
-      </aside>
+      </div>
     </div>
 
     <BaseModal :open="askName" title="마지막으로, 모임 이름을 정해 주세요" @close="askName = false">
@@ -221,24 +223,32 @@ async function submit() {
 .head { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 0 24px; }
 .head h1 { margin: 0; font-size: clamp(30px, 7vw, 44px); font-weight: 800; letter-spacing: -0.04em; }
 .gap { margin-bottom: 16px; }
-.layout { display: grid; gap: 16px; }
-.card { display: grid; gap: 0; padding: 8px 22px; border: 1px solid var(--color-border); border-radius: 28px; background: var(--color-surface); }
-.card--tight { padding: 22px; gap: 14px; }
-.sec { padding: 22px 0; display: grid; gap: 14px; }
-.sec + .sec { border-top: 1px solid var(--color-border); }
-.sec__title { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
-.sec__icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--color-fill); color: var(--color-text); }
+.layout { display: grid; gap: 18px; padding-top: 18px; border-top: 1px solid var(--color-border); }
+.card { display: grid; border: 1px solid var(--color-border); border-radius: 28px; background: var(--color-surface); }
+.sec { min-width: 0; }
+.sec + .sec { margin-top: 20px; }
+.sec__title { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
+.layout :deep(.pills) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.layout :deep(.pill) {
+  justify-content: center; gap: 4px; padding: 2px; border: 1px solid var(--color-border);
+  border-radius: 9px; background: transparent; font-size: 13px;
+}
+.layout :deep(.pill:hover) { background: var(--color-fill); }
+.layout :deep(.pill[data-on="true"]) {
+  color: var(--color-brand-text); border-color: currentColor;
+  background: color-mix(in srgb, var(--color-brand) 9%, transparent);
+}
+.opt { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 15px; }
+.opt-help { margin: 4px 0 0; font-size: 13px; color: var(--color-text-muted); }
+.layout :deep(.cal__icon) { display: none; }
+.layout :deep(.cal__title) { font-size: 16px; }
+.layout :deep(.cal__day.today:not(.on)) { color: var(--color-brand-text); }
+.actions { grid-column: 1 / -1; border-top: 1px solid var(--color-border); padding-top: 14px; }
+.actions .btn-big { min-height: 50px; border-radius: 10px; }
 .times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; color: var(--color-text-muted); }
 .shake { animation: shake .5s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-.side { display: grid; gap: 12px; align-content: start; }
-.side__title { margin: 0; font-size: 17px; font-weight: 700; }
-.opt { display: flex; align-items: center; gap: 12px; }
-.opt__text { flex: 1; display: grid; gap: 2px; }
-.opt__text strong { font-size: 16px; }
-.opt__text span { font-size: 13px; color: var(--color-text-muted); }
-.next-hint { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--color-text-muted); }
 .btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; border: 0; border-radius: 18px;
   background: var(--color-primary); color: var(--color-on-primary); font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: none; transition: filter .2s, color .2s, transform .12s; }
 .btn-big:hover:not(:disabled) { background: var(--color-primary-hover); }
@@ -272,11 +282,30 @@ async function submit() {
 .done__copy { width: 100%; margin-top: 8px; }
 .done__host { width: 100%; margin-top: 12px; text-align: left; }
 
+@media (max-width: 767px) {
+  .head:has(+ .layout) { margin: 0 0 12px; }
+  .layout { padding-top: 12px; gap: 12px; }
+  .sec__title { margin-bottom: 8px; }
+  .opt { margin-top: 8px; }
+  .actions { padding-top: 8px; }
+  .layout :deep(.pill svg) { width: 17px; }
+  .layout :deep(.cal) { gap: 6px; }
+  .layout :deep(.cal__grid) { row-gap: 0; }
+  .layout :deep(.cal__cell) { height: 32px; }
+  .layout :deep(.cal__day) { width: 32px; height: 32px; font-size: 14px; }
+  .layout :deep(.cal__sum) { font-size: 13px; }
+}
 @media (min-width: 768px) {
-  .layout { grid-template-columns: 1.5fr 1fr; align-items: start; gap: 24px; }
-  .side { position: sticky; top: 88px; }
-  .card { padding: 8px 32px; }
-  .card--tight { padding: 26px; }
+  .head:has(+ .layout) { margin: 32px 0 44px; }
+  .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 7%; padding-top: 40px; }
+  .sec__title { font-size: 24px; margin-bottom: 24px; }
+  .layout :deep(.pills) { gap: 9px; }
+  .layout :deep(.pill) { min-height: 72px; gap: 7px; font-size: 16px; }
+  .layout :deep(.cal__title), .opt { font-size: 18px; }
+  .opt { margin-top: 32px; }
+  .opt-help { font-size: 16px; margin-top: 12px; }
+  .actions { padding-top: 26px; }
+  .actions .btn-big { width: 280px; margin-left: auto; min-height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .shake, .done__badge { animation: none; } }
 </style>
