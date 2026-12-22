@@ -80,8 +80,8 @@ const SUBWAY = [
 
     <div class="hero__inner">
       <div class="hero__text">
-        <h1 id="home-title">친구들과<br /><mark class="hl">딱 중간</mark>에서<br class="br-wide" /> 만나기</h1>
-        <p class="hero__lead">출발역만 모으면, 모두에게 공평한<br class="br-wide" /> 약속 장소를 찾아 드려요</p>
+        <h1 id="home-title">우리 <mark class="hl">어디서</mark><br />만날까?</h1>
+        <p class="hero__lead">각자 출발역을 알려 주세요.<br />모두가 오기 좋은 곳을 찾아드려요.</p>
         <div class="hero__cta">
           <RouterLink to="/meetings/new" class="btn-big"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
           <RouterLink to="/prototype" class="btn-sub"><RdvIcon name="search" :size="18" :stroke="2.2" /> 로그인 없이 바로 찾아보기</RouterLink>
