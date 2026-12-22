@@ -4,7 +4,7 @@ import BaseSelect from '@/components/base/BaseSelect.vue'
 import FormField from '@/components/base/FormField.vue'
 import ToggleGroup from '@/components/base/ToggleGroup.vue'
 import MonthCalendar from '@/components/schedule/MonthCalendar.vue'
-import { timeOptions } from '@/utils/schedule'
+import { defaultEnd, timeOptions } from '@/utils/schedule'
 
 /**
  * 시간 정하는 방식 · 후보 날짜 · 방장 시간 (specs/003-schedule US1). 모임 만들기와 모임 화면(방장)이 같이 쓴다.
@@ -33,8 +33,11 @@ function setMode(mode) {
   model.value = { ...model.value, mode }
 }
 
+/** 시작을 바꾸면 끝은 2시간 뒤로 맞춘다 (모임 만들기와 같게) */
 function setTime(key, value) {
-  model.value = { ...model.value, time: { ...model.value.time, [key]: value } }
+  const time = { ...model.value.time, [key]: value }
+  if (key === 'start') time.end = defaultEnd(value)
+  model.value = { ...model.value, time }
 }
 </script>
 

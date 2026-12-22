@@ -15,7 +15,7 @@ import RdvIcon from '@/components/app/RdvIcon.vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import PurposePicker from '@/components/prototype/PurposePicker.vue'
 import MonthCalendar from '@/components/schedule/MonthCalendar.vue'
-import { dateLabel, timeOptions } from '@/utils/schedule'
+import { dateLabel, defaultEnd, timeOptions } from '@/utils/schedule'
 import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 import { useAuthStore } from '@/stores/auth'
 
@@ -64,6 +64,12 @@ onMounted(async () => {
 function setHostMode(v) {
   hostMode.value = v
   dates.value = v ? dates.value.slice(0, 1) : dates.value
+}
+
+/** 시작을 바꾸면 끝은 2시간 뒤로 맞춘다 (끝은 그다음에 따로 바꿀 수 있음) */
+function setStart(v) {
+  start.value = v
+  end.value = defaultEnd(v)
 }
 
 /** 아직 안 채운 칸 (첫 번째만 안내) */
@@ -170,23 +176,33 @@ async function submit() {
             <RdvIcon :name="purposeIcons[code] || 'target'" :size="20" />
           </template>
         </PurposePicker>
-        <div class="opt">
-          <strong>방장이 날짜와 시간 정하기</strong>
-          <BaseSwitch :model-value="hostMode" label="방장이 날짜와 시간 정하기" @update:model-value="setHostMode" />
+        <!-- 스위치 자리: PC 는 목적 아래(왼쪽 칸), 폰은 "언제가 좋을까요?" 아래. 한쪽만 보인다 -->
+        <div class="opt-box opt-box--wide">
+          <div class="opt">
+            <strong>방장이 날짜와 시간 정하기</strong>
+            <BaseSwitch :model-value="hostMode" label="방장이 날짜와 시간 정하기" @update:model-value="setHostMode" />
+          </div>
+          <p class="opt-help">끄면 친구들이 가능한 시간을 함께 골라요.</p>
         </div>
-        <p class="opt-help">끄면 친구들이 가능한 시간을 함께 골라요.</p>
       </section>
 
       <section>
         <div ref="secDate" class="sec" :class="{ shake: shake === 'date' }">
           <h2 class="sec__title">언제가 좋을까요?</h2>
+          <div class="opt-box opt-box--phone">
+            <div class="opt">
+              <strong>방장이 날짜와 시간 정하기</strong>
+              <BaseSwitch :model-value="hostMode" label="방장이 날짜와 시간 정하기" @update:model-value="setHostMode" />
+            </div>
+            <p class="opt-help">끄면 친구들이 가능한 시간을 함께 골라요.</p>
+          </div>
           <MonthCalendar v-model="dates" :single="hostMode" />
         </div>
 
         <div v-if="hostMode" ref="secTime" class="sec" :class="{ shake: shake === 'time' }">
           <h2 class="sec__title">만날 시간</h2>
           <div class="times">
-            <BaseSelect v-model="start" :options="START" aria-label="시작 시각" />
+            <BaseSelect :model-value="start" :options="START" aria-label="시작 시각" @update:model-value="setStart" />
             <span aria-hidden="true">~</span>
             <BaseSelect v-model="end" :options="END" aria-label="끝 시각" />
           </div>
@@ -194,7 +210,7 @@ async function submit() {
       </section>
 
       <div class="actions">
-        <p class="visually-hidden" aria-live="polite">{{ missing ? missing.text : '좋아요! 이제 이름만 정하면 돼요' }}</p>
+        <p class="actions__hint" aria-live="polite">{{ missing ? missing.text : '좋아요! 이제 이름만 정하면 돼요' }}</p>
         <button type="button" class="btn-big" :class="{ 'btn-big--wait': missing }" @click="next">
           다음 <RdvIcon name="arrow" :size="20" :stroke="2.2" />
         </button>
@@ -238,12 +254,13 @@ async function submit() {
   color: var(--color-brand-text); border-color: currentColor;
   background: color-mix(in srgb, var(--color-brand) 9%, transparent);
 }
-.opt { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 15px; }
-.opt-help { margin: 4px 0 0; font-size: 13px; color: var(--color-text-muted); }
+.opt { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+.opt-help { margin: 4px 0 14px; font-size: 13px; color: var(--color-text-muted); }
 .layout :deep(.cal__icon) { display: none; }
 .layout :deep(.cal__title) { font-size: 16px; }
 .layout :deep(.cal__day.today:not(.on)) { color: var(--color-brand-text); }
 .actions { grid-column: 1 / -1; border-top: 1px solid var(--color-border); padding-top: 14px; }
+.actions__hint { margin: 0 0 10px; text-align: center; font-size: 14px; color: var(--color-text-muted); }
 .actions .btn-big { min-height: 50px; border-radius: 10px; }
 .times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; color: var(--color-text-muted); }
 .shake { animation: shake .5s; }
@@ -283,10 +300,10 @@ async function submit() {
 .done__host { width: 100%; margin-top: 12px; text-align: left; }
 
 @media (max-width: 767px) {
+  .opt-box--wide { display: none; }
   .head:has(+ .layout) { margin: 0 0 12px; }
   .layout { padding-top: 12px; gap: 12px; }
   .sec__title { margin-bottom: 8px; }
-  .opt { margin-top: 8px; }
   .actions { padding-top: 8px; }
   .layout :deep(.pill svg) { width: 17px; }
   .layout :deep(.cal) { gap: 6px; }
@@ -296,14 +313,16 @@ async function submit() {
   .layout :deep(.cal__sum) { font-size: 13px; }
 }
 @media (min-width: 768px) {
+  .opt-box--phone { display: none; }
+  .opt-box--wide { margin-top: 32px; }
   .head:has(+ .layout) { margin: 32px 0 44px; }
   .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 7%; padding-top: 40px; }
   .sec__title { font-size: 24px; margin-bottom: 24px; }
   .layout :deep(.pills) { gap: 9px; }
   .layout :deep(.pill) { min-height: 72px; gap: 7px; font-size: 16px; }
   .layout :deep(.cal__title), .opt { font-size: 18px; }
-  .opt { margin-top: 32px; }
-  .opt-help { font-size: 16px; margin-top: 12px; }
+  .opt-help { font-size: 16px; margin: 12px 0 0; }
+  .actions__hint { text-align: right; }
   .actions { padding-top: 26px; }
   .actions .btn-big { width: 280px; margin-left: auto; min-height: 56px; }
 }

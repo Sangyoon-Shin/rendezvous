@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  addDays, dateLabel, heatLevel, mergeRanges, pickedRange, timeLabel, timeOptions, toMinutes, toTime, todaySeoul, validRange,
+  addDays, dateLabel, defaultEnd, heatLevel, mergeRanges, pickedRange, timeLabel, timeOptions, toMinutes, toTime, todaySeoul, validRange,
 } from '../src/utils/schedule.js'
 
 test('시각 ↔ 분 (24:00 포함)', () => {
@@ -12,6 +12,9 @@ test('시각 ↔ 분 (24:00 포함)', () => {
   assert.equal(timeOptions('start').at(-1).value, '23:30')
   assert.equal(timeOptions('end')[0].value, '00:30')
   assert.equal(timeOptions('end').at(-1).value, '24:00')
+  assert.equal(timeOptions('start').find((o) => o.value === '18:30').label, '오후 6시 30분')
+  assert.equal(defaultEnd('21:00'), '23:00')
+  assert.equal(defaultEnd('23:30'), '24:00')
 })
 
 test('겹치거나 맞닿은 구간은 하나로 (FR-010)', () => {
