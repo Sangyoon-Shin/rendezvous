@@ -54,6 +54,12 @@ export function dateLabel(iso) {
   return `${m}/${d}(${DAYS[day]})`
 }
 
+/** "2026-12-19" → "12월 19일 토요일" (정해진 약속처럼 크게 보여 줄 때) */
+export function dateLong(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return `${m}월 ${d}일 ${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}요일`
+}
+
 /** "12/19(토) 18:00 ~ 21:00" */
 export function timeLabel(t) {
   return t ? `${dateLabel(t.date)} ${t.start} ~ ${t.end}` : ''

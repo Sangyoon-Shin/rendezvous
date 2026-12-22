@@ -48,8 +48,6 @@ async function load(force = false) {
 watch(() => props.meeting, () => {
   if (visible.value && !busy.value) load()
 }, { immediate: true })
-// "더 하고 싶은 말"로 귀가 마감이 바뀌면 모임 화면이 다시 읽게 한다 (W-7.2)
-defineExpose({ reload: () => visible.value && load(true) })
 
 const rows = computed(() => data.value?.rows ?? [])
 const estimated = computed(() => rows.value.some((r) => r.estimated))
