@@ -5,6 +5,7 @@
  */
 import { onMounted, ref } from 'vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
+import { splashShowing } from '@/components/app/introState'
 
 const emit = defineEmits(['done'])
 const show = ref(false)
@@ -18,8 +19,9 @@ onMounted(() => {
     return
   }
   show.value = true
+  splashShowing.value = true
   try { sessionStorage.setItem('rdv-splash', '1') } catch { /* 무시 */ }
-  setTimeout(() => { show.value = false; emit('done') }, 2000)
+  setTimeout(() => { show.value = false; splashShowing.value = false; emit('done') }, 2000)
 })
 </script>
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  addDays, allBlocks, countdown, dateLabel, defaultEnd, heatLevel, mergeRanges, pickedRange, timeLabel, timeOptions, toMinutes, toTime, todaySeoul, validRange,
+  addDays, allBlocks, countdown, dateLabel, defaultEnd, heatLevel, mergeRanges, pickedRange, timeLabel, timeLeft, timeOptions, toMinutes, toTime, todaySeoul, validRange,
 } from '../src/utils/schedule.js'
 
 test('시각 ↔ 분 (24:00 포함)', () => {
@@ -99,4 +99,14 @@ test('모두 되는 칸은 이어진 덩어리로 묶고, 날짜가 바뀌거나
   ] } }
   assert.deepEqual(allBlocks(schedule), [{ date: 'a', from: 1, len: 2 }, { date: 'a', from: 4, len: 1 }, { date: 'b', from: 0, len: 1 }])
   assert.deepEqual(allBlocks({ participants: [], grid: { days: [] } }), [])
+})
+
+test('약속까지 남은 시간은 날짜 차이와 이어 센 시간으로 나온다', () => {
+  const time = { date: '2026-12-25', start: '18:00', end: '22:00' }
+  assert.deepEqual(timeLeft(time, new Date('2026-12-22T15:20:30+09:00')),
+    { days: 3, state: 'before', hours: '74', minutes: '39', seconds: '30' })
+  assert.equal(timeLeft(time, new Date('2026-12-25T17:59:59+09:00')).state, 'before')
+  assert.equal(timeLeft(time, new Date('2026-12-25T18:00:00+09:00')).state, 'now')
+  assert.equal(timeLeft(time, new Date('2026-12-25T22:00:00+09:00')).state, 'past')
+  assert.equal(timeLeft({ ...time, end: '24:00' }, new Date('2026-12-25T23:59:00+09:00')).state, 'now')
 })
