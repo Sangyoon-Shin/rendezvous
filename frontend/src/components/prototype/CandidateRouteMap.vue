@@ -401,7 +401,7 @@ function renderMap() {
   // 같은 후보 · 같은 보기에서 다시 그릴 때(가게 검색 결과 · 경로 목록 갱신 등)는 카메라를 다시 움직이지 않는다
   const cameraKey = [props.card.candidateAreaId, pointKey(destination), placePoints.value.length ? 'places' : 'routes'].join('|')
   if (cameraKey === lastCameraKey) {
-    if (flying) setOverlaysVisible(false)
+    if (flying) setPlacePinsVisible(false)
     return
   }
   lastCameraKey = cameraKey
@@ -427,11 +427,14 @@ function renderMap() {
  * - map.jump(좌표, 레벨, 애니메이션) 한 번으로 중심 이동과 확대를 같이 한다. 측정해 보니 레벨 차 2 · 380ms 단계로 나누면
  *   단계 사이에 한 번 멈춰(0.1초당 배율 135 31 12 6 → 89 …) 끊겨 보여서, 한 번에 1초로 간다 (0.1초당 285 49 27 18 … 1).
  * - 고정 setTimeout 없이 지도 idle 이벤트로 이어 간다: 전체 경로 화면이 다 그려지면(idle) 출발, 도착하면(idle) 끝.
- * - 이동하는 동안 이름표 · 도착 표시 · 가게 묶음은 숨기고, 다 도착한 뒤에 보인다. 경로 선은 그대로 둔다.
+ * - 도착 랑이 · 이름표 · 경로 선은 처음 화면부터 그대로 보인다(12-22 상윤: 랑이가 없으면 허전). 가게 묶음만 이동 중에 숨기고 도착한 뒤 보인다.
  * - 마지막 배율의 지도 그림은 보이지 않는 지도로 미리 받아 둬서 도착하자마자 선명하다.
  */
 const FOCUS_LEVEL = 5
 const FLY_MS = 1000
+// 12-22 상윤: 전체 경로 화면을 0.5초 보여 준 뒤 출발 (바로 당기면 "나오자마자 줌"처럼 어색함)
+const HOLD_MS = 500
+let holdTimer
 let lastCameraKey = null
 let flying = false
 let flyListeners = []
@@ -447,13 +450,13 @@ function onceIdle(handler) {
 }
 
 function stopFly() {
+  clearTimeout(holdTimer)
   flyListeners.forEach((listener) => sdk?.event.removeListener(map, 'idle', listener))
   flyListeners = []
   flying = false
 }
 
-function setOverlaysVisible(visible) {
-  overlays.forEach((overlay) => overlay.setVisible(visible))
+function setPlacePinsVisible(visible) {
   clusterer?.setMap(visible ? map : null)
 }
 
@@ -480,19 +483,21 @@ function flyTo(destination, showAll) {
   stopFly()
   const target = position(destination)
   flying = true
-  setOverlaysVisible(false)
+  setPlacePinsVisible(false)
   const finish = () => {
     stopFly()
-    setOverlaysVisible(true)
+    setPlacePinsVisible(true)
   }
   const go = () => {
     if (map.getLevel() <= FOCUS_LEVEL) {
       finish()
       return
     }
-    warmFinal(target)
-    onceIdle(finish)
-    map.jump(target, FOCUS_LEVEL, { animate: { duration: FLY_MS } })
+    warmFinal(target)   // 머무는 동안 마지막 배율 그림을 미리 받는다
+    holdTimer = setTimeout(() => {
+      onceIdle(finish)
+      map.jump(target, FOCUS_LEVEL, { animate: { duration: FLY_MS } })
+    }, HOLD_MS)
   }
   const before = map.getLevel() + '|' + map.getCenter().toString()
   let started = false
