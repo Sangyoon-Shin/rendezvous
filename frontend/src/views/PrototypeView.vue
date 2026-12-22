@@ -321,11 +321,11 @@ legend {
   }
 }
 
-/* 좁은 화면: 선택 상자를 두 칸씩 같은 폭으로 둔다. 세 칸이면 칸당 약 86px 이라
-   네이티브 화살표를 빼고 "상관없음"(환승·도보 기본값)이 잘린다. 오른쪽 칸(빼기 버튼 폭)은 이름 줄에서만 쓴다. */
+/* 좁은 화면: 선택 상자를 두 칸씩 카드 폭 끝까지 채운다. 세 칸이면 칸당 약 86px 이라
+   네이티브 화살표를 빼고 "상관없음"(환승·도보 기본값)이 잘린다. 빼기 버튼은 이름 줄 오른쪽 끝에 둔다. */
 @media (max-width: 720px) {
   .person {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) var(--control-height);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-bottom: 10px;
     border-bottom: 1px solid var(--color-border);
   }
@@ -335,10 +335,12 @@ legend {
   }
   .person .name {
     grid-column: 1 / 3;
+    margin-right: calc(var(--control-height) + var(--space-2));
   }
   .person .remove {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
+    justify-self: end;
   }
   .person .limit {
     grid-row: 3;

@@ -45,7 +45,7 @@ onMounted(() => {
 .splash__mark { margin: 6px 0 0; font-size: 44px; line-height: 1.3; animation: rise 2s cubic-bezier(.2,.8,.2,1) forwards; }
 .splash__tag { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: var(--color-text-muted); opacity: 0; animation: fadeup 2s cubic-bezier(.2,.8,.2,1) forwards; }
 @keyframes rise { 0% { transform: translateY(48px); opacity: 0; } 30% { transform: none; opacity: 1; } 78% { transform: translateY(-4px); opacity: 1; } 100% { transform: translateY(-56px); opacity: 0; } }
-@keyframes fadeup { 0%, 15% { transform: translateY(24px); opacity: 0; } 40% { transform: none; opacity: .9; } 78% { opacity: .9; } 100% { opacity: 0; transform: translateY(-30px); } }
+@keyframes fadeup { 0%, 15% { transform: translateY(24px); opacity: 0; } 40%, 78% { transform: none; opacity: .9; } 100% { opacity: 0; transform: translateY(-30px); } }
 .splash-leave-active { transition: opacity .25s; }
 .splash-leave-to { opacity: 0; }
 </style>

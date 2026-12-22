@@ -79,6 +79,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   font-size: 15px;
   text-overflow: ellipsis;
 }
+@media (pointer: coarse) { .copy__row input, .copy__row input:focus { font-size: 16px; } }
 .copy__btn {
   flex: none;
   display: inline-flex;

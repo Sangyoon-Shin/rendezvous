@@ -105,9 +105,12 @@ const rows = computed(() => data.value?.rows ?? [])
 .travel { font-size: 15px; font-weight: 600; white-space: nowrap; }
 .unknown { grid-column: 2 / -1; font-size: 15px; font-weight: 600; }
 @media (max-width: 600px) {
-  .rows { column-gap: 12px; }
+  /* 폰: 세 칸이면 시각이 세 줄로 꺾인다. 왼쪽에 이름과 이동 시간, 오른쪽에 출발 시각 */
+  .rows { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
   .rows li { padding: 12px 10px; }
-  .leave { font-size: 19px; }
-  .travel { font-size: 14px; }
+  .who { grid-column: 1; }
+  .leave { grid-column: 2; grid-row: 1 / span 2; font-size: 20px; white-space: nowrap; }
+  .travel { grid-column: 1; grid-row: 2; font-size: 14px; font-weight: 500; }
+  .unknown { grid-column: 1 / -1; font-size: 14px; }
 }
 </style>

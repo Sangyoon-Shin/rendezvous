@@ -114,6 +114,7 @@ const detail = (m) => [m.purposeLabel, m.timeStart && hourLabel(m.timeStart),
 .dday { flex: none; display: grid; justify-items: end; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .dday b { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--color-accent-text); }
 .dday small { font-size: 13px; font-weight: 600; }
+@media (max-width: 400px) { .tabs { gap: 4px; } .tab { padding: 0 10px; font-size: 13px; } }
 @media (max-width: 600px) {
   .card:has(.dday) { flex-wrap: wrap; }
   .card:has(.dday) .body { flex-basis: calc(100% - 110px); }

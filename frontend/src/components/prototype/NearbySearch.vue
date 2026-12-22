@@ -136,6 +136,8 @@ function clear() {
 }
 .nearby__form input {
   flex: 1;
+  /* 입력칸의 기본 폭(약 20자)이 좁은 후보 카드를 밀어내 테두리를 뚫지 않게 */
+  width: 0;
   min-width: 0;
 }
 .nearby__chips {
