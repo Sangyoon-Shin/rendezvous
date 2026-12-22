@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 822" width="1000" height="822" font-family="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" font-size="14" fill="#1f2937">
+<title>랑데부 일정</title>
+<rect width="1000" height="822" fill="#fff"/>
+<rect x="458" y="14" width="14" height="14" rx="3" fill="#2f80ed"/><text x="479" y="26">박천익</text>
+<rect x="550" y="14" width="14" height="14" rx="3" fill="#7c4dff"/><text x="571" y="26">신상윤</text>
+<rect x="642" y="14" width="14" height="14" rx="3" fill="#0f9d7a"/><text x="663" y="26">공동</text>
+<text x="16" y="66" font-weight="700">영역</text>
+<text x="130" y="66" font-weight="700">작업</text>
+<text x="312" y="66" font-weight="700">담당</text>
+<text x="368" y="66" font-weight="700">기간</text>
+<path d="M458.0 74V810" stroke="#e3e8ef"/><text x="458.0" y="66" font-size="12.5" fill="#4b5563" text-anchor="middle">11-16</text>
+<path d="M554.2 74V810" stroke="#e3e8ef"/><text x="554.2" y="66" font-size="12.5" fill="#4b5563" text-anchor="middle">11-23</text>
+<path d="M650.3 74V810" stroke="#e3e8ef"/><text x="650.3" y="66" font-size="12.5" fill="#4b5563" text-anchor="middle">11-30</text>
+<path d="M746.5 74V810" stroke="#e3e8ef"/><text x="746.5" y="66" font-size="12.5" fill="#4b5563" text-anchor="middle">12-07</text>
+<path d="M842.6 74V810" stroke="#e3e8ef"/><text x="842.6" y="66" font-size="12.5" fill="#4b5563" text-anchor="middle">12-14</text>
+<path d="M938.8 74V810" stroke="#e3e8ef"/><text x="938.8" y="66" font-size="12.5" fill="#4b5563" text-anchor="middle">12-21</text>
+<path d="M16 74H984" stroke="#1f2937" stroke-width="1.5"/>
+<text x="16" y="104" font-weight="700">기획, 설계</text>
+<text x="130" y="104">외부 API 검증, 명세서</text><text x="312" y="104" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="104" font-size="12.5">11-18 ~ 11-19</text>
+<rect x="485.5" y="90" width="27.5" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="134">기술 선택, 요구사항 정리</text><text x="312" y="134" fill="#0f9d7a" font-weight="700">공동</text><text x="368" y="134" font-size="12.5">11-24 ~ 12-21</text>
+<rect x="567.9" y="120" width="384.6" height="18" rx="4" fill="#0f9d7a"/>
+<text x="130" y="164">아키텍처 설계</text><text x="312" y="164" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="164" font-size="12.5">11-25</text>
+<rect x="581.6" y="150" width="13.7" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="194">통합 기획, 역할 분담</text><text x="312" y="194" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="194" font-size="12.5">12-09 ~ 12-11</text>
+<rect x="773.9" y="180" width="41.2" height="18" rx="4" fill="#7c4dff"/>
+<path d="M16 208H984" stroke="#cbd3de"/>
+<text x="16" y="234" font-weight="700">추천, 모임</text>
+<text x="130" y="234">데이터 구축</text><text x="312" y="234" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="234" font-size="12.5">11-19 ~ 12-04</text>
+<rect x="499.2" y="220" width="219.8" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="264">추천 엔진</text><text x="312" y="264" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="264" font-size="12.5">11-19 ~ 12-03</text>
+<rect x="499.2" y="250" width="206.1" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="294">모임, 투표, 확정</text><text x="312" y="294" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="294" font-size="12.5">11-19 ~ 11-25</text>
+<rect x="499.2" y="280" width="96.2" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="324">균형 추천</text><text x="312" y="324" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="324" font-size="12.5">12-21</text>
+<rect x="938.8" y="310" width="13.7" height="18" rx="4" fill="#2f80ed"/>
+<path d="M16 338H984" stroke="#cbd3de"/>
+<text x="16" y="364" font-weight="700">회원, 일정, 친구</text>
+<text x="130" y="364">회원</text><text x="312" y="364" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="364" font-size="12.5">12-10 ~ 12-11</text>
+<rect x="787.7" y="350" width="27.5" height="18" rx="4" fill="#7c4dff"/>
+<text x="130" y="394">일정, 출발 시각</text><text x="312" y="394" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="394" font-size="12.5">12-11 ~ 12-15</text>
+<rect x="801.4" y="380" width="68.7" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="424">친구, 그룹</text><text x="312" y="424" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="424" font-size="12.5">12-17 ~ 12-18</text>
+<rect x="883.8" y="410" width="27.5" height="18" rx="4" fill="#7c4dff"/>
+<path d="M16 438H984" stroke="#cbd3de"/>
+<text x="16" y="464" font-weight="700">생성형 AI</text>
+<text x="130" y="464">직접 입력 목적 해석</text><text x="312" y="464" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="464" font-size="12.5">11-25</text>
+<rect x="581.6" y="450" width="13.7" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="494">Spring AI, 자연어 조건</text><text x="312" y="494" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="494" font-size="12.5">12-11 ~ 12-15</text>
+<rect x="801.4" y="480" width="68.7" height="18" rx="4" fill="#7c4dff"/>
+<text x="130" y="524">상권 소개글</text><text x="312" y="524" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="524" font-size="12.5">12-19 ~ 12-21</text>
+<rect x="911.3" y="510" width="41.2" height="18" rx="4" fill="#7c4dff"/>
+<path d="M16 538H984" stroke="#cbd3de"/>
+<text x="16" y="564" font-weight="700">화면</text>
+<text x="130" y="564">초기 화면, 다크 모드</text><text x="312" y="564" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="564" font-size="12.5">11-19 ~ 12-03</text>
+<rect x="499.2" y="550" width="206.1" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="594">디자인 전환</text><text x="312" y="594" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="594" font-size="12.5">12-17 ~ 12-21</text>
+<rect x="883.8" y="580" width="68.7" height="18" rx="4" fill="#7c4dff"/>
+<text x="130" y="624">화면 개선</text><text x="312" y="624" fill="#0f9d7a" font-weight="700">공동</text><text x="368" y="624" font-size="12.5">12-19 ~ 12-22</text>
+<rect x="911.3" y="610" width="54.9" height="18" rx="4" fill="#0f9d7a"/>
+<path d="M16 638H984" stroke="#cbd3de"/>
+<text x="16" y="664" font-weight="700">테스트</text>
+<text x="130" y="664">자동, 권한 테스트</text><text x="312" y="664" fill="#0f9d7a" font-weight="700">공동</text><text x="368" y="664" font-size="12.5">11-18 ~ 12-22</text>
+<rect x="485.5" y="650" width="480.8" height="18" rx="4" fill="#0f9d7a"/>
+<text x="130" y="694">AI 평가</text><text x="312" y="694" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="694" font-size="12.5">12-11 ~ 12-15</text>
+<rect x="801.4" y="680" width="68.7" height="18" rx="4" fill="#7c4dff"/>
+<path d="M16 708H984" stroke="#cbd3de"/>
+<text x="16" y="734" font-weight="700">배포, 산출물</text>
+<text x="130" y="734">호출 한도, 비밀 값 관리</text><text x="312" y="734" fill="#2f80ed" font-weight="700">박천익</text><text x="368" y="734" font-size="12.5">11-19 ~ 12-09</text>
+<rect x="499.2" y="720" width="288.5" height="18" rx="4" fill="#2f80ed"/>
+<text x="130" y="764">배포, CI/CD</text><text x="312" y="764" fill="#7c4dff" font-weight="700">신상윤</text><text x="368" y="764" font-size="12.5">12-21 ~ 12-22</text>
+<rect x="938.8" y="750" width="27.5" height="18" rx="4" fill="#7c4dff"/>
+<text x="130" y="794">제출 문서, 발표 자료</text><text x="312" y="794" fill="#0f9d7a" font-weight="700">공동</text><text x="368" y="794" font-size="12.5">12-21 ~ 12-22</text>
+<rect x="938.8" y="780" width="27.5" height="18" rx="4" fill="#0f9d7a"/>
+</svg>
