@@ -26,6 +26,7 @@ const MAX_RANGES = 6
 const DEFAULT_FROM = 9 * 60
 const ALL_SLOTS = slotRows(0, 24 * 60)
 const today = todaySeoul()
+const DAY_TYPES = [['ALL_DAY', '종일', '종일 가능'], ['NONE', '안 돼요', '안 돼요']]
 
 /** draft[date] = { type: null | 'ALL_DAY' | 'NONE' | 'RANGES', slots: Set<분> } */
 const draft = ref({})
@@ -184,10 +185,8 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${toTime(t)} ~ ${toTime(t + 30)} ${
             <th v-for="d in candidateDates" :key="d" scope="col" :class="{ past: past(d) }">
               <span class="date">{{ dateLabel(d) }}</span>
               <span class="day-buttons">
-                <BaseButton variant="ghost" :pressed="draft[d]?.type === 'ALL_DAY'" :disabled="past(d)"
-                  :aria-label="dateLabel(d) + ' 종일 가능'" @click="setType(d, 'ALL_DAY')">종일</BaseButton>
-                <BaseButton variant="ghost" :pressed="draft[d]?.type === 'NONE'" :disabled="past(d)"
-                  :aria-label="dateLabel(d) + ' 안 돼요'" @click="setType(d, 'NONE')">안 돼요</BaseButton>
+                <button v-for="[type, text, label] in DAY_TYPES" :key="type" type="button" class="day-btn" :disabled="past(d)"
+                  :aria-pressed="String(draft[d]?.type === type)" :aria-label="`${dateLabel(d)} ${label}`" @click="setType(d, type)">{{ text }}</button>
               </span>
             </th>
           </tr>
@@ -278,20 +277,17 @@ thead th.corner {
 }
 .date {
   display: block;
-  font-weight: 800;
-  margin-bottom: 2px;
+  font-size: 14px;
+  font-weight: 700;
   white-space: nowrap;
 }
-.day-buttons {
-  display: flex;
-  gap: 2px;
-  justify-content: center;
-}
-.day-buttons :deep(.btn) {
-  min-height: 28px;
-  padding: 0 6px;
-  font-size: var(--font-xs);
-}
+/* 날짜마다 한 덩어리 스위치: 칸 폭에 맞추고 둘 중 하나만 */
+.day-buttons { display: grid; grid-template-columns: 1fr 1fr; margin: 6px 3px 8px; border-radius: 10px; background: var(--color-fill); }
+.day-btn { min-width: 0; min-height: 34px; padding: 0 2px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 13px; font-weight: 600;
+  letter-spacing: -0.02em; white-space: nowrap; color: var(--color-text-muted); cursor: pointer; transition: background-color .15s, color .15s; }
+.day-btn:hover:not(:disabled):not([aria-pressed='true']) { color: var(--color-brand-text); }
+.day-btn[aria-pressed='true'] { background: var(--color-primary); color: var(--color-on-primary); }
+.day-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 /* 12-21: "오후 6시"를 칸 위쪽 줄에 걸쳐 옅고 부드럽게 */
 th.time span { display: inline-block; transform: translateY(-8px); }
 th.time {

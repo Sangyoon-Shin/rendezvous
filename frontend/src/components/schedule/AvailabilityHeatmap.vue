@@ -89,7 +89,17 @@ function inPicked(date, start) {
   return Boolean(p) && p.date === date && start >= p.start && start < p.end
 }
 
-const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') : '없음')
+// 누른 칸: 몇 명이 되는지 먼저, 그다음 해당하는 사람만 (없는 줄은 보이지 않는다)
+const detailSummary = computed(() => {
+  const n = focused.value.slot.available.length
+  return n === total.value ? '모두 돼요' : n ? `${total.value}명 중 ${n}명이 돼요` : '되는 사람이 없어요'
+})
+const detailRows = computed(() => {
+  const s = focused.value.slot
+  if (s.available.length === total.value) return []
+  return [['되는 사람', s.available], ['안 되는 사람', s.unavailable], ['아직 안 넣은 사람', s.noResponse]]
+    .filter(([, ids]) => ids.length).map(([label, ids]) => ({ label, names: ids.map((id) => names.value[id]).join(', ') }))
+})
 </script>
 
 <template>
@@ -125,12 +135,12 @@ const list = (ids) => (ids.length ? ids.map((id) => names.value[id]).join(', ') 
       <span>가능한 사람 적음</span><i v-for="n in 5" :key="n" class="legend__sw" :class="'lv' + (n - 1)"></i><span>많음</span>
     </p>
     <div v-if="focused" class="detail" role="status">
-      <strong>{{ dateLabel(focused.date) }} {{ focused.slot.start }}</strong>
-      <span>되는 사람: {{ list(focused.slot.available) }}</span>
-      <span>안 되는 사람: {{ list(focused.slot.unavailable) }}</span>
-      <span>응답 안 함: {{ list(focused.slot.noResponse) }}</span>
+      <p class="detail__when">{{ dateLabel(focused.date) }} {{ hourLabel(focused.slot.start) }}<span>{{ detailSummary }}</span></p>
+      <dl v-if="detailRows.length">
+        <template v-for="r in detailRows" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.names }}</dd></template>
+      </dl>
     </div>
-    <p v-if="selectable" class="muted">확정할 시간: 같은 날짜에서 누른 채 끌어 주세요. 시작 칸과 끝 칸을 차례로 눌러도 돼요.</p>
+    <p v-if="selectable && !picked" class="muted">확정할 시간: 같은 날짜에서 누른 채 끌어 주세요. 시작 칸과 끝 칸을 차례로 눌러도 돼요.</p>
   </div>
 </template>
 
@@ -189,9 +199,9 @@ td {
 }
 /* 12-21 상윤: 숫자 없이 밝기만으로. 단계 차이를 크게 — 모두 되는 칸(lv4)은 진한 보라로 확 눈에 띄게 */
 .cell { transition: background-color .2s; }
-.lv1 { background: #f1ebff; }
-.lv2 { background: #d6c3ff; }
-.lv3 { background: #a985ff; }
+.lv1 { background: #e2d5ff; }
+.lv2 { background: #c9b0ff; }
+.lv3 { background: #a37dfb; }
 .lv4 { background: #6d28d9; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
 :root[data-theme='dark'] .lv1 { background: #2c2640; }
 :root[data-theme='dark'] .lv2 { background: #3f3366; }
@@ -206,8 +216,7 @@ td {
 .cell.all-end { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
 td:has(.cell.all) { padding-top: 0; padding-bottom: 0; }
 .all-tag { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px;
-  padding: 1px 8px; border-radius: 999px; background: #fff; color: #6d28d9; font-size: 11px; font-weight: 800; white-space: nowrap; pointer-events: none; }
-.all-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .legend { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; color: var(--color-text-muted); }
 .legend__sw { width: 18px; height: 18px; border-radius: 5px; }
 .legend__sw.lv0 { background: var(--color-fill); }
@@ -221,20 +230,18 @@ table {
   -webkit-user-select: none;
 }
 .cell.picked {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-text);
   outline-offset: -3px;
 }
 .cell.focus {
   box-shadow: inset 0 0 0 2px var(--color-text);
 }
-.detail {
-  display: grid;
-  gap: 2px;
-  font-size: var(--font-sm);
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-neutral-bg);
-  border-radius: var(--radius-sm);
-}
+.detail { padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 14px; }
+.detail__when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; font-size: 16px; font-weight: 700; }
+.detail__when span { font-weight: 600; color: var(--color-brand-text); }
+.detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 12px 0 0; }
+.detail dt { color: var(--color-text-muted); }
+.detail dd { margin: 0; min-width: 0; font-weight: 600; }
 .muted {
   margin: 0;
   color: var(--color-text-muted);

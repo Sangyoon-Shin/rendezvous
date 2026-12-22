@@ -15,7 +15,6 @@ import {
   updateParticipant,
   voteCandidate,
   withdrawVote,
-  dismissSuggestion,
 } from '@/api/meetingApi'
 import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
 import { fetchSchedule } from '@/api/scheduleApi'
@@ -24,7 +23,6 @@ import { useAuthStore } from '@/stores/auth'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
 import { DEFAULT_LIMIT } from '@/stores/prototype'
 import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
-import ConditionChat from '@/components/meeting/ConditionChat.vue'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
 import DeparturePanel from '@/components/departure/DeparturePanel.vue'
@@ -117,12 +115,7 @@ function emptyForm() {
     shareRoute: false }
 }
 
-const departurePanel = ref(null)
-/** "더 하고 싶은 말" 저장 뒤: 모임(조건 · 시간 조율)과 귀가 칸을 다시 읽는다 (W-7.2) */
-async function onConditionsApplied() {
-  await load()
-  departurePanel.value?.reload()
-}
+const schedulePanel = ref(null)
 
 async function load() {
   error.value = null
@@ -334,12 +327,13 @@ function finishStart() {
   clearQuery()
 }
 // 함께 정한 시간이 확정되면 참여가 끝난 것. 방장이 처음부터 정한 모임은 확정돼 있어도 아직 초대해야 한다
+const linkOpen = ref(false)
 const inviteDone = computed(() => meeting.value?.schedule?.mode === 'POLL' && Boolean(meeting.value.schedule.confirmedTime))
 // 같이 시간을 정하는 중일 때만 시간 칠하기로 안내한다
 const canPaintTime = computed(() => meeting.value?.schedule?.mode === 'POLL' && !meeting.value.schedule.confirmedTime)
 function goSchedule() {
   joinedParty.value = false
-  document.querySelector('.schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  schedulePanel.value?.openPaint()
 }
 
 // 빼기·나가기도 되돌릴 수 없다 (다시 참여하면 출발지부터 새로 입력). 모임 지우기와 같이 확인을 받는다
@@ -502,26 +496,6 @@ const showOthers = (visible) => {
   addExcluded(visible)
   return recommend(true)
 }
-// 참여자 제안 (W-7): 방장만 보인다. 받아들이면 그대로 쓰고 닫는다
-const suggestions = computed(() => meeting.value?.suggestions ?? [])
-const SUGGESTION_LABEL = { EXCLUDE_STATION: '후보에서 빼 주세요', PURPOSE: '목적 제안' }
-const closeSuggestion = (s) =>
-  act(async () => {
-    await dismissSuggestion(share, tokens.value.hostToken, s.id)
-    await load()
-  })
-async function acceptSuggestion(s) {
-  if (s.kind === 'PURPOSE') {
-    return act(async () => {
-      meeting.value = await updateMeeting(share, tokens.value.hostToken, { subpurposeCode: s.value, customPurpose: null })
-      await dismissSuggestion(share, tokens.value.hostToken, s.id)
-      await load()
-    })
-  }
-  await closeSuggestion(s)
-  if (!excluded.value.some((x) => x.id === s.value)) excluded.value.push({ id: s.value, name: s.label })
-  return recommend(true)
-}
 const includeAll = () => {
   excluded.value = []
   return recommend(true)
@@ -632,11 +606,10 @@ onBeforeUnmount(() => {
   <template v-if="meeting">
     <AppointmentSummary :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''" class="gap" />
     <BasePanel :title="`참여자 ${meeting.participants.length}명`" class="gap">
-      <template v-if="isHost" #actions><BaseBadge tone="accent">주최자</BaseBadge></template>
       <ul class="people">
         <li v-for="p in meeting.participants" :key="p.id">
           <strong>{{ p.nickname }}</strong>
-          <BaseBadge v-if="p.me" tone="accent">나</BaseBadge>
+          <span v-if="p.me" class="mine">{{ isHost ? '나 · 방장' : '나' }}</span>
           <BaseBadge v-if="p.shareRoute">경로 공개</BaseBadge>
           <span class="muted">{{ p.hasLocation ? p.displayLocation : '출발지 없음' }} · 최대 {{ p.maxTravelMinutes }}분
             <template v-if="p.preference !== 'OPTIMAL'"> · {{ PREF_LABEL[p.preference] }}</template></span>
@@ -728,7 +701,7 @@ onBeforeUnmount(() => {
         <RdvMascot mood="cheer" :size="112" />
         <template v-if="canPaintTime">
           <p>이제 되는 시간을 칠하면, 다 같이 만날 시간과 장소를 찾아 드려요.</p>
-          <button type="button" class="btn-big" @click="goSchedule"><RdvIcon name="calendar" :size="20" /> 되는 시간 칠하러 가기</button>
+          <button type="button" class="btn-big" @click="goSchedule"><RdvIcon name="calendar" :size="20" /> 되는 시간 칠하기</button>
         </template>
         <template v-else>
           <p>방장이 장소를 추천받으면 여기에서 투표할 수 있어요.</p>
@@ -748,19 +721,19 @@ onBeforeUnmount(() => {
           <FriendInvite v-if="auth.loggedIn" :share-token="share" :host-token="tokens.hostToken" />
         </div>
       </BasePanel>
-      <BaseDisclosure v-else summary="초대 링크 다시 보기" class="gap">
-        <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
-      </BaseDisclosure>
+      <CopyField v-else-if="linkOpen" id="m-share-url" class="gap" :value="shareUrl" name="초대 링크" />
     </template>
-    <div v-if="me && !editing" class="row gap">
+    <div v-if="(me || (isHost && inviteDone)) && !editing" class="row gap">
+      <BaseButton v-if="isHost && inviteDone" variant="ghost" :aria-expanded="String(linkOpen)" @click="linkOpen = !linkOpen">
+        {{ linkOpen ? '초대 링크 접기' : '초대 링크 보기' }}</BaseButton>
+      <template v-if="me">
       <BaseButton variant="ghost" @click="startEdit">내 정보 수정</BaseButton>
       <BaseButton variant="ghost" :disabled="busy" :aria-pressed="me.shareRoute" @click="toggleShareRoute">
         {{ me.shareRoute ? '내 경로 공개 끄기' : '내 경로 다른 참여자에게 공개' }}
       </BaseButton>
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
+      </template>
     </div>
-    <ConditionChat v-if="me && !editing" class="gap" :participant-id="me.id"
-      :participant-token="tokens.participantToken" @applied="onConditionsApplied" @edit="startEdit" />
 
     <div v-if="!isHost" class="gap invite">
       <FormField label="초대 링크 — 다른 사람도 직접 참여할 수 있어요" for="m-share-url">
@@ -769,11 +742,11 @@ onBeforeUnmount(() => {
       <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
     </div>
 
-    <SchedulePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
-    <DeparturePanel ref="departurePanel" :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
+    <SchedulePanel ref="schedulePanel" :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
+    <DeparturePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
       :place-name="confirmed?.stationName ?? ''" class="gap" />
 
-    <BasePanel v-if="isHost" title="주최자" class="gap">
+    <BasePanel v-if="isHost" title="만날 장소" class="gap">
       <div class="row">
         <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend">
           {{ job && !job.finishedAt ? '추천 진행 중…' : '추천 받기' }}
@@ -783,20 +756,6 @@ onBeforeUnmount(() => {
       </div>
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
       <p v-else-if="timeBlocked" class="muted small plain">먼저 위에서 만날 시간을 확정해 주세요.</p>
-
-      <div v-if="suggestions.length" class="suggestions">
-        <h4>참여자 제안</h4>
-        <ul>
-          <li v-for="s in suggestions" :key="s.id">
-            <span><strong>{{ s.nickname }}</strong> · {{ SUGGESTION_LABEL[s.kind] }}: {{ s.label }}</span>
-            <span class="row">
-              <BaseButton variant="ghost" :disabled="busy || (s.kind === 'EXCLUDE_STATION' && meeting.participants.length < 2)"
-                @click="acceptSuggestion(s)">{{ s.kind === 'PURPOSE' ? '이 목적으로 바꾸기' : '빼고 추천받기' }}</BaseButton>
-              <BaseButton variant="ghost" :disabled="busy" @click="closeSuggestion(s)">닫기</BaseButton>
-            </span>
-          </li>
-        </ul>
-      </div>
 
       <form v-if="purposeEditing" class="purpose-edit" aria-label="모임 목적 바꾸기" @submit.prevent="savePurpose">
         <fieldset>
@@ -817,17 +776,17 @@ onBeforeUnmount(() => {
       <RecommendationProgress v-if="progressItems.length" :items="progressItems" :started-at="startedAt" />
       <BaseAlert v-if="job?.finishedAt && purposeChanged" tone="warning" title="모임 목적이 바뀌었어요.">
         {{ isHost ? '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 다시 추천받으면 바뀐 목적으로 찾아요.'
-          : '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 주최자가 다시 추천받으면 바뀐 목적으로 찾아요.' }}
+          : '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 방장이 다시 추천받으면 바뀐 목적으로 찾아요.' }}
       </BaseAlert>
       <BaseAlert v-if="job?.stale" tone="warning" title="참여자 정보가 바뀌었어요.">
-        {{ isHost ? '다시 추천받으면 바뀐 정보로 계산해요.' : '주최자가 다시 추천받으면 바뀐 정보로 계산해요.' }}
+        {{ isHost ? '다시 추천받으면 바뀐 정보로 계산해요.' : '방장이 다시 추천받으면 바뀐 정보로 계산해요.' }}
       </BaseAlert>
       <BaseAlert v-if="job?.error" tone="error" :title="job.error.message" />
       <BaseAlert v-if="job?.notice" tone="neutral">{{ job.notice }}</BaseAlert>
       <BaseAlert v-if="job?.result?.noCandidateWithinLimits" tone="error" :title="job.result.noCandidateWithinLimits.message" />
       <BaseAlert v-if="confirmed" tone="info" class="confirmed"
         :title="`만날 곳: ${confirmed.stationName}${confirmed.fromLatestRecommendation ? '' : ' (이전 추천에서 확정)'}`">
-        주최자가 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
+        방장이 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
         <a :href="confirmedLink" target="_blank" rel="noopener noreferrer" class="confirmed-link"
            :aria-label="(confirmed.arrivalPoint?.walkCourse ? confirmed.stationName : stationLabel(confirmed.stationName)) + ' 카카오맵 길찾기 (새 창)'">카카오맵에서 길찾기</a>
       </BaseAlert>
@@ -837,7 +796,7 @@ onBeforeUnmount(() => {
           <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend()">다시 추천받기</BaseButton>
         </template>
         <template v-else-if="isHost">새 추천 결과에서 장소를 다시 확정할 수 있어요.</template>
-        <template v-else>주최자에게 다시 추천받아 달라고 말해 보세요.</template>
+        <template v-else>방장에게 다시 추천받아 달라고 말해 보세요.</template>
       </BaseAlert>
       <p v-if="isHost && excluded.length" class="muted small plain">
         뺀 후보: {{ excluded.map((x) => x.name).join(', ') }}
@@ -862,11 +821,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.suggestions { margin-top: var(--space-3); }
-.suggestions h4 { margin: 0 0 var(--space-2); font-size: 14px; }
-.suggestions ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.suggestions li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-
+.mine { font-size: 13px; font-weight: 700; color: var(--color-brand-text); }
 .gap {
   margin-bottom: var(--space-4);
 }
@@ -923,6 +878,7 @@ onBeforeUnmount(() => {
 .row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 .plain {

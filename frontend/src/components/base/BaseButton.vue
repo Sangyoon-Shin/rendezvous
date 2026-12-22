@@ -25,7 +25,7 @@ defineProps({
 </template>
 
 <style scoped>
-/* 12-19 개편: 주 버튼은 검정 큰 버튼, 보조는 회색 채움(테두리 없음), ghost 는 회색 알약(선택되면 검정) */
+/* 12-19 개편: 주 버튼은 보라 큰 버튼, 보조는 연보라 채움(테두리 없음), ghost 는 연보라 알약(선택되면 보라) */
 .btn {
   font: inherit;
   position: relative;
