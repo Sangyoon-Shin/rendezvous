@@ -287,6 +287,11 @@ public class MeetingRepository {
                                boolean shareRoute, double lat, double lng, Instant deleteAfter, boolean addedByHost,
                                Long memberId) {
         return tx.execute(s -> {
+            // 동시에 참여해도 정원을 넘지 않게 모임 줄을 잠그고 다시 센다 (서비스의 앞선 확인은 빠른 거절용)
+            jdbc().queryForList("SELECT id FROM meeting WHERE id = ? FOR UPDATE", Long.class, meetingId);
+            if (countParticipants(meetingId) >= MeetingService.MAX_PARTICIPANTS) {
+                throw new BusinessException(ErrorCode.CONFLICT, "참여자는 " + MeetingService.MAX_PARTICIPANTS + "명까지예요.");
+            }
             GeneratedKeyHolder key = new GeneratedKeyHolder();
             jdbc().update(con -> {
                 var ps = con.prepareStatement("""
