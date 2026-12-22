@@ -2,10 +2,10 @@
 -- 랑데부 DB Schema
 -- ---------------------------------------------------------------------
 -- DBMS     : PostgreSQL 16 + PostGIS 3.4
--- 기준     : Flyway 마이그레이션 V1 ~ V19 적용 후의 최종 스키마
+-- 기준     : Flyway 마이그레이션 V1 ~ V21 적용 후의 최종 스키마
 --            (원본: backend/src/main/resources/db/migration/)
--- 테이블   : 23개
---            1) 회원·친구      member, saved_place, friend_request, friendship,
+-- 테이블   : 25개
+--            1) 회원·친구      member, member_avatar, saved_place, friend_request, friendship,
 --                              friend_favorite, friend_group, friend_group_member
 --            2) 모임           meeting, participant, participant_location,
 --                              participant_suggestion, meeting_invite,
@@ -34,6 +34,14 @@ CREATE TABLE member (
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT now(),
     last_login_at   TIMESTAMPTZ     NOT NULL DEFAULT now(),
     friend_code     VARCHAR(8)      UNIQUE                    -- 친구 추가용 코드
+);
+
+-- 프로필 사진 (V20). 회원 표와 나눠 회원 조회에 큰 값이 딸려 오지 않게 한다. 탈퇴하면 함께 삭제
+CREATE TABLE member_avatar (
+    member_id       BIGINT          PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
+    content_type    VARCHAR(20)     NOT NULL,                 -- image/png, image/jpeg, image/webp
+    data            BYTEA           NOT NULL,                 -- 256px 정사각형, 300KB 이하
+    updated_at      TIMESTAMPTZ     NOT NULL DEFAULT now()
 );
 
 -- 내 장소 (자주 쓰는 출발지: 집, 회사 등)
@@ -348,6 +356,7 @@ CREATE TABLE recommendation_candidate (
     benefit_codes       TEXT[]          NOT NULL DEFAULT '{}'::text[],
     excluded_reason     VARCHAR(32),
     nearby_rank         INTEGER,
+    balanced_rank       INTEGER         CHECK (balanced_rank BETWEEN 1 AND 5),  -- 균형 순위 (V21)
     CHECK ((display_rank IS NULL) = (excluded_reason IS NOT NULL))
 );
 CREATE INDEX recommendation_candidate_rec_idx ON recommendation_candidate (recommendation_id);

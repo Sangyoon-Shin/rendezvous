@@ -43,7 +43,7 @@ classDiagram
 
 | 패키지 | Controller | Service | Repository / Client | 하는 일 |
 |---|---|---|---|---|
-| `member` | MemberController, DevLoginController | MemberService, SavedPlaceService, KakaoOAuth2UserService | MemberRepository, SavedPlaceRepository, KakaoUnlinkClient | 카카오 로그인, 내 정보, 탈퇴, 내 장소 |
+| `member` | MemberController, AvatarController, DevLoginController | MemberService, SavedPlaceService, KakaoOAuth2UserService | MemberRepository, SavedPlaceRepository, AvatarRepository, KakaoUnlinkClient | 카카오 로그인, 내 정보, 탈퇴, 내 장소, 프로필 사진 |
 | `friend` | FriendController | FriendService | FriendRepository | 친구 요청·수락, 그룹, 즐겨찾기, 모임 초대 |
 | `meeting` | MeetingController, ConditionController | MeetingService, ConditionService | MeetingRepository | 모임·참여자 CRUD, 투표·확정, 자연어 조건 |
 | `schedule` | ScheduleController | ScheduleService | ScheduleRepository | 날짜 투표, 시간 확정, 참석 여부 |
@@ -110,6 +110,22 @@ classDiagram
         +configured() boolean
         +unlink(kakaoId) void
     }
+    class AvatarController {
+        <<RestController>>
+        +info() version
+        +mine() byte[]
+        +upload(byte[]) void
+        +remove() void
+        +friend(code) byte[]
+        ~sniff(bytes) String
+    }
+    class AvatarRepository {
+        <<Repository>>
+        +find(memberId) Optional~Avatar~
+        +version(memberId) Optional~Long~
+        +save(memberId, contentType, data) void
+        +delete(memberId) void
+    }
     class Member {
         <<record>>
         long id
@@ -159,6 +175,8 @@ classDiagram
     SavedPlaceService --> SavedPlaceRepository
     KakaoOAuth2UserService --> MemberRepository
     MemberRepository ..> Member
+    AvatarController --> AvatarRepository
+    AvatarController --> FriendRepository : 친구 사이 확인
     FriendController --> FriendService
     FriendService --> FriendRepository
     FriendService --> MeetingService : 초대 권한 확인
@@ -376,6 +394,13 @@ classDiagram
         +fairRank(activity, spreadMinutes) double
         +rank(passed) List
     }
+    class BalancedRanking {
+        SLOT_MIN_FIT = 50
+        SLOT_SCORE_MARGIN = 5
+        MIN_TRAVEL_MINUTES = 5
+        +select(passed, times, ...) List
+        균형 추천 최대 5곳 (V21 balanced_rank)
+    }
     class BenefitEvaluator {
         +evaluate(...)
         이곳을 선택하면 이점
@@ -478,6 +503,7 @@ classDiagram
     PrototypeRecommendationService --> PlaceSearchClient
     PrototypeRecommendationService --> KakaoQuota
     PrototypeRecommendationService ..> RecommendationRules
+    PrototypeRecommendationService ..> BalancedRanking
     PrototypeRecommendationService ..> BenefitEvaluator
     PrototypeRecommendationService ..> Subpurpose
     StationDataRepository ..> StationData

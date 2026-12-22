@@ -1,8 +1,8 @@
 # 랑데부 ERD
 
 - DBMS: PostgreSQL 16 + PostGIS 3.4
-- 기준: Flyway 마이그레이션 V1 ~ V19 적용 후 최종 스키마 ([schema.sql](schema.sql))
-- 테이블 23개, 5개 영역: 회원·친구 / 모임 / 추천 / 지하철·상권 / 운영
+- 기준: Flyway 마이그레이션 V1 ~ V21 적용 후 최종 스키마 ([schema.sql](schema.sql))
+- 테이블 25개, 5개 영역: 회원·친구 / 모임 / 추천 / 지하철·상권 / 운영
 - 그림은 GitLab 에서 바로 보인다 (Mermaid).
 
 ## 1. 전체 구조 (요약)
@@ -12,6 +12,7 @@
 ```mermaid
 erDiagram
     member ||--o{ saved_place : "내 장소"
+    member ||--o| member_avatar : "프로필 사진"
     member ||--o{ friendship : "친구"
     member ||--o{ friend_request : "친구 요청"
     member ||--o{ friend_favorite : "즐겨찾기"
@@ -59,6 +60,12 @@ erDiagram
         timestamptz last_login_at
         varchar friend_code UK "친구 추가 코드"
     }
+    member_avatar {
+        bigint member_id PK,FK
+        varchar content_type "png · jpeg · webp"
+        bytea data "256px, 300KB 이하"
+        timestamptz updated_at
+    }
     saved_place {
         bigint id PK
         bigint member_id FK
@@ -95,6 +102,7 @@ erDiagram
     }
 
     member ||--o{ saved_place : ""
+    member ||--o| member_avatar : ""
     member ||--o{ friend_request : "보냄"
     member ||--o{ friend_request : "받음"
     member ||--o{ friendship : "low"
@@ -222,6 +230,7 @@ erDiagram
         text_array benefit_codes
         varchar excluded_reason
         int nearby_rank
+        int balanced_rank "균형 순위 1~5"
     }
     recommendation_metric {
         bigint candidate_id PK,FK
@@ -357,4 +366,6 @@ erDiagram
 | 논리 참조 | `meeting.confirmed_station_group_id`, `meeting_vote.station_group_id` 는 `station_group` 을 FK 없이 참조한다. 역 데이터를 파이프라인이 다시 적재할 때 참조가 있으면 적재가 막혀서 FK 를 걸지 않고, 대신 확정한 역 이름(`confirmed_station_name`)을 함께 저장한다 (D-54). |
 | 탈퇴 처리 | 회원 삭제 시 내 장소·친구·초대는 CASCADE 로 삭제, 방장이었던 모임(`meeting.owner_member_id`)과 참여 기록(`participant.member_id`)은 SET NULL 로 남겨 다른 참여자의 모임이 깨지지 않게 한다. |
 | 동시성 | 모임당 진행 중인 추천은 1개 (`recommendation_one_active_per_meeting` 부분 유니크 인덱스). 참여자 수정은 `version` 으로 낙관적 잠금. |
+| 프로필 사진 | 이미지 바이트는 `member_avatar` 로 나눠 회원 조회에 큰 값이 딸려 오지 않게 했다. 회원과 1:0..1, 탈퇴하면 CASCADE 로 삭제. 형식은 저장 전에 파일 앞부분으로 확인한다 (V20). |
+| 균형 순위 | `recommendation_candidate.balanced_rank` 는 목적 순위(`display_rank`)와 별도로 매기는 균형 추천(최대 5곳) 순서다. 모두에게 무난한 곳을 고르고, 비어 있으면 화면은 목적 순위를 쓴다 (V21, D-85 · D-86). |
 | 공간 검색 | `station_group.point`, `transit_hub.point` 에 GiST 인덱스. 출발지에서 가까운 역 찾기에 쓴다. |
