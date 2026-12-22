@@ -94,7 +94,7 @@ def main():
     fri = next_weekday(datetime.date.today(), 4)
     sat = fri + datetime.timedelta(days=1)
     m = must(host.call("POST", "/api/meetings", {
-        "subpurposeCode": "DINING_MEAL", "title": "데모 · 연말 저녁",
+        "subpurposeCode": "DINING_MEAL", "title": "데모 연말 저녁",
         "schedule": {"mode": "POLL", "candidateDates": [fri.isoformat(), sat.isoformat()]}}), "모임 만들기")
     share = m["shareToken"]
     print(f"모임 만듦: {a.web}/m/{share}")
@@ -102,7 +102,7 @@ def main():
     pids = {}
     for p, (_, station) in zip(people, PEOPLE):
         j = must(p.call("POST", f"/api/meetings/{share}/participants",
-                        {"nickname": p.nickname.removeprefix("데모-"), "originStationId": sid[station], "maxTravelMinutes": 60}),
+                        {"nickname": p.nickname.removeprefix("데모-"), "originStationId": sid[station], "maxTravelMinutes": 60, "shareRoute": True}),
                  f"{p.nickname} 참여")
         pids[p.nickname] = j["participant"]["id"]
     print("4명 참여 (홍대입구 · 잠실 · 사당 · 여의도)")

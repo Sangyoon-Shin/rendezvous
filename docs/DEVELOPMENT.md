@@ -35,7 +35,7 @@ cd frontend && npm run dev                                                  # ht
 
 카카오 키는 [카카오 개발자 콘솔](https://developers.kakao.com)에서 앱을 만들어 받는다. JavaScript 키는 [플랫폼 > Web]에 `http://localhost:5173` 을 등록해야 지도가 뜬다.
 
-**데모 데이터:** 개발용 로그인을 켠 상태에서 `python3 tools/dev/demo_meeting.py --until confirmed --friends` 를 실행하면 방장 1명 + 참여자 3명짜리 모임을 원하는 단계(참여 → 가능 시간 → 시간 확정 → 추천 → 투표 → 확정)까지 만들고, 사람마다 "그 사람으로 열기" 링크를 찍어 준다. `tools/dev/demo_avatars.py` · `demo_friends.py` 는 프로필 사진 · 친구 데모용.
+**데모 데이터:** 개발용 로그인을 켠 상태에서 `python3 tools/dev/demo_meeting.py --until confirmed --friends` 를 실행하면 방장 1명 + 참여자 3명짜리 모임을 원하는 단계(참여 → 가능 시간 → 시간 확정 → 추천 → 투표 → 확정)까지 만들고, 사람마다 "그 사람으로 열기" 링크를 찍어 준다. `tools/dev/demo_avatars.py` · `demo_friends.py` 는 프로필 사진 · 친구 데모용. `python3 tools/dev/demo_showcase.py` 는 한 사람(시연-상윤) 계정에 친구 · 그룹 · 지난 약속 · 진행 중인 모임을 한꺼번에 채운다(지난 약속은 로컬 DB 에 직접 넣음).
 
 ## 디렉터리 구조
 
