@@ -66,7 +66,7 @@ const allAvailable = computed(() => Boolean(schedule.value?.allAvailable?.length
 const candidates = computed(() => topTimeCandidates(schedule.value))
 const nameOf = (id) => schedule.value?.participants.find((p) => p.id === id)?.nickname ?? ''
 const isPicked = (c) => picked.value && picked.value.date === c.date && picked.value.start === c.start && picked.value.end === c.end
-const showGrid = ref(false)
+const showGrid = ref(true)   // 처음부터 펼쳐 둔다. 접기는 버튼으로
 
 async function run(fn) {
   busy.value = true
