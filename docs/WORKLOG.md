@@ -10,6 +10,15 @@
 
 ---
 
+## 2026-12-22 (상윤) README 정리 · 구성 그림 (docs/readme)
+
+- README 를 소개 · 주요 기능 · 시스템 지도 · 아키텍처 · 제출 산출물 · 실행만 남기고 줄였다. 설치 · 환경 변수 · 데이터 적재 · API 사용법은 [DEVELOPMENT.md](DEVELOPMENT.md)로 옮겼다(내용 그대로). 화면 사용 순서는 `artifact/Screens.md`, 기술 표는 `tech-stack.md`, 진행 상황은 `PROGRESS.md` 와 겹쳐서 뺐다.
+- 그림 2장: `docs/images/architecture.png`(기술 구성), `system-map.png`(W-번호 대신 이용 순서로 기능 연결). 고칠 때는 `docs/images/src/*.html` 을 고쳐 다시 캡처한다. 화살표는 패키지 import 와 설정에서 확인. 로고는 devicon(MIT) · simple-icons(CC0).
+- `export_public.py` · CLAUDE.md 가 가리키던 README 절을 DEVELOPMENT.md 로 바꿨다.
+- 남은 것: 기능별 화면 캡처는 화면이 다 끝난 뒤 README 에 추가.
+
+---
+
 ## 2026-12-22 (상윤) 추천 지도 다듬기 (fix/map-polish)
 
 - 전체 경로 화면을 0.5초 보여 준 뒤 추천역으로 출발 (`HOLD_MS`). 바로 당기면 "나오자마자 줌"처럼 어색하다는 의견.
