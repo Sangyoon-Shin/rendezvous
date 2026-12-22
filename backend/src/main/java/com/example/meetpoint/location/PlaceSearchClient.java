@@ -14,6 +14,15 @@ public interface PlaceSearchClient {
         return List.of();
     }
 
+    /** 검색어 검색의 한 쪽 (1부터). 쪽 나누기를 모르는 구현은 첫 쪽만 있다. */
+    default PlacePage searchKeyword(String query, double lat, double lon, int radiusMeters, int page) {
+        return new PlacePage(page == 1 ? searchKeyword(query, lat, lon, radiusMeters) : List.of(), false);
+    }
+
+    /** @param hasMore 다음 쪽이 있는가 */
+    record PlacePage(List<Place> places, boolean hasMore) {
+    }
+
     /**
      * @param distanceMeters 검색 기준점(역)에서의 직선거리
      * @param phone          카카오에 등록된 전화번호 (없으면 null)

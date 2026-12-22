@@ -39,7 +39,7 @@ public class PurposeInterpreter {
 
         /** 화면 안내 문장. 원문은 넣지 않는다. */
         public String message() {
-            String basis = theme != null ? theme.label() + " · " + purpose.label() + " 기준" : purpose.label() + " 기준";
+            String basis = theme != null ? theme.label() + " " + purpose.label() + " 기준" : purpose.label() + " 기준";
             String search = theme == null && keyword != null ? "으로 고르고 '" + keyword + "'" + ro(keyword) + " 가게를 찾을게요."
                     : "으로 찾을게요.";
             return switch (source) {

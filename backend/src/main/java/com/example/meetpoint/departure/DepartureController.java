@@ -40,6 +40,13 @@ public class DepartureController {
         return ok(service.departures(shareToken, CurrentMember.actor(auth), http.getRemoteAddr()));
     }
 
+    @GetMapping("/api/meetings/{shareToken}/confirmed-route")
+    public ResponseEntity<DepartureDtos.ConfirmedRouteView> confirmedRoute(@PathVariable String shareToken,
+                                                     @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String auth,
+                                                     HttpServletRequest http) {
+        return ok(service.confirmedRoute(shareToken, CurrentMember.actor(auth), http.getRemoteAddr()));
+    }
+
     private static <T> ResponseEntity<T> ok(T body) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }

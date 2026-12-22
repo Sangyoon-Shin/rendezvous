@@ -341,6 +341,9 @@ class MeetingDbTest {
         assertThat(confirmed.decision().confirmed().stationGroupId()).isEqualTo(gangnam);
         assertThat(confirmed.decision().confirmed().stationName()).startsWith("강남");
         assertThat(confirmed.decision().confirmed().fromLatestRecommendation()).isTrue();
+        // 추천 결과가 사라져도 지도에 찍을 수 있게 좌표를 준다 (강남역 근처)
+        assertThat(confirmed.decision().confirmed().arrivalPoint().lat()).isBetween(37.48, 37.51);
+        assertThat(confirmed.decision().confirmed().arrivalPoint().lng()).isBetween(127.01, 127.04);
         // 참여자 화면에도 보인다
         assertThat(s.get(m.shareToken(), (String) null).decision().confirmed()).isNotNull();
 
@@ -430,7 +433,7 @@ class MeetingDbTest {
         var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, null, custom), "10.0.2.1");
         created.add(m.shareToken());
         assertThat(m.meeting().customPurpose().themeLabel()).isEqualTo("고깃집");
-        assertThat(m.meeting().customPurpose().message()).isEqualTo("고깃집 · 식사 기준으로 찾을게요.");
+        assertThat(m.meeting().customPurpose().message()).isEqualTo("고깃집 식사 기준으로 찾을게요.");
         assertThat(jdbc.queryForMap("SELECT custom_theme_code, custom_keyword, custom_source FROM meeting "
                 + "WHERE share_token_hash = ?", Tokens.hash(m.shareToken())))
                 .containsEntry("custom_theme_code", "meat").containsEntry("custom_keyword", "삼겹살")
@@ -499,7 +502,7 @@ class MeetingDbTest {
         created.add(m.shareToken());
         assertThatThrownBy(() -> s.join(m.shareToken(), new JoinRequest("부산", new PrototypeRecommendationRequest.Origin(
                 "해운대", 35.1587, 129.1604), null, null, null, null, null), "z"))
-                .satisfies(e -> assertThat(e.getMessage()).contains("추천 범위").contains("서울·경기·인천"));
+                .satisfies(e -> assertThat(e.getMessage()).contains("추천 범위").contains("서울, 경기, 인천"));
         // D-55: 경기·인천 출발지도 받는다 (수원역 근처 좌표, 부평역 id)
         assumeTrue(Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT count(*) > 0 FROM station_area_metric WHERE region LIKE '%경기%'", Boolean.class)), "수도권 지표 미적재");

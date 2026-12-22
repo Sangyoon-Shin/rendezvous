@@ -98,7 +98,7 @@ public final class Availability {
             }
             Day d = e.getValue();
             if (d == null || d.kind() == null) {
-                throw invalid("날짜마다 종일 가능 · 안 됨 · 시간 중 하나를 골라 주세요.");
+                throw invalid("날짜마다 종일 가능, 안 됨, 시간 중 하나를 골라 주세요.");
             }
             if (d.kind() != Kind.RANGES) {
                 out.put(e.getKey(), new Day(d.kind(), List.of()));
@@ -122,7 +122,7 @@ public final class Availability {
     /** 30분 단위 · 0 ≤ 시작 < 끝 ≤ 24:00. */
     public static void checkRange(int start, int end) {
         if (start % SLOT_MINUTES != 0 || end % SLOT_MINUTES != 0) {
-            throw invalid("시간은 30분 단위(00분 · 30분)로 골라 주세요.");
+            throw invalid("시간은 30분 단위(00분, 30분)로 골라 주세요.");
         }
         if (start < 0 || end > DAY_MINUTES || start >= end) {
             throw invalid("시작은 끝보다 빨라야 하고, 같은 날 24:00 까지만 넣을 수 있어요.");

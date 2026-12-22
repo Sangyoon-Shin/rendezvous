@@ -174,6 +174,7 @@ public final class MeetingDtos {
     /**
      * @param stationName               확정 시점의 역 이름
      * @param fromLatestRecommendation  가장 최근 추천의 후보인지 (다시 추천받은 뒤면 false — 화면에서 "이전 추천에서 확정" 표시)
+     * @param arrivalPoint              지도에 찍을 좌표 (역 데이터에 없으면 null)
      * @param changedSince              확정한 추천 뒤 참여자가 바뀐 것 (없으면 null)
      */
     public record ConfirmedView(String stationGroupId, String stationName, Instant confirmedAt,

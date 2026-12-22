@@ -1,10 +1,14 @@
 package com.example.meetpoint.departure;
 
+import com.example.meetpoint.area.StationArea;
+import com.example.meetpoint.area.StationData;
+import com.example.meetpoint.area.StationDataRepository;
 import com.example.meetpoint.common.exception.BusinessException;
 import com.example.meetpoint.common.exception.ErrorCode;
 import com.example.meetpoint.common.security.Actor;
 import com.example.meetpoint.common.security.RateLimiter;
 import com.example.meetpoint.departure.DepartureCalculator.Result;
+import com.example.meetpoint.departure.DepartureDtos.ConfirmedRouteView;
 import com.example.meetpoint.departure.DepartureDtos.DepartureRow;
 import com.example.meetpoint.departure.DepartureDtos.DeparturesView;
 import com.example.meetpoint.departure.DepartureDtos.HomeByView;
@@ -13,9 +17,18 @@ import com.example.meetpoint.departure.TravelTimes.Status;
 import com.example.meetpoint.departure.TravelTimes.Travel;
 import com.example.meetpoint.meeting.MeetingRepository;
 import com.example.meetpoint.meeting.MeetingRepository.Confirmation;
+import com.example.meetpoint.meeting.MeetingRepository.Location;
 import com.example.meetpoint.meeting.MeetingRepository.Meeting;
 import com.example.meetpoint.meeting.MeetingRepository.Participant;
 import com.example.meetpoint.meeting.MeetingService;
+import com.example.meetpoint.recommendation.GraphRoutes;
+import com.example.meetpoint.recommendation.Origins;
+import com.example.meetpoint.recommendation.WalkCourses;
+import com.example.meetpoint.recommendation.dto.RecommendationResult;
+import com.example.meetpoint.recommendation.dto.RecommendationResult.ArrivalPoint;
+import com.example.meetpoint.recommendation.dto.RecommendationResult.Card;
+import com.example.meetpoint.recommendation.dto.RecommendationResult.NearPoint;
+import com.example.meetpoint.recommendation.dto.RecommendationResult.ParticipantTravel;
 import com.example.meetpoint.schedule.ScheduleRepository;
 import com.example.meetpoint.schedule.ScheduleRepository.Answer;
 import com.example.meetpoint.schedule.ScheduleRepository.Mode;
@@ -50,22 +63,26 @@ public class DepartureService {
     private final DepartureRepository repo;
     private final TravelTimes travelTimes;
     private final RateLimiter rateLimiter;
+    private final StationDataRepository stations;
     private final Clock clock;
 
     @Autowired
     public DepartureService(MeetingService meetings, MeetingRepository meetingRepo, ScheduleRepository schedules,
-                            DepartureRepository repo, TravelTimes travelTimes, RateLimiter rateLimiter) {
-        this(meetings, meetingRepo, schedules, repo, travelTimes, rateLimiter, Clock.systemUTC());
+                            DepartureRepository repo, TravelTimes travelTimes, RateLimiter rateLimiter,
+                            StationDataRepository stations) {
+        this(meetings, meetingRepo, schedules, repo, travelTimes, rateLimiter, stations, Clock.systemUTC());
     }
 
     DepartureService(MeetingService meetings, MeetingRepository meetingRepo, ScheduleRepository schedules,
-                     DepartureRepository repo, TravelTimes travelTimes, RateLimiter rateLimiter, Clock clock) {
+                     DepartureRepository repo, TravelTimes travelTimes, RateLimiter rateLimiter, StationDataRepository stations,
+                     Clock clock) {
         this.meetings = meetings;
         this.meetingRepo = meetingRepo;
         this.schedules = schedules;
         this.repo = repo;
         this.travelTimes = travelTimes;
         this.rateLimiter = rateLimiter;
+        this.stations = stations;
         this.clock = clock;
     }
 
@@ -145,6 +162,82 @@ public class DepartureService {
         rows.sort(Comparator.comparing((DepartureRow r) -> !r.me()));   // 본인 먼저, 나머지는 참여 순 (안정 정렬)
         return new DeparturesView(true, null, homeByText, s.date().toString(), DepartureCalculator.hhmm(s.start()),
                 DepartureCalculator.hhmm(s.end()), c.stationName(), lookup.source().name(), rows);
+    }
+
+    // ------------------------------------------------------------ 확정한 곳까지 모두의 경로
+
+    /**
+     * 추천 결과가 메모리에 있으면 그 카드(카카오 경로) 그대로, 지워졌거나 참여자가 바뀌었으면 우리 노선 데이터로 다시 그린다.
+     * 카카오 경로는 저장하지 않는다 (명세서 17.4). 누구의 경로를 어디까지 보일지는 추천 결과와 같은 규칙.
+     */
+    public ConfirmedRouteView confirmedRoute(String shareToken, Actor actor, String clientIp) {
+        Meeting m = meetings.meeting(shareToken);
+        if (meetings.myParticipantId(m, actor) == null && !meetings.isHost(m, actor)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "모임에 참여한 사람만 볼 수 있어요.");
+        }
+        Optional<Confirmation> place = meetingRepo.confirmation(m.id());
+        if (place.isEmpty()) {
+            return new ConfirmedRouteView(false, null);
+        }
+        Confirmation c = place.get();
+        List<Participant> people = meetingRepo.participants(m.id());
+        Card card = travelTimes.liveCard(c.recommendationId(), c.stationGroupId(), people)
+                .orElseGet(() -> drawnCard(m, c, people, clientIp));
+        return card == null ? new ConfirmedRouteView(false, null)
+                : new ConfirmedRouteView(true, meetings.visibleCard(m, actor, card, TravelTimes.versions(people)));
+    }
+
+    private Card drawnCard(Meeting m, Confirmation c, List<Participant> people, String clientIp) {
+        StationData data = stations.get();
+        StationArea station = data.area(c.stationGroupId());
+        if (station == null) {
+            return null;
+        }
+        ArrivalPoint walk = WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName());
+        StationArea to = walk == null ? station : new StationArea(station.id(), station.name(), station.lines(),
+                station.lat(), station.lon(), station.address(), station.metrics(), walk.lat(), walk.lng(),
+                Origins.walkMinutes(StationArea.distanceMeters(station.lat(), station.lon(), walk.lat(), walk.lng())));
+        Map<Long, Location> locations = meetingRepo.locations(m.id());
+        // "늦어도 이때 출발하세요"와 같은 시간을 보인다. 시간이 정해지기 전에는 카카오를 부르지 않고 추정값만 쓴다
+        Map<Long, Travel> times = Map.of();
+        if (schedules.state(m.id()).confirmed()) {
+            try {
+                times = travelTimes.lookup(m.id(), c.recommendationId(), c.stationGroupId(), c.stationName(), people,
+                        locations, () -> rateLimiter.check(RateLimiter.Action.DEPARTURE_ROUTE, clientIp)).byParticipant();
+            } catch (BusinessException e) {
+                log.info("confirmed route uses estimates meeting={} reason={}", m.id(), e.errorCode());
+            }
+        }
+        List<ParticipantTravel> travels = new ArrayList<>();
+        for (Participant p : people) {
+            Location loc = locations.get(p.id());
+            if (loc == null) {
+                continue;
+            }
+            Origins.Origin origin;
+            try {
+                origin = Origins.resolve(p.nickname(), loc.lat(), loc.lng(), data);
+            } catch (BusinessException e) {
+                continue;   // 추천 범위 밖
+            }
+            GraphRoutes.Route r = GraphRoutes.route(data, origin, to);
+            Travel t = times.get(p.id());
+            Integer minutes = t != null && t.status() == Status.OK ? t.minutes() : r == null ? null : (Integer) r.minutes();
+            if (minutes == null) {
+                continue;
+            }
+            travels.add(new ParticipantTravel(p.nickname(), minutes, r == null ? 0 : r.transfers(), null,
+                    p.maxTravelMinutes(), minutes <= p.maxTravelMinutes(), r == null ? List.of() : r.legs(), false, null,
+                    origin.near(), p.preference(), null, new NearPoint(origin.nearLat(), origin.nearLng()), null));
+        }
+        if (travels.isEmpty()) {
+            return null;
+        }
+        int max = travels.stream().mapToInt(ParticipantTravel::durationMinutes).max().getAsInt();
+        int min = travels.stream().mapToInt(ParticipantTravel::durationMinutes).min().getAsInt();
+        return new Card(c.stationGroupId(), c.stationName(), station.lines(), walk == null ? ArrivalPoint.of(station) : walk,
+                1, List.of(), new RecommendationResult.Travel(max, max - min, null, true, List.of(), true), List.of(), 0,
+                new RecommendationResult.Scores(0), List.of(), travels, null);
     }
 
     private static DepartureRow row(Participant p, Long me, Travel t, Integer homeBy, State s, String attendance) {

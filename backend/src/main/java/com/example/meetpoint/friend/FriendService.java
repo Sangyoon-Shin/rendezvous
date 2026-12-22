@@ -8,6 +8,10 @@ import com.example.meetpoint.friend.FriendDtos.FriendsView;
 import com.example.meetpoint.friend.FriendDtos.GroupView;
 import com.example.meetpoint.friend.FriendDtos.InviteResult;
 import com.example.meetpoint.friend.FriendDtos.PersonView;
+import com.example.meetpoint.friend.FriendDtos.SharedMeeting;
+import com.example.meetpoint.friend.FriendDtos.Companion;
+import com.example.meetpoint.area.StationDataRepository;
+import com.example.meetpoint.purpose.Subpurpose;
 import com.example.meetpoint.friend.FriendDtos.RequestResult;
 import com.example.meetpoint.friend.FriendRepository.Person;
 import com.example.meetpoint.meeting.MeetingRepository.Meeting;
@@ -42,6 +46,7 @@ public class FriendService {
     static final int MAX_FRIENDS = 200;
     static final int MAX_RECEIVED = 50;
     static final int MAX_GROUPS = 20;
+    static final int MAX_SHARED = 300;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     private final FriendRepository repo;
@@ -70,12 +75,28 @@ public class FriendService {
         Instant to = today.withDayOfYear(1).plusYears(1).atStartOfDay(SEOUL).toInstant();
         Map<Long, List<Long>> groupsOf = repo.memberships(me);
         var favorites = repo.favorites(me);
-        List<FriendView> friends = repo.friends(me, from, to).stream()
+        List<FriendView> friends = repo.friends(me, from, to, today).stream()
                 .map(f -> new FriendView(f.code(), f.nickname(), groupsOf.getOrDefault(f.id(), List.of()), f.met(),
-                        favorites.contains(f.id())))
+                        favorites.contains(f.id()), f.lastMet() == null ? null : f.lastMet().toString()))
                 .toList();
         return new FriendsView(code, friends, people(repo.received(me)), people(repo.sent(me)),
                 repo.groups(me).stream().map(g -> new GroupView(g.id(), g.name(), g.count())).toList());
+    }
+
+    /** 친구와 함께한 확정 모임, 최근 날짜부터. 친구가 아니면 404 — 남의 모임 기록을 볼 수 없다. */
+    public List<SharedMeeting> sharedMeetings(Long memberId, String code) {
+        long me = MemberService.requireLogin(memberId);
+        Person friend = find(code);
+        if (!repo.areFriends(me, friend.id())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "친구를 찾을 수 없어요.");
+        }
+        List<FriendRepository.Shared> list = repo.sharedMeetings(me, friend.id(), MAX_SHARED);
+        var with = repo.companions(list.stream().map(FriendRepository.Shared::meetingId).toList(), me, friend.id());
+        return list.stream().map(s -> new SharedMeeting(s.title(), Subpurpose.valueOf(s.subpurposeCode()).label(),
+                s.date().toString(), s.startMin() == null ? null : "%02d:%02d".formatted(s.startMin() / 60, s.startMin() % 60),
+                StationDataRepository.displayDistrictName(s.place()),
+                with.getOrDefault(s.meetingId(), List.of()).stream().map(c -> new Companion(c.nickname(), c.code())).toList(),
+                s.shareToken())).toList();
     }
 
     /** 내 친구 코드. 처음이면 만든다 (R1). 다른 회원과 겹치면 다시 뽑는다. */
@@ -210,6 +231,22 @@ public class FriendService {
             throw groupNotFound();
         }
         repo.setGroups(me, friend.id(), ids);
+    }
+
+    /** 내 그룹에 넣을 친구를 통째로 정한다. 친구가 아닌 코드가 섞이면 아무것도 바꾸지 않는다. */
+    @Transactional
+    public void setMembers(Long memberId, long groupId, List<String> codes) {
+        long me = MemberService.requireLogin(memberId);
+        if (repo.ownedGroupCount(me, List.of(groupId)) != 1) {
+            throw groupNotFound();
+        }
+        List<Long> ids = new LinkedHashSet<>(codes).stream().map(c -> find(c).id()).distinct().toList();
+        for (long id : ids) {
+            if (!repo.areFriends(me, id)) {
+                throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "친구만 그룹에 넣을 수 있어요.");
+            }
+        }
+        repo.setMembers(groupId, ids);
     }
 
     // ------------------------------------------------------------ 즐겨찾기

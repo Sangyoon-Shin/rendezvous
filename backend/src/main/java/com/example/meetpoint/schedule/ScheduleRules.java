@@ -69,7 +69,7 @@ public final class ScheduleRules {
     /** 방장 시간 · 확정 시간: 날짜는 오늘 ~ 60일(같은 날짜로 다시 저장하면 지났어도 둠), 30분 단위, 같은 날 안. */
     public static Time time(TimeInput in, LocalDate today, LocalDate keptDate) {
         if (in == null) {
-            throw Availability.invalid("날짜와 시작 · 끝 시각을 넣어 주세요.");
+            throw Availability.invalid("날짜와 시작, 끝 시각을 넣어 주세요.");
         }
         LocalDate d = Availability.parseDate(in.date());
         if (!d.equals(keptDate)) {

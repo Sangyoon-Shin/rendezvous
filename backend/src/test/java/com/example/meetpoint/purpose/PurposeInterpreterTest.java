@@ -154,7 +154,7 @@ class PurposeInterpreterTest {
         assertThat(i.purpose()).isEqualTo(Subpurpose.CAFE_TALK);
         assertThat(i.theme()).isNull();
         assertThat(i.keyword()).isEqualTo("독서실");
-        assertThat(i.message()).isEqualTo("카페·대화 기준으로 고르고 '독서실'로 가게를 찾을게요.");
+        assertThat(i.message()).isEqualTo("카페, 대화 기준으로 고르고 '독서실'로 가게를 찾을게요.");
         assertThat(withLlm(new PurposeLlm.Answer(null, null, null)).interpret("아무 말", Subpurpose.CAFE_TALK)
                 .source()).isEqualTo(Source.FALLBACK);
     }

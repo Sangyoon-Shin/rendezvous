@@ -179,6 +179,68 @@ class FriendFlowTest {
     }
 
     @Test
+    void sharedMeetingsShowWhenWhereAndWithWhomOnlyToFriends() throws Exception {
+        ApiClient a = login("지영");
+        ApiClient b = login("서준");
+        ApiClient c = login("민수");
+        String ca = code(a), cb = code(b), cc = code(c);
+        a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}");
+        b.post("/api/me/friends/requests/" + ca + "/accept", "{}");
+        long past = meetingWith(a, "서준", "민수");
+        long future = meetingWith(a, "서준");
+        long open = meetingWith(a, "서준");
+        long other = meetingWith(a, "민수");
+        jdbc.update("UPDATE meeting SET confirmed_at = now() - interval '3 days', confirmed_station_name = '신촌(지하)', "
+                + "time_date = (now() AT TIME ZONE 'Asia/Seoul')::date - 2, time_start_min = 1110, time_end_min = 1200, "
+                + "time_confirmed_at = now() WHERE id = ?", past);
+        jdbc.update("UPDATE meeting SET confirmed_at = now(), confirmed_station_name = '종각', "
+                + "time_date = (now() AT TIME ZONE 'Asia/Seoul')::date + 5, time_start_min = 1080, time_end_min = 1200, "
+                + "time_confirmed_at = now() WHERE id = ?", future);
+        jdbc.update("UPDATE meeting SET confirmed_at = now() WHERE id = ?", other);
+        assertThat(open).isPositive();
+
+        // 최근 날짜부터, 확정 전 모임과 서준이 없는 모임은 빠진다
+        JsonNode list = json(a.get("/api/me/friends/" + cb + "/meetings"));
+        assertThat(list.size()).isEqualTo(2);
+        assertThat(list.get(0).get("place").asString()).isEqualTo("종각");
+        JsonNode met = list.get(1);
+        assertThat(met.get("place").asString()).isEqualTo("신촌");
+        assertThat(met.get("start").asString()).isEqualTo("18:30");
+        assertThat(met.get("with").size()).isEqualTo(1);
+        assertThat(met.get("with").get(0).get("nickname").asString()).isEqualTo("민수");
+        assertThat(met.get("with").get(0).get("code").isNull()).isTrue();   // 민수는 내 친구가 아니라 코드를 주지 않는다
+
+        // 마지막으로 만난 날은 지난 약속만
+        assertThat(json(a.get("/api/me/friends")).get("friends").get(0).get("lastMet").asString())
+                .isEqualTo(met.get("date").asString());
+
+        // 친구가 아니면 못 본다, 로그인 필요
+        assertThat(a.get("/api/me/friends/" + cc + "/meetings").statusCode()).isEqualTo(404);
+        assertThat(new ApiClient(port).get("/api/me/friends/" + cb + "/meetings").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void groupMembersAreReplacedTogether() throws Exception {
+        ApiClient a = login("지영");
+        ApiClient b = login("서준");
+        ApiClient c = login("민수");
+        String ca = code(a), cb = code(b), cc = code(c);
+        a.post("/api/me/friends/requests", "{\"code\":\"" + cb + "\"}");
+        b.post("/api/me/friends/requests/" + ca + "/accept", "{}");
+        long g = json(a.post("/api/me/friends/groups", "{\"name\":\"SSAFY\"}")).get("id").asLong();
+        String path = "/api/me/friends/groups/" + g + "/members";
+
+        assertThat(a.put(path, "{\"codes\":[\"" + cb + "\"]}", null).statusCode()).isEqualTo(204);
+        assertThat(json(a.get("/api/me/friends")).get("groups").get(0).get("count").asInt()).isEqualTo(1);
+        // 친구가 아닌 사람이 섞이면 그대로 둔다, 남의 그룹은 없는 것과 같다
+        assertThat(a.put(path, "{\"codes\":[\"" + cc + "\"]}", null).statusCode()).isEqualTo(404);
+        assertThat(b.put(path, "{\"codes\":[]}", null).statusCode()).isEqualTo(404);
+        assertThat(json(a.get("/api/me/friends")).get("groups").get(0).get("count").asInt()).isEqualTo(1);
+        assertThat(a.put(path, "{\"codes\":[]}", null).statusCode()).isEqualTo(204);
+        assertThat(json(a.get("/api/me/friends")).get("groups").get(0).get("count").asInt()).isZero();
+    }
+
+    @Test
     void hostInvitesFriendsAndInviteShowsInMyMeetings() throws Exception {
         ApiClient a = login("지영");
         ApiClient b = login("서준");

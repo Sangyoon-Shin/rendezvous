@@ -77,7 +77,7 @@ final class PurposeFitExplainer {
             level = fit.theme() == null ? 2 : Math.min(2, level + 1);
         }
         String purposeText = fit.theme() == null ? fit.base().label()
-                : fit.theme().label() + " · " + fit.base().label();
+                : fit.theme().label() + " " + fit.base().label();
         String code = switch (level) {
             case 0 -> "GOOD";
             case 1 -> "OK";
@@ -104,10 +104,10 @@ final class PurposeFitExplainer {
             Double noisy = a.metric(fit.theme().noisyPctMetric());
             if (count != null) {
                 out.add(fit.theme().metricLabelOrDefault() + " " + Math.round(count) + "곳"
-                        + (pct == null || noisy != null ? "" : " · 수도권 역 중 상위 " + topOf(pct) + "%"));
+                        + (pct == null || noisy != null ? "" : " (수도권 역 중 상위 " + topOf(pct) + "%)"));
             }
             if (noisy != null) {
-                out.add(noisyText(noisy) + (pct == null ? "" : " · 조용함 수도권 역 중 상위 " + topOf(pct) + "%"));
+                out.add(noisyText(noisy) + (pct == null ? "" : ", 조용함은 수도권 역 중 상위 " + topOf(pct) + "%"));
             }
             Double river = a.metric(RIVER_METRIC);
             if ("walk".equals(fit.theme().code()) && river != null && river <= RIVER_NEAR_METERS) {
@@ -115,7 +115,7 @@ final class PurposeFitExplainer {
             }
             Double large = a.metric(LARGE_SHARE_METRIC);
             if ("group".equals(fit.theme().code()) && large != null) {
-                out.add("주변 식당·주점 중 넓은 곳(100㎡ 이상) " + Math.round(large) + "%");
+                out.add("주변 식당, 주점 중 넓은 곳(100㎡ 이상) " + Math.round(large) + "%");
             }
         }
         Subpurpose.Metric primary = fit.base().weights().get(0).metric();
@@ -137,7 +137,7 @@ final class PurposeFitExplainer {
     static String noisyText(double noisyPct) {
         long p = Math.round(noisyPct);
         String feel = p < QUIET_BELOW ? "조용한 편" : p >= NOISY_FROM ? "술집이 많은 편" : "보통";
-        return "술집·노래방·PC방 비율 " + p + "% (" + feel + ")";
+        return "술집, 노래방, PC방 비율 " + p + "% (" + feel + ")";
     }
 
     /** 회식 테마 (D-50, pipeline/places/restaurant_size.py): 반경 500m 회식 업태 중 시설총규모 100㎡ 이상 비율 % */

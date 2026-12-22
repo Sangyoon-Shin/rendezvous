@@ -64,7 +64,7 @@ public class AvatarController {
         }
         String type = sniff(body);
         if (type == null) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "PNG · JPEG · WebP 사진만 올릴 수 있어요.");
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "PNG, JPEG, WebP 사진만 올릴 수 있어요.");
         }
         avatars.save(me, type, body);
         return ResponseEntity.noContent().build();

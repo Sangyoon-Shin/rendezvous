@@ -45,7 +45,7 @@ class NearbyPlaceServiceTest {
                 "032-000-0000", 37.491, 126.723);
         var service = new NearbyPlaceService(() -> DATA, client(List.of(p)), () -> true);
 
-        var r = service.search("A", "  노래방 ");
+        var r = service.search("A", "  노래방 ", 1);
 
         assertThat(calls).containsExactly("노래방@37.49,126.72/500");
         assertThat(r.status()).isEqualTo("OK");
@@ -62,19 +62,47 @@ class NearbyPlaceServiceTest {
 
     @Test
     void emptyResultSaysNoneOrUnavailable() {
-        assertThat(new NearbyPlaceService(() -> DATA, client(List.of()), () -> true).search("A", "볼링장").status())
+        assertThat(new NearbyPlaceService(() -> DATA, client(List.of()), () -> true).search("A", "볼링장", 1).status())
                 .isEqualTo("NONE");
-        assertThat(new NearbyPlaceService(() -> DATA, client(List.of()), () -> false).search("A", "볼링장").status())
+        assertThat(new NearbyPlaceService(() -> DATA, client(List.of()), () -> false).search("A", "볼링장", 1).status())
                 .isEqualTo("UNAVAILABLE");
     }
 
     @Test
     void rejectsUnknownOrOutOfRegionStationAndBadQuery() {
         var service = new NearbyPlaceService(() -> DATA, client(List.of()), () -> true);
-        assertThatThrownBy(() -> service.search("X", "카페")).isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> service.search("B", "카페")).isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> service.search("A", " ")).isInstanceOf(BusinessException.class);
-        assertThatThrownBy(() -> service.search("A", "가".repeat(31))).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.search("X", "카페", 1)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.search("B", "카페", 1)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.search("A", " ", 1)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.search("A", "가".repeat(31), 1)).isInstanceOf(BusinessException.class);
         assertThat(calls).isEmpty();
+    }
+
+    /** 다시 찾기: 다음 쪽을 주고, 걸러서 빈 쪽은 건너뛴다. */
+    @Test
+    void nextPageSkipsEmptyPagesAndStopsAtTheLast() {
+        Place p = new Place("kakao:9", "디저트집", "카페", "카페", "인천 부평구 9", 100, null);
+        PlaceSearchClient paged = new PlaceSearchClient() {
+            @Override
+            public List<Place> search(com.example.meetpoint.purpose.Subpurpose.Visit kind, double lat, double lon,
+                                      int radius) {
+                return List.of();
+            }
+
+            @Override
+            public PlacePage searchKeyword(String query, double lat, double lon, int radius, int page) {
+                calls.add("page" + page);
+                return new PlacePage(page == 2 ? List.of() : List.of(p), true);
+            }
+        };
+        var service = new NearbyPlaceService(() -> DATA, paged, () -> true);
+
+        assertThat(service.search("A", "디저트", 1).hasMore()).isTrue();
+        var next = service.search("A", "디저트", 2);
+
+        assertThat(calls).containsExactly("page1", "page2", "page3");
+        assertThat(next.page()).isEqualTo(3);
+        assertThat(next.places()).hasSize(1);
+        assertThat(next.hasMore()).isFalse();
     }
 }

@@ -2,6 +2,7 @@ package com.example.meetpoint.meeting;
 
 import com.example.meetpoint.recommendation.WalkCourses;
 
+import com.example.meetpoint.area.StationArea;
 import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.area.StationDataRepository;
 import com.example.meetpoint.common.exception.BusinessException;
@@ -573,6 +574,16 @@ public class MeetingService {
         return List.copyOf(legs.subList(from, to));
     }
 
+    /** 확정 장소 카드 하나를 조회자에게 보일 만큼만 남긴다 (추천 결과와 같은 공개 규칙). versions = 카드를 계산한 참여자 버전 */
+    public RecommendationResult.Card visibleCard(Meeting m, Actor actor, RecommendationResult.Card card,
+                                                 Map<Long, Integer> versions) {
+        List<Participant> people = repo.participants(m.id());
+        Long me = myParticipantId(m, actor);
+        Participant viewer = people.stream().filter(p -> me != null && me == p.id()).findFirst().orElse(null);
+        Set<String> full = visibleRouteOwners(viewer, true, isHost(m, actor), people, m.id(), versions);
+        return hideCards(List.of(card), full, true).get(0);
+    }
+
     // ------------------------------------------------------------ 투표·확정 (D-54)
 
     /** 참여자가 가장 최근 추천의 후보 중 한 곳에 투표한다 (다시 누르면 다른 후보로 바뀜). */
@@ -732,9 +743,19 @@ public class MeetingService {
                 .map(MeetingRepository.Vote::stationGroupId).findFirst().orElse(null);
         ConfirmedView confirmed = repo.confirmation(meetingId).map(c -> new ConfirmedView(c.stationGroupId(),
                 c.stationName(), c.confirmedAt(), Objects.equals(c.recommendationId(), latest),
-                WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName()),
+                confirmedArrival(c.stationGroupId(), c.stationName()),
                 changedSince(meetingId, c.recommendationId()))).orElse(null);
         return new Decision(latest, tallies, myVote, confirmed);
+    }
+
+    /** 확정한 곳을 지도에 찍을 좌표: 산책 코스 만남 지점, 아니면 우리 역 데이터의 상권 중심(없으면 역). 추천 결과가 사라져도 남는다. */
+    private RecommendationResult.ArrivalPoint confirmedArrival(String stationId, String stationName) {
+        RecommendationResult.ArrivalPoint walk = WalkCourses.confirmedArrival(stationId, stationName);
+        if (walk != null) {
+            return walk;
+        }
+        StationArea area = stations.get().area(stationId);
+        return area == null ? null : RecommendationResult.ArrivalPoint.of(area);
     }
 
     // ------------------------------------------------------------ 공통

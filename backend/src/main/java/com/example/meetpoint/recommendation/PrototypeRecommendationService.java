@@ -308,7 +308,7 @@ public class PrototypeRecommendationService {
         AtomicInteger calls = new AtomicInteger();
         progress.stage(RecommendationProgress.Stage.ROUTING);
         Map<String, Trip[]> routes = estimated
-                ? estimateRoutes(shortlist, origins, estimatedTransfers)
+                ? estimateRoutes(data, shortlist, origins, estimatedTransfers)
                 : fetchRoutes(shortlist, origins, ps, routeClient, calls, progress);
 
         // 선호를 적용하지 못한 참여자 안내 (구간 시간 없음 → 최적으로 대체, 4.4-4)
@@ -630,15 +630,16 @@ public class PrototypeRecommendationService {
     }
 
     /** 추정 모드: 도보 + 대기 + 그래프 시간, 환승은 그래프 경로 기준. 도보 제한은 판단하지 못함. */
-    private static Map<String, Trip[]> estimateRoutes(List<Estimated> shortlist, List<Origins.Origin> origins,
-                                                      Map<String, int[]> transfers) {
+    private static Map<String, Trip[]> estimateRoutes(StationData data, List<Estimated> shortlist,
+                                                      List<Origins.Origin> origins, Map<String, int[]> transfers) {
         Map<String, Trip[]> out = new LinkedHashMap<>();
         for (Estimated e : shortlist) {
             Trip[] rs = new Trip[origins.size()];
             for (int i = 0; i < rs.length; i++) {
                 boolean walkOnly = origins.get(i).walkTo(e.area()) <= Origins.WALK_ONLY_MINUTES;
                 int minutes = (int) Math.round(walkOnly ? origins.get(i).walkTo(e.area()) : e.estimates()[i]);
-                List<RouteLeg> legs = walkOnly ? List.of(new RouteLeg(Mode.WALKING, minutes * 60, List.of()))
+                GraphRoutes.Route line = GraphRoutes.route(data, origins.get(i), e.area());
+                List<RouteLeg> legs = line != null ? line.legs()
                         : List.of(new RouteLeg(Mode.SUBWAY, null, List.of()));
                 RouteResult r = new RouteResult(TransitRouteClient.Status.OK, minutes,
                         walkOnly ? 0 : transfers.get(e.area().id())[i], null, null, legs);

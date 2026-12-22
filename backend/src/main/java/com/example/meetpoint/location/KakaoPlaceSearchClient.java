@@ -44,32 +44,38 @@ public class KakaoPlaceSearchClient implements PlaceSearchClient {
             case BOARDGAME -> keyword("보드게임카페", common);
             case ESCAPE -> keyword("방탈출", common);
         };
-        return call(path, body -> parse(kind, body));
+        return call(path, body -> parse(kind, body), List.of());
     }
 
     /** 검색어 검색 (D-40): 업종을 거르지 않고, 분류는 카카오 분류의 마지막 단계(예: 노래방, 육류,고기)로 보여 준다. */
     @Override
     public List<Place> searchKeyword(String query, double lat, double lon, int radiusMeters) {
-        if (!http.configured() || query == null || query.isBlank()) {
-            return List.of();
-        }
-        String path = "/v2/local/search/keyword.json?query=" + URLEncoder.encode(query.trim(), StandardCharsets.UTF_8)
-                + "&x=" + lon + "&y=" + lat + "&radius=" + radiusMeters + "&sort=accuracy&size=15";
-        String q = query.trim();
-        return call(path, body -> parseKeyword(q, body));
+        return searchKeyword(query, lat, lon, radiusMeters, 1).places();
     }
 
-    private List<Place> call(String path, java.util.function.Function<JsonNode, List<Place>> parser) {
+    @Override
+    public PlacePage searchKeyword(String query, double lat, double lon, int radiusMeters, int page) {
+        PlacePage none = new PlacePage(List.of(), false);
+        if (!http.configured() || query == null || query.isBlank()) {
+            return none;
+        }
+        String path = "/v2/local/search/keyword.json?query=" + URLEncoder.encode(query.trim(), StandardCharsets.UTF_8)
+                + "&x=" + lon + "&y=" + lat + "&radius=" + radiusMeters + "&sort=accuracy&size=15&page=" + page;
+        String q = query.trim();
+        return call(path, body -> new PlacePage(parseKeyword(q, body), !body.path("meta").path("is_end").asBoolean(true)), none);
+    }
+
+    private <T> T call(String path, java.util.function.Function<JsonNode, T> parser, T fallback) {
         try {
             KakaoHttp.Response r = http.get(path);
             if (r.status() >= 400 || r.body() == null) {
                 log.warn("Kakao place search failed: HTTP {}", r.status());
-                return List.of();
+                return fallback;
             }
             return parser.apply(r.body());
         } catch (KakaoHttp.KakaoCallException e) {
             log.warn("Kakao place search failed: {}", e.getMessage());
-            return List.of();
+            return fallback;
         }
     }
 
