@@ -51,7 +51,7 @@ const groupOptions = computed(() =>
   store.comparison.map((_, i) => ({
     value: i,
     label: `결과 ${i + 1}` + (revealComparison.value
-      ? ` · ${i === store.midpointGroup ? '지도상 중간 역' : '목적에 맞는 추천'}` : ''),
+      ? ` (${i === store.midpointGroup ? '지도상 중간 역' : '목적에 맞는 추천'})` : ''),
   })),
 )
 
@@ -72,7 +72,7 @@ const keywordMisses = computed(() =>
 const purposeLabel = computed(() => {
   const label = store.purposes.find((p) => p.code === (result.value?.subpurposeCode ?? store.purpose))?.label ?? ''
   const theme = result.value?.customPurpose?.themeLabel
-  return theme ? `${theme} · ${label}` : label
+  return theme ? `${theme} ${label}` : label
 })
 const customPurpose = computed(() => result.value?.customPurpose ?? null)
 
@@ -91,9 +91,7 @@ async function submit(compare = false) {
 </script>
 
 <template>
-  <PageHeader eyebrow="빠른 추천 · 로그인 없이" title="출발역만 넣고 바로 찾기">
-    <p>모임 목적과 참여자별 출발지, 최대 이동시간을 알려 주세요. 모두의 제한을 지키는 곳 중 목적에 맞는 곳을 최대 5곳 골라 드려요.</p>
-  </PageHeader>
+  <PageHeader title="출발역만 넣고 바로 찾기" />
 
   <BaseAlert v-if="store.optionsError" tone="error" title="백엔드에 연결하지 못했어요." class="gap-below">
     {{ store.optionsError.message }} ({{ store.optionsError.code }})
@@ -190,7 +188,7 @@ async function submit(compare = false) {
       </p>
       <RecommendationResults v-if="cards.length" :key="selectedGroup" :cards="cards"
         :balanced="list.balanced"
-        :purpose="purposeLabel" :purpose-code="result.subpurposeCode" :data-as-of="result.versions.dataAsOf" :common-summary="result.commonSummary"
+        :purpose="purposeLabel" :purpose-code="result.subpurposeCode" :data-as-of="result.versions.dataAsOf"
         :origins="store.submittedOrigins" :can-exclude="!store.comparison.length && !store.loading"
         @exclude="store.excludeAndRetry($event)" @others="store.showOthers($event)" />
 
@@ -241,6 +239,7 @@ legend {
   gap: var(--space-2);
   align-items: end;
 }
+.person .remove { margin-bottom: 4px; }
 .privacy {
   margin: var(--space-2) 0 0;
 }

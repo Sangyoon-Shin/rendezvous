@@ -14,6 +14,25 @@ export function directionsUrl(name, lat, lng, isStation = true) {
   return `https://map.kakao.com/link/to/${encodeURIComponent(isStation ? stationLabel(name) : name)},${lat},${lng}`
 }
 
+const PURPOSE_WORD = {
+  DRINKING_GENERAL: '술집',
+  CAFE_TALK: '카페',
+  HOBBY_KARAOKE: '노래방',
+  HOBBY_BOARDGAME: '보드게임카페',
+  SPORTS_INDOOR: '볼링장',
+  STUDY_GROUP: '스터디카페',
+}
+
+/** 모임 목적으로 찾을 말: 직접 적은 목적이 있으면 그 말, 없으면 목적마다 하나 (먹는 모임은 맛집) */
+export function purposeWord(purposeCode, custom = null) {
+  return custom?.keyword || custom?.themeLabel || PURPOSE_WORD[purposeCode] || '맛집'
+}
+
+/** 만날 곳 + 모임 목적을 카카오맵에서 검색한 화면 (가게마다 핀이 뜬다) */
+export function placeSearchUrl(name, word) {
+  return `https://map.kakao.com/link/search/${encodeURIComponent(`${name} ${word}`)}`
+}
+
 /** 좌표를 모를 때: 이름으로 검색 */
 export function searchUrl(name) {
   return `https://map.kakao.com/link/search/${encodeURIComponent(stationLabel(name))}`

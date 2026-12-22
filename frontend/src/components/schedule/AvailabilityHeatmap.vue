@@ -1,7 +1,8 @@
 <script setup>
 import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { dateLabel, heatLevel, hourLabel, pickedRange } from '@/utils/schedule'
+import RdvMascot from '@/components/app/RdvMascot.vue'
+import { allBlocks, dateLabel, heatLevel, hourLabel, pickedRange, SLOT, toMinutes } from '@/utils/schedule'
 
 /**
  * 겹침 히트맵 (specs/003-schedule US3 · US4). 칸 = 날짜 × 30분, 진할수록 되는 사람이 많다.
@@ -28,9 +29,14 @@ let touched = false         // 마지막 누르기가 터치 · 펜이면 click 
 function cell(day, i) {
   return day.slots[i]
 }
-/** 전원 되는 칸 · 그 덩어리의 첫 칸 (12-21: "모두 가능"을 눈에 띄게) */
-const isAll = (day, i) => total.value > 0 && day.slots[i]?.available.length === total.value
-const allStart = (day, i) => isAll(day, i) && !isAll(day, i - 1)
+/** 전원 되는 시간 덩어리. 첫 칸 자리에 상자 하나로 그리고, 랑이는 가장 긴 덩어리에만 앉힌다 */
+const blocks = computed(() => allBlocks(props.schedule))
+const best = computed(() => blocks.value.reduce((a, b) => (!a || b.len > a.len ? b : a), null))
+const blockAt = (date, i) => blocks.value.find((b) => b.date === date && b.from === i)
+/** 랑이가 앉을 자리: 덩어리가 표 맨 위에 붙어 있으면 날짜와 칸 사이를 그만큼 띄운다 (칸 한 줄 26px) */
+const headroom = computed(() => (best.value ? Math.max(0, 62 - best.value.from * 26) : 0))
+/** 고른 범위도 칸마다가 아니라 상자 하나로 */
+const pickedLen = computed(() => (picked.value ? (toMinutes(picked.value.end) - toMinutes(picked.value.start)) / SLOT : 0))
 
 /** 시작점에서 이 칸까지. 시작점이 없거나 날짜가 다르면 이 칸을 새 시작점으로 */
 function reach(date, start) {
@@ -120,17 +126,19 @@ const detailRows = computed(() => {
             </tr>
           </thead>
           <tbody>
+            <tr v-if="headroom" aria-hidden="true"><td :colspan="schedule.grid.days.length + 1" :style="{ height: headroom + 'px' }"></td></tr>
             <tr v-for="(t, i) in rows" :key="t">
               <th scope="row" class="time"><span v-if="t.endsWith(':00')">{{ hourLabel(t) }}</span></th>
               <td v-for="d in schedule.grid.days" :key="d.date">
                 <button type="button" class="cell" :class="['lv' + heatLevel(cell(d, i).available.length, total),
-                  { picked: inPicked(d.date, t), focus: focused?.date === d.date && focused?.slot.start === t, pick: selectable,
-                    all: isAll(d, i), 'all-start': allStart(d, i), 'all-end': isAll(d, i) && !isAll(d, i + 1) }]"
+                  { focus: !inPicked(d.date, t) && focused?.date === d.date && focused?.slot.start === t, pick: selectable }]"
                   :data-date="d.date" :data-start="t"
                   :aria-label="`${dateLabel(d.date)} ${t} 가능 ${cell(d, i).available.length}명 / ${total}명`"
-                  @pointerdown="onDown($event, d, cell(d, i))" @click="onClick($event, d, cell(d, i))">
-                  <span v-if="allStart(d, i)" class="all-tag">모두 가능</span>
-                </button>
+                  @pointerdown="onDown($event, d, cell(d, i))" @click="onClick($event, d, cell(d, i))"></button>
+                <span v-if="blockAt(d.date, i)" class="box all" :style="{ '--n': blockAt(d.date, i).len }" aria-hidden="true">
+                  <RdvMascot v-if="blockAt(d.date, i) === best" class="all__rangi" holding="yes" :size="56" />
+                </span>
+                <span v-if="picked?.date === d.date && picked.start === t" class="box range" :style="{ '--n': pickedLen }" aria-hidden="true"><span class="all__tag">고른 시간</span></span>
               </td>
             </tr>
           </tbody>
@@ -181,14 +189,14 @@ th {
   font-size: var(--font-xs);
   padding: var(--space-1) var(--space-2);
   white-space: nowrap;
-  z-index: 1;
+  z-index: 5;
 }
 th.time {
   position: static;
   touch-action: pan-y;
   text-align: right;
   vertical-align: top;
-  color: var(--color-text-subtle);
+  color: var(--color-text);
   font-weight: 500;
   font-size: 12px;
   padding-right: 10px;
@@ -197,6 +205,7 @@ th.time {
 /* 12-21: "오후 6시"를 칸 위쪽 줄에 걸쳐 부드럽게 */
 th.time span { display: inline-block; transform: translateY(-7px); }
 td {
+  position: relative;
   padding: 1px;
   min-width: 56px;
 }
@@ -221,16 +230,6 @@ td {
 :root[data-theme='dark'] .lv2 { background: #3f3366; }
 :root[data-theme='dark'] .lv3 { background: #5e47a6; }
 :root[data-theme='dark'] .lv4 { background: #8b6cf0; }
-/* 전원 되는 칸: 이어 붙인 한 덩어리 + 첫 칸에 "모두 가능" */
-.cell.all { position: relative; border-radius: 0; box-shadow: none; }
-/* 칸 사이 틈을 같은 색으로 메워 한 덩어리로 */
-.cell.all:not(.all-end) { box-shadow: 0 3px 0 0 #6d28d9; }
-:root[data-theme='dark'] .cell.all:not(.all-end) { box-shadow: 0 3px 0 0 #8b6cf0; }
-.cell.all-start { border-top-left-radius: 10px; border-top-right-radius: 10px; }
-.cell.all-end { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
-td:has(.cell.all) { padding-top: 0; padding-bottom: 0; }
-.all-tag { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px;
-color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .legend { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; color: var(--color-text-muted); }
 .legend__sw { width: 18px; height: 18px; border-radius: 5px; }
 .legend__sw.lv0 { background: var(--color-fill); }
@@ -243,13 +242,17 @@ table {
   user-select: none;
   -webkit-user-select: none;
 }
-.cell.picked {
-  outline: 3px solid var(--color-text);
-  outline-offset: -3px;
-}
-.cell.focus {
-  box-shadow: inset 0 0 0 2px var(--color-text);
-}
+/* 여러 칸을 덮는 상자: 첫 칸 자리에서 칸 수(--n)만큼 아래로 */
+.box { position: absolute; z-index: 2; left: 1px; right: 1px; top: 1px; height: calc(100% * var(--n) - 2px); border-radius: 10px; pointer-events: none; }
+.all { background: #6d28d9; border: 3px solid var(--color-all); }
+:root[data-theme='dark'] .all { background: #8b6cf0; }
+.all__tag { position: absolute; left: 7px; top: 0; color: #fff; font-size: 13px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+/* 랑이는 늘 상자 위쪽 테두리에 앉는다 */
+.all__rangi { position: absolute; right: 2px; bottom: calc(100% - 4px); }
+.range { z-index: 3; border: 4px solid var(--color-range); background: color-mix(in srgb, var(--color-range) 22%, var(--color-surface)); }
+.range .all__tag { color: var(--color-text); }
+.cell.focus { box-shadow: inset 0 0 0 3px var(--color-range); }
+.cell:focus-visible { position: relative; z-index: 4; }
 .detail { padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 14px; }
 .detail__when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; font-size: 16px; font-weight: 700; }
 .detail__when span { font-weight: 600; color: var(--color-brand-text); }

@@ -7,8 +7,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { fetchFriends, inviteFriends } from '@/api/friendApi'
 import { friendAvatarUrl } from '@/api/memberApi'
-import RdvIcon from '@/components/app/RdvIcon.vue'
-import UserAvatar from '@/components/app/UserAvatar.vue'
+import PersonTile from '@/components/app/PersonTile.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 
@@ -72,13 +71,7 @@ async function send() {
       <button v-for="g in groups" :key="g.id" type="button" :aria-pressed="String(filter === g.id)" @click="filter = g.id">{{ g.name }}</button>
     </div>
     <div class="people">
-      <button v-for="f in shown" :key="f.code" type="button" class="person" :aria-pressed="String(picked.includes(f.code))" @click="toggle(f.code)">
-        <span class="person__face">
-          <UserAvatar :src="friendAvatarUrl(f.code)" :name="f.nickname" :size="52" />
-          <span v-if="picked.includes(f.code)" class="person__check"><RdvIcon name="check" :size="12" :stroke="3.2" /></span>
-        </span>
-        <span class="person__name">{{ f.nickname }}</span>
-      </button>
+      <PersonTile v-for="f in shown" :key="f.code" :name="f.nickname" :src="friendAvatarUrl(f.code)" :picked="picked.includes(f.code)" @click="toggle(f.code)" />
     </div>
     <BaseButton v-if="picked.length" variant="primary" block :disabled="busy" @click="send">
       {{ busy ? '초대하는 중…' : `${picked.length}명 초대하기` }}
@@ -100,11 +93,5 @@ h4 { margin: 0; font-size: 15px; font-weight: 700; }
 .tabs button[aria-pressed='true'] { border-color: var(--color-primary); color: var(--color-text); }
 
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; max-height: 330px; overflow-y: auto; }
-.person { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 10px 4px; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; color: var(--color-text); cursor: pointer; }
-.person:hover { background: var(--color-hover-bg); }
-.person[aria-pressed='true'] { background: var(--color-fill); }
-.person:focus-visible, .tabs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
-.person__face { position: relative; display: grid; }
-.person__check { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--color-surface); border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); }
-.person__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.tabs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 </style>

@@ -1,5 +1,5 @@
 <script setup>
-import { historyCandidates, recommendationList } from "@/components/prototype/balanced.js"
+import { recommendationList } from "@/components/prototype/balanced.js"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -21,19 +21,18 @@ import { fetchSchedule } from '@/api/scheduleApi'
 import { claimParticipation } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
-import { DEFAULT_LIMIT } from '@/stores/prototype'
 import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
+import ConfirmedPlace from '@/components/meeting/ConfirmedPlace.vue'
+import PlaceDecided from '@/components/meeting/PlaceDecided.vue'
 import DeparturePanel from '@/components/departure/DeparturePanel.vue'
 import FriendInvite from '@/components/meeting/FriendInvite.vue'
 import HostStart from '@/components/meeting/HostStart.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
-import BaseSelect from '@/components/base/BaseSelect.vue'
 import CopyField from '@/components/base/CopyField.vue'
 import ShareButton from '@/components/base/ShareButton.vue'
 import FormField from '@/components/base/FormField.vue'
@@ -74,6 +73,11 @@ const PREFERENCE_OPTIONS = [
   { value: 'BUS_FIRST', label: '버스 우선' },
   { value: 'MIN_TRANSFER', label: '최소 환승' },
 ]
+const CONDITIONS = [
+  { key: 'maxTransfers', label: '환승', options: TRANSFER_OPTIONS },
+  { key: 'maxWalkingMinutes', label: '도보', options: WALK_OPTIONS },
+  { key: 'preference', label: '선호', options: PREFERENCE_OPTIONS },
+]
 const PREF_LABEL = Object.fromEntries(PREFERENCE_OPTIONS.map((o) => [o.value, o.label]))
 
 const auth = useAuthStore()
@@ -110,9 +114,13 @@ const claim = () =>
     await load()
   })
 
+// 모임 참여 창의 기본 최대 이동 시간 (12-22 상윤: 45 → 120분). 빠른 추천은 45분 그대로 (D-52)
+const MEETING_LIMIT = 120
+// 환승 · 도보 · 선호는 버튼을 누르면 펼친다. 이미 정해 둔 조건이 있으면 처음부터 보인다
+const moreOpen = ref(false)
 function emptyForm() {
-  return { nickname: '', origin: null, maxTravelMinutes: DEFAULT_LIMIT, maxTransfers: null, maxWalkingMinutes: null, preference: 'OPTIMAL',
-    shareRoute: false }
+  return { nickname: '', origin: null, maxTravelMinutes: MEETING_LIMIT, maxTransfers: null, maxWalkingMinutes: null, preference: 'OPTIMAL',
+    shareRoute: true }
 }
 
 const schedulePanel = ref(null)
@@ -256,6 +264,7 @@ const stepTitle = computed(() => (step.value === 'origin'
   ? (editing.value ? '출발지를 바꿀까요?' : '어디에서 출발하시나요?')
   : editing.value ? formTitle.value : '마지막으로, 이름을 알려 주세요'))
 function openForm() {
+  moreOpen.value = false
   step.value = 'origin'
   error.value = null
   formOpen.value = true
@@ -266,7 +275,11 @@ function closeForm() {
   if (editing.value) cancelEdit()
   if (starting.value) finishStart()
 }
-watch(editing, (v) => { if (v) step.value = 'origin' })
+watch(editing, (v) => {
+  if (!v) return
+  step.value = 'origin'
+  moreOpen.value = form.value.maxTransfers !== null || form.value.maxWalkingMinutes !== null || form.value.preference !== 'OPTIMAL'
+})
 async function submitStep() {
   const wasJoin = formMode.value === 'join'
   await submitForm()
@@ -478,7 +491,7 @@ const changedText = computed(() => {
   if (c.joined.length) parts.push(`${c.joined.join(', ')}님이 들어왔어요`)
   if (c.changed.length) parts.push(`${c.changed.join(', ')}님이 출발지나 조건을 바꿨어요`)
   if (c.left) parts.push(`${c.left}명이 나갔어요`)
-  return `장소를 정한 뒤 ${parts.join(' · ')}.`
+  return `장소를 정한 뒤 ${parts.join(', ')}.`
 })
 // 시간 정하는 방식이 있는 모임은 시간 확정 뒤에만 장소 추천 (W-5 FR-025)
 const timeBlocked = computed(() => Boolean(meeting.value?.schedule?.mode) && !meeting.value.schedule.confirmedTime)
@@ -509,16 +522,59 @@ const resultShareText = computed(() => {
     return `[${meetingName.value}] 만날 곳은 ${confirmed.value.arrivalPoint?.walkCourse ? confirmed.value.stationName : stationLabel(confirmed.value.stationName)}으로 정했어요. 길찾기와 각자 이동시간은 링크에서 볼 수 있어요.`
   }
   if (!cards.value.length) return ''
-  return `[${meetingName.value}] 추천 후보: ${cards.value.map((c) => c.displayName).join(' · ')}. 마음에 드는 곳에 투표해 주세요.`
+  return `[${meetingName.value}] 추천 후보: ${cards.value.map((c) => c.displayName).join(', ')}. 마음에 드는 곳에 투표해 주세요.`
 })
-// 확정한 곳 길찾기: 지금 결과 카드에 있으면 그 좌표로, 이전 추천에서 정했으면 이름으로 검색
-const confirmedLink = computed(() => {
+// 확정한 곳의 좌표: 서버가 준 값, 없으면 지금 결과 카드의 값. 길찾기는 좌표가 있으면 그 지점으로, 없으면 이름으로 검색
+const confirmedPoint = computed(() => {
   const c = confirmed.value
   if (!c) return null
-  if (c.arrivalPoint?.walkCourse) return directionsUrl(c.stationName, c.arrivalPoint.lat, c.arrivalPoint.lng, false)
-  const card = c.fromLatestRecommendation && [...cards.value, ...(job.value?.result?.recommendations ?? []), ...(job.value?.result?.nearbyRecommendations ?? [])].find((x) => x.candidateAreaId === c.stationGroupId && x.arrivalPoint)
-  return card ? directionsUrl(c.stationName, card.arrivalPoint.lat, card.arrivalPoint.lng) : searchUrl(c.stationName)
+  if (c.arrivalPoint) return c.arrivalPoint
+  const all = [...cards.value, ...(job.value?.result?.recommendations ?? []), ...(job.value?.result?.nearbyRecommendations ?? [])]
+  return (c.fromLatestRecommendation && all.find((x) => x.candidateAreaId === c.stationGroupId)?.arrivalPoint) || null
 })
+const confirmedLink = computed(() => {
+  const c = confirmed.value
+  const p = confirmedPoint.value
+  if (!c) return null
+  return p ? directionsUrl(c.stationName, p.lat, p.lng, !p.walkCourse) : searchUrl(c.stationName)
+})
+// 만날 곳을 정했으면 후보는 접어 둔다. 새로 추천받은 뒤에는 다시 골라야 하니 펼친다
+const candidatesOpen = ref(false)
+const folded = computed(() => Boolean(confirmed.value?.fromLatestRecommendation) && !candidatesOpen.value)
+
+// 확정된 순간 폭죽과 약속 카드 (방장, 참여자 모두 확정마다 한 번). 지난 약속을 열 때는 뜨지 않는다
+const decidedOpen = ref(false)
+const CELEBRATED = `rdv-celebrated:${share}`
+const upcoming = computed(() => {
+  const date = meeting.value?.schedule?.confirmedTime?.date
+  if (date) return new Date(`${date}T23:59:59`) >= new Date()
+  return Date.now() - new Date(confirmed.value?.confirmedAt) < 3 * 24 * 60 * 60 * 1000
+})
+function celebrated() {
+  try {
+    return localStorage.getItem(CELEBRATED)
+  } catch {
+    return null
+  }
+}
+let lastCelebrated = null
+watch(() => [confirmed.value?.confirmedAt, Boolean(me.value || isHost.value), modalOpen.value || joinedParty.value || Boolean(starting.value)],
+  ([at, member, otherModal], old) => {
+    if (at !== old?.[0]) candidatesOpen.value = false
+    if (!at) decidedOpen.value = false
+    if (!at || !member || otherModal || !upcoming.value || at === lastCelebrated || at === celebrated()) return
+    lastCelebrated = at
+    try {
+      localStorage.setItem(CELEBRATED, at)
+    } catch {
+      // 저장을 막은 브라우저에서는 이 화면을 연 동안만 기억한다
+    }
+    decidedOpen.value = true
+  }, { immediate: true })
+function closeDecided() {
+  decidedOpen.value = false
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 const vote = (stationGroupId) =>
   act(async () => {
@@ -550,7 +606,7 @@ onMounted(async () => {
 const purposeText = computed(() => {
   const m = meeting.value
   if (!m) return ''
-  return m.customPurpose?.themeLabel ? `${m.customPurpose.themeLabel} · ${m.purposeLabel}` : m.purposeLabel
+  return m.customPurpose?.themeLabel ? `${m.customPurpose.themeLabel} ${m.purposeLabel}` : m.purposeLabel
 })
 
 // 실시간 갱신: 화면이 보이는 동안 5초마다 모임을 다시 읽어 다른 사람의 표·참여·새 추천을 반영한다.
@@ -593,26 +649,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PageHeader :eyebrow="meeting ? purposeText + ' 모임' : '모임'" :title="meeting?.title || '모임'">
-    <p v-if="meeting?.customPurpose" class="interpretation">{{ meeting.customPurpose.message }}</p>
-    <p v-if="meeting">
-      출발지는 {{ new Date(meeting.locationsDeleteAt).toLocaleDateString('ko-KR') }}에 자동으로 지워져요.
-      다른 사람에게는 "○○역 근처"로만 보여요.
-    </p>
-  </PageHeader>
+  <PageHeader :eyebrow="meeting ? purposeText + ' 모임' : '모임'" :title="meeting?.title || '모임'" />
 
   <BaseAlert v-if="error" tone="error" :title="error.message" class="gap" />
 
   <template v-if="meeting">
-    <AppointmentSummary :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''" class="gap" />
+    <AppointmentSummary :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''"
+      :people="meeting.participants.length" class="gap" />
+    <!-- 정해진 뒤에는 약속이 먼저: 약속 카드 → 만날 곳 지도 → 나머지 (12-22) -->
+    <ConfirmedPlace v-if="confirmed" :place="confirmed" :point="confirmedPoint" :link="confirmedLink" class="gap" :share-token="share"
+      :token="tokens.participantToken || tokens.hostToken" :member="Boolean(me) || isHost" :participants="meeting.participants"
+      :viewer-nickname="me?.nickname ?? null" :purpose-code="meeting.subpurposeCode" :custom-purpose="meeting.customPurpose">
+      <ShareButton :text="resultShareText" :url="shareUrl" variant="primary" label="카카오톡으로 알리기" button-title="모임 보기" />
+    </ConfirmedPlace>
+    <BaseAlert v-if="changedText" tone="warning" class="changed-since gap" :title="changedText">
+      <template v-if="isHost && confirmed.fromLatestRecommendation">
+        지금 장소는 바뀌기 전 참여자로 고른 곳이에요. 다시 추천받아 보세요. 확정한 장소는 다른 곳을 확정할 때까지 그대로예요.
+        <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend()">다시 추천받기</BaseButton>
+      </template>
+      <template v-else-if="isHost">새 추천 결과에서 장소를 다시 확정할 수 있어요.</template>
+      <template v-else>방장에게 다시 추천받아 달라고 말해 보세요.</template>
+    </BaseAlert>
+    <!-- PC 는 두 칸(왼쪽 사람 · 초대 · 장소, 오른쪽 시간), 좁은 화면은 한 줄로 -->
+    <div class="cols" :class="{ 'cols--two': meeting.schedule?.mode }">
+    <div class="col">
     <BasePanel :title="`참여자 ${meeting.participants.length}명`" class="gap">
       <ul class="people">
         <li v-for="p in meeting.participants" :key="p.id">
           <strong>{{ p.nickname }}</strong>
-          <span v-if="p.me" class="mine">{{ isHost ? '나 · 방장' : '나' }}</span>
-          <BaseBadge v-if="p.shareRoute">경로 공개</BaseBadge>
-          <span class="muted">{{ p.hasLocation ? p.displayLocation : '출발지 없음' }} · 최대 {{ p.maxTravelMinutes }}분
-            <template v-if="p.preference !== 'OPTIMAL'"> · {{ PREF_LABEL[p.preference] }}</template></span>
+          <span v-if="p.me" class="mine">{{ isHost ? '나, 방장' : '나' }}</span>
+          <BaseBadge v-if="!p.shareRoute">경로 숨김</BaseBadge>
+          <span class="muted">{{ p.hasLocation ? p.displayLocation : '출발지 없음' }}, 최대 {{ p.maxTravelMinutes }}분<template v-if="p.preference !== 'OPTIMAL'">, {{ PREF_LABEL[p.preference] }}</template></span>
           <span v-if="isHost && !p.me" class="kick">
             <BaseButton v-if="p.addedByHost" variant="link" :disabled="busy" @click="startHostEdit(p)">수정</BaseButton>
             <BaseButton variant="danger" :disabled="busy" @click="kick(p)">빼기</BaseButton>
@@ -673,17 +740,22 @@ onBeforeUnmount(() => {
               </label>
             </div>
           </div>
-          <BaseDisclosure summary="조건 더 정하기 (환승 · 도보 · 선호)">
-            <div class="form-grid">
-              <FormField label="환승" for="m-tr"><BaseSelect id="m-tr" v-model="form.maxTransfers" :options="TRANSFER_OPTIONS" /></FormField>
-              <FormField label="도보" for="m-walk"><BaseSelect id="m-walk" v-model="form.maxWalkingMinutes" :options="WALK_OPTIONS" /></FormField>
-              <FormField label="선호" for="m-pref"><BaseSelect id="m-pref" v-model="form.preference" :options="PREFERENCE_OPTIONS" /></FormField>
+          <button v-if="!moreOpen" type="button" class="more-btn" @click="moreOpen = true">
+            <RdvIcon name="sliders" :size="20" /> 조건 더 정하기 <span>환승, 도보, 선호</span>
+          </button>
+          <template v-else>
+            <div v-for="c in CONDITIONS" :key="c.key" class="steps__field">
+              <span class="steps__label">{{ c.label }}</span>
+              <div class="pills" role="radiogroup" :aria-label="c.label">
+                <label v-for="o in c.options" :key="String(o.value)" class="pill" :data-on="form[c.key] === o.value">
+                  <input v-model="form[c.key]" type="radio" :name="'m-' + c.key" :value="o.value" class="visually-hidden" />{{ o.label }}
+                </label>
+              </div>
             </div>
-          </BaseDisclosure>
+          </template>
           <label v-if="formMode === 'join'" class="consent">
-            <input v-model="form.shareRoute" type="checkbox" />
-            <span>내 이동 경로를 다른 참여자에게 보여 주기
-              <span class="muted small">경로 선으로 대략적인 출발 위치가 드러날 수 있어요. 나중에 끌 수 있어요.</span></span>
+            <input v-model="form.shareRoute" type="checkbox" :true-value="false" :false-value="true" />
+            <span><b>내 이동 경로 숨기기</b>숨기지 않으면 참여자에게 경로 선이 보여서, 출발 위치를 대략 알 수 있어요.</span>
           </label>
           <p v-if="error" class="steps__error" role="alert">{{ error.message }}</p>
           <button type="submit" class="btn-big" :disabled="busy">
@@ -709,6 +781,9 @@ onBeforeUnmount(() => {
         </template>
       </div>
     </BaseModal>
+    <PlaceDecided :open="decidedOpen" :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''" :is-host="isHost"
+      :title="meetingName" :people="meeting.participants.length"
+      :share-text="resultShareText" :share-url="shareUrl" @close="closeDecided" />
     <HostStart :stage="starting" :participant-id="me?.id" :participant-token="tokens.participantToken" :candidate-dates="startDates"
       :share-url="shareUrl" :share-text="inviteText" @saved="timeSaved" @skip="starting = 'share'" @close="finishStart" />
 
@@ -728,31 +803,34 @@ onBeforeUnmount(() => {
         {{ linkOpen ? '초대 링크 접기' : '초대 링크 보기' }}</BaseButton>
       <template v-if="me">
       <BaseButton variant="ghost" @click="startEdit">내 정보 수정</BaseButton>
-      <BaseButton variant="ghost" :disabled="busy" :aria-pressed="me.shareRoute" @click="toggleShareRoute">
-        {{ me.shareRoute ? '내 경로 공개 끄기' : '내 경로 다른 참여자에게 공개' }}
+      <BaseButton variant="ghost" :disabled="busy" @click="toggleShareRoute">
+        {{ me.shareRoute ? '내 경로 숨기기' : '내 경로 보여 주기' }}
       </BaseButton>
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
       </template>
     </div>
 
     <div v-if="!isHost" class="gap invite">
-      <FormField label="초대 링크 — 다른 사람도 직접 참여할 수 있어요" for="m-share-url">
+      <FormField label="초대 링크" for="m-share-url">
         <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
       </FormField>
       <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
     </div>
 
+    </div>
+    <div class="col">
     <SchedulePanel ref="schedulePanel" :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
     <DeparturePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
       :place-name="confirmed?.stationName ?? ''" class="gap" />
+    </div>
 
-    <BasePanel v-if="isHost" title="만날 장소" class="gap">
+    <BasePanel v-if="isHost" title="만날 장소" class="gap col-place">
       <div class="row">
         <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend">
           {{ job && !job.finishedAt ? '추천 진행 중…' : '추천 받기' }}
         </BaseButton>
         <BaseButton v-if="!purposeEditing" variant="ghost" :disabled="busy" @click="startPurposeEdit">모임 목적 바꾸기</BaseButton>
-        <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
+        <BaseButton variant="danger" class="push" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
       <p v-else-if="timeBlocked" class="muted small plain">먼저 위에서 만날 시간을 확정해 주세요.</p>
@@ -771,6 +849,7 @@ onBeforeUnmount(() => {
       <BaseAlert v-if="recommendError" ref="recommendAlert" tone="error"
         title="추천을 시작하지 못했어요." class="recommend-error">{{ recommendError.message }}</BaseAlert>
     </BasePanel>
+    </div>
 
     <section class="results">
       <RecommendationProgress v-if="progressItems.length" :items="progressItems" :started-at="startedAt" />
@@ -784,38 +863,21 @@ onBeforeUnmount(() => {
       <BaseAlert v-if="job?.error" tone="error" :title="job.error.message" />
       <BaseAlert v-if="job?.notice" tone="neutral">{{ job.notice }}</BaseAlert>
       <BaseAlert v-if="job?.result?.noCandidateWithinLimits" tone="error" :title="job.result.noCandidateWithinLimits.message" />
-      <BaseAlert v-if="confirmed" tone="info" class="confirmed"
-        :title="`만날 곳: ${confirmed.stationName}${confirmed.fromLatestRecommendation ? '' : ' (이전 추천에서 확정)'}`">
-        방장이 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
-        <a :href="confirmedLink" target="_blank" rel="noopener noreferrer" class="confirmed-link"
-           :aria-label="(confirmed.arrivalPoint?.walkCourse ? confirmed.stationName : stationLabel(confirmed.stationName)) + ' 카카오맵 길찾기 (새 창)'">카카오맵에서 길찾기</a>
-      </BaseAlert>
-      <BaseAlert v-if="changedText" tone="warning" class="changed-since" :title="changedText">
-        <template v-if="isHost && confirmed.fromLatestRecommendation">
-          지금 장소는 바뀌기 전 참여자로 고른 곳이에요. 다시 추천받아 보세요. 확정한 장소는 다른 곳을 확정할 때까지 그대로예요.
-          <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend()">다시 추천받기</BaseButton>
-        </template>
-        <template v-else-if="isHost">새 추천 결과에서 장소를 다시 확정할 수 있어요.</template>
-        <template v-else>방장에게 다시 추천받아 달라고 말해 보세요.</template>
-      </BaseAlert>
       <p v-if="isHost && excluded.length" class="muted small plain">
         뺀 후보: {{ excluded.map((x) => x.name).join(', ') }}
         <BaseButton variant="link" :disabled="busy" @click="includeAll">다시 포함해서 추천</BaseButton>
       </p>
-      <div v-if="resultShareText" class="result-share">
-        <ShareButton :text="resultShareText" :url="shareUrl" variant="primary"
-          :label="confirmed ? '만날 곳 카카오톡으로 알리기' : '후보 카카오톡으로 공유'"
-          :button-title="confirmed ? '모임 보기' : '투표하러 가기'" />
+      <div v-if="resultShareText && !confirmed" class="result-share">
+        <ShareButton :text="resultShareText" :url="shareUrl" variant="primary" label="후보 카카오톡으로 공유" button-title="투표하러 가기" />
       </div>
-      <RecommendationResults v-if="cards.length" :key="job.jobId" :cards="cards"
+      <BaseButton v-if="cards.length && confirmed?.fromLatestRecommendation" :aria-expanded="String(!folded)" @click="candidatesOpen = !candidatesOpen">
+        {{ folded ? '후보와 이동 경로 보기' : '후보 접기' }}</BaseButton>
+      <RecommendationResults v-if="cards.length && !folded" :key="job.jobId" :cards="cards"
         :balanced="list.balanced"
         :purpose="purposeText" :purpose-code="job.result.subpurposeCode" :data-as-of="job.result.versions?.dataAsOf"
-        :common-summary="job.result.commonSummary" shared-meeting :viewer-nickname="me?.nickname ?? null"
+        shared-meeting :viewer-nickname="me?.nickname ?? null"
         :decision="pickState" @vote="vote" @unvote="unvote" @confirm="confirmPlace" @unconfirm="unconfirm"
         :can-exclude="isHost && pickable && !busy" @exclude="excludeAndRetry" @others="showOthers" />
-      <ul v-else-if="job?.history?.candidates?.length" class="history">
-        <li v-for="c in historyCandidates(job.history.candidates)" :key="c.stationGroupId">{{ c.rank }}. {{ c.name }}</li>
-      </ul>
     </section>
   </template>
 </template>
@@ -824,6 +886,13 @@ onBeforeUnmount(() => {
 .mine { font-size: 13px; font-weight: 700; color: var(--color-brand-text); }
 .gap {
   margin-bottom: var(--space-4);
+}
+.col { min-width: 0; }
+.push { margin-left: auto; }
+@media (min-width: 1024px) {
+  .cols--two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: 0 var(--space-4); align-items: start; }
+  .cols--two > :nth-child(2) { grid-column: 2; grid-row: 1 / 3; }
+  .cols--two > .col-place { grid-column: 1; grid-row: 2; }
 }
 .people {
   list-style: none;
@@ -853,27 +922,12 @@ onBeforeUnmount(() => {
     min-height: 44px;
   }
 }
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.form-grid .wide {
-  grid-column: span 3;
-}
-.consent {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  margin: var(--space-3) 0;
-  cursor: pointer;
-}
-.consent input {
-  margin-top: 4px;
-}
-.consent .muted {
-  display: block;
-}
+.consent { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); font-size: 14px; line-height: 1.5; cursor: pointer; }
+.consent input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent); }
+.consent b { display: block; font-size: 15px; }
+.more-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 2px solid var(--color-accent); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: none; font-size: 16px; font-weight: 700; color: var(--color-accent-text); }
+.more-btn:hover { background: var(--color-pick-band); }
+.more-btn span { font-size: 14px; font-weight: 600; }
 .recommend-error { margin-top: var(--space-3); }
 .row {
   display: flex;
@@ -913,28 +967,16 @@ onBeforeUnmount(() => {
 .changed-since :deep(button) {
   margin-top: var(--space-2);
 }
-.confirmed-link {
-  margin-left: var(--space-2);
-  font-weight: 600;
-}
 .results {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-@media (max-width: 720px) {
-  .form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .form-grid .wide {
-    grid-column: 1 / -1;
-  }
-}
-.join-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 24px; background: var(--color-surface); border: 1px solid var(--color-border); }
+.join-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 20px; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); }
 .join-card__text { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .join-card__text strong { font-size: 17px; }
 .join-card__text span { font-size: 13px; color: var(--color-text-muted); }
-.join-card__btn { flex: 1 1 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
+.join-card__btn { flex: 1 1 100%; justify-content: center; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
 .steps { display: grid; gap: 14px; }
 .steps__art { display: grid; place-items: center; }
 .steps__lead { margin: -4px 0 4px; text-align: center; color: var(--color-text-muted); }
@@ -947,10 +989,10 @@ onBeforeUnmount(() => {
 .steps__error { margin: 0; color: var(--color-bad); font-size: 14px; }
 .steps__back { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; min-height: 44px; font-weight: 600; color: var(--color-text-muted); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pill { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--color-fill); border: 2px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; }
-.pill[data-on='true'] { background: var(--color-surface); border-color: var(--color-accent); font-weight: 700; }
-.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--color-primary); color: var(--color-on-primary); font-size: 17px; font-weight: 700; box-shadow: none; }
-.btn-big--wait, .btn-big:disabled { background: var(--color-fill); color: var(--color-text-muted); opacity: 1; box-shadow: none; }
+.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--color-fill); border: 2px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pill[data-on='true'] { background: var(--color-pick-band); border-color: var(--color-accent); color: var(--color-accent-text); font-weight: 700; }
+.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); font-size: 17px; font-weight: 700; box-shadow: none; }
+.btn-big--wait, .btn-big:disabled { background: var(--color-fill); color: var(--color-text-subtle); opacity: 1; box-shadow: none; }
 .joined { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; }
 .joined p { margin: 0 0 8px; color: var(--color-text-muted); line-height: 1.6; }
 @media (min-width: 768px) { .join-card__btn { flex: none; padding: 0 22px; } }

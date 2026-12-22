@@ -127,7 +127,7 @@ function download() {
 <template>
   <BasePanel title="모임 평가 기록" aria-label="모임 평가 기록">
     <template v-if="record">
-      <p role="status" class="plain">응답을 확정했어요. 결과 1·2 버튼에서 추천 방식을 확인할 수 있어요.</p>
+      <p role="status" class="plain">응답을 확정했어요. 결과 1, 2 버튼에서 추천 방식을 확인할 수 있어요.</p>
       <BaseButton class="start" @click="download">평가 기록 내려받기</BaseButton>
     </template>
     <template v-else>

@@ -59,11 +59,11 @@ const active = (t) => (t.exact ? route.path === t.to : route.path.startsWith(t.t
   gap: 2px;
   font-size: 11px;
   font-weight: 500;
-  color: var(--color-text-subtle);
+  color: var(--color-text);
   text-decoration: none;
 }
-.tabbar__item.is-active { color: var(--color-text); font-weight: 700; }
-.tabbar__item:focus-visible, .tabbar__fab:focus-visible { outline: 2px solid var(--color-text); outline-offset: -4px; border-radius: 12px; }
+.tabbar__item.is-active { color: var(--color-accent-text); font-weight: 700; }
+.tabbar__item:focus-visible, .tabbar__fab:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -4px; border-radius: 12px; }
 .tabbar__fab-wrap { display: grid; place-items: center; }
 /* 가운데 + : 잉크 원 + 로고 색 링이 천천히 돎 (테두리 자리에 원뿔 그라데이션) */
 .tabbar__fab {

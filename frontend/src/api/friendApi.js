@@ -5,7 +5,7 @@ import { http } from './http'
  * 로그인 세션 쿠키로 부르고, 변경 요청의 CSRF 헤더는 axios 가 붙인다.
  */
 
-/** { code, friends[{code, nickname, groups[ids], met}], received[{code, nickname}], sent[...], groups[{id, name, count}] } */
+/** { code, friends[{code, nickname, groups[ids], met, favorite, lastMet}], received[{code, nickname}], sent[...], groups[{id, name, count}] } */
 export async function fetchFriends() {
   const { data } = await http.get('/api/me/friends')
   return data
@@ -38,6 +38,17 @@ export async function setFavorite(code, favorite) {
 
 export async function setFriendGroups(code, groupIds) {
   await http.put(`/api/me/friends/${encodeURIComponent(code)}/groups`, { groupIds })
+}
+
+/** 그 친구와 함께한 확정 모임, 최근 날짜부터 → [{ title, purposeLabel, date, start, place, with[{nickname, code}], shareToken }] */
+export async function fetchSharedMeetings(code) {
+  const { data } = await http.get(`/api/me/friends/${encodeURIComponent(code)}/meetings`)
+  return data
+}
+
+/** 그룹에 든 친구를 통째로 바꾼다 */
+export async function setGroupMembers(id, codes) {
+  await http.put(`/api/me/friends/groups/${id}/members`, { codes })
 }
 
 export async function addGroup(name) {

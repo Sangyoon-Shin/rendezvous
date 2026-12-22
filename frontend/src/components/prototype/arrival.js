@@ -4,10 +4,10 @@
  */
 export function arrivalNote(card) {
   const p = card?.arrivalPoint
-  if (p?.walkCourse) return `만날 곳 · ${p.walkCourse.meetingPoint}`
+  if (p?.walkCourse) return `만날 곳: ${p.walkCourse.meetingPoint}`
   if (p?.kind !== 'AREA') return ''
   const walk = p.walkFromStationMinutes ? `걸어서 약 ${Math.round(p.walkFromStationMinutes)}분` : '걸어서 조금'
-  return `${card.displayName}에서 ${walk} 떨어진, 음식점이 모인 곳 기준이에요.`
+  return `역에서 ${walk} 떨어진 상권`
 }
 
 /** 지도 이름표용 짧은 표기 ("인하대역 쪽 상권"). */

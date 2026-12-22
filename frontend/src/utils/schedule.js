@@ -82,6 +82,37 @@ export function heatLevel(available, total) {
   return Math.max(1, Math.round((available / total) * 4))
 }
 
+/** 모두 되는 시간 덩어리 [{ date, from(칸 번호), len(칸 수) }] */
+export function allBlocks(schedule) {
+  const total = schedule?.participants?.length ?? 0
+  const out = []
+  if (!total) return out
+  for (const day of schedule.grid?.days ?? []) {
+    let last = null
+    day.slots.forEach((s, i) => {
+      if (s.available.length !== total) last = null
+      else if (last) last.len++
+      else out.push((last = { date: day.date, from: i, len: 1 }))
+    })
+  }
+  return out
+}
+
+const pad = (n) => String(n).padStart(2, '0')
+/**
+ * 약속까지 남은 시간 (한국 시간). dday 는 날짜 기준, left 는 시작 시각까지 초 단위.
+ * @returns {{ dday: string, left: string }} { "D-4", "4일 06:39:12" } · 당일 { "D-DAY", "03:10:05" } · 시작 뒤 left 는 ""
+ */
+export function countdown(date, start, now = new Date()) {
+  const days = Math.round((Date.parse(date) - Date.parse(todaySeoul(now))) / 86400000)
+  const dday = days > 0 ? `D-${days}` : days === 0 ? 'D-DAY' : `D+${-days}`
+  const sec = Math.floor((Date.parse(`${date}T${start || '00:00'}:00+09:00`) - now.getTime()) / 1000)
+  if (!start || sec <= 0) return { dday, left: '' }
+  const d = Math.floor(sec / 86400)
+  const clock = [Math.floor(sec / 3600) % 24, Math.floor(sec / 60) % 60, sec % 60].map(pad).join(':')
+  return { dday, left: d ? `${d}일 ${clock}` : clock }
+}
+
 /**
  * 히트맵에서 고른 두 칸(같은 날짜) → 확정 범위. 끝은 마지막 칸 시작 + 30분 (FR-022)
  * @returns {{date, start, end} | null}

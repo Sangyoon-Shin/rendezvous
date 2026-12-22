@@ -13,9 +13,9 @@ const emit = defineEmits(['close'])
 const STEPS = [
   { target: null, title: '랑데부에 오신 걸 환영해요', body: '친구들 출발지와 되는 시간을 모아서, 가장 먼 사람도 감당할 수 있는 약속 장소를 골라 드려요. 30초면 둘러봐요.' },
   { target: 'create', title: '모임 만들기', body: '목적과 후보 날짜만 고르면 초대 링크가 나와요. 카카오톡으로 보내면 친구들은 앱 없이 바로 참여해요.' },
-  { target: 'meetings', title: '내 모임', body: '만든 모임 · 참여한 모임 · 친구가 초대한 모임을 여기서 이어서 해요. 시간 → 장소 투표 → 확정 순서예요.' },
-  { target: 'friends', title: '친구 · 그룹', body: '친구 코드로 친구를 맺고, 그룹 탭에서 동네친구 · 대학친구처럼 묶어요. 올해 자주 만난 친구는 나만 볼 수 있어요.' },
-  { target: 'my', title: 'MY', body: '집 · 회사 같은 내 장소를 저장해 두면 출발지를 한 번에 골라요. 화면 테마는 오른쪽 위 버튼으로 바꿔요.' },
+  { target: 'meetings', title: '내 모임', body: '만든 모임, 참여한 모임, 친구가 초대한 모임을 여기서 이어서 해요. 시간 → 장소 투표 → 확정 순서예요.' },
+  { target: 'friends', title: '친구와 그룹', body: '친구 코드로 친구를 맺고, 그룹 탭에서 동네친구, 대학친구처럼 묶어요. 올해 자주 만난 친구는 나만 볼 수 있어요.' },
+  { target: 'my', title: 'MY', body: '집, 회사 같은 내 장소를 저장해 두면 출발지를 한 번에 골라요. 화면 테마는 오른쪽 위 버튼으로 바꿔요.' },
 ]
 
 const i = ref(0)
@@ -116,7 +116,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measure); window.re
 .coach__foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .coach__dots { display: flex; gap: 5px; margin-right: auto; }
 .coach__dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-border-strong); transition: width .2s; }
-.coach__dots i.on { width: 18px; border-radius: 3px; background: var(--color-text); }
+.coach__dots i.on { width: 18px; border-radius: 3px; background: var(--color-accent); }
 .coach__btn { border: 0; border-radius: 12px; padding: 9px 16px; font-weight: 700; font-size: 14px; background: var(--color-primary); color: var(--color-on-primary); }
 .coach__btn--ghost { background: var(--color-fill); color: var(--color-text); }
 @media (prefers-reduced-motion: reduce) { .coach__hole, .coach__card { transition: none; } .coach__hole::after { animation: none; } }

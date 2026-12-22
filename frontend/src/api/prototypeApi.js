@@ -12,6 +12,16 @@ export async function fetchStations() {
   return data
 }
 
+/** 역 이름 옆 노선 로고를 그릴 때 쓰는 역 목록 (한 번만 받는다. 못 받으면 빈 목록이고 다음에 다시 받는다) */
+let stationList
+export function stationsOnce() {
+  stationList ??= fetchStations().catch(() => {
+    stationList = undefined
+    return []
+  })
+  return stationList
+}
+
 /**
  * 출발지 검색 (역 → 장소 → 주소, 수도권만). 검색어는 서버 로그에 남지 않는다.
  * [{ kind, label, detail, lat, lng, stationId, nearStation }]
@@ -23,10 +33,11 @@ export async function searchLocations(query) {
 
 /**
  * 추천 역 근처(반경 500m) 장소 검색 (R-43). 검색어는 서버 로그에 남지 않는다.
- * { areaId, areaName, status: OK|NONE|UNAVAILABLE, radiusMeters, places: [{ placeId, name, category, address, walkMinutes, placeUrl, phone }] }
+ * { areaId, areaName, status: OK|NONE|UNAVAILABLE, radiusMeters, places: [{ placeId, name, category, address, walkMinutes, placeUrl, phone }], page, hasMore }
+ * page: 다시 찾기로 다음 가게들을 받을 때 (1~3)
  */
-export async function searchNearbyPlaces(areaId, query) {
-  const { data } = await http.get('/api/locations/nearby', { params: { areaId, query } })
+export async function searchNearbyPlaces(areaId, query, page = 1) {
+  const { data } = await http.get('/api/locations/nearby', { params: { areaId, query, page } })
   return data
 }
 

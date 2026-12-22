@@ -84,6 +84,6 @@ watch(() => [props.selected, props.person], draw)
       type="button" :class="{ 'map-pin--on': i === selected }" :aria-pressed="i === selected"
       :style="{ left: candidate.point[0] + '%', top: candidate.point[1] + '%' }"
       @click="emit('pick', i)">{{ candidate.name }}</button>
-    <span class="map-caption">경로 예시 · 지도 축척 없음</span>
+    <span class="map-caption">경로 예시, 지도 축척 없음</span>
   </div>
 </template>

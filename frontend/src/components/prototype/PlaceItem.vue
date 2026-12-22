@@ -6,17 +6,17 @@ import { directionsUrl, placePageUrl, telHref } from './placeLinks'
 import { isFavoritePlace, toggleFavoritePlace } from './placeFavorites'
 
 /**
- * 가게 한 곳 (R-43): 이름 · 분류 · 도보, 주소 · 전화, 카카오맵(리뷰·영업시간) · 길찾기 링크.
+ * 가게 한 곳 (R-43): 이름 · 분류 · 도보, 카카오맵 가게 정보(리뷰 · 영업시간) · 길찾기 · 전화 링크.
  * W-9.6 (상윤 12-17): 글 목록 대신 왼쪽 그림 칸 + 오른쪽 하트.
  * 12-19 개편: 화면에 보이면 가게 사진을 한 장 불러와(카카오 이미지 검색, 서버 저장 없음) 그림 칸에 넣는다. 없으면 분류 아이콘.
  * 하트(좋아요)는 이 브라우저에만 저장한다 — 카카오 결과는 서버에 저장하지 않는다 (명세서 17.4).
  */
 const props = defineProps({
   place: { type: Object, required: true },
-  /** "역에서" | "상권 중심에서" */
-  from: { type: String, default: '역에서' },
   /** 지도 표시 번호 (없으면 표시 안 함) */
   number: { type: Number, default: null },
+  /** 가까운 역 이름. 좋아요할 때 함께 적어 두어 MY 목록에서 어디 가게인지 알 수 있게 */
+  area: { type: String, default: '' },
 })
 
 const page = computed(() => placePageUrl(props.place))
@@ -34,6 +34,8 @@ const KINDS = [
   [/음식|식당|한식|중식|일식|양식|고기|분식|치킨|국밥|면/, 'food', 'food'],
 ]
 const kind = computed(() => {
+  const saved = props.place.icon && KINDS.find(([, icon]) => icon === props.place.icon)
+  if (saved) return { icon: saved[1], tone: saved[2] }
   const text = `${props.place.category ?? ''} ${props.place.detailCategory ?? ''}`
   const hit = KINDS.find(([re]) => re.test(text))
   return hit ? { icon: hit[1], tone: hit[2] } : { icon: 'pin', tone: 'etc' }
@@ -48,7 +50,7 @@ onMounted(() => {
   io = new IntersectionObserver(async ([e]) => {
     if (!e.isIntersecting) return
     io.disconnect()
-    const r = await fetchPlacePhoto(props.place.name, props.place.address)
+    const r = await fetchPlacePhoto(props.place.name, props.place.address ?? (props.area || undefined))
     photo.value = r?.url ?? null
   }, { rootMargin: '200px' })
   io.observe(root.value)
@@ -58,7 +60,7 @@ onBeforeUnmount(() => io?.disconnect())
 const liked = ref(isFavoritePlace(props.place.placeId))
 const pop = ref(false)
 function like() {
-  liked.value = toggleFavoritePlace(props.place)
+  liked.value = toggleFavoritePlace(props.place, { area: props.area, icon: kind.value.icon })
   pop.value = false
   requestAnimationFrame(() => { pop.value = liked.value })
 }
@@ -74,10 +76,10 @@ function like() {
     </span>
     <div class="body">
       <strong class="name">{{ place.name }}</strong>
-      <span class="meta"><b class="cat">{{ place.detailCategory || place.category }}</b> · {{ from }} 도보 {{ place.walkEstimated === false ? '' : '약 ' }}{{ place.walkMinutes }}분</span>
-      <span v-if="place.address" class="addr">{{ place.address }}</span>
+      <span v-if="place.walkMinutes == null" class="meta">{{ place.detailCategory || place.category || (area && `${area} 근처`) }}</span>
+      <span v-else class="meta"><b class="cat">{{ place.detailCategory || place.category }}</b> 도보 {{ place.walkEstimated === false ? '' : '약 ' }}{{ place.walkMinutes }}분</span>
       <span class="links">
-        <a v-if="page" :href="page" target="_blank" rel="noopener noreferrer">리뷰 · 영업시간</a>
+        <a v-if="page" :href="page" target="_blank" rel="noopener noreferrer">가게 정보</a>
         <a v-if="directions" :href="directions" target="_blank" rel="noopener noreferrer">길찾기</a>
         <a v-if="tel" :href="tel">전화</a>
       </span>
@@ -93,13 +95,13 @@ function like() {
 </template>
 
 <style scoped>
-.place { display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--color-border); }
+.place { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--color-border); }
 .place:first-child { border-top: 0; }
-.thumb { position: relative; width: 72px; height: 72px; border-radius: 18px; display: grid; place-items: center; overflow: visible; color: rgb(0 0 0 / .55); }
+.thumb { position: relative; width: 64px; height: 64px; border-radius: var(--radius-sm); display: grid; place-items: center; overflow: visible; color: rgb(0 0 0 / .55); }
 .thumb__icon { opacity: .8; }
 .thumb__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; transition: opacity .3s; }
 .thumb__img.ok { opacity: 1; }
-.thumb__num { position: absolute; z-index: 1; top: -6px; left: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; background: var(--color-text); border: 2px solid var(--color-surface); }
+.thumb__num { position: absolute; z-index: 1; top: -6px; left: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; background: var(--color-primary); border: 2px solid var(--color-surface); }
 .tone-food { background: linear-gradient(140deg, #ffe7d6, #ffd0b5); }
 .tone-cafe { background: linear-gradient(140deg, #f3e6d8, #e6cdb2); }
 .tone-bar { background: linear-gradient(140deg, #fff3c4, #ffd86b); }
@@ -113,10 +115,15 @@ function like() {
 .name { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { font-size: 13px; color: var(--color-text-muted); }
 .cat { color: var(--color-text); font-weight: 700; }
-.addr { font-size: 12px; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.links a { font-size: 12px; font-weight: 600; text-decoration: none; color: var(--color-text); padding: 4px 10px; border-radius: 999px; background: var(--color-fill); }
-.links a:hover { background: var(--color-border); }
+.links { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
+.links a { font-size: 13px; font-weight: 600; text-decoration: none; color: var(--color-accent-text); padding: 4px 0; }
+.links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 767px) {
+  .place { grid-template-columns: 52px 1fr auto; gap: 10px; }
+  .thumb { width: 52px; height: 52px; }
+  .links { column-gap: 10px; }
+}
 
 /* 하트: 누르면 커졌다 돌아오며 작은 점이 퍼진다 */
 .heart { position: relative; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; }

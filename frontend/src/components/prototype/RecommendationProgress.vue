@@ -16,7 +16,7 @@ const props = defineProps({
 const STEPS = [
   { stage: 'ESTIMATING', label: '후보 역 고르기', hint: '각자 갈 수 있는 범위 안의 역을 지하철 노선으로 추려요' },
   { stage: 'ROUTING', label: '실제 경로 확인', hint: '후보 역마다 참여자별 대중교통 경로를 조회해요' },
-  { stage: 'PLACES', label: '가게·장점 정리', hint: '가볼 만한 가게를 찾고 "이곳을 선택하면" 문구를 만들어요' },
+  { stage: 'PLACES', label: '가게, 장점 정리', hint: '가볼 만한 가게를 찾고 "이곳을 선택하면" 문구를 만들어요' },
 ]
 const ORDER = ['QUEUED', 'ESTIMATING', 'ROUTING', 'PLACES', 'DONE']
 
@@ -72,7 +72,7 @@ function statusText(item) {
       <RdvMascot mood="search" :size="88" />
       <div class="hunt__bubble">
         <strong>{{ say }}</strong>
-        <span class="muted elapsed">{{ elapsed }}초 지남 · 보통 10~30초 걸려요</span>
+        <span class="muted elapsed">{{ elapsed }}초 지남, 보통 10~30초 걸려요</span>
       </div>
     </div>
 
@@ -99,7 +99,7 @@ function statusText(item) {
             <span class="step__text">
               <span class="step__label">
                 {{ step.label }}
-                <template v-if="step.stage === 'ROUTING' && item.routesTotal"> · {{ item.routesDone ?? 0 }}/{{ item.routesTotal }}</template>
+                <template v-if="step.stage === 'ROUTING' && item.routesTotal"> {{ item.routesDone ?? 0 }}/{{ item.routesTotal }}</template>
                 <span class="visually-hidden">
                   ({{ stepState(item, step) === 'done' ? '완료' : stepState(item, step) === 'current' ? '진행 중' : '대기' }})
                 </span>

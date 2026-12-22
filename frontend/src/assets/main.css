@@ -15,8 +15,8 @@
   --color-surface: #ffffff;
   --color-fill: #f3effc;          /* 보조 버튼 · 입력 · 세그먼트 바탕 (연보라) */
   --color-text: #161616;
-  --color-text-muted: #6a6478;
-  --color-text-subtle: #a59fb3;   /* 주소 · 바닥글 · 화살표처럼 한 단계 더 옅은 글자 */
+  --color-text-muted: #161616;    /* 12-22 상윤: 연한 글씨 없이 본문과 같은 색. 구분은 크기 · 굵기로 */
+  --color-text-subtle: #857e96;   /* 글자가 아닌 것(화살표 · 하트 선)과 빈 입력 칸 안내, 못 누르는 버튼에만 */
   --color-border: #e8e2f4;
   --color-good: #0f9f73;
   --color-good-bg: #e6f8f1;
@@ -38,6 +38,10 @@
   --color-pick: #c9b2ff;          /* 달력 · 시간표에서 고른 칸 (연보라) */
   --color-pick-band: #ebe2ff;
   --color-on-pick: #2b1640;
+  --color-range: #ff4f9a;         /* 시간표에서 고른 범위 테두리 (로고 분홍) */
+  --color-all: #c6f22e;           /* 시간표에서 모두 되는 시간 테두리 (보라의 보색 라임, 랑이 팻말과 같은 색) */
+  --color-gap-bg: #ffe6f0;        /* 후보 카드의 시간 차이 */
+  --color-gap-text: #b0125b;
   --color-brand: #8b5cf6;         /* 지도 핀 · 강조 숫자 · AI */
   --color-brand-text: #7c3aed;
   --gradient-brand: linear-gradient(90deg, #ff4f9a, #7c3aed);
@@ -67,6 +71,7 @@
   --font-sm: 13px;
   --font-md: 15px;
   --font-lg: 19px;
+  --font-title: 26px;             /* 화면 제목 (PC 32px, 아래 미디어 쿼리) */
   --control-height: 52px;
   --tabbar-height: 64px;
   --shadow-card: none;
@@ -80,8 +85,8 @@
   --color-surface: #1b1f26;
   --color-fill: #242a32;
   --color-text: #eef1f4;
-  --color-text-muted: #9aa4b2;
-  --color-text-subtle: #6b7380;
+  --color-text-muted: #eef1f4;
+  --color-text-subtle: #8b94a1;
   --color-border: #2a3039;
   --color-good: #4fd6a3;
   --color-good-bg: #12291f;
@@ -105,10 +110,17 @@
   --color-on-pick: #ffffff;
   --color-primary: #8b5cf6;
   --color-primary-hover: #7c3aed;
+  --color-range: #ff7ab6;
+  --color-gap-bg: #47203a;
+  --color-gap-text: #ffb3d6;
   --color-brand: #a78bfa;
   --color-brand-text: #c4b5fd;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+@media (min-width: 768px) {
+  :root { --font-title: 32px; }
 }
 
 /* 고정 헤더(높이 약 62px) 아래로 스크롤 위치를 맞춘다 */
@@ -150,7 +162,7 @@ a {
   .container { padding-left: 20px; padding-right: 20px; }
 }
 
-/* 폼 기본: 회색 바탕 → 포커스하면 흰 바탕 + 잉크 테두리 (DESIGN.md SearchField) */
+/* 폼 기본: 회색 바탕 → 포커스하면 흰 바탕 + 보라 테두리 (DESIGN.md SearchField) */
 input[type='text'],
 input[type='search'],
 input[type='number'],
@@ -179,10 +191,10 @@ select:focus,
 textarea:focus {
   outline: none;
   background: var(--color-surface);
-  border-color: var(--color-text);
+  border-color: var(--color-accent);
   box-shadow: none;
 }
-input[type='checkbox'], input[type='radio'] { accent-color: var(--color-text); width: 18px; height: 18px; }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--color-accent); width: 18px; height: 18px; }
 button {
   font: inherit;
   border: 1px solid var(--color-border);

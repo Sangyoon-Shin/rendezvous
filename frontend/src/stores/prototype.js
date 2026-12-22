@@ -104,7 +104,7 @@ export const usePrototypeStore = defineStore('prototype', {
         order.indexOf(a.stage ?? 'QUEUED') <= order.indexOf(b.stage ?? 'QUEUED') ? a : b)
       const sum = (key) => state.progress.reduce((n, item) => n + (item[key] ?? 0), 0)
       return [{
-        label: '결과 1·2',
+        label: '결과 1, 2',
         status: slowest.status,
         stage: slowest.stage,
         routesDone: sum('routesDone'),
@@ -143,7 +143,7 @@ export const usePrototypeStore = defineStore('prototype', {
         this.participants.forEach((p) => {
           const s = p.legacyStationId && byId[p.legacyStationId]
           if (s && !p.origin) {
-            p.origin = { kind: 'STATION', label: s.name, detail: s.lines.join(' · '), lat: s.lat, lng: s.lng,
+            p.origin = { kind: 'STATION', label: s.name, detail: s.lines.join(', '), lat: s.lat, lng: s.lng,
               stationId: s.id, nearStation: s.name }
           }
           delete p.legacyStationId

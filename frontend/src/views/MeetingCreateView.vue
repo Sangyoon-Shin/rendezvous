@@ -196,7 +196,7 @@ async function submit() {
           <input id="meeting-title" v-model="title" type="text" maxlength="40" :placeholder="suggestion" />
           <button v-if="title" type="button" class="name-form__clear" aria-label="지우기" @click="title = ''"><RdvIcon name="x" :size="14" :stroke="2.4" /></button>
         </div>
-        <p class="name-form__hint">비워 두면 "{{ suggestion }}"(으)로 만들어요. 초대 링크에 함께 보여요.</p>
+        <p class="name-form__hint">비워 두면 "{{ suggestion }}"(으)로 만들어요.</p>
         <button type="submit" class="btn-big" :disabled="loading">
           {{ loading ? '만드는 중…' : '모임 만들기' }} <RdvIcon v-if="!loading" name="arrow" :size="20" :stroke="2.2" />
         </button>
@@ -208,23 +208,22 @@ async function submit() {
 
 <style scoped>
 .create, .head, .layout { width: 100%; }
-.head { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 0 24px; }
-.head h1 { margin: 0; font-size: clamp(30px, 7vw, 44px); font-weight: 800; letter-spacing: -0.04em; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; margin: 4px 0 20px; }
+.head h1 { margin: 0; font-size: var(--font-title); font-weight: 800; line-height: 1.3; }
 .gap { margin-bottom: 16px; }
 .layout { display: grid; gap: 18px; padding-top: 18px; border-top: 1px solid var(--color-border); }
-.card { display: grid; border: 1px solid var(--color-border); border-radius: 28px; background: var(--color-surface); }
+.card { display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .sec { min-width: 0; }
 .sec + .sec { margin-top: 20px; }
 .sec__title { margin: 0 0 12px; font-size: 18px; font-weight: 700; }
 .layout :deep(.pills) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .layout :deep(.pill) {
   justify-content: center; gap: 4px; padding: 2px; border: 1px solid var(--color-border);
-  border-radius: 9px; background: transparent; font-size: 13px;
+  border-radius: var(--radius-sm); background: transparent; font-size: 13px;
 }
 .layout :deep(.pill:hover) { background: var(--color-fill); }
 .layout :deep(.pill[data-on="true"]) {
-  color: var(--color-brand-text); border-color: currentColor;
-  background: color-mix(in srgb, var(--color-brand) 9%, transparent);
+  color: var(--color-accent-text); border-color: var(--color-accent); background: var(--color-pick-band);
 }
 .opt { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
 .opt-help { margin: 4px 0 14px; font-size: 13px; color: var(--color-text-muted); }
@@ -233,16 +232,16 @@ async function submit() {
 .layout :deep(.cal__day.today:not(.on)) { color: var(--color-brand-text); }
 .actions { grid-column: 1 / -1; border-top: 1px solid var(--color-border); padding-top: 14px; }
 .actions__hint { margin: 0 0 10px; text-align: center; font-size: 14px; color: var(--color-text-muted); }
-.actions .btn-big { min-height: 50px; border-radius: 10px; }
+.actions .btn-big { min-height: 52px; }
 .times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; color: var(--color-text-muted); }
 .shake { animation: shake .5s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; border: 0; border-radius: 18px;
+.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; border: 0; border-radius: var(--radius-sm);
   background: var(--color-primary); color: var(--color-on-primary); font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: none; transition: filter .2s, color .2s, transform .12s; }
 .btn-big:hover:not(:disabled) { background: var(--color-primary-hover); }
 .btn-big:active { transform: scale(.98); }
-.btn-big--wait { background: var(--color-fill); color: var(--color-text-muted); box-shadow: none; }
+.btn-big--wait { background: var(--color-fill); color: var(--color-text-subtle); box-shadow: none; }
 
 .login { justify-items: center; text-align: center; padding: 36px 24px; gap: 10px; }
 .login h2 { margin: 8px 0 0; font-size: 20px; }
@@ -263,7 +262,8 @@ async function submit() {
   .layout { padding-top: 12px; gap: 12px; }
   .sec__title { margin-bottom: 8px; }
   .actions { padding-top: 8px; }
-  .layout :deep(.pill svg) { width: 17px; }
+  .layout :deep(.pill svg) { width: 15px; }
+  .layout :deep(.pill) { gap: 3px; font-size: 12px; letter-spacing: -0.03em; }
   .layout :deep(.cal) { gap: 6px; }
   .layout :deep(.cal__grid) { row-gap: 0; }
   .layout :deep(.cal__cell) { height: 32px; }
@@ -273,15 +273,14 @@ async function submit() {
 @media (min-width: 768px) {
   .opt-box--phone { display: none; }
   .opt-box--wide { margin-top: 32px; }
-  .head:has(+ .layout) { margin: 32px 0 44px; }
-  .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 7%; padding-top: 40px; }
-  .sec__title { font-size: 24px; margin-bottom: 24px; }
+  .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 7%; padding-top: 28px; }
+  .sec__title { font-size: 20px; margin-bottom: 16px; }
   .layout :deep(.pills) { gap: 9px; }
   .layout :deep(.pill) { min-height: 72px; gap: 7px; font-size: 16px; }
   .layout :deep(.cal__title), .opt { font-size: 18px; }
-  .opt-help { font-size: 16px; margin: 12px 0 0; }
+  .opt-help { font-size: 14px; margin: 4px 0 0; }
   .actions__hint { text-align: right; }
-  .actions { padding-top: 26px; }
+  .actions { padding-top: 20px; }
   .actions .btn-big { width: 280px; margin-left: auto; min-height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }

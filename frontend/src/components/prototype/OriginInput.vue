@@ -1,6 +1,6 @@
 <script setup>
 import RdvIcon from '@/components/app/RdvIcon.vue'
-import { parseLines } from '@/utils/subwayLines'
+import LineBadges from '@/components/app/LineBadges.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { searchLocations } from '@/api/prototypeApi'
 import { fetchPlaces } from '@/api/memberApi'
@@ -147,7 +147,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       :class="{ 'has-saved': saved.length }"
       type="text"
       autocomplete="off"
-      :placeholder="saved.length ? '역 · 장소 · 주소, 또는 내 장소 고르기' : '역, 장소, 주소 (예: 홍대입구, 부평, 판교역)'"
+      :placeholder="saved.length ? '역, 장소, 주소, 또는 내 장소 고르기' : '역, 장소, 주소 (예: 홍대입구, 부평, 판교역)'"
       role="combobox"
       :aria-expanded="open && list.length > 0"
       :aria-controls="inputId + '-list'"
@@ -180,15 +180,12 @@ onBeforeUnmount(() => clearTimeout(timer))
           <span v-if="r.detail && r.kind !== 'SAVED' && r.kind !== 'STATION'" class="detail">{{ r.detail }}</span>
         </span>
         <!-- 역이면 노선 배지 (공식 노선색) -->
-        <span v-if="r.kind === 'STATION' && r.detail" class="lines" :aria-label="r.detail">
-          <span v-for="l in parseLines(r.detail)" :key="l.name" class="line" :class="{ 'line--round': l.round }"
-            :style="{ background: l.color }">{{ l.short }}</span>
-        </span>
+        <LineBadges v-if="r.kind === 'STATION' && r.detail" class="lines" :lines="r.detail" />
       </li>
     </ul>
     <p v-else-if="open && query.trim() && !modelValue" class="origin__note">
       {{ state === 'loading' ? '찾는 중…' : state === 'error' ? '검색하지 못했어요. 잠시 후 다시 시도해 주세요.'
-        : state === 'done' ? '수도권(서울·경기·인천) 안에서 찾지 못했어요.' : '' }}
+        : state === 'done' ? '수도권(서울, 경기, 인천) 안에서 찾지 못했어요.' : '' }}
     </p>
   </div>
 </template>
@@ -271,7 +268,5 @@ input[data-chosen='yes'] {
   font-size: 12px;
   color: var(--color-text-muted);
 }
-.lines { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
-.line { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 9px; border-radius: 13px; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.line--round { width: 26px; padding: 0; }
+.lines { margin-left: auto; justify-content: flex-end; }
 </style>

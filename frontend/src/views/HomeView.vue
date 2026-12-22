@@ -74,7 +74,7 @@ const SUBWAY = [
       <div class="m-center" :style="{ left: CENTER[0] / 9 + '%', top: CENTER[1] / 5.6 + '%' }">
         <span class="m-center__bubble">여기서 만나요!</span>
         <RdvMascot class="m-center__mascot" mood="wave" :size="100" />
-        <span class="m-center__name">공덕 · 평균 25분</span>
+        <span class="m-center__name">공덕 평균 25분</span>
       </div>
     </div>
 
@@ -85,7 +85,6 @@ const SUBWAY = [
         <div class="hero__cta">
           <RouterLink to="/meetings/new" class="btn-big"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
           <RouterLink to="/prototype" class="btn-sub"><RdvIcon name="search" :size="18" :stroke="2.2" /> 로그인 없이 바로 찾아보기</RouterLink>
-          <p class="hero__note">출발역만 넣으면 혼자서도 바로 추천받아요</p>
         </div>
       </div>
     </div>
@@ -101,16 +100,15 @@ const SUBWAY = [
 h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-height: 1.17; letter-spacing: -0.045em; }
 .hero__lead { margin: 20px 0 0; font-size: clamp(16px, 1.6vw, 20px); color: var(--color-text-muted); line-height: 1.6; }
 .hero__cta { display: grid; gap: 10px; margin-top: 36px; max-width: 400px; }
-.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; border-radius: 18px; font-size: 18px; font-weight: 700; text-decoration: none;
+.btn-big { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; border-radius: var(--radius-sm); font-size: 18px; font-weight: 700; text-decoration: none;
   background: var(--color-primary); color: var(--color-on-primary);  transition: transform .12s, filter .15s; }
 .btn-big:hover { background: var(--color-primary-hover); }
 .btn-big:active { transform: scale(.98); }
 /* 빠른 추천 입구: 위 메뉴에서 빼고 홈에서 보조 버튼으로 */
-.btn-sub { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 18px; font-size: 16px; font-weight: 700; text-decoration: none;
+.btn-sub { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: var(--radius-sm); font-size: 16px; font-weight: 700; text-decoration: none;
   background: var(--color-fill); color: var(--color-text); transition: transform .12s, background-color .15s; }
 .btn-sub:hover { background: var(--color-border); }
 .btn-sub:active { transform: scale(.98); }
-.hero__note { margin: 0; text-align: center; font-size: 13px; color: var(--color-text-muted); }
 
 /* 지도: 오른쪽 넓게, 가장자리로 갈수록 투명 */
 .hero__map { position: absolute; top: 50%; right: 1vw; width: 60vw; max-width: 1060px; aspect-ratio: 900 / 560; transform: translateY(-50%); }

@@ -104,12 +104,12 @@ function onKey(c) {
   if (!c.off) set(c.iso, props.single ? true : !picked.value.has(c.iso))
 }
 
-/** "4일 선택 · 12/19(토) – 12/22(화)" (이어진 날짜면 범위, 아니면 처음 · 끝) */
+/** "4일 선택 (12/19(토) ~ 12/22(화))" (이어진 날짜면 범위, 아니면 처음 · 끝) */
 const summary = computed(() => {
   const v = model.value
   if (!v.length) return ''
   if (v.length === 1) return `${dateLabel(v[0])}`
-  return `${v.length}일 선택 · ${dateLabel(v[0])} – ${dateLabel(v[v.length - 1])}`
+  return `${v.length}일 선택 (${dateLabel(v[0])} ~ ${dateLabel(v[v.length - 1])})`
 })
 defineExpose({ summary })
 </script>
@@ -150,7 +150,7 @@ defineExpose({ summary })
 .cal__nav:disabled { opacity: .25; }
 .cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; user-select: none; -webkit-user-select: none; touch-action: none; }
 .cal__dow { text-align: center; font-size: 13px; color: var(--color-text-muted); padding-bottom: 6px; }
-.cal__dow.sun { color: #e5484d; }
+.cal__dow.sun { color: var(--color-bad); }
 .cal__cell { position: relative; display: grid; place-items: center; height: 48px; }
 /* 이어진 날짜 띠 (원 뒤에서 양옆으로) */
 .cal__cell.band-l::before, .cal__cell.band-r::after { content: ''; position: absolute; top: 4px; bottom: 4px; width: 50%; background: var(--color-pick-band); }
@@ -160,11 +160,11 @@ defineExpose({ summary })
   font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
   transition: background-color .18s, color .18s, transform .18s cubic-bezier(.3,1.6,.5,1); }
 .cal__day:hover:not(:disabled):not(.on) { background: var(--color-fill); }
-.cal__day.sun { color: #e5484d; }
+.cal__day.sun { color: var(--color-bad); }
 .cal__day.today::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .cal__day.on { background: var(--color-pick); color: var(--color-on-pick); font-weight: 800; transform: scale(1.06); }
 .cal__day:disabled { color: var(--color-text-muted); opacity: .35; cursor: default; }
-.cal__day:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.cal__day:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .cal__sum { margin: 0; font-size: 14px; color: var(--color-text-muted); }
 @media (prefers-reduced-motion: reduce) { .cal__day { transition: none; } }
 </style>

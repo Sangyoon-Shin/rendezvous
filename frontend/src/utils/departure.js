@@ -1,3 +1,5 @@
+import { hourLabel } from './schedule.js'
+
 /**
  * 출발 · 귀가 표시와 내 모임 나눔 (specs/006-departure-time). 서버 계산 값을 보여 주기만 한다.
  */
@@ -8,6 +10,11 @@ export function clockLabel(c) {
   if (c.dayOffset < 0) return '전날 ' + c.time
   if (c.dayOffset > 0) return '다음 날 ' + c.time
   return c.time
+}
+
+/** 화면용: "17:30" → "오후 5시 30분" (다른 시간 표기와 같게) */
+export function clockText(c) {
+  return clockLabel(c).replace(/\d{2}:\d{2}/, (t) => hourLabel(t))
 }
 
 /** 귀가 마감 고르기: "00:00" ~ "23:30" 30분 단위. 저녁 약속이 많아 18:00 부터 먼저, 새벽은 뒤에 둔다 */
@@ -26,8 +33,8 @@ export function homeByOptions() {
 export function homeText(row) {
   if (!row?.homeArrival) return ''
   const arrive = '집 도착 ' + clockLabel(row.homeArrival)
-  if (row.homeStatus === 'OK') return `${arrive} · 마감 ${row.homeBy} 안`
-  if (row.homeStatus === 'LATE') return `${arrive} · 마감 ${row.homeBy}보다 ${row.lateMinutes}분 늦어요`
+  if (row.homeStatus === 'OK') return `${arrive}, 마감 ${row.homeBy} 안`
+  if (row.homeStatus === 'LATE') return `${arrive}, 마감 ${row.homeBy}보다 ${row.lateMinutes}분 늦어요`
   return arrive
 }
 

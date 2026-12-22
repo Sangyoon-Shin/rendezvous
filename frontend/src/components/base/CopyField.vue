@@ -48,7 +48,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <p class="copy__status small" :class="{ 'copy__status--failed': state === 'failed' }" role="status">
       <template v-if="state === 'copied'">{{ name }}를 복사했어요.</template>
       <template v-else-if="state === 'failed'">
-        자동 복사가 안 돼요. 선택된 {{ name }}를 직접 복사해 주세요 (⌘C·Ctrl+C, 휴대폰은 길게 누르기).
+        자동 복사가 안 돼요. 선택된 {{ name }}를 직접 복사해 주세요 (⌘C, Ctrl+C, 휴대폰은 길게 누르기).
       </template>
     </p>
   </div>

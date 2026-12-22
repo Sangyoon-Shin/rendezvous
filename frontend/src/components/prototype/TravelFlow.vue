@@ -21,9 +21,9 @@ const KINDS = {
   SUBWAY: { label: '지하철', color: MODE_STYLES.SUBWAY.color },
   BUS: { label: '버스', color: MODE_STYLES.BUS.color },
   TRANSFER_WALK: { label: '환승 도보', color: MODE_STYLES.WALKING.color },
-  ACCESS_WALK: { label: '처음·끝 도보', color: '#a7acb4' },
+  ACCESS_WALK: { label: '처음, 끝 도보', color: '#a7acb4' },
   WALK: { label: '도보', color: MODE_STYLES.WALKING.color },
-  WAIT: { label: '대기·기타', color: '#c9932e' },
+  WAIT: { label: '대기, 기타', color: '#c9932e' },
   TRANSIT: { label: '대중교통', color: MODE_STYLES.BUS_AND_SUBWAY.color },
 }
 
@@ -111,10 +111,10 @@ const summary = computed(
     </div>
     <ul class="flow__chips" aria-hidden="true">
       <li v-for="r in rows" :key="r.kind" :class="{ est: r.estimated }" :style="{ '--c': r.color }">
-        <i></i>{{ r.label }} <b>{{ r.estimated ? '약 ' : '' }}{{ fmt(r.minutes) }}분</b><span v-if="rows.length > 1" class="muted"> · {{ r.pct }}%</span>
+        <i></i>{{ r.label }} <b>{{ r.estimated ? '약 ' : '' }}{{ fmt(r.minutes) }}분</b><span v-if="rows.length > 1" class="muted">, {{ r.pct }}%</span>
       </li>
     </ul>
-    <figcaption v-if="rows.some((r) => r.estimated)" class="muted small">빗금은 추정값이에요 (처음 · 끝 도보, 대기).</figcaption>
+    <figcaption v-if="rows.some((r) => r.estimated)" class="muted small">빗금은 추정값이에요 (처음, 끝 도보, 대기).</figcaption>
   </figure>
 </template>
 

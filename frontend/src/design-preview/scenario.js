@@ -20,7 +20,7 @@ export const candidates = [
     modes: ['지하철', '지하철', '지하철'],
   },
   {
-    name: '충무로', district: '중구', lines: '3·4호선', strength: '역 가까이서 바로 모일 수 있어요',
+    name: '충무로', district: '중구', lines: '3, 4호선', strength: '역 가까이서 바로 모일 수 있어요',
     detail: '역에서 주요 음식점 거리까지 도보 약 2분으로, 모인 뒤 이동이 짧아요.',
     tradeoff: '식사 선택지는 종각보다 적어요.',
     evidence: '역에서 음식점 거리까지 도보 약 2분', places: ['냉면집', '구이집', '한식당'],

@@ -27,7 +27,7 @@ const components = computed(() => Object.entries(health.data?.components ?? {}))
 
 <template>
   <PageHeader eyebrow="운영 도구" title="시스템 상태">
-    <p>백엔드·데이터베이스·지도 키 연결을 확인합니다.</p>
+    <p>백엔드, 데이터베이스, 지도 키 연결을 확인합니다.</p>
   </PageHeader>
 
   <BasePanel title="연결 상태" :level="2" padding="lg" aria-live="polite">
@@ -44,7 +44,7 @@ const components = computed(() => Object.entries(health.data?.components ?? {}))
         <dt>백엔드</dt>
         <dd>
           <BaseBadge :tone="statusTone[overall]">{{ statusLabel[overall] ?? overall }}</BaseBadge>
-          <span class="muted">{{ health.data.service }} {{ health.data.version }} · 프로필
+          <span class="muted">{{ health.data.service }} {{ health.data.version }}, 프로필
             {{ health.data.activeProfiles.join(', ') || 'default' }}</span>
         </dd>
       </div>
