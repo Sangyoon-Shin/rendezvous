@@ -83,9 +83,9 @@ public class StationDataRepository {
         }
         JdbcTemplate jdbc = new JdbcTemplate(ds);
         List<SubwayGraph.Hub> hubs = jdbc.query(
-                "SELECT id, line_code, line_name, name, station_group_id FROM transit_hub ORDER BY id",
+                "SELECT id, line_code, line_name, name, station_group_id, ST_Y(point), ST_X(point) FROM transit_hub ORDER BY id",
                 (rs, i) -> new SubwayGraph.Hub(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getString(5)));
+                        rs.getString(5), rs.getDouble(6), rs.getDouble(7)));
         if (hubs.isEmpty()) {
             throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE,
                     "지하철 그래프가 적재되지 않았습니다: python -m pipeline.db.load_stage1");

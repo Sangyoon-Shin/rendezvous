@@ -6,6 +6,7 @@ import { env } from '@/config/env'
 import { loadKakaoMaps } from './loadKakaoMaps'
 import { personColor } from './routeColors'
 import { searchMapPlaces } from './mapPlaceSearch'
+import { groupArrivals, metersBetween, shiftPath, splitArrival } from './routeLines'
 import { arrivalLabel } from './arrival'
 import RouteTimeline from './RouteTimeline.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -40,6 +41,8 @@ let sdk
 let map
 let overlays = []
 let polylines = []
+// 내린 역 동그라미와 걷는 길 { marks, end }. 멀리서 보면 만날 곳에 뭉쳐서 숨긴다
+let hubs = []
 let mascotApps = []
 // 12-21 상윤: 주변 가게 핀 — 멀리서는 묶음(숫자 원), 확대하면 핀으로 갈라지고, 누르면 가게 정보
 let clusterer
@@ -95,6 +98,7 @@ function clearMap() {
   polylines.forEach(({ line }) => line.setMap(null))
   overlays = []
   polylines = []
+  hubs = []
   clusterer?.clear()
   activePin.value = null
   clusterList.value = null
@@ -286,30 +290,34 @@ function addLabel(point, label, color, destination, minutes) {
 const LINE = {
   casing: { on: { strokeWeight: 11, strokeOpacity: 0.95 }, off: { strokeWeight: 7, strokeOpacity: 0.3 } },
   main: { on: { strokeWeight: 6, strokeOpacity: 1 }, off: { strokeWeight: 4, strokeOpacity: 0.25 } },
+  walk: { on: { strokeWeight: 5, strokeOpacity: 1 }, off: { strokeWeight: 4, strokeOpacity: 0.2 } },
   guide: { on: { strokeWeight: 4, strokeOpacity: 0.85 }, off: { strokeWeight: 2, strokeOpacity: 0.15 } },
 }
 
+const metersPerPixel = () => 0.25 * 2 ** (map.getLevel() - 1)
+
 /**
  * 같은 노선을 타는 사람들의 선이 포개지지 않게 사람마다 몇 픽셀씩 비켜 그린다 (12-22). 확대해도 간격이 같게 배율이 바뀌면 다시 놓는다.
- * 카카오 지도는 레벨 1 에서 1px = 0.25m 이고 한 단계마다 두 배.
+ * 출발지와 내린 역에서는 비키지 않고 제자리에 모은다. 카카오 지도는 레벨 1 에서 1px = 0.25m 이고 한 단계마다 두 배.
  */
-function sidestep(points, index) {
+function sidestep(points, index, snap) {
   const count = routes.value.length
   const px = (index - (count - 1) / 2) * Math.min(5, 16 / Math.max(1, count - 1))
-  const meters = px * 0.7 * 0.25 * 2 ** (map.getLevel() - 1)
-  return points.map(({ lat, lng }) => position({ lat: lat - meters / 111000, lng: lng + meters / (111000 * Math.cos(lat * Math.PI / 180)) }))
+  const meterPerPx = metersPerPixel()
+  return shiftPath(points, px * 0.7 * meterPerPx, 26 * meterPerPx, snap).map(position)
 }
 function respace() {
-  for (const { line, points, index } of polylines) if (points) line.setPath(sidestep(points, index))
+  for (const { line, points, index, snap } of polylines) if (points) line.setPath(sidestep(points, index, snap))
+  showHubs()
 }
 
-function addLegLine(points, route) {
+function addLegLine(points, route, snap) {
   const index = routes.value.indexOf(route)
-  const path = sidestep(points, index)
+  const path = sidestep(points, index, snap)
   const casing = new sdk.Polyline({ map, path, strokeColor: '#ffffff', strokeStyle: 'solid', ...LINE.casing.on })
   const main = new sdk.Polyline({ map, path, strokeColor: route.color, strokeStyle: 'solid', ...LINE.main.on })
-  polylines.push({ line: casing, nickname: route.nickname, kind: 'casing', points, index },
-    { line: main, nickname: route.nickname, kind: 'main', points, index })
+  polylines.push({ line: casing, nickname: route.nickname, kind: 'casing', points, index, snap },
+    { line: main, nickname: route.nickname, kind: 'main', points, index, snap })
 }
 
 /** 구간 좌표가 없을 때 출발지와 도착역을 잇는 위치 표시 (사람 색 점선). */
@@ -318,6 +326,32 @@ function addGuideLine(points, route) {
     map, path: points.map(position), strokeColor: route.color, strokeStyle: 'shortdash', ...LINE.guide.on,
   })
   polylines.push({ line, nickname: route.nickname, kind: 'guide' })
+}
+
+function showHubs() {
+  for (const { marks, end } of hubs) {
+    const apart = metersBetween(end, props.card.arrivalPoint) / metersPerPixel() > 40
+    marks.forEach((mark) => mark.setMap(apart ? map : null))
+  }
+}
+
+/** 역에서 만날 곳까지 걷는 길: 같은 역에 내린 사람끼리 보라 점선 하나. 역에는 동그라미를 찍는다 */
+function addArrivalWalk({ end, walk, nicknames }) {
+  const marks = []
+  if (walk.length) {
+    const line = new sdk.Polyline({ path: walk.map(position), strokeColor: '#4c1d95', strokeStyle: 'shortdot', ...LINE.walk.on })
+    polylines.push({ line, nicknames, kind: 'walk' })
+    marks.push(line)
+  }
+  const dot = document.createElement('span')
+  Object.assign(dot.style, {
+    display: 'block', width: '22px', height: '22px', border: '6px solid #4c1d95', borderRadius: '50%',
+    background: 'white', boxShadow: '0 0 0 2px white, 0 2px 6px 1px rgba(0,0,0,.35)', pointerEvents: 'none', boxSizing: 'border-box',
+  })
+  const spot = new sdk.CustomOverlay({ position: position(end), content: dot, xAnchor: 0.5, yAnchor: 0.5, zIndex: 2 })
+  overlays.push(spot)
+  marks.push(spot)
+  hubs.push({ marks, end })
 }
 
 /** 도착(중간 지점): 빛나는 자리 위에 랑이 + "추천 중간 지점" 말풍선 */
@@ -352,8 +386,8 @@ const averageMinutes = computed(() => {
 
 function updateHighlight() {
   const picked = activeRoutes.value
-  for (const { line, nickname, kind } of polylines) {
-    const shown = picked.size === 0 || picked.has(nickname)
+  for (const { line, nickname, nicknames, kind } of polylines) {
+    const shown = picked.size === 0 || (nicknames ?? [nickname]).some((name) => picked.has(name))
     line.setOptions(shown ? LINE[kind].on : LINE[kind].off)
     // 흰 테두리가 옆 사람 선을 덮지 않게 테두리는 모두 아래, 색 선은 모두 위
     line.setZIndex((shown && picked.size ? 2 : 0) + (kind === 'casing' ? 1 : 2))
@@ -367,6 +401,7 @@ function renderMap() {
   const locations = new Map()
   locations.set(pointKey(destination), destination)
   const origins = new Map()
+  const arrivals = []
 
   for (const route of routes.value) {
     if (validPoint(route.origin)) {
@@ -378,26 +413,29 @@ function renderMap() {
     }
     if (route.sameStation) continue
     if (route.hasLine) {
-      for (const leg of route.legs) {
-        const points = leg.points?.filter(validPoint) ?? []
-        if (points.length < 2) continue
+      const drawable = route.legs.map((leg) => ({ mode: leg.mode, points: leg.points?.filter(validPoint) ?? [] }))
+        .filter((leg) => leg.points.length >= 2)
+      const { legs, end, walk } = splitArrival(drawable)
+      legs.forEach(({ points }, i) => {
         points.forEach((point) => locations.set(pointKey(point), point))
-        addLegLine(points, route)
-      }
+        addLegLine(points, route, { start: i === 0, end: i === legs.length - 1 })
+      })
+      if (end) arrivals.push({ nickname: route.nickname, end, walk })
       // 공유 모임은 출발 좌표를 받지 않으므로 경로의 첫 지점에 이름만 표시
       if (!validPoint(route.origin) && route.firstPoint) {
         addLabel(route.firstPoint, route.nickname + (route.mine ? ' (나)' : ''), route.color, false, route.durationMinutes)
       }
       if (route.partial) {
-        // 집 근처 도보는 빠져 있다: 역 근처 표시 → 첫 탑승 지점, 마지막 하차 지점 → 도착역을 점선으로 잇는다
-        const all = route.legs.flatMap((leg) => leg.points?.filter(validPoint) ?? [])
-        if (validPoint(route.origin) && all.length) addGuideLine([route.origin, all[0]], route)
-        if (all.length) addGuideLine([all[all.length - 1], destination], route)
+        // 집 근처 도보는 빠져 있다: 역 근처 표시 → 첫 탑승 지점을 점선으로 잇는다
+        if (validPoint(route.origin) && route.firstPoint) addGuideLine([route.origin, route.firstPoint], route)
       }
     } else if (validPoint(route.origin) && pointKey(route.origin) !== pointKey(destination)) {
       addGuideLine([route.origin, destination], route)
     }
   }
+
+  groupArrivals(arrivals, destination).forEach(addArrivalWalk)
+  showHubs()
 
   for (const [key, group] of origins) {
     if (key === pointKey(destination)) continue

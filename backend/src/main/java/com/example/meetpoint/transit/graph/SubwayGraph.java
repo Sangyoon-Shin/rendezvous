@@ -13,7 +13,11 @@ import java.util.PriorityQueue;
  */
 public final class SubwayGraph {
 
-    public record Hub(String id, String lineCode, String lineName, String name, String groupId) {
+    /** 노선별 역. lat/lon 은 그 노선 승강장 쪽 좌표 (환승역은 노선마다 수백 m 떨어져 있다), 모르면 null */
+    public record Hub(String id, String lineCode, String lineName, String name, String groupId, Double lat, Double lon) {
+        public Hub(String id, String lineCode, String lineName, String name, String groupId) {
+            this(id, lineCode, lineName, name, groupId, null, null);
+        }
     }
 
     public record EdgeRow(String from, String to, double minutes, boolean transfer) {
@@ -60,8 +64,11 @@ public final class SubwayGraph {
         return groupHubs.containsKey(groupId);
     }
 
-    /** 한 노선으로 이어 타는 구간. groupIds = 지나는 역 묶음 (타는 역부터 내리는 역까지) */
-    public record Ride(String lineName, double minutes, List<String> groupIds) {
+    /** 한 노선으로 이어 타는 구간. stops = 지나는 역 (타는 역부터 내리는 역까지) */
+    public record Ride(String lineName, double minutes, List<Hub> stops) {
+        public List<String> groupIds() {
+            return stops.stream().map(Hub::groupId).toList();
+        }
     }
 
     /** 두 역 묶음 사이의 가장 빠른 경로 (탑승·환승 시간만, 대기 없음). */
@@ -135,12 +142,12 @@ public final class SubwayGraph {
             double minutes = s.dist()[nodes.get(k)] - s.dist()[nodes.get(k - 1)];
             Ride last = rides.isEmpty() ? null : rides.get(rides.size() - 1);
             if (last != null && last.lineName().equals(from.lineName())
-                    && last.groupIds().get(last.groupIds().size() - 1).equals(from.groupId())) {
-                List<String> stops = new ArrayList<>(last.groupIds());
-                stops.add(to.groupId());
+                    && last.stops().get(last.stops().size() - 1).groupId().equals(from.groupId())) {
+                List<Hub> stops = new ArrayList<>(last.stops());
+                stops.add(to);
                 rides.set(rides.size() - 1, new Ride(last.lineName(), last.minutes() + minutes, stops));
             } else {
-                rides.add(new Ride(from.lineName(), minutes, List.of(from.groupId(), to.groupId())));
+                rides.add(new Ride(from.lineName(), minutes, List.of(from, to)));
             }
         }
         return new Path(s.dist()[end], s.transfers()[end], rides);
