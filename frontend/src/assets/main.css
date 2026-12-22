@@ -55,6 +55,7 @@
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-heading: var(--font-sans);
   --font-wordmark: 'Pacifico', cursive;
+  --font-ticket: 'Playball', cursive;
   --tracking-heading: -0.03em;
 
   /* 공통 크기 (components/base/*) */

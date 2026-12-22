@@ -60,6 +60,19 @@ export function dateLong(iso) {
   return `${m}월 ${d}일 ${DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}요일`
 }
 
+/** "2026-12-19" → "Sat, Dec 19" (약속 티켓) */
+export function dateEn(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+/** "18:30" → "6:30 PM", 정각은 "6 PM" (약속 티켓) */
+export function timeEn(hhmm) {
+  const t = toMinutes(hhmm)
+  const h = Math.floor(t / 60)
+  return `${h % 12 || 12}${t % 60 ? ':' + String(t % 60).padStart(2, '0') : ''} ${h % 24 < 12 ? 'AM' : 'PM'}`
+}
+
 /** "12/19(토) 18:00 ~ 21:00" */
 export function timeLabel(t) {
   return t ? `${dateLabel(t.date)} ${t.start} ~ ${t.end}` : ''
