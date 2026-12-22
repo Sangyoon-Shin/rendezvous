@@ -25,6 +25,7 @@ import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
 import ConfirmedPlace from '@/components/meeting/ConfirmedPlace.vue'
+import { splashShowing, tourAllowedOnMeeting } from '@/components/app/introState'
 import PlaceDecided from '@/components/meeting/PlaceDecided.vue'
 import DeparturePanel from '@/components/departure/DeparturePanel.vue'
 import FriendInvite from '@/components/meeting/FriendInvite.vue'
@@ -542,8 +543,10 @@ const confirmedLink = computed(() => {
 const candidatesOpen = ref(false)
 const folded = computed(() => Boolean(confirmed.value?.fromLatestRecommendation) && !candidatesOpen.value)
 
-// 확정된 순간 폭죽과 약속 카드 (방장, 참여자 모두 확정마다 한 번). 지난 약속을 열 때는 뜨지 않는다
+// 확정된 순간 폭죽과 약속 카드 (링크를 받은 사람은 참여하지 않았어도 누구나, 확정마다 한 번). 지난 약속을 열 때는 뜨지 않는다
 const decidedOpen = ref(false)
+const ticket = ref(null)
+const stampWaiting = ref(false)
 const CELEBRATED = `rdv-celebrated:${share}`
 const upcoming = computed(() => {
   const date = meeting.value?.schedule?.confirmedTime?.date
@@ -557,23 +560,30 @@ function celebrated() {
     return null
   }
 }
+// 첫 방문 사용법 안내는 확정 전 모임에서만 (확정된 약속에서는 도장 장면을 가린다)
+watch(() => Boolean(meeting.value && !confirmed.value), (v) => { tourAllowedOnMeeting.value = v }, { immediate: true })
+onBeforeUnmount(() => { tourAllowedOnMeeting.value = false })
 let lastCelebrated = null
-watch(() => [confirmed.value?.confirmedAt, Boolean(me.value || isHost.value), modalOpen.value || joinedParty.value || Boolean(starting.value)],
-  ([at, member, otherModal], old) => {
+watch(() => [confirmed.value?.confirmedAt, modalOpen.value || joinedParty.value || Boolean(starting.value) || splashShowing.value],
+  ([at, otherModal], old) => {
     if (at !== old?.[0]) candidatesOpen.value = false
-    if (!at) decidedOpen.value = false
-    if (!at || !member || otherModal || !upcoming.value || at === lastCelebrated || at === celebrated()) return
+    if (!at) decidedOpen.value = stampWaiting.value = false
+    if (!at || otherModal || !upcoming.value || at === lastCelebrated || at === celebrated()) return
     lastCelebrated = at
     try {
       localStorage.setItem(CELEBRATED, at)
     } catch {
       // 저장을 막은 브라우저에서는 이 화면을 연 동안만 기억한다
     }
-    decidedOpen.value = true
+    decidedOpen.value = stampWaiting.value = true
   }, { immediate: true })
-function closeDecided() {
+// 창을 닫으면 맨 위 티켓으로 올라가고, 다 올라간 뒤에 랑이가 도장을 찍는다. 그 전까지 티켓의 도장은 숨겨 둔다
+async function closeDecided() {
   decidedOpen.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
+  for (let i = 0; i < 30 && window.scrollY > 2; i++) await new Promise((r) => setTimeout(r, 50))
+  stampWaiting.value = false
+  ticket.value?.play()
 }
 
 const vote = (stationGroupId) =>
@@ -654,7 +664,7 @@ onBeforeUnmount(() => {
   <BaseAlert v-if="error" tone="error" :title="error.message" class="gap" />
 
   <template v-if="meeting">
-    <AppointmentSummary :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''"
+    <AppointmentSummary ref="ticket" :waiting="stampWaiting" :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''"
       :people="meeting.participants.length" class="gap" />
     <!-- 정해진 뒤에는 약속이 먼저: 약속 카드 → 만날 곳 지도 → 나머지 (12-22) -->
     <ConfirmedPlace v-if="confirmed" :place="confirmed" :point="confirmedPoint" :link="confirmedLink" class="gap" :share-token="share"
@@ -782,7 +792,6 @@ onBeforeUnmount(() => {
       </div>
     </BaseModal>
     <PlaceDecided :open="decidedOpen" :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''" :is-host="isHost"
-      :title="meetingName" :people="meeting.participants.length"
       :share-text="resultShareText" :share-url="shareUrl" @close="closeDecided" />
     <HostStart :stage="starting" :participant-id="me?.id" :participant-token="tokens.participantToken" :candidate-dates="startDates"
       :share-url="shareUrl" :share-text="inviteText" @saved="timeSaved" @skip="starting = 'share'" @close="finishStart" />

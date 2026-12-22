@@ -6,6 +6,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import TabBar from '@/components/app/TabBar.vue'
 import SplashScreen from '@/components/app/SplashScreen.vue'
 import CoachMarks from '@/components/app/CoachMarks.vue'
+import { tourAllowedOnMeeting } from '@/components/app/introState'
 import UserAvatar from '@/components/app/UserAvatar.vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -32,10 +33,10 @@ function onSplashDone() {
   try { done = localStorage.getItem('rdv-tour') === 'done' } catch { /* 저장 못 하면 매번 보일 수 있음 */ }
   if (!done) tourPending.value = true
 }
-// 개발용 로그인 화면에서는 이름 입력을 가리지 않게, 빠져나간 뒤에 연다
+// 개발용 로그인 화면에서는 이름 입력을, 확정된 약속 화면에서는 도장 장면을 가리지 않게, 빠져나간 뒤에 연다
 const tourPending = ref(false)
-watch([tourPending, () => route.path], ([pending, path]) => {
-  if (!pending || path.startsWith('/dev')) return
+watch([tourPending, () => route.path, tourAllowedOnMeeting], ([pending, path, allowed]) => {
+  if (!pending || path.startsWith('/dev') || (path.startsWith('/m/') && !allowed)) return
   tourPending.value = false
   setTimeout(() => { tourOpen.value = true }, 250)
 })

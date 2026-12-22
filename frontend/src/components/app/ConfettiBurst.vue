@@ -4,7 +4,11 @@
  * 부모 기준 가운데 위쪽에서 터지므로 부모에 position: relative 를 준다. 움직임 줄이기 설정이면 그리지 않는다.
  * wide 면 화면 양쪽 아래에서 가운데로 크게 쏘아 올린다 (만날 곳 확정, 12-22).
  */
-const props = defineProps({ wide: { type: Boolean, default: false } })
+const props = defineProps({
+  wide: { type: Boolean, default: false },
+  /** wide 폭죽을 몇 초 뒤에 터뜨릴지 (랑이가 도장을 찍는 순간에 맞춘다) */
+  after: { type: Number, default: 0 },
+})
 const COLORS = ['#ff7ab6', '#8b5cf6', '#ffc83d', '#34d399', '#60a5fa', '#ff4f9a']
 function shot(i) {
   const left = i % 2 === 0
@@ -15,7 +19,7 @@ function shot(i) {
     r: Math.round(Math.random() * 1080 - 540) + 'deg',
     color: ['#ff7ab6', '#8b5cf6', '#c6f22e', '#ffc83d', '#60a5fa'][i % 5],
     round: i % 4 === 0,
-    delay: Math.random() * 0.25 + (i % 3 === 0 ? 0.55 : 0) + 's',
+    delay: props.after + Math.random() * 0.25 + (i % 3 === 0 ? 0.55 : 0) + 's',
   }
 }
 const shots = props.wide ? Array.from({ length: 110 }, (_, i) => shot(i)) : []
@@ -56,7 +60,7 @@ const pieces = props.wide ? [] : Array.from({ length: 36 }, (_, i) => {
   100% { transform: translate(var(--x), calc(var(--y) + 90px)) rotate(var(--r)) scale(1); opacity: 0; }
 }
 .shots { position: fixed; inset: 0; z-index: 95; overflow: hidden; pointer-events: none; }
-.shots__bit { position: absolute; right: -12px; bottom: -16px; width: 9px; height: 15px; border-radius: 2px; opacity: 0; animation: shoot 2.8s linear both; }
+.shots__bit { position: absolute; right: -12px; bottom: -16px; width: 9px; height: 15px; border-radius: 2px; opacity: 0; animation: shoot 2.8s linear forwards; }
 .shots__bit--left { right: auto; left: -12px; }
 .shots__bit--round { width: 10px; height: 10px; border-radius: 50%; }
 @keyframes shoot {

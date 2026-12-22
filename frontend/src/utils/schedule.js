@@ -213,3 +213,19 @@ export function topTimeCandidates(schedule, n = 3) {
   const everyone = schedule.participants.map((p) => p.id)
   return pick.sort(score).map(({ ids, minutes, ...r }) => ({ ...r, missing: everyone.filter((id) => !ids.includes(id)) }))
 }
+
+/**
+ * 티켓에 쓰는 남은 시간 (한국 시간). days = 달력 날짜 차이(D-day), 시간은 하루를 넘어도 이어서 센다 (D-3 이면 74시간).
+ * state: before(아직) | now(만나는 중) | past(지남)
+ */
+export function timeLeft({ date, start, end }, now = new Date()) {
+  const at = (hhmm) => Date.parse(`${date}T00:00:00+09:00`) + toMinutes(hhmm) * 60000
+  const sec = Math.max(0, Math.ceil((at(start) - now.getTime()) / 1000))
+  return {
+    days: Math.round((Date.parse(date) - Date.parse(todaySeoul(now))) / 86400000),
+    state: sec > 0 ? 'before' : now.getTime() < at(end) ? 'now' : 'past',
+    hours: pad(Math.floor(sec / 3600)),
+    minutes: pad(Math.floor(sec / 60) % 60),
+    seconds: pad(sec % 60),
+  }
+}
