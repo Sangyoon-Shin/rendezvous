@@ -258,8 +258,8 @@ async function showRoute(candidateId) {
               <button type="button" class="slide-nav__arrow" aria-label="다음 후보" :disabled="active >= shown.length - 1" @click="goTo(active + 1)"><RdvIcon name="chevron" :size="20" /></button>
             </div>
           </header>
-          <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
-          <FirstTip v-else-if="shown.length > 1" tip="cards" mood="idle">카드를 옆으로 넘기면 지도와 경로도 그 후보로 바뀌어요.</FirstTip>
+          <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer" class="cards-tip">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
+          <FirstTip v-else-if="shown.length > 1" tip="cards" mood="idle" class="cards-tip">카드를 옆으로 넘기면 지도와 경로도 그 후보로 바뀌어요.</FirstTip>
           <div ref="track" class="guide-cards" role="region" :aria-labelledby="id + '-cards'" tabindex="0"
             @scroll.passive="onTrackScroll" @pointerdown="onTrackInput" @touchstart.passive="onTrackInput" @wheel.passive="onTrackInput" @keydown="onTrackInput">
             <ResultCard v-for="(card, i) in shown" :key="card.candidateAreaId" :class="{ 'is-active': i === active }" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
@@ -334,6 +334,7 @@ async function showRoute(candidateId) {
 .guide-header h2 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.35; }
 .map-panel { scroll-margin-top: 16px; padding: 0 !important; border: 0 !important; background: none !important; }
 .cards-head { margin: var(--space-2) 0 var(--space-3); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cards-tip { margin: 20px 0 16px; }
 .cards-head h3 { margin: 0; font-size: 18px; font-weight: 800; }
 .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .guide-actions :deep(button) { min-height: 44px; }

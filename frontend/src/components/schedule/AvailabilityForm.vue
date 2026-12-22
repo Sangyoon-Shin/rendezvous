@@ -112,11 +112,15 @@ function apply(d, t, paint) {
 // ------------------------------------------------------------ 드래그 (마우스 · 터치 공통 pointer 이벤트)
 let drag = null   // { paint, from: { d, t }, snapshot }
 // 12-21: 끄는 동안 손가락 옆에 지금 칠하는 범위를 보여 준다
-const bubble = ref(null) // { x, y, text, paint }
+const bubble = ref(null) // { x, y, left, text, paint }
+/** 화면 오른쪽 절반에서는 손가락 왼쪽에 띄워 잘리지 않게 한다 */
+function at(e) {
+  return { x: e.clientX, y: e.clientY, left: e.clientX > window.innerWidth / 2 }
+}
 function showBubble(e, d0, d1, t0, t1, paint) {
   const ds = [d0, d1].sort()
   const days = ds[0] === ds[1] ? dateLabel(ds[0]) : `${dateLabel(ds[0])}–${dateLabel(ds[1])}`
-  bubble.value = { x: e.clientX, y: e.clientY, paint,
+  bubble.value = { ...at(e), paint,
     text: `${days} ${rangeLabel({ start: toTime(Math.min(t0, t1)), end: toTime(Math.max(t0, t1) + 30) })}` }
 }
 
@@ -143,6 +147,7 @@ function onDown(e, d, t) {
 /** 시작 칸 ~ 지금 칸 사각형만 칠한다: 시작 때 모습으로 되돌린 뒤 사각형을 다시 칠한다 */
 function onMove(e) {
   if (!drag) return
+  if (bubble.value) bubble.value = { ...bubble.value, ...at(e) }
   const c = cellAt(e)
   if (!c || `${c.d}|${c.t}` === drag.at) return
   const di = [props.candidateDates.indexOf(drag.from.d), props.candidateDates.indexOf(c.d)].sort((a, b) => a - b)
@@ -152,10 +157,13 @@ function onMove(e) {
   for (let i = di[0]; i <= di[1]; i++) {
     for (let t = t0; t <= t1; t += 30) apply(props.candidateDates[i], t, drag.paint)
   }
+  drag.at = `${c.d}|${c.t}`
+  showBubble(e, drag.from.d, c.d, drag.from.t, c.t, drag.paint)
 }
 
-function onUp(e) {
+function onUp() {
   drag = null
+  bubble.value = null
   window.removeEventListener('pointermove', onMove)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', onUp)
@@ -240,7 +248,7 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${rangeLabel({ start: toTime(t), en
       </div>
     </div>
     <Teleport to="body">
-      <div v-if="bubble" class="drag-bubble" :class="{ erase: !bubble.paint }" :style="{ left: bubble.x + 'px', top: bubble.y + 'px' }" aria-hidden="true">
+      <div v-if="bubble" class="drag-bubble" :class="{ erase: !bubble.paint, left: bubble.left }" :style="{ left: bubble.x + 'px', top: bubble.y + 'px' }" aria-hidden="true">
         {{ bubble.paint ? '' : '지우기 ' }}{{ bubble.text }}
       </div>
     </Teleport>
@@ -434,6 +442,7 @@ th.past {
 /* 끄는 동안 뜨는 범위 말풍선 (body 로 옮겨 그려서 scoped 밖) */
 .drag-bubble { position: fixed; z-index: 95; transform: translate(14px, -130%); padding: 6px 12px; border-radius: 12px; background: var(--color-primary); color: #fff;
   font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .4); }
+.drag-bubble.left { transform: translate(calc(-100% - 14px), -130%); }
 .drag-bubble.erase { background: #6e6e69; }
 
 </style>

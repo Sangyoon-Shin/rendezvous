@@ -198,7 +198,7 @@ async function removeGroup() {
         </div>
       </div>
 
-      <FirstTip v-if="all.length" tip="friend-settings" class="gap">친구를 누르면 언제 어디서 만났는지 볼 수 있어요. 즐겨찾기와 그룹도 거기서 정해요.</FirstTip>
+      <FirstTip v-if="all.length" tip="friend-settings" class="gap tip-below">친구를 누르면 언제 어디서 만났는지 볼 수 있어요. 즐겨찾기와 그룹도 거기서 정해요.</FirstTip>
 
       <ul v-if="friends.length" class="list">
         <li v-for="f in friends" :key="f.code">
@@ -396,4 +396,5 @@ async function removeGroup() {
 .member:hover { background: var(--color-surface); }
 .member__met { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--color-text-muted); }
 .group__empty { padding: 10px; font-size: 14px; color: var(--color-text-muted); }
+.tip-below { margin-top: 20px; }
 </style>
