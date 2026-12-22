@@ -1,16 +1,12 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { createMeeting } from '@/api/meetingApi'
 import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
-import { saveTokens } from '@/stores/meetingTokens'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseSwitch from '@/components/base/BaseSwitch.vue'
-import CopyField from '@/components/base/CopyField.vue'
-import ShareButton from '@/components/base/ShareButton.vue'
-import ConfettiBurst from '@/components/app/ConfettiBurst.vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import PurposePicker from '@/components/prototype/PurposePicker.vue'
@@ -23,7 +19,7 @@ import { useAuthStore } from '@/stores/auth'
  * 모임 만들기 (명세서 3.1-1~2).
  * 목적과 일정 결정 방식을 고른 뒤 날짜를 선택한다.
  * "다음"은 아직 안 채운 칸을 알려 주고 그 칸으로 데려간다. 다 채우면 마지막 창에서 모임 이름을 정하고 만든다.
- * 만들면 랑이가 폭죽과 함께 뛰고 참여 링크 공유로 이어진다.
+ * 만들면 모임 화면(?start=1)으로 넘어가 방장의 출발지 → 되는 시간 → 링크 공유로 이어진다 (D-92).
  * 001-member: 방장은 회원만. 로그인한 방장은 어느 기기에서든 로그인으로 방장 기능을 쓴다.
  */
 const purposeIcons = {
@@ -32,6 +28,7 @@ const purposeIcons = {
   [OTHER_PURPOSE]: 'pencil',
 }
 const auth = useAuthStore()
+const router = useRouter()
 const purposes = ref([])
 const purpose = ref('DINING_MEAL')
 // 직접 입력 목적 (D-40): 만들기 전에 해석하고, 모임에는 해석 결과만 저장한다 (원문은 보내지 않음)
@@ -47,7 +44,6 @@ const title = ref('')
 const askName = ref(false)
 const loading = ref(false)
 const error = ref(null)
-const created = ref(null)
 const shake = ref('')
 const secPurpose = ref(null)
 const secDate = ref(null)
@@ -91,9 +87,6 @@ const purposeLabel = computed(() => (purpose.value === OTHER_PURPOSE ? customTex
   : purposes.value.find((p) => p.code === purpose.value)?.label ?? '모임'))
 const suggestion = computed(() => (dates.value[0] ? `${dateLabel(dates.value[0])} ${purposeLabel.value}` : purposeLabel.value))
 
-const shareUrl = computed(() => created.value && `${location.origin}/m/${created.value.shareToken}`)
-const hostUrl = computed(() => created.value && `${shareUrl.value}#host=${created.value.hostToken}`)
-
 async function submit() {
   loading.value = true
   error.value = null
@@ -113,10 +106,8 @@ async function submit() {
         ? { mode: 'HOST', time: { date: dates.value[0], start: start.value, end: end.value } }
         : { mode: 'POLL', candidateDates: dates.value },
     })
-    saveTokens(r.shareToken, { hostToken: r.hostToken })
     askName.value = false
-    created.value = r
-    window.scrollTo({ top: 0 })
+    router.push({ path: '/m/' + r.shareToken, query: { start: 1 } })
   } catch (e) {
     if (e.code === 'LOGIN_REQUIRED') await auth.check()   // 로그인이 풀렸으면 로그인 안내로
     askName.value = false
@@ -128,26 +119,7 @@ async function submit() {
 </script>
 
 <template>
-  <!-- 만든 뒤: 한 단계가 끝난 것처럼 랑이 + 폭죽 -->
-  <section v-if="created" class="done" aria-labelledby="done-title">
-    <ConfettiBurst />
-    <p class="done__badge">LET'S MEET!</p>
-    <RdvMascot class="done__mascot" mood="cheer" :size="132" />
-    <h1 id="done-title" class="done__title">모임을 만들었어요</h1>
-    <p class="done__lead">이제 함께할 사람들에게 링크를 보내<br />출발역과 되는 시간을 모아 보세요.</p>
-    <div class="done__actions">
-      <ShareButton class="done__share" variant="primary" label="참여 링크 공유하기" :url="shareUrl"
-        :text="`${created.meeting?.title || '모임'} — 출발역을 알려 주세요`" button-title="참여하기" />
-      <RouterLink :to="'/m/' + created.shareToken" class="done__go">모임 화면으로 가기</RouterLink>
-    </div>
-    <CopyField id="done-share-url" class="done__copy" :value="shareUrl" name="참여 링크" />
-    <BaseAlert v-if="created.hostToken" tone="warning" class="done__host">
-      다른 기기에서 방장으로 들어갈 때만 쓰는 링크예요. 남에게 보내지 마세요.
-      <CopyField id="done-host-url" :value="hostUrl" name="주최자 링크" />
-    </BaseAlert>
-  </section>
-
-  <template v-else>
+  <div class="create">
     <header class="head">
       <h1>모임 만들기</h1>
       <RdvMascot v-if="!auth.loggedIn" class="head__mascot" mood="idle" holding="calendar" :size="80" />
@@ -215,11 +187,11 @@ async function submit() {
         <button type="button" class="back" @click="askName = false"><RdvIcon name="arrow-left" :size="18" /> 내용 수정하기</button>
       </form>
     </BaseModal>
-  </template>
+  </div>
 </template>
 
 <style scoped>
-.head, .layout, .done { width: 100%; }
+.create, .head, .layout { width: 100%; }
 .head { display: flex; align-items: flex-end; justify-content: space-between; margin: 8px 0 24px; }
 .head h1 { margin: 0; font-size: clamp(30px, 7vw, 44px); font-weight: 800; letter-spacing: -0.04em; }
 .gap { margin-bottom: 16px; }
@@ -268,20 +240,6 @@ async function submit() {
 .name-form__hint { margin: 0 0 12px; font-size: 13px; color: var(--color-text-muted); }
 .back { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; min-height: 44px; font-weight: 600; color: var(--color-text-muted); }
 
-/* 만든 뒤 축하 */
-.done { position: relative; display: grid; justify-items: center; text-align: center; padding: 24px 0 8px; max-width: 520px; margin: 0 auto; }
-.done__badge { margin: 0; padding: 6px 18px; border-radius: 10px; background: var(--color-primary); color: #fff; font-size: clamp(30px, 9vw, 44px); font-weight: 900; letter-spacing: -0.03em; transform: rotate(-3deg); animation: stamp .5s .15s both cubic-bezier(.3,1.6,.5,1); }
-@keyframes stamp { from { transform: rotate(-3deg) scale(1.8); opacity: 0; } to { transform: rotate(-3deg) scale(1); opacity: 1; } }
-.done__mascot { margin-top: 18px; }
-.done__title { margin: 12px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
-.done__lead { margin: 10px 0 0; font-size: 17px; line-height: 1.6; color: var(--color-text-muted); }
-.done__actions { width: 100%; display: grid; gap: 4px; margin-top: 32px; }
-.done__share { display: grid; width: 100%; }
-.done__share :deep(.share__button) { width: 100%; min-height: 58px; }
-.done__go { display: flex; justify-content: center; align-items: center; min-height: 48px; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
-.done__copy { width: 100%; margin-top: 8px; }
-.done__host { width: 100%; margin-top: 12px; text-align: left; }
-
 @media (max-width: 767px) {
   .head:has(+ .layout) { margin: 0 0 12px; }
   .layout { padding-top: 12px; gap: 12px; }
@@ -307,5 +265,5 @@ async function submit() {
   .actions { padding-top: 26px; }
   .actions .btn-big { width: 280px; margin-left: auto; min-height: 56px; }
 }
-@media (prefers-reduced-motion: reduce) { .shake, .done__badge { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
 </style>
