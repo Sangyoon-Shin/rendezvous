@@ -103,6 +103,10 @@ public final class Origins {
         } else {
             throw new BusinessException(ErrorCode.INVALID_INPUT, p.nickname() + "님의 출발지를 골라 주세요.");
         }
+        return resolve(p.nickname(), lat, lng, data);
+    }
+
+    public static Origin resolve(String nickname, double lat, double lng, StationData data) {
         List<StationArea> byDistance = data.all().stream()
                 .sorted(Comparator.comparingDouble((StationArea s) -> StationArea.distanceMeters(lat, lng, s.lat(), s.lon()))
                         .thenComparing(StationArea::id))
@@ -112,7 +116,7 @@ public final class Origins {
                 || StationArea.distanceMeters(lat, lng, nearestInRegion.lat(), nearestInRegion.lon()) > REGION_MAX_METERS
                 || !data.inRegion(byDistance.get(0))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    p.nickname() + "님의 출발지가 추천 범위(" + data.regionLabel() + ") 밖이에요.");
+                    nickname + "님의 출발지가 추천 범위(" + data.regionLabel() + ") 밖이에요.");
         }
         List<Access> access = byDistance.stream()
                 .map(s -> new Access(s, walkMinutes(StationArea.distanceMeters(lat, lng, s.lat(), s.lon())),

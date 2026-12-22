@@ -241,7 +241,7 @@ const cellLabel = (d, t) => `${dateLabel(d)} ${rangeLabel({ start: toTime(t), en
     </div>
     <Teleport to="body">
       <div v-if="bubble" class="drag-bubble" :class="{ erase: !bubble.paint }" :style="{ left: bubble.x + 'px', top: bubble.y + 'px' }" aria-hidden="true">
-        {{ bubble.paint ? '' : '지우기 · ' }}{{ bubble.text }}
+        {{ bubble.paint ? '' : '지우기 ' }}{{ bubble.text }}
       </div>
     </Teleport>
     <BaseButton v-if="!showEarly" variant="link" class="early" @click="openEarly">이른 시간(자정 ~ 오전 9시)도 보기</BaseButton>
@@ -338,7 +338,7 @@ th.time {
   padding: 0 10px 0 0;
   font-size: 12px;
   font-weight: 500;
-  color: var(--color-text-subtle);
+  color: var(--color-text);
   white-space: nowrap;
   /* 휴대폰: 이 칸을 끌면 표가 스크롤된다 (칸 위에서는 칠하기) */
   touch-action: pan-y;
@@ -388,7 +388,7 @@ th.past {
   cursor: not-allowed;
 }
 .cell:focus-visible {
-  outline: 2px solid var(--color-text);
+  outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
 .early {
@@ -432,7 +432,7 @@ th.past {
 
 <style>
 /* 끄는 동안 뜨는 범위 말풍선 (body 로 옮겨 그려서 scoped 밖) */
-.drag-bubble { position: fixed; z-index: 95; transform: translate(14px, -130%); padding: 6px 12px; border-radius: 12px; background: #161616; color: #fff;
+.drag-bubble { position: fixed; z-index: 95; transform: translate(14px, -130%); padding: 6px 12px; border-radius: 12px; background: var(--color-primary); color: #fff;
   font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .4); }
 .drag-bubble.erase { background: #6e6e69; }
 

@@ -1,5 +1,5 @@
 <script setup>
-/** 화면 머리글: 작은 윗줄(eyebrow) + 제목(h1) + 설명(기본 슬롯). */
+/** 화면 머리글: 작은 윗줄(eyebrow) + 제목(h1). */
 defineProps({
   title: { type: String, required: true },
   eyebrow: { type: String, default: '' },
@@ -15,8 +15,6 @@ defineProps({
 
 <style scoped>
 .page-header { margin: 4px 0 var(--space-5); }
-.page-header__eyebrow { display: inline-block; margin: 0 0 10px; padding: 5px 12px; border-radius: 999px; font-size: var(--font-sm); font-weight: 700; color: var(--color-brand-text); background: var(--color-fill); color: var(--color-text-muted); }
-.page-header__title { margin: 0 0 var(--space-2); font: 800 28px/1.3 var(--font-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
-.page-header__lead { color: var(--color-text-muted); font-size: 15px; }
-.page-header__lead :deep(p) { margin: 0 0 var(--space-2); }
+.page-header__eyebrow { display: inline-block; margin: 0 0 4px; font-size: var(--font-sm); font-weight: 700; color: var(--color-accent-text); }
+.page-header__title { margin: 0 0 var(--space-2); font: 800 var(--font-title)/1.3 var(--font-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
 </style>

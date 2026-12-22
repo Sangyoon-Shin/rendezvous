@@ -9,7 +9,7 @@ import java.util.PriorityQueue;
 
 /**
  * 지하철 그래프 (노선별 역 노드 + RIDE/TRANSFER 간선). 불변이며 여러 요청이 함께 쓴다.
- * 간선 시간은 열차 탑승·환승 시간만이다(대기 없음). 후보 축소용 추정에만 쓰고 화면에 보여주지 않는다 (명세서 8.3).
+ * 간선 시간은 열차 탑승·환승 시간만이다(대기 없음). 후보 축소용 추정(명세서 8.3)과 추정 경로 선({@code GraphRoutes})에 쓴다.
  */
 public final class SubwayGraph {
 
@@ -60,15 +60,28 @@ public final class SubwayGraph {
         return groupHubs.containsKey(groupId);
     }
 
+    /** 한 노선으로 이어 타는 구간. groupIds = 지나는 역 묶음 (타는 역부터 내리는 역까지) */
+    public record Ride(String lineName, double minutes, List<String> groupIds) {
+    }
+
+    /** 두 역 묶음 사이의 가장 빠른 경로 (탑승·환승 시간만, 대기 없음). */
+    public record Path(double minutes, int transfers, List<Ride> rides) {
+    }
+
+    private record Search(double[] dist, int[] transfers, int[] prev) {
+    }
+
     /**
      * 출발 역 묶음의 모든 노선 노드에서 동시에 출발하는 다익스트라 (명세서 8.3 다중 출발점).
-     * 같은 시간이면 환승이 적은 경로를 남긴다. 반환: 역 묶음 id → 가장 빠른 노드의 시간.
+     * 같은 시간이면 환승이 적은 경로를 남긴다.
      */
-    public Map<String, Reach> reachFrom(String originGroupId) {
+    private Search search(String originGroupId) {
         int n = hubs.size();
         double[] dist = new double[n];
         int[] transfers = new int[n];
+        int[] prev = new int[n];
         Arrays.fill(dist, Double.POSITIVE_INFINITY);
+        Arrays.fill(prev, -1);
         PriorityQueue<double[]> pq = new PriorityQueue<>((a, b) -> a[0] != b[0]
                 ? Double.compare(a[0], b[0]) : Double.compare(a[1], b[1]));
         for (int s : groupHubs.getOrDefault(originGroupId, List.of())) {
@@ -87,10 +100,58 @@ public final class SubwayGraph {
                 if (nd < dist[e.to()] - 1e-9 || (Math.abs(nd - dist[e.to()]) <= 1e-9 && nt < transfers[e.to()])) {
                     dist[e.to()] = nd;
                     transfers[e.to()] = nt;
+                    prev[e.to()] = u;
                     pq.add(new double[] {nd, nt, e.to()});
                 }
             }
         }
+        return new Search(dist, transfers, prev);
+    }
+
+    /** 지나는 역까지 담은 경로 (지도에 선을 그릴 때). 이어지지 않으면 null. */
+    public Path path(String originGroupId, String destinationGroupId) {
+        Search s = search(originGroupId);
+        int end = -1;
+        for (int i : groupHubs.getOrDefault(destinationGroupId, List.of())) {
+            if (!Double.isInfinite(s.dist()[i]) && (end < 0 || s.dist()[i] < s.dist()[end] - 1e-9
+                    || (Math.abs(s.dist()[i] - s.dist()[end]) <= 1e-9 && s.transfers()[i] < s.transfers()[end]))) {
+                end = i;
+            }
+        }
+        if (end < 0) {
+            return null;
+        }
+        List<Integer> nodes = new ArrayList<>();
+        for (int i = end; i >= 0; i = s.prev()[i]) {
+            nodes.add(0, i);
+        }
+        List<Ride> rides = new ArrayList<>();
+        for (int k = 1; k < nodes.size(); k++) {
+            Hub from = hubs.get(nodes.get(k - 1));
+            Hub to = hubs.get(nodes.get(k));
+            if (from.groupId().equals(to.groupId()) || !from.lineName().equals(to.lineName())) {
+                continue;   // 환승
+            }
+            double minutes = s.dist()[nodes.get(k)] - s.dist()[nodes.get(k - 1)];
+            Ride last = rides.isEmpty() ? null : rides.get(rides.size() - 1);
+            if (last != null && last.lineName().equals(from.lineName())
+                    && last.groupIds().get(last.groupIds().size() - 1).equals(from.groupId())) {
+                List<String> stops = new ArrayList<>(last.groupIds());
+                stops.add(to.groupId());
+                rides.set(rides.size() - 1, new Ride(last.lineName(), last.minutes() + minutes, stops));
+            } else {
+                rides.add(new Ride(from.lineName(), minutes, List.of(from.groupId(), to.groupId())));
+            }
+        }
+        return new Path(s.dist()[end], s.transfers()[end], rides);
+    }
+
+    /** 반환: 역 묶음 id → 가장 빠른 노드의 시간. */
+    public Map<String, Reach> reachFrom(String originGroupId) {
+        Search s = search(originGroupId);
+        int n = hubs.size();
+        double[] dist = s.dist();
+        int[] transfers = s.transfers();
         Map<String, Reach> best = new HashMap<>();
         for (int i = 0; i < n; i++) {
             if (Double.isInfinite(dist[i])) {

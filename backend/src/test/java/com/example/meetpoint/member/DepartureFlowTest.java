@@ -154,6 +154,19 @@ class DepartureFlowTest {
         assertThat(rows.get(2).has("leaveBy")).isFalse();
         assertThat(v.toString()).doesNotContain("\"lat\"").doesNotContain("역 근처");   // 좌표 · 출발지 표시 없음
 
+        // 확정한 곳까지 모두의 경로: 추천 결과가 없어도 우리 노선 데이터로 그린다. 링크만 연 방문자는 못 본다
+        assertThat(new ApiClient(port).get("/api/meetings/" + share + "/confirmed-route").statusCode()).isEqualTo(403);
+        JsonNode route = json(b.client().get("/api/meetings/" + share + "/confirmed-route", b.token()));
+        assertThat(route.get("ready").asBoolean()).as(route.toString()).isTrue();
+        for (JsonNode p : route.get("card").get("participants")) {
+            if (!p.get("nickname").asString().equals("나영")) {
+                continue;
+            }
+            assertThat(p.get("routeScope").asString()).isEqualTo("FULL");
+            assertThat(p.get("durationMinutes").asInt()).isEqualTo(50);   // 출발 시각과 같은 시간
+            assertThat(p.get("legs").toString()).contains("2호선").contains("\"lat\"");
+        }
+
         // 마감을 지우면 판정 없음
         homeBy(b.client(), b.id(), null, b.token());
         JsonNode cleared = json(b.client().get("/api/meetings/" + share + "/departures", b.token()));

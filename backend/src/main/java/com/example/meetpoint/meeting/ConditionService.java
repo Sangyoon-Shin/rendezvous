@@ -270,7 +270,7 @@ public class ConditionService {
             return "이 모임은 시간을 정하지 않아서 가능 시간을 넣을 수 없어요.";
         }
         if (s.mode() == Mode.HOST) {
-            return "방장이 시간을 정한 모임이라 가능 시간은 넣지 않아요. 시간 칸에서 괜찮아요 · 안 돼요를 골라 주세요.";
+            return "방장이 시간을 정한 모임이라 가능 시간은 넣지 않아요. 시간 칸에서 괜찮아요, 안 돼요를 골라 주세요.";
         }
         if (s.confirmed()) {
             return "시간이 확정돼서 가능 시간을 바꿀 수 없어요.";

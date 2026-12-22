@@ -69,7 +69,7 @@ async function signOut() {
             <a v-else :href="auth.loginUrl(route.fullPath)" class="topbar__login">카카오로 시작</a>
           </template>
           <!-- 폰은 위 메뉴가 없어서 사용법을 아이콘으로 둔다 (웹은 위 메뉴 "사용법"). 로그인 전에도 갈 수 있게 -->
-          <RouterLink to="/guide" class="topbar__help" aria-label="사용법 · 자주 묻는 질문" title="사용법"><RdvIcon name="help" :size="18" /></RouterLink>
+          <RouterLink to="/guide" class="topbar__help" aria-label="사용법과 자주 묻는 질문" title="사용법"><RdvIcon name="help" :size="18" /></RouterLink>
           <ThemeToggle class="topbar__theme" />
         </div>
       </div>
@@ -83,7 +83,7 @@ async function signOut() {
 
       <!-- 바닥: 지도 데이터 출처만 (평가 · 상태 도구는 주소로 연다, 사용법 다시 보기는 MY) -->
       <footer class="app__footer">
-        <span>지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> · 카카오</span>
+        <span>지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>, 카카오</span>
       </footer>
     </main>
 
@@ -115,19 +115,19 @@ async function signOut() {
 .topbar__brand { text-decoration: none; font-size: 26px; display: inline-flex; flex: none; }
 .topbar__right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .topbar__me { display: inline-flex; align-items: center; gap: 8px; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; text-decoration: none; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--color-fill); }
-.topbar__login { white-space: nowrap; font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); }
+.topbar__login { white-space: nowrap; font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-on-primary); }
 .topbar__theme :deep(.theme-toggle__label) { display: none; }
 .topbar__help { display: none; }
 .topnav { display: flex; align-items: center; gap: 4px; }
-.topnav__link { padding: 8px 12px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--color-text-muted); text-decoration: none; white-space: nowrap; }
+.topnav__link { padding: 8px 12px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 500; color: var(--color-text-muted); text-decoration: none; white-space: nowrap; }
 .topnav__link:hover { color: var(--color-text); background: var(--color-fill); }
-.topnav__link.is-active { color: var(--color-text); font-weight: 700; }
-.topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-primary); border: 0;
+.topnav__link.is-active { color: var(--color-accent-text); font-weight: 700; }
+.topnav__create { margin-left: 8px; padding: 8px 14px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; color: var(--color-on-primary); border: 0;
   background: var(--color-primary); }
 .app__main { flex: 1; width: 100%; padding-top: 28px; padding-bottom: 56px; }
 .app__main--narrow { max-width: 760px; }
 .app__notice { margin-bottom: 16px; }
-.app__footer { margin-top: 48px; font-size: 11px; color: var(--color-text-subtle); text-align: center; }
+.app__footer { margin-top: 48px; font-size: 12px; color: var(--color-text); text-align: center; }
 .app__footer a { color: inherit; }
 .app__link { border: 0; background: none; padding: 0; font: inherit; color: var(--color-text-muted); text-decoration: underline; cursor: pointer; box-shadow: none; }
 .app__credit { flex-basis: 100%; }

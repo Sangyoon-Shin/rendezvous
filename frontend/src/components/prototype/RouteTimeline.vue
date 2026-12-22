@@ -7,6 +7,7 @@
  */
 import { computed } from 'vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
+import LineBadges from '@/components/app/LineBadges.vue'
 import { parseLines } from '@/utils/subwayLines'
 
 const props = defineProps({
@@ -29,13 +30,16 @@ const rows = computed(() => props.legs.map((leg, i) => {
     return { kind: 'walk', title: `${to}까지 도보로 이동`, minutes: min(leg.durationSeconds) }
   }
   const bus = leg.mode === 'BUS'
-  const line = bus ? null : parseLines((leg.lineNames ?? []).join(' · '))[0]
+  const line = bus ? null : parseLines((leg.lineNames ?? []).join(', '))[0]
   return {
     kind: bus ? 'bus' : 'ride',
     color: bus ? BUS : line?.color ?? props.color,
     badge: bus ? null : line?.short,
     board: leg.boardingStop ? `${leg.boardingStop}${bus ? ' 정류장' : '역'} 승차` : '승차',
-    line: bus ? `버스 ${(leg.lineNames ?? []).join(' · ')}`.trim() : (leg.lineNames ?? []).join(' · ') || '지하철',
+    line: bus ? `버스 ${(leg.lineNames ?? []).join(', ')}`.trim() : '',
+    // 숫자 노선 하나면 왼쪽 원이 곧 노선 로고다. 이름이 긴 노선 · 여러 노선만 로고를 따로 보여 준다
+    lines: !bus && !(line?.round && leg.lineNames.length === 1) ? leg.lineNames ?? [] : [],
+    lineName: bus ? '' : (leg.lineNames ?? []).join(', ') || '지하철',
     alight: leg.alightingStop ? `${leg.alightingStop}${bus ? ' 정류장' : '역'} ${next && next.mode !== 'WALKING' ? '환승' : '하차'}` : '하차',
     minutes: min(leg.durationSeconds),
   }
@@ -63,11 +67,11 @@ const walkMinutes = computed(() => props.legs.filter((l) => l.mode === 'WALKING'
         </li>
         <template v-else>
           <li class="tl__row tl__row--ride" :style="{ '--c': r.color }">
-            <span class="tl__node tl__node--ride" :style="{ background: r.color }">
+            <span class="tl__node tl__node--ride" :style="{ background: r.color }" :role="r.lineName ? 'img' : null" :aria-label="r.lineName || null">
               <span v-if="r.badge" :class="{ 'tl__badge--long': r.badge.length > 2 }">{{ r.badge.length > 2 ? r.badge.slice(0, 2) : r.badge }}</span>
               <RdvIcon v-else :name="r.kind === 'bus' ? 'bus' : 'train'" :size="16" :stroke="2" />
             </span>
-            <div class="tl__text"><strong>{{ r.board }}</strong><span class="tl__line" :style="{ color: r.color }">{{ r.line }}</span><span v-if="r.minutes">{{ r.minutes }}분</span></div>
+            <div class="tl__text"><strong>{{ r.board }}</strong><span v-if="r.line" class="tl__line">{{ r.line }}</span><LineBadges v-if="r.lines.length" :lines="r.lines" /><span v-if="r.minutes">{{ r.minutes }}분</span></div>
           </li>
           <li class="tl__row tl__row--alight" :style="{ '--c': r.color }">
             <span class="tl__node tl__node--small" :style="{ background: r.color }">{{ r.alight.endsWith('환승') ? '환승' : '하차' }}</span>
@@ -100,10 +104,10 @@ const walkMinutes = computed(() => props.legs.filter((l) => l.mode === 'WALKING'
 .tl__node--walk { background: #8e8e8a; }
 .tl__node--small { width: 30px; height: 30px; margin: 3px 5px; font-size: 10px; }
 .tl__node--pin { font-size: 11px; box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 5px var(--color-border); }
-.tl__node--arrive { background: #161616; }
+.tl__node--arrive { background: var(--color-primary); }
 .tl__text { display: grid; gap: 2px; padding-top: 6px; min-width: 0; }
 .tl__text strong { font-size: 16px; font-weight: 700; }
-.tl__text span { font-size: 13px; color: var(--color-text-muted); }
+.tl__text > span:not(.lines) { font-size: 13px; color: var(--color-text-muted); }
 .tl__line { font-weight: 700; }
 .tl__badge--long { font-size: 11px; letter-spacing: -0.04em; }
 </style>

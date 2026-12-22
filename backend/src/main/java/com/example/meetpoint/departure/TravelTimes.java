@@ -76,6 +76,7 @@ public class TravelTimes {
     private final boolean estimateOnly;
     private final Clock clock;
     private final Map<Key, Entry> cache = new ConcurrentHashMap<>();
+    private final Object[] locks = Stream.generate(Object::new).limit(64).toArray();
 
     @Autowired
     public TravelTimes(RecommendationJobService jobs, DepartureRepository repo, StationDataRepository stations,
@@ -121,7 +122,10 @@ public class TravelTimes {
                 }
             } else {
                 source = Source.ROUTE;
-                calls = byRoute(meetingId, stationId, stationName, rest, locations, beforeRoute, out);
+                // 출발 시각과 경로 지도가 동시에 물어도 카카오 조회는 한 번만: 뒤에 온 쪽은 캐시를 쓴다
+                synchronized (locks[(int) (meetingId % locks.length)]) {
+                    calls = byRoute(meetingId, stationId, stationName, rest, locations, beforeRoute, out);
+                }
             }
         }
         // 참여 순서 유지
@@ -142,13 +146,7 @@ public class TravelTimes {
         } catch (RuntimeException e) {
             return Map.of();
         }
-        RecommendationResult r = job.result();
-        if (r == null || r.recommendations() == null) {
-            return Map.of();
-        }
-        Optional<Card> card = Stream.of(r.recommendations(), r.nearbyRecommendations(), r.balancedRecommendations())
-                .filter(java.util.Objects::nonNull).flatMap(java.util.Collection::stream)
-                .filter(c -> stationId.equals(c.candidateAreaId())).findFirst();
+        Optional<Card> card = card(job.result(), stationId);
         if (card.isEmpty()) {
             return Map.of();
         }
@@ -163,6 +161,36 @@ public class TravelTimes {
                     .ifPresent(t -> out.put(p.nickname(), Travel.ok(t.durationMinutes(), estimated)));
         }
         return out;
+    }
+
+    /** 추천 결과가 아직 메모리에 있고 그 뒤로 참여자가 하나도 안 바뀌었을 때만, 그 장소 카드 그대로. */
+    Optional<Card> liveCard(String recommendationId, String stationId, List<Participant> people) {
+        JobView job;
+        try {
+            job = recommendationId == null ? null : jobs.get(recommendationId);
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+        if (job == null || job.participantVersions() == null || !job.participantVersions().equals(versions(people))) {
+            return Optional.empty();
+        }
+        return card(job.result(), stationId);
+    }
+
+    static Map<Long, Integer> versions(List<Participant> people) {
+        Map<Long, Integer> m = new HashMap<>();
+        people.forEach(p -> m.put(p.id(), p.version()));
+        return m;
+    }
+
+    private static Optional<Card> card(RecommendationResult r, String stationId) {
+        if (r == null || r.recommendations() == null) {
+            return Optional.empty();
+        }
+        // 화면에 보인 순서대로: 균형 추천이 있으면 그 카드를 먼저 쓴다
+        return Stream.of(r.balancedRecommendations(), r.recommendations(), r.nearbyRecommendations())
+                .filter(java.util.Objects::nonNull).flatMap(java.util.Collection::stream)
+                .filter(c -> stationId.equals(c.candidateAreaId())).findFirst();
     }
 
     private int byRoute(long meetingId, String stationId, String stationName, List<Participant> rest,

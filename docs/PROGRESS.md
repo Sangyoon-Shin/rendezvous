@@ -45,6 +45,7 @@
 
 ## 4. 진행 중인 작업
 
+- 12-22 `feat/result-polish` (상윤): 결과 · 확정 · 친구 화면 다듬기 구현 완료(D-97 ~ D-99), 병합 전. 남은 것: 실제 카카오 경로로 확정 화면 확인, 휴대폰 확인, 제출 문서에 새 API(`confirmed-route`, 친구 만난 기록, 그룹 친구 정하기)와 화면 반영.
 - [산출물 열람본](../artifact/index.html)에서 9종 문서를 검색하고 간트차트를 열 수 있다. 원본 변경 후 `tools/docs/build_reader.py`로 다시 생성한다.
 
 - 제출용 [HTML 간트차트](../artifact/WBS.html) 작성 완료. WBS 표를 변경하면 HTML 데이터도 함께 갱신한다.

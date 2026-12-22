@@ -14,5 +14,5 @@ defineProps({
 .badge--good { background: var(--color-good-bg); color: var(--color-good); }
 .badge--warning { background: var(--color-warn-bg); color: var(--color-warn); }
 .badge--error { background: var(--color-bad-bg); color: var(--color-bad); }
-.badge--accent { background: var(--color-text); color: var(--color-surface); }
+.badge--accent { background: var(--color-accent-bg); color: var(--color-accent-text); }
 </style>

@@ -25,7 +25,7 @@ defineProps({
 </template>
 
 <style scoped>
-/* 12-19 개편: 주 버튼은 보라 큰 버튼, 보조는 연보라 채움(테두리 없음), ghost 는 연보라 알약(선택되면 보라) */
+/* 12-19 개편: 주 버튼은 보라, 보조 · ghost 는 연보라 채움(선택되면 보라). 12-22: 모서리는 모두 radius-sm */
 .btn {
   font: inherit;
   position: relative;
@@ -37,7 +37,7 @@ defineProps({
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--color-fill);
   color: var(--color-text);
   font-weight: 600;
@@ -47,26 +47,25 @@ defineProps({
 }
 .btn:hover:not(:disabled) { background: var(--color-border); }
 .btn:active:not(:disabled) { transform: translateY(1px) scale(.99); }
-.btn:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .btn:disabled { cursor: default; opacity: 0.4; }
 .btn--block { width: 100%; }
+.btn--block.btn--primary { min-height: 56px; font-size: 17px; }
 .btn--primary {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
   font-weight: 700;
-  min-height: 56px;
-  padding: 10px 22px;
-  border-radius: 18px;
-  font-size: 17px;
+  min-height: 48px;
+  padding: 10px 20px;
+  font-size: 16px;
   box-shadow: none;
 }
 .btn--primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 .btn--ghost {
   background: var(--color-fill);
-  min-height: 36px;
+  min-height: 40px;
   padding: 6px 14px;
-  border-radius: 999px;
   font-weight: 600;
   font-size: 14px;
   box-shadow: none;
@@ -78,14 +77,13 @@ defineProps({
   box-shadow: none;
   min-height: 34px;
   padding: 4px 12px;
-  border-radius: 999px;
   color: var(--color-text-muted);
   font-size: 13px;
   font-weight: 600;
 }
 .btn--link:hover:not(:disabled) { background: var(--color-fill); color: var(--color-text); }
-.btn--danger { color: #e5484d; }
-.btn--danger:hover:not(:disabled) { background: rgb(229 72 77 / .1); color: #d13438; }
+.btn--danger { color: var(--color-bad); }
+.btn--danger:hover:not(:disabled) { background: var(--color-bad-bg); }
 .btn--icon { width: 44px; padding: 0; font-size: 18px; line-height: 1; border-radius: 50%; }
 .btn[aria-pressed='true'],
 .btn[aria-pressed='true']:hover:not(:disabled) {

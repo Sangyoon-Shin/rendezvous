@@ -15,5 +15,5 @@ defineProps({ label: { type: String, required: true } })
 .switch[aria-checked='true'] { background: var(--color-accent); }
 .switch__knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .2); transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
 .switch[aria-checked='true'] .switch__knob { transform: translateX(24px); }
-.switch:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.switch:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 </style>

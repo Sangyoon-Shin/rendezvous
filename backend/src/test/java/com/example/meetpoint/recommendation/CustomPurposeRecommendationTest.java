@@ -132,10 +132,10 @@ class CustomPurposeRecommendationTest {
         RecommendationResult r = run(new CustomPurpose("meat", "삼겹살", "DICTIONARY"));
         var fit = r.recommendations().getFirst().purposeFit();
         assertThat(fit).isNotNull();
-        assertThat(fit.headline()).startsWith("고깃집 · 식사 모임");
+        assertThat(fit.headline()).startsWith("고깃집 식사 모임");
         assertThat(fit.level()).isIn("GOOD", "OK");
         assertThat(fit.reasons()).containsExactly("근처에 '삼겹살' 가게 2곳",
-                "반경 500m 고깃집 40곳 · 수도권 역 중 상위 5%", "반경 500m 음식점 300곳");
+                "반경 500m 고깃집 40곳 (수도권 역 중 상위 5%)", "반경 500m 음식점 300곳");
         assertThat(fit.topPercent()).isBetween(1, 100);
     }
 
@@ -185,9 +185,9 @@ class CustomPurposeRecommendationTest {
                 new CustomPurpose("date", "소개팅", "DICTIONARY"));
         Card card = service.recommend(request, Fixtures.city(m), null).recommendations().getFirst();
         assertThat(card.purposeFit().reasons()).hasSize(3);
-        assertThat(card.purposeFit().reasons().get(1)).isEqualTo("반경 500m 카페·양식·디저트 200곳");
+        assertThat(card.purposeFit().reasons().get(1)).isEqualTo("반경 500m 카페, 양식, 디저트 200곳");
         assertThat(card.purposeFit().reasons().get(2))
-                .startsWith("술집·노래방·PC방 비율 19% (조용한 편) · 조용함 수도권 역 중 상위 ");
+                .startsWith("술집, 노래방, PC방 비율 19% (조용한 편), 조용함은 수도권 역 중 상위 ");
         assertThat(card.metrics()).anySatisfy(x -> assertThat(x.code()).isEqualTo("facility.share.noisy.date"));
     }
 
@@ -207,13 +207,13 @@ class CustomPurposeRecommendationTest {
         var reasons = service.recommend(request, Fixtures.city(m), null).recommendations().getFirst()
                 .purposeFit().reasons();
         assertThat(reasons).hasSize(3);
-        assertThat(reasons.get(1)).startsWith("반경 500m 100㎡ 이상 넓은 식당·주점 30곳 · 수도권 역 중 상위 ");
-        assertThat(reasons.get(2)).isEqualTo("주변 식당·주점 중 넓은 곳(100㎡ 이상) 28%");
+        assertThat(reasons.get(1)).startsWith("반경 500m 100㎡ 이상 넓은 식당, 주점 30곳 (수도권 역 중 상위 ");
+        assertThat(reasons.get(2)).isEqualTo("주변 식당, 주점 중 넓은 곳(100㎡ 이상) 28%");
     }
 
     @Test
     void noisyShareWords() {
-        assertThat(PurposeFitExplainer.noisyText(19)).isEqualTo("술집·노래방·PC방 비율 19% (조용한 편)");
+        assertThat(PurposeFitExplainer.noisyText(19)).isEqualTo("술집, 노래방, PC방 비율 19% (조용한 편)");
         assertThat(PurposeFitExplainer.noisyText(38)).endsWith("(보통)");
         assertThat(PurposeFitExplainer.noisyText(50)).endsWith("(술집이 많은 편)");
     }

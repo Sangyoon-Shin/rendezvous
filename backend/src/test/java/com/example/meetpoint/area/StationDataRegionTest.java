@@ -14,7 +14,7 @@ class StationDataRegionTest {
     @Test
     void parsesRegionList() {
         assertThat(data.regions()).containsExactly("서울", "경기", "인천");
-        assertThat(data.regionLabel()).isEqualTo("서울·경기·인천");
+        assertThat(data.regionLabel()).isEqualTo("서울, 경기, 인천");
     }
 
     @Test

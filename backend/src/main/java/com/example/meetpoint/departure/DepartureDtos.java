@@ -40,4 +40,13 @@ public final class DepartureDtos {
     public record DeparturesView(boolean ready, String reason, Map<Long, String> homeBys, String date, String start,
                                  String end, String placeName, String source, List<DepartureRow> rows) {
     }
+
+    /**
+     * 확정한 곳까지 모두의 경로. 추천 결과 카드와 같은 모양이라 화면은 추천 때와 같은 지도를 쓴다.
+     *
+     * @param card ready=false (장소 확정 전)면 없음
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ConfirmedRouteView(boolean ready, com.example.meetpoint.recommendation.dto.RecommendationResult.Card card) {
+    }
 }

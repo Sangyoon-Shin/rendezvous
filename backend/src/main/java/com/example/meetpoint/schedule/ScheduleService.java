@@ -336,7 +336,7 @@ public class ScheduleService {
         for (var e : in.entrySet()) {
             DayInput d = e.getValue();
             if (d == null || d.type() == null) {
-                throw Availability.invalid("날짜마다 종일 가능 · 안 됨 · 시간 중 하나를 골라 주세요.");
+                throw Availability.invalid("날짜마다 종일 가능, 안 됨, 시간 중 하나를 골라 주세요.");
             }
             List<Range> ranges = d.ranges() == null ? List.of() : d.ranges().stream()
                     .map(r -> new Range(Availability.parseTime(r.start()), Availability.parseTime(r.end()))).toList();

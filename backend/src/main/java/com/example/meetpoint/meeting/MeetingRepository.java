@@ -1,5 +1,6 @@
 package com.example.meetpoint.meeting;
 
+import com.example.meetpoint.area.StationDataRepository;
 import com.example.meetpoint.recommendation.WalkCourses;
 import com.example.meetpoint.recommendation.dto.PrototypeRecommendationRequest.CustomPurpose;
 
@@ -394,7 +395,7 @@ public class MeetingRepository {
     }
 
     /**
-     * 그 추천의 결과 카드에 나온 후보면 역 이름, 아니면 빈 값.
+     * 그 추천의 결과 카드에 나온 후보면 카드와 같은 역 이름(D-66), 아니면 빈 값.
      * 결과 카드는 추천이 끝날 때 recommendation_candidate 에 display_rank 와 함께 기록된다 (D-28).
      */
     public Optional<String> displayedCandidateName(String recommendationId, String stationGroupId) {
@@ -404,7 +405,7 @@ public class MeetingRepository {
                 WHERE c.recommendation_id = ? AND c.station_group_id = ? AND
                     (c.display_rank IS NOT NULL OR c.nearby_rank IS NOT NULL OR c.balanced_rank IS NOT NULL)""",
                 (rs, row) -> rs.getBoolean("walk_course") ? WalkCourses.meetingPoint(stationGroupId, rs.getString("name"))
-                        : rs.getString("name"), WalkCourses.EVIDENCE_CODE, recommendationId, stationGroupId).stream().findFirst();
+                        : StationDataRepository.displayName(rs.getString("name")), WalkCourses.EVIDENCE_CODE, recommendationId, stationGroupId).stream().findFirst();
     }
 
     /** 참여자의 표를 넣거나 다른 후보로 바꾼다. */

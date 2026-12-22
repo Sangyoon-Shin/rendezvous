@@ -2,7 +2,7 @@
 /**
  * 랑데부 캐릭터 "랑이" — 지도 핀 모양 몸통에 얼굴 (12-19 디자인 개편).
  * mood: idle(기본) | search(돋보기 들고 두리번, 위치 찾는 중) | cheer(두 팔 들고 폴짝, 결과 나옴) | wave(손 흔들기)
- * holding: 없음 | calendar(시간 정하는 곳) | map(위치 정하는 곳) — 오른손에 든다
+ * holding: 없음 | calendar(시간 정하는 곳) | map(위치 정하는 곳) | yes(가능하다는 O 팻말) — 오른손에 든다
  * 움직임 줄이기 설정이면 움직이지 않는다. 장식이라 aria-hidden.
  */
 import { computed } from 'vue'
@@ -100,8 +100,14 @@ const widthScale = computed(() => (props.holding ? 1.25 : 1))
           <path d="M127 74c0-3 2-5 4.5-5s4.5 2 4.5 5c0 3.5-4.5 8-4.5 8s-4.5-4.5-4.5-8Z" fill="#8b5cf6" />
           <circle cx="131.5" cy="74" r="1.6" fill="#fff" />
         </g>
+        <!-- O 팻말 들기 (모두 가능) -->
+        <g v-if="holding === 'yes'" class="mascot__item" transform="rotate(6 120 96)">
+          <rect x="117" y="66" width="6" height="50" rx="3" fill="#a98af0" />
+          <rect x="97" y="22" width="46" height="48" rx="11" fill="#fff" stroke="#d9cdf5" stroke-width="2.5" />
+          <circle cx="120" cy="46" r="13" fill="none" stroke="#c6f22e" stroke-width="7" />
+        </g>
         <!-- 든 팔 (물건 앞) -->
-        <ellipse v-if="holding" cx="100" cy="86" rx="7" ry="10" transform="rotate(-60 100 86)" fill="#c7adff" stroke="#fff" stroke-width="2" />
+        <ellipse v-if="holding" :cx="holding === 'yes' ? 110 : 100" cy="86" rx="7" ry="10" :transform="holding === 'yes' ? 'rotate(-60 110 86)' : 'rotate(-60 100 86)'" fill="#c7adff" stroke="#fff" stroke-width="2" />
 
         <!-- 돋보기 (찾는 중) -->
         <g v-if="mood === 'search'" class="mascot__lens">

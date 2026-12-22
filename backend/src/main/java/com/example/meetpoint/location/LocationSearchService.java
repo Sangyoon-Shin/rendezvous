@@ -64,7 +64,7 @@ public class LocationSearchService {
                         .thenComparing(StationArea::name))
                 .limit(MAX_STATIONS)
                 .forEach(a -> out.put("station:" + a.id(), new LocationOption("STATION", a.name(),
-                        String.join(" · ", a.lines()), a.lat(), a.lon(), a.id(), a.name())));
+                        String.join(", ", a.lines()), a.lat(), a.lon(), a.id(), a.name())));
         if (http.configured()) {
             for (LocationOption o : kakao(query, data)) {
                 if (out.size() >= MAX_RESULTS) {

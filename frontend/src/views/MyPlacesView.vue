@@ -123,25 +123,26 @@ const remove = (p) =>
 </template>
 
 <style scoped>
-.title { margin: 4px 0 18px; font-size: 26px; letter-spacing: -0.03em; }
+.title { margin: 4px 0 20px; font-size: var(--font-title); font-weight: 800; line-height: 1.3; }
 .gap { margin-bottom: 12px; }
 .places { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.place { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; background: var(--color-surface); border: 1.5px solid transparent; }
-.place.editing { border-color: var(--color-brand); }
+.place { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); }
+.place.editing { border-color: var(--color-accent); }
 .icon { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: rgb(139 92 246 / .1); }
 .text { flex: 1; min-width: 0; display: grid; }
 .text strong { font-size: 16px; }
 .text span { font-size: 13px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pill { flex: none; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: none; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-.pill--danger { color: var(--color-bad); }
-.empty { text-align: center; padding: 36px 16px; border-radius: 20px; background: var(--color-surface); }
+.pill { flex: none; border: 0; background: var(--color-fill); box-shadow: none; min-height: 40px; padding: 0 14px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; }
+.pill--danger { background: none; color: var(--color-bad); }
+.pill--danger:hover { background: var(--color-bad-bg); }
+.empty { text-align: center; padding: 36px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .empty span { font-size: 32px; }
 .empty p { margin: 6px 0 0; font-weight: 600; color: var(--color-text-muted); }
-.add { margin-top: 16px; padding: 20px; border-radius: 22px; background: var(--color-surface); display: grid; gap: 12px; }
-.add h2 { margin: 0; font-size: 18px; }
+.add { margin-top: 16px; padding: 20px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); display: grid; gap: 12px; }
+.add h2 { margin: 0; font-size: 18px; font-weight: 800; }
 .labels { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: none; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; }
-.chip[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--color-fill); box-shadow: none; min-height: 40px; padding: 0 14px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; }
+.chip[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); }
 .actions { display: flex; gap: 8px; }
 .grow { flex: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

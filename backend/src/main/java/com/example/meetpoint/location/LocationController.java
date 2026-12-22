@@ -2,6 +2,8 @@ package com.example.meetpoint.location;
 
 import com.example.meetpoint.common.security.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.CacheControl;
@@ -46,9 +48,10 @@ public class LocationController {
     public ResponseEntity<NearbyPlaceService.NearbyPlaces> nearby(
             @RequestParam("areaId") @Size(min = 1, max = 64) String areaId,
             @RequestParam("query") @Size(min = 1, max = NearbyPlaceService.MAX_QUERY_LENGTH) String query,
+            @RequestParam(name = "page", defaultValue = "1") @Min(1) @Max(NearbyPlaceService.MAX_PAGE) int page,
             HttpServletRequest http) {
         rateLimiter.check(RateLimiter.Action.SEARCH_NEARBY, http.getRemoteAddr());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(nearby.search(areaId, query));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(nearby.search(areaId, query, page));
     }
 
     /**

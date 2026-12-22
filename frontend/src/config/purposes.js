@@ -7,13 +7,13 @@ export const OTHER_PURPOSE = '__OTHER__'
 export const OTHER_PURPOSE_FALLBACK = 'SOCIAL_GENERAL'
 
 export const PURPOSE_HINT = {
-  SOCIAL_GENERAL: '밥·술·카페 두루',
+  SOCIAL_GENERAL: '밥, 술, 카페 두루',
   DINING_MEAL: '식사가 중심',
   DRINKING_GENERAL: '술자리, 2차까지',
   CAFE_TALK: '카페에서 오래 이야기',
-  HOBBY_KARAOKE: '노래방, 오락실·PC방',
+  HOBBY_KARAOKE: '노래방, 오락실, PC방',
   HOBBY_BOARDGAME: '보드게임카페, 방탈출',
-  SPORTS_INDOOR: '볼링·당구·탁구 등',
+  SPORTS_INDOOR: '볼링, 당구, 탁구 등',
   STUDY_GROUP: '스터디카페, 조용한 카페',
 }
 

@@ -15,3 +15,10 @@ export async function fetchDepartures(shareToken, token) {
     { headers: auth(token) })
   return data
 }
+
+/** 확정한 곳까지 모두의 경로 { ready, card } (추천 결과 카드와 같은 모양). 모임 구성원만 */
+export async function fetchConfirmedRoute(shareToken, token) {
+  const { data } = await http.get('/api/meetings/' + encodeURIComponent(shareToken) + '/confirmed-route',
+    { headers: auth(token) })
+  return data
+}

@@ -10,10 +10,13 @@ import com.example.meetpoint.friend.FriendDtos.GroupView;
 import com.example.meetpoint.friend.FriendDtos.GroupsRequest;
 import com.example.meetpoint.friend.FriendDtos.InviteRequest;
 import com.example.meetpoint.friend.FriendDtos.InviteResult;
+import com.example.meetpoint.friend.FriendDtos.MembersRequest;
 import com.example.meetpoint.friend.FriendDtos.PersonView;
+import com.example.meetpoint.friend.FriendDtos.SharedMeeting;
 import com.example.meetpoint.friend.FriendDtos.RequestResult;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -54,6 +57,12 @@ public class FriendController {
     @GetMapping("/api/me/friends")
     public ResponseEntity<FriendsView> view() {
         return ok(service.view(CurrentMember.id()));
+    }
+
+    /** 그 친구와 함께한 확정 모임 (나만 봄). */
+    @GetMapping("/api/me/friends/{code}/meetings")
+    public ResponseEntity<List<SharedMeeting>> sharedMeetings(@PathVariable String code) {
+        return ok(service.sharedMeetings(CurrentMember.id(), code));
     }
 
     @PostMapping("/api/me/friends/requests")
@@ -109,6 +118,14 @@ public class FriendController {
                                             HttpServletRequest http) {
         limit(http);
         service.renameGroup(CurrentMember.id(), id, req.name());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** 그룹에 든 친구를 통째로 정한다 (그룹 설정 창). */
+    @PutMapping("/api/me/friends/groups/{id}/members")
+    public ResponseEntity<Void> setMembers(@PathVariable long id, @Valid @RequestBody MembersRequest req, HttpServletRequest http) {
+        limit(http);
+        service.setMembers(CurrentMember.id(), id, req.codes());
         return ResponseEntity.noContent().build();
     }
 

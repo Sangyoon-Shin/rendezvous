@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
 import UserAvatar from '@/components/app/UserAvatar.vue'
+import { favoritePlaces } from '@/components/prototype/placeFavorites'
 import ThemeToggle from '@/components/base/ThemeToggle.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 
@@ -22,6 +23,7 @@ const editing = ref(false)
 const error = ref(null)
 const toast = ref('')
 const busy = ref(false)
+const likes = favoritePlaces().length
 const counts = ref({ meetings: '–', friends: '–', places: '–' })
 
 watch(() => auth.me, (me) => { if (me) nickname.value = me.nickname }, { immediate: true })
@@ -94,7 +96,7 @@ async function signOut() {
   router.push('/')
 }
 async function leave() {
-  if (!confirm('탈퇴할까요? 내 장소 · 친구 · 내 모임 목록이 지워지고 카카오 연결도 끊겨요. 진행 중인 모임을 주최하고 있으면 먼저 지우거나 확정해야 해요.')) return
+  if (!confirm('탈퇴할까요? 내 장소, 친구, 내 모임 목록이 지워지고 카카오 연결도 끊겨요. 진행 중인 모임을 주최하고 있으면 먼저 지우거나 확정해야 해요.')) return
   busy.value = true
   error.value = null
   try {
@@ -124,7 +126,6 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
       </button>
       <div v-if="!editing" class="who">
         <strong>{{ auth.me.nickname }}</strong>
-        <span>카카오 로그인</span>
       </div>
       <form v-else class="edit" @submit.prevent="save">
         <label class="sr-only" for="my-nickname">닉네임</label>
@@ -143,15 +144,16 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
     </nav>
 
     <ul class="menu">
-      <li><RouterLink to="/me/meetings" class="row"><span class="ic"><RdvIcon name="calendar" /></span>내 모임<i aria-hidden="true">›</i></RouterLink></li>
-      <li><RouterLink to="/me/friends" class="row"><span class="ic"><RdvIcon name="users" /></span>친구 · 그룹<i aria-hidden="true">›</i></RouterLink></li>
-      <li><RouterLink to="/me/places" class="row"><span class="ic"><RdvIcon name="home" /></span>내 장소<i aria-hidden="true">›</i></RouterLink></li>
+      <li><RouterLink to="/me/meetings" class="row"><span class="ic"><RdvIcon name="calendar" /></span>내 모임<RdvIcon name="chevron" :size="18" class="row__chev" /></RouterLink></li>
+      <li><RouterLink to="/me/friends" class="row"><span class="ic"><RdvIcon name="users" /></span>친구와 그룹<RdvIcon name="chevron" :size="18" class="row__chev" /></RouterLink></li>
+      <li><RouterLink to="/me/places" class="row"><span class="ic"><RdvIcon name="home" /></span>내 장소<RdvIcon name="chevron" :size="18" class="row__chev" /></RouterLink></li>
+      <li><RouterLink to="/me/likes" class="row"><span class="ic"><RdvIcon name="heart" /></span>좋아요한 가게<b class="row__count">{{ likes }}</b><RdvIcon name="chevron" :size="18" class="row__chev" /></RouterLink></li>
     </ul>
     <ul class="menu">
       <li><div class="row"><span class="ic"><RdvIcon name="sun" /></span>화면 테마<ThemeToggle class="row__end" /></div></li>
-      <li><RouterLink to="/guide" class="row"><span class="ic"><RdvIcon name="book" /></span>사용법 · 자주 묻는 질문<i aria-hidden="true">›</i></RouterLink></li>
-      <li><button type="button" class="row" @click="openTour"><span class="ic"><RdvIcon name="bulb" /></span>화면 안내 다시 보기<i aria-hidden="true">›</i></button></li>
-      <li><button type="button" class="row" @click="signOut"><span class="ic"><RdvIcon name="logout" /></span>로그아웃<i aria-hidden="true">›</i></button></li>
+      <li><RouterLink to="/guide" class="row"><span class="ic"><RdvIcon name="book" /></span>사용법과 자주 묻는 질문<RdvIcon name="chevron" :size="18" class="row__chev" /></RouterLink></li>
+      <li><button type="button" class="row" @click="openTour"><span class="ic"><RdvIcon name="bulb" /></span>화면 안내 다시 보기<RdvIcon name="chevron" :size="18" class="row__chev" /></button></li>
+      <li><button type="button" class="row" @click="signOut"><span class="ic"><RdvIcon name="logout" /></span>로그아웃<RdvIcon name="chevron" :size="18" class="row__chev" /></button></li>
     </ul>
     <button type="button" class="leave" :disabled="busy" @click="leave">회원 탈퇴</button>
 
@@ -174,37 +176,37 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
 </template>
 
 <style scoped>
-.title { margin: 4px 0 18px; font-size: 26px; letter-spacing: -0.03em; }
+.title { margin: 4px 0 20px; font-size: var(--font-title); font-weight: 800; line-height: 1.3; }
 .gap { margin-bottom: 12px; }
-.profile { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: var(--color-surface); }
+.profile { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .avatar-btn { position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
-.avatar-btn__cam { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--color-text); color: var(--color-surface); border: 2px solid var(--color-surface); }
+.avatar-btn__cam { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--color-primary); color: var(--color-on-primary); border: 2px solid var(--color-surface); }
 .photo { display: grid; justify-items: center; gap: 14px; }
 .photo__label { justify-self: start; margin: 4px 0 0; font-size: 14px; font-weight: 700; }
 .photo__grid { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .photo__pick { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
-.photo__pick:hover { border-color: var(--color-text); color: var(--color-text); }
+.photo__pick:hover { border-color: var(--color-accent); color: var(--color-text); }
 .photo__upload { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border: 0; border-radius: 16px; background: var(--color-primary); color: var(--color-on-primary); font-size: 16px; font-weight: 700; }
 .photo__reset { border: 0; background: none; min-height: 36px; font-size: 14px; font-weight: 600; color: var(--color-text-muted); }
 .who { flex: 1; display: grid; min-width: 0; }
 .who strong { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.who span { font-size: 13px; color: var(--color-text-muted); }
 .edit { flex: 1; display: flex; gap: 6px; min-width: 0; }
 .edit input { flex: 1; min-width: 0; min-height: 40px; }
-.pill { flex: none; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: none; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-.pill--dark { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+.pill { flex: none; border: 0; background: var(--color-fill); box-shadow: none; min-height: 40px; padding: 0 14px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; }
+.pill--dark { background: var(--color-accent); color: var(--color-on-accent); }
 .toast { margin: 8px 4px 0; font-size: 13px; font-weight: 600; color: var(--color-good); }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; padding: 14px 0; border-radius: 22px; background: var(--color-surface); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; padding: 14px 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .stats a { display: grid; justify-items: center; gap: 2px; text-decoration: none; color: inherit; }
 .stats a + a { border-left: 1px solid var(--color-border); }
 .stats b { font-size: 22px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .stats span { font-size: 12px; color: var(--color-text-muted); }
-.menu { list-style: none; margin: 12px 0 0; padding: 6px 0; border-radius: 22px; background: var(--color-surface); }
+.menu { list-style: none; overflow: hidden; margin: 12px 0 0; padding: 6px 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--color-text); text-decoration: none; text-align: left; cursor: pointer; }
 a.row:hover, button.row:hover { background: var(--color-hover-bg); }
 .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--color-fill); font-size: 16px; }
-.row i { margin-left: auto; font-style: normal; font-size: 20px; color: var(--color-text-subtle); }
+.row__chev { margin-left: auto; color: var(--color-text-subtle); }
+.row__count { color: var(--color-accent-text); font-variant-numeric: tabular-nums; }
 .row__end { margin-left: auto; }
-.leave { display: block; margin: 24px auto 0; border: 0; background: none; box-shadow: none; font-size: 13px; color: var(--color-text-subtle); text-decoration: underline; text-underline-offset: 3px; }
+.leave { display: block; margin: 24px auto 0; border: 0; background: none; box-shadow: none; font-size: 13px; color: var(--color-text); text-decoration: underline; text-underline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

@@ -124,8 +124,8 @@ public class StationDataRepository {
         Map<String, DistrictProfile> profiles = new HashMap<>();
         jdbc.query("SELECT station_group_id, district_name, description, purposes::text FROM station_district_profile",
                 rs -> {
-                    profiles.put(rs.getString(1), new DistrictProfile(displayDistrictName(rs.getString(2)), rs.getString(3),
-                            purposes(rs.getString(4))));
+                    profiles.put(rs.getString(1), new DistrictProfile(plain(displayDistrictName(rs.getString(2))), plain(rs.getString(3)),
+                            purposes(rs.getString(4)).stream().map(StationDataRepository::plain).toList()));
                 });
         log.info("Station data loaded: graph={}, hubs={}, edges={}, areas={}, areasWithMetrics={}, districtProfiles={}",
                 version, hubs.size(), edges.size(), areas.size(), metrics.size(), profiles.size());
@@ -133,6 +133,11 @@ public class StationDataRepository {
     }
 
     private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** 화면에 나가는 상권 글의 가운뎃점은 쉼표로 (역 이름은 그대로 둔다). */
+    static String plain(String text) {
+        return text == null ? null : text.replaceAll("\\s*·\\s*", ", ");
+    }
 
     /** purposes JSONB (문자열 배열) → 목록. */
     static List<String> purposes(String json) {

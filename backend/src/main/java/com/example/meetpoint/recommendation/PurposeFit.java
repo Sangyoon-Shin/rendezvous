@@ -65,7 +65,7 @@ public record PurposeFit(Subpurpose base, Theme theme, String keyword) {
                     pct, raw == null ? "MISSING" : "AVAILABLE", "DERIVED"));
             Double noisy = a.metric(theme.noisyPctMetric());
             if (noisy != null) {   // 조용한 곳 테마 (D-48): 위 점수는 이 비율로 깎은 조용함 백분위
-                out.add(new Metric("facility.share.noisy." + theme.code(), "반경 500m 술집·노래방·PC방 비율", "A", noisy,
+                out.add(new Metric("facility.share.noisy." + theme.code(), "반경 500m 술집, 노래방, PC방 비율", "A", noisy,
                         "%", null, "AVAILABLE", "DERIVED"));
             }
         }

@@ -145,7 +145,7 @@ public class AreaStoryWriter {
         if (a == null || a.story() == null || a.story().isBlank()) {
             return null;
         }
-        String story = tone(a.story().strip());
+        String story = tone(a.story().strip()).replaceAll("\\s*·\\s*", ", ");
         boolean sourceHasWeakness = source != null && (source.contains("아쉽") || source.contains("적은 편"));
         if (!sourceHasWeakness) {
             String kept = Arrays.stream(story.split("(?<=[.!?])\\s+"))

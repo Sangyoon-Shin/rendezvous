@@ -1,10 +1,10 @@
 <script setup>
 import FirstTip from '@/components/app/FirstTip.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import RdvIcon from '@/components/app/RdvIcon.vue'
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CandidateRouteMap from './CandidateRouteMap.vue'
-import { balancedReason } from './balanced.js'
 import ResultCard from './ResultCard.vue'
 
 const props = defineProps({
@@ -17,7 +17,6 @@ const props = defineProps({
   origins: { type: Object, default: () => ({}) },
   sharedMeeting: { type: Boolean, default: false },
   viewerNickname: { type: String, default: null },
-  commonSummary: { type: String, default: '' },
   /**
    * 모임 투표·확정 (D-54). null 이면 표시하지 않는다.
    * { tallies[{stationGroupId,count,voters}], myVote, confirmedId, canVote, canConfirm, busy }
@@ -62,12 +61,8 @@ const placeSearch = ref(null)
 const shown = computed(() => props.cards)
 const track = ref(null)
 const active = ref(0)
-const allWithin = computed(() => props.cards.every((card) => card.travel.allWithinLimits))
 const mapCard = computed(() => shown.value.find((card) => card.candidateAreaId === selected.value) ?? shown.value[0])
 const shortestMax = computed(() => Math.min(...shown.value.map((card) => card.travel.maxMinutes)))
-const lead = computed(() => props.balanced
-  ? '첫 두 자리에는 목적 적합도 60%, 평균 이동시간 25%, 이동시간 차이 15%를 반영해요. 이후에는 이동과 상권을 따로 고려해요.'
-  : props.commonSummary || '장소마다 모임에 좋은 점을 보고, 각자의 이동도 확인해 보세요.')
 
 const mapPlaces = computed(() => (placeSearch.value?.areaId === mapCard.value?.candidateAreaId ? placeSearch.value : null))
 function onPlaces(areaId, search) {
@@ -85,16 +80,72 @@ watch(() => props.cards.map(c => c.candidateAreaId).join(), () => {
   track.value?.scrollTo({ left: 0 })
 })
 
-function cardAt(index) {
-  return track.value?.children[index]
+/**
+ * 버튼 · 지도에서 고른 후보로 넘기기. PC 는 카드가 여러 장 보여서 마지막 몇 장은 스크롤 위치가 같다(더 넘길 곳이 없음).
+ * 그래서 지금 후보는 고른 순간 정하고, 이 스크롤이 끝날 때까지는 스크롤 위치로 바꾸지 않는다.
+ */
+let steering = false
+let steerTimer
+function holdSteering() {
+  steering = true
+  clearTimeout(steerTimer)
+  steerTimer = setTimeout(releaseSteering, 200)
 }
-/** 슬라이드를 넘기면 가장 앞(왼쪽)에 걸린 카드를 지도 후보로 */
+function releaseSteering() {
+  clearTimeout(steerTimer)
+  steering = false
+}
+function scrollToCard(index) {
+  active.value = index
+  byHand = false
+  const el = track.value?.children[index]
+  if (!el) return
+  holdSteering()
+  track.value.scrollTo({ left: el.offsetLeft, behavior: 'smooth' })
+}
+function goTo(index) {
+  const i = Math.max(0, Math.min(shown.value.length - 1, index))
+  scrollToCard(i)
+  choose(i)
+}
+/** 카드를 누르면 그 후보로. 다 보이는 카드는 제자리에 두고, 잘린 카드만 끌어온다 */
+function pickCard(e, index) {
+  if (index === active.value || e.target.closest('a, button, input, label, form') || String(window.getSelection())) return
+  const card = e.currentTarget.getBoundingClientRect()
+  const box = track.value.getBoundingClientRect()
+  if (card.left < box.left - 4 || card.right > box.right + 4) scrollToCard(index)
+  else {
+    byHand = false
+    active.value = index
+  }
+  choose(index)
+}
+function choose(index) {
+  const next = shown.value[index]?.candidateAreaId
+  if (!next || next === mapCard.value?.candidateAreaId) return
+  selected.value = next
+  placeSearch.value = null
+}
+
+/** 손으로 슬라이드를 넘기면 가장 앞(왼쪽)에 걸린 카드를 지도 후보로 */
 let scrollFrame = 0
+// 사람이 직접 넘긴 스크롤에만 후보를 바꾼다. 창 크기가 바뀌거나 화면이 다시 놓이며 밀린 스크롤은 무시한다
+let byHand = false
+function onTrackInput(e) {
+  if (e.type === 'wheel' && !e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+  releaseSteering()
+  byHand = true
+}
 function onTrackScroll() {
+  if (!byHand) return
+  if (steering) {
+    holdSteering()
+    return
+  }
   cancelAnimationFrame(scrollFrame)
   scrollFrame = requestAnimationFrame(() => {
     const el = track.value
-    if (!el) return
+    if (!el || steering) return
     const left = el.scrollLeft
     let best = 0
     for (let i = 0; i < el.children.length; i++) {
@@ -104,29 +155,40 @@ function onTrackScroll() {
     if (left + el.clientWidth >= el.scrollWidth - 4) best = el.children.length - 1
     if (best !== active.value) {
       active.value = best
-      const id = shown.value[best]?.candidateAreaId
-      if (id && id !== mapCard.value?.candidateAreaId) {
-        selected.value = id
-        placeSearch.value = null
-      }
+      choose(best)
     }
   })
 }
-onBeforeUnmount(() => cancelAnimationFrame(scrollFrame))
-function goTo(index) {
-  const i = Math.max(0, Math.min(shown.value.length - 1, index))
-  const el = cardAt(i)
-  if (!el || !track.value) return
-  track.value.scrollTo({ left: el.offsetLeft, behavior: 'smooth' })
-}
-// 지도 위 후보 버튼으로 바꾸면 그 카드로 넘긴다
+// 창 크기가 바뀌면 스크롤 위치가 저절로 밀린다. 그때 다른 후보로 바뀌지 않게 지금 카드에 다시 맞춘다
+let trackObserver
+onMounted(() => {
+  if (!track.value) return
+  trackObserver = new ResizeObserver(() => {
+    byHand = false
+    requestAnimationFrame(() => {
+      const el = track.value?.children[active.value]
+      if (el) track.value.scrollTo({ left: el.offsetLeft, behavior: 'instant' })
+    })
+  })
+  trackObserver.observe(track.value)
+})
+onBeforeUnmount(() => {
+  trackObserver?.disconnect()
+  cancelAnimationFrame(scrollFrame)
+  clearTimeout(steerTimer)
+})
+// 지도 위 후보 버튼 · 카드의 "경로 보기"로 바꾸면 그 카드로 넘긴다
 watch(selected, (id) => {
   const i = shown.value.findIndex((card) => card.candidateAreaId === id)
-  if (i >= 0 && i !== active.value) {
-    active.value = i
-    goTo(i)
-  }
+  if (i >= 0 && i !== active.value) scrollToCard(i)
 })
+// 만날 곳을 정했으면 지도와 카드를 그곳부터 보여 준다 (처음 열 때, 새로 확정했을 때)
+function showConfirmed() {
+  const i = shown.value.findIndex((card) => card.candidateAreaId === props.decision?.confirmedId)
+  if (i >= 0) goTo(i)
+}
+onMounted(showConfirmed)
+watch(() => props.decision?.confirmedId, showConfirmed)
 const sections = [
   { key: 'benefit', label: '이곳을 선택하면' },
   { key: 'evidence', label: '추천 근거' },
@@ -170,15 +232,9 @@ async function showRoute(candidateId) {
 <template>
   <section class="result-guide" :aria-labelledby="id + '-title'">
     <header class="guide-header">
-      <div class="found" :class="{ 'found--cheer': cheering }">
-        <RdvMascot :mood="cheering ? 'cheer' : 'idle'" :size="cheering ? 84 : 56" />
-        <span class="found__bubble">{{ cheering ? '찾았어요!' : `${cards.length}곳 골라 왔어요` }}</span>
-      </div>
-      <div>
-        <p class="guide-purpose">{{ purpose || '모임' }} · 추천 후보 {{ cards.length }}곳</p>
-        <h2 :id="id + '-title'">이번 모임, 어디에서 만날까요?</h2>
-        <p>{{ lead }}</p>
-        <p v-if="allWithin" class="guide-note">모두 각자의 최대 이동시간 안에 있어요.</p>
+      <div class="found">
+        <RdvMascot :mood="cheering ? 'cheer' : 'idle'" :size="56" />
+        <h2 :id="id + '-title'">{{ purpose ? purpose + ' 모임' : '모임' }}에 좋은 {{ cards.length }}곳을 찾았어요</h2>
       </div>
       <div class="guide-actions">
         <!-- 12-21 상윤: "후보 비교(후보별 차이)" 버튼은 뺐다 — 카드마다 같은 내용이 이미 있음 -->
@@ -195,20 +251,18 @@ async function showRoute(candidateId) {
         <!-- 12-21 상윤: 후보 카드 슬라이더(천익)를 지도 바로 아래에 — 넘기면 지도도 그 후보로 바뀐다 -->
         <template #below-map>
           <header class="cards-head">
-            <div>
-              <h3 :id="id + '-cards'">장소별 특징</h3>
-              <p>좌우로 넘겨 {{ shown.length }}곳을 모두 볼 수 있어요. 앞에 놓인 후보의 경로가 위 지도에 보여요.</p>
-            </div>
+            <h3 :id="id + '-cards'">후보 비교</h3>
             <div v-if="shown.length > 1" class="slide-nav">
-              <button type="button" class="slide-nav__arrow" aria-label="이전 후보" :disabled="active === 0" @click="goTo(active - 1)">‹</button>
+              <button type="button" class="slide-nav__arrow" aria-label="이전 후보" :disabled="active === 0" @click="goTo(active - 1)"><RdvIcon name="chevron-left" :size="20" /></button>
               <span class="slide-nav__count" aria-live="polite">{{ active + 1 }} / {{ shown.length }}</span>
-              <button type="button" class="slide-nav__arrow" aria-label="다음 후보" :disabled="active >= shown.length - 1" @click="goTo(active + 1)">›</button>
+              <button type="button" class="slide-nav__arrow" aria-label="다음 후보" :disabled="active >= shown.length - 1" @click="goTo(active + 1)"><RdvIcon name="chevron" :size="20" /></button>
             </div>
           </header>
           <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
-          <div ref="track" class="guide-cards" role="region" :aria-labelledby="id + '-cards'" tabindex="0" @scroll.passive="onTrackScroll">
-            <ResultCard v-for="card in shown" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
-              :reason="balanced ? balancedReason(card) : ''" :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
+          <div ref="track" class="guide-cards" role="region" :aria-labelledby="id + '-cards'" tabindex="0"
+            @scroll.passive="onTrackScroll" @pointerdown="onTrackInput" @touchstart.passive="onTrackInput" @wheel.passive="onTrackInput" @keydown="onTrackInput">
+            <ResultCard v-for="(card, i) in shown" :key="card.candidateAreaId" :class="{ 'is-active': i === active }" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
+              :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)" @click="pickCard($event, i)"
               @places="onPlaces(card.candidateAreaId, $event)" @route="showRoute(card.candidateAreaId)"
               @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
               @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
@@ -247,7 +301,7 @@ async function showRoute(candidateId) {
               <dl v-else class="comparison-times">
                 <div v-for="participant in card.participants" :key="participant.nickname">
                   <dt>{{ participant.nickname }}</dt>
-                  <dd>{{ card.travel.estimated ? '약 ' : '' }}{{ participant.durationMinutes }}분 · 환승 {{ participant.transferCount }}회</dd>
+                  <dd>{{ card.travel.estimated ? '약 ' : '' }}{{ participant.durationMinutes }}분, 환승 {{ participant.transferCount }}회</dd>
                 </div>
               </dl>
             </li>
@@ -259,7 +313,7 @@ async function showRoute(candidateId) {
     <!-- 지도에 표시할 좌표가 없을 때만: 슬라이더 없이 카드 목록 -->
     <div v-if="!mapCard?.arrivalPoint" class="guide-cards guide-cards--plain">
       <ResultCard v-for="card in shown" :key="card.candidateAreaId" :card="card" :data-as-of="dataAsOf" :purpose="purpose"
-        :reason="balanced ? balancedReason(card) : ''" :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
+        :pick="pickFor(card)" :can-exclude="canExclude" @exclude="emit('exclude', card)"
         @places="onPlaces(card.candidateAreaId, $event)"
         @vote="emit('vote', card.candidateAreaId)" @unvote="emit('unvote')"
         @confirm="emit('confirm', card.candidateAreaId)" @unconfirm="emit('unconfirm')" />
@@ -270,23 +324,16 @@ async function showRoute(candidateId) {
 <style scoped>
 .result-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .guide-header {
-  display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap;
-  gap: 16px; padding: clamp(18px, 3vw, 28px);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px; padding: 16px 20px;
   border: 1px solid var(--color-border); border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
-.found { flex-basis: 100%; display: flex; align-items: flex-end; gap: 10px; min-height: 64px; }
-.found__bubble { margin-bottom: 14px; padding: 7px 14px; border-radius: 16px 16px 16px 4px; background: var(--color-fill); font-size: 14px; font-weight: 700; }
-.found--cheer .found__bubble { background: var(--color-accent); color: var(--color-on-accent); animation: bubble .45s .2s both cubic-bezier(.3,1.6,.5,1); }
-@keyframes bubble { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
-.guide-header h2 { margin: 3px 0 8px; font: 800 clamp(24px, 4vw, 38px)/1.2 var(--font-heading); letter-spacing: var(--tracking-heading); }
-.guide-header p { margin: 0; color: var(--color-text-muted); }
-.guide-header .guide-purpose { color: var(--color-accent-text); font-size: var(--font-sm); font-weight: 800; }
-.guide-header .guide-note { margin-top: 4px; font-size: var(--font-sm); }
+.found { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.guide-header h2 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.35; }
 .map-panel { scroll-margin-top: 16px; padding: 0 !important; border: 0 !important; background: none !important; }
-.cards-head { margin-top: var(--space-2); display: flex; align-items: end; justify-content: space-between; gap: 12px; }
-.cards-head h3 { margin: 0; font: 700 23px/1.3 var(--font-heading); }
-.cards-head p { margin: 4px 0 0; color: var(--color-text-muted); font-size: var(--font-sm); }
+.cards-head { margin: var(--space-2) 0 var(--space-3); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cards-head h3 { margin: 0; font-size: 18px; font-weight: 800; }
 .guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .guide-actions :deep(button) { min-height: 44px; }
 .guide-actions :deep([aria-pressed='true']) { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
@@ -298,12 +345,18 @@ async function showRoute(candidateId) {
 }
 /* 세로 카드 그대로, 웹은 약 3장 + 다음 카드가 살짝, 폰은 한 장 + 다음 카드가 살짝 */
 .guide-cards--plain { flex-wrap: wrap; }
-.guide-cards > * { flex: 0 0 min(340px, 86%); scroll-snap-align: start; }
+.guide-cards > * { flex: 0 0 min(340px, 94%); scroll-snap-align: start; }
+.guide-cards > .is-active { border-color: var(--color-accent); }
+.guide-cards:not(.guide-cards--plain) > :not(.is-active) { cursor: pointer; }
+@media (hover: hover) { .guide-cards:not(.guide-cards--plain) > :not(.is-active):hover { border-color: var(--color-pick); } }
+/* PC: 카드가 글자 중간에서 잘리지 않게 정확히 세 장(좁으면 두 장)씩 */
+@media (min-width: 768px) { .guide-cards > * { flex-basis: calc((100% - 12px) / 2); } }
+@media (min-width: 1024px) { .guide-cards > * { flex-basis: calc((100% - 24px) / 3); } }
 .guide-cards:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .slide-nav { flex: none; display: flex; align-items: center; gap: 6px; }
 .slide-nav__arrow {
   width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-border);
-  background: var(--color-surface); color: var(--color-text); font-size: 22px; line-height: 1; cursor: pointer;
+  background: var(--color-surface); color: var(--color-text); display: grid; place-items: center; padding: 0; cursor: pointer;
 }
 .slide-nav__arrow:disabled { opacity: .35; cursor: default; }
 .slide-nav__count { min-width: 44px; text-align: center; font-size: var(--font-sm); font-weight: 700; color: var(--color-text-muted); }

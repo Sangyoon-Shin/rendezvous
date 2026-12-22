@@ -79,7 +79,7 @@ const attendanceText = computed(() => {
   const a = schedule.value?.attendance
   if (!a) return ''
   return [a.yes.length && `${names(a.yes)}님은 올 수 있어요`, a.no.length && `${names(a.no)}님은 못 와요`,
-    a.noResponse.length && `${names(a.noResponse)}님은 아직 답이 없어요`].filter(Boolean).join(' · ')
+    a.noResponse.length && `${names(a.noResponse)}님은 아직 답이 없어요`].filter(Boolean).join(', ')
 })
 defineExpose({ openPaint: () => { painting.value = true } })
 
@@ -127,7 +127,7 @@ const confirm = () => run(() => withConfirm((ok) => confirmTime(props.shareToken
   .then(() => { picked.value = null })
 
 const unconfirm = () => run(async () => {
-  if (!window.confirm('확정을 취소하면 참여자가 다시 시간을 수정할 수 있어요. 장소 추천 · 투표는 그대로예요. 취소할까요?')) return
+  if (!window.confirm('확정을 취소하면 참여자가 다시 시간을 수정할 수 있어요. 장소 추천, 투표는 그대로예요. 취소할까요?')) return
   schedule.value = await unconfirmTime(props.shareToken, props.tokens.hostToken)
 })
 

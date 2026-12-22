@@ -75,10 +75,22 @@ const routes = [
         meta: { title: '친구' },
       },
       {
+        path: 'me/friends/:code',
+        name: 'my-friend',
+        component: () => import('@/views/FriendView.vue'),
+        meta: { title: '친구' },
+      },
+      {
         path: 'me/places',
         name: 'my-places',
         component: () => import('@/views/MyPlacesView.vue'),
         meta: { title: '내 장소' },
+      },
+      {
+        path: 'me/likes',
+        name: 'my-likes',
+        component: () => import('@/views/LikedPlacesView.vue'),
+        meta: { title: '좋아요한 가게' },
       },
       {
         path: ':pathMatch(.*)*',
@@ -112,7 +124,7 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · 랑데부` : '랑데부 · 모두에게 공평한 약속 장소'
+  document.title = to.meta.title ? `${to.meta.title} | 랑데부` : '랑데부 | 모두에게 공평한 약속 장소'
 })
 
 export default router

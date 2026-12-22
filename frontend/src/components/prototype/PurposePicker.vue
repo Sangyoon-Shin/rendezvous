@@ -49,12 +49,12 @@ const value = computed({
   gap: var(--space-3);
 }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--color-fill);
+.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--radius-sm); background: var(--color-fill);
   border: 2px solid transparent; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s, transform .12s; }
 .pill:hover { background: var(--color-border); }
 .pill:active { transform: scale(.97); }
-.pill[data-on='true'] { background: var(--color-surface); border-color: var(--color-accent); font-weight: 700; }
-.pill:has(input:focus-visible) { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.pill[data-on='true'] { background: var(--color-pick-band); border-color: var(--color-accent); color: var(--color-accent-text); font-weight: 700; }
+.pill:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .custom-purpose {
   max-width: 560px;
 }

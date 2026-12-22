@@ -44,7 +44,7 @@ public record StationData(SubwayGraph graph, Map<String, StationArea> areas, Str
 
     /** 화면·오류 문구용 ("서울·경기·인천"). */
     public String regionLabel() {
-        return String.join("·", regions());
+        return String.join(", ", regions());
     }
 
     public boolean inRegion(StationArea a) {

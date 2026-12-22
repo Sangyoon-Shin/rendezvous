@@ -86,8 +86,7 @@ public class RecommendationJobService {
         }
     }
 
-    static final String EXPIRED_NOTICE = "경로와 가게 정보는 외부 서비스 약관 확인 전이라 저장하지 않아요. "
-            + "후보 역과 점수만 남아 있어요. 같은 조건으로 다시 추천받아 주세요.";
+    static final String EXPIRED_NOTICE = "지난 추천 결과는 보관하지 않아요. 방장이 다시 추천받으면 볼 수 있어요.";
 
     private static final class Job {
         final String id;

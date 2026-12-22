@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  addDays, dateLabel, defaultEnd, heatLevel, mergeRanges, pickedRange, timeLabel, timeOptions, toMinutes, toTime, todaySeoul, validRange,
+  addDays, allBlocks, countdown, dateLabel, defaultEnd, heatLevel, mergeRanges, pickedRange, timeLabel, timeOptions, toMinutes, toTime, todaySeoul, validRange,
 } from '../src/utils/schedule.js'
 
 test('시각 ↔ 분 (24:00 포함)', () => {
@@ -80,4 +80,23 @@ test('후보 시간 3개: 전원 되는 긴 구간이 먼저, 겹치지 않게',
   assert.deepEqual(top[0], { date: '2026-12-26', start: '18:00', end: '20:00', count: 3, total: 3, missing: [] })
   assert.deepEqual([top[1].date, top[1].start, top[1].end, top[1].count], ['2026-12-25', '17:00', '18:00', 3])
   assert.deepEqual(topTimeCandidates({ participants: [], grid: { days: [] } }), [])
+})
+
+test('약속까지 남은 시간: 날짜는 한국 기준, 남은 시간은 초 단위', () => {
+  const at = (iso) => new Date(iso)
+  assert.deepEqual(countdown('2026-12-26', '18:00', at('2026-12-22T11:20:48+09:00')), { dday: 'D-4', left: '4일 06:39:12' })
+  // 자정 직전 · 직후 (UTC 로는 같은 날)
+  assert.equal(countdown('2026-12-26', '18:00', at('2026-12-25T23:59:59+09:00')).dday, 'D-1')
+  assert.deepEqual(countdown('2026-12-26', '18:00', at('2026-12-26T00:00:00+09:00')), { dday: 'D-DAY', left: '18:00:00' })
+  assert.deepEqual(countdown('2026-12-26', '18:00', at('2026-12-26T18:00:00+09:00')), { dday: 'D-DAY', left: '' })
+})
+
+test('모두 되는 칸은 이어진 덩어리로 묶고, 날짜가 바뀌거나 끊기면 나눈다', () => {
+  const slot = (...ids) => ({ available: ids })
+  const schedule = { participants: [{ id: 1 }, { id: 2 }], grid: { days: [
+    { date: 'a', slots: [slot(1), slot(1, 2), slot(1, 2), slot(), slot(1, 2)] },
+    { date: 'b', slots: [slot(1, 2)] },
+  ] } }
+  assert.deepEqual(allBlocks(schedule), [{ date: 'a', from: 1, len: 2 }, { date: 'a', from: 4, len: 1 }, { date: 'b', from: 0, len: 1 }])
+  assert.deepEqual(allBlocks({ participants: [], grid: { days: [] } }), [])
 })

@@ -8,7 +8,7 @@ export const MODE_STYLES = {
   SUBWAY: { label: '지하철', color: '#3b6fd8', dashed: false },
   BUS: { label: '버스', color: '#2f9e6a', dashed: false },
   WALKING: { label: '도보', color: '#8a8f98', dashed: true },
-  BUS_AND_SUBWAY: { label: '버스·지하철', color: '#6b7cc4', dashed: false },
+  BUS_AND_SUBWAY: { label: '버스, 지하철', color: '#6b7cc4', dashed: false },
   UNKNOWN: { label: '수단 미확인', color: '#6b7280', dashed: false },
 }
 

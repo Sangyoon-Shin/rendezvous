@@ -35,7 +35,7 @@ const emit = defineEmits(['update:modelValue'])
 .choice:active { transform: scale(.98); }
 /* 12-19 개편: 고르지 않으면 회색 채움, 고르면 흰 바탕 + 검정 테두리 */
 .choice[data-on='true'] { border-color: var(--color-accent); background: var(--color-surface); }
-.choice:has(input:focus-visible) { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.choice:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .choice__label { font-weight: 700; }
 .choice__hint { font-size: var(--font-xs); color: var(--color-text-muted); }
 @media (max-width: 720px) { .choices { grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr)); } }
