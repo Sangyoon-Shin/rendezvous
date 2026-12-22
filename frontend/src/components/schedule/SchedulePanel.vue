@@ -64,7 +64,7 @@ const confirmed = computed(() => schedule.value?.confirmedTime ?? null)
 const candidates = computed(() => topTimeCandidates(schedule.value))
 const nameOf = (id) => schedule.value?.participants.find((p) => p.id === id)?.nickname ?? ''
 const isPicked = (c) => picked.value && picked.value.date === c.date && picked.value.start === c.start && picked.value.end === c.end
-const showGrid = ref(false)
+const showGrid = ref(true)   // 처음부터 펼쳐 둔다. 접기는 버튼으로
 const painting = ref(false)
 /** 응답 현황은 숫자 대신 누구를 기다리는지로 */
 const waiting = computed(() => (schedule.value?.participants ?? []).filter((p) => !p.responded).map((p) => p.nickname))

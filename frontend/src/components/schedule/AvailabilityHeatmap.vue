@@ -6,7 +6,8 @@ import { dateLabel, heatLevel, hourLabel, pickedRange } from '@/utils/schedule'
 /**
  * 겹침 히트맵 (specs/003-schedule US3 · US4). 칸 = 날짜 × 30분, 진할수록 되는 사람이 많다.
  * 칸을 누르면 되는 사람 · 안 되는 사람 · 응답 안 한 사람 (FR-018).
- * 방장은 같은 날짜에서 누른 채 끌어 확정 범위를 고른다. 끌지 않고 두 칸을 차례로 눌러도 된다(키보드도 같음).
+ * 방장은 같은 날짜의 두 칸을 차례로 눌러 확정 범위를 고른다(키보드도 같음). 마우스는 누른 채 끌어도 된다.
+ * 터치로 미는 것은 화면 넘기기로 둔다: 표가 늘 펼쳐져 있어 아래 확정 버튼까지 내려가는 길을 막지 않게.
  */
 const props = defineProps({
   schedule: { type: Object, required: true },
@@ -22,6 +23,7 @@ const focused = ref(null)   // { date, slot }
 const anchor = ref(null)    // 범위 시작 칸 { date, start } — 두 번 누르기에서 첫 칸을 기억
 const picked = ref(null)
 let drag = null             // { moved }
+let touched = false         // 마지막 누르기가 터치 · 펜이면 click 에서 처리한다 (밀어서 넘기면 click 이 오지 않는다)
 
 function cell(day, i) {
   return day.slots[i]
@@ -42,8 +44,10 @@ function reach(date, start) {
 }
 
 function onDown(e, day, slot) {
+  touched = e.pointerType !== 'mouse'
+  if (touched) return
   focused.value = { date: day.date, slot }
-  if (!props.selectable || (e.pointerType === 'mouse' && e.button !== 0)) return
+  if (!props.selectable || e.button !== 0) return
   e.preventDefault()
   if (reach(day.date, slot.start)) {
     // 두 번째 누르기: 범위 완성
@@ -75,9 +79,9 @@ function onUp() {
 }
 onBeforeUnmount(onUp)
 
-/** 키보드(Enter · Space): 두 번 누르기와 같다 */
-function onKeyClick(e, day, slot) {
-  if (e.detail !== 0) return   // 마우스 · 터치는 pointerdown 에서 처리
+/** 터치 · 키보드(Enter · Space): 두 번 누르기 */
+function onClick(e, day, slot) {
+  if (e.detail !== 0 && !touched) return   // 마우스는 pointerdown 에서 처리
   focused.value = { date: day.date, slot }
   if (!props.selectable) return
   if (reach(day.date, slot.start)) anchor.value = null
@@ -104,7 +108,7 @@ const detailRows = computed(() => {
 
 <template>
   <div class="heatmap">
-    <FirstTip v-if="selectable" tip="heatmap-confirm" mood="idle">진할수록 많이 되는 시간이에요. 같은 날짜에서 누른 채 끌어 확정할 시간을 골라 주세요.</FirstTip>
+    <FirstTip v-if="selectable" tip="heatmap-confirm" mood="idle">진할수록 많이 되는 시간이에요. 시작 칸과 끝 칸을 차례로 눌러 확정할 시간을 골라 주세요.</FirstTip>
     <div class="frame" :style="{ '--cols': schedule.grid.days.length }">
       <div class="scroll">
         <table>
@@ -124,7 +128,7 @@ const detailRows = computed(() => {
                     all: isAll(d, i), 'all-start': allStart(d, i), 'all-end': isAll(d, i) && !isAll(d, i + 1) }]"
                   :data-date="d.date" :data-start="t"
                   :aria-label="`${dateLabel(d.date)} ${t} 가능 ${cell(d, i).available.length}명 / ${total}명`"
-                  @pointerdown="onDown($event, d, cell(d, i))" @click="onKeyClick($event, d, cell(d, i))">
+                  @pointerdown="onDown($event, d, cell(d, i))" @click="onClick($event, d, cell(d, i))">
                   <span v-if="allStart(d, i)" class="all-tag">모두 가능</span>
                 </button>
               </td>
@@ -142,7 +146,7 @@ const detailRows = computed(() => {
         <template v-for="r in detailRows" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.names }}</dd></template>
       </dl>
     </div>
-    <p v-if="selectable && !picked" class="muted">확정할 시간: 같은 날짜에서 누른 채 끌어 주세요. 시작 칸과 끝 칸을 차례로 눌러도 돼요.</p>
+    <p v-if="selectable && !picked" class="muted">확정할 시간: 같은 날짜에서 시작 칸과 끝 칸을 차례로 눌러 주세요. 마우스로는 끌어도 돼요.</p>
   </div>
 </template>
 
@@ -233,7 +237,7 @@ color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-eve
 .legend span:first-child { margin-right: 6px; }
 .legend span:last-child { margin-left: 6px; }
 .cell.pick {
-  touch-action: none;
+  touch-action: manipulation;
 }
 table {
   user-select: none;
