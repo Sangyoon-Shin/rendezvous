@@ -432,6 +432,9 @@ function renderMap() {
  */
 const FOCUS_LEVEL = 5
 const FLY_MS = 1000
+// 12-22 상윤: 전체 경로 화면을 0.5초 보여 준 뒤 출발 (바로 당기면 "나오자마자 줌"처럼 어색함)
+const HOLD_MS = 500
+let holdTimer
 let lastCameraKey = null
 let flying = false
 let flyListeners = []
@@ -447,6 +450,7 @@ function onceIdle(handler) {
 }
 
 function stopFly() {
+  clearTimeout(holdTimer)
   flyListeners.forEach((listener) => sdk?.event.removeListener(map, 'idle', listener))
   flyListeners = []
   flying = false
@@ -490,9 +494,11 @@ function flyTo(destination, showAll) {
       finish()
       return
     }
-    warmFinal(target)
-    onceIdle(finish)
-    map.jump(target, FOCUS_LEVEL, { animate: { duration: FLY_MS } })
+    warmFinal(target)   // 머무는 동안 마지막 배율 그림을 미리 받는다
+    holdTimer = setTimeout(() => {
+      onceIdle(finish)
+      map.jump(target, FOCUS_LEVEL, { animate: { duration: FLY_MS } })
+    }, HOLD_MS)
   }
   const before = map.getLevel() + '|' + map.getCenter().toString()
   let started = false
