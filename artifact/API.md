@@ -1,6 +1,6 @@
 # 랑데부 API 설계서
 
-- 대상: 랑데부 백엔드 REST API (Spring Boot). 엔드포인트 **62개**
+- 대상: 랑데부 백엔드 REST API (Spring Boot). 엔드포인트 **67개**
 - 기준: 실제 컨트롤러 코드와 springdoc 이 만든 OpenAPI 문서 (`/v3/api-docs`). 요청·응답 필드 표는 OpenAPI 에서 자동으로 뽑았다.
 - Swagger UI: 백엔드 실행 뒤 `http://localhost:8080/swagger-ui/index.html`
 
@@ -141,6 +141,11 @@
 | API-60 | 장소 | `GET` | `/api/locations/nearby` | 주변 가게 검색 | 공개 | 200 | 심화 |
 | API-61 | 장소 | `GET` | `/api/locations/place-photo` | 가게 사진 | 공개 | 200 | 심화 |
 | API-62 | 운영 | `GET` | `/api/health` | 상태 확인 | 공개 | 200 / 503 | - |
+| API-63 | 프로필 사진 | `GET` | `/api/me/avatar/info` | 내 사진 버전 | 로그인 | 200 | 추가 |
+| API-64 | 프로필 사진 | `GET` | `/api/me/avatar` | 내 사진 보기 | 로그인 | 200 | 추가 |
+| API-65 | 프로필 사진 | `PUT` | `/api/me/avatar` | 내 사진 올리기 | 로그인 | 204 | 추가 |
+| API-66 | 프로필 사진 | `DELETE` | `/api/me/avatar` | 내 사진 지우기 | 로그인 | 204 | 추가 |
+| API-67 | 프로필 사진 | `GET` | `/api/me/friends/{code}/avatar` | 친구 사진 보기 | 로그인 | 200 | 추가 |
 
 ## 3. API 상세
 
@@ -1062,6 +1067,54 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 
 **Response** `HealthResponse` — 필드는 4절
 
+### 프로필 사진
+
+#### API-63 내 사진 버전
+
+`GET /api/me/avatar/info` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+
+사진이 없으면 `version` 이 null. 화면이 이미지 주소 뒤에 붙여 바뀐 사진을 다시 받는다.
+
+**Response** `object`
+
+#### API-64 내 사진 보기
+
+`GET /api/me/avatar` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+
+이미지 바이트를 그대로 돌려준다. 사진이 없으면 404.
+
+**Response** `string`
+
+#### API-65 내 사진 올리기
+
+`PUT /api/me/avatar` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+
+본문 = 이미지 바이트 (화면이 256px 정사각형으로 줄여 보냄). 300KB 이하, 파일 앞부분으로 PNG · JPEG · WebP 만 받는다 (SVG 등은 400).
+
+**Request Body** `string`
+
+**Response** 본문 없음
+
+#### API-66 내 사진 지우기
+
+`DELETE /api/me/avatar` · 권한: 로그인 · 성공: 204 · 요구사항: 추가
+
+기본 캐릭터로 돌아간다.
+
+**Response** 본문 없음
+
+#### API-67 친구 사진 보기
+
+`GET /api/me/friends/{code}/avatar` · 권한: 로그인 · 성공: 200 · 요구사항: 추가
+
+친구 사이일 때만. 친구가 아니거나 없는 코드면 404.
+
+| 파라미터 | 위치 | 타입 | 필수 | 설명 |
+|---|---|---|---|---|
+| `code` | Path | string | O | 상대의 친구 코드 |
+
+**Response** `string`
+
 ## 4. 데이터 모델 (요청·응답 스키마)
 
 3절에서 이름으로 가리킨 객체와 그 안에 들어가는 객체. 알파벳 순.
@@ -1658,6 +1711,7 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 | `midpoint` | Midpoint |  |  |
 | `nearbyRecommendations` | Card[] |  |  |
 | `customPurpose` | CustomPurposeView |  |  |
+| `balancedRecommendations` | Card[] |  |  |
 
 #### RequestResult
 
@@ -1760,6 +1814,8 @@ AI 해석 중 생긴 목적·장소 제안을 방장이 지운다.
 | `scoreA` | double |  |  |
 | `benefitCodes` | string[] |  |  |
 | `excludedReason` | string |  |  |
+| `balancedRank` | int |  |  |
+| `nearbyRank` | int |  |  |
 
 #### StoredRecommendation
 
