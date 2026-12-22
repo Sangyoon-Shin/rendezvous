@@ -2,7 +2,7 @@
 /**
  * 처음 쓰는 사람에게 사용법을 하나씩 비춰 주는 안내 (W-9.6, 상윤 12-17).
  * 화면을 어둡게 덮고 가리키는 자리(data-tour)만 둥글게 밝힌 뒤, 옆에 설명 카드를 띄운다.
- * 첫 방문 때 한 번(브라우저 저장), MY · 바닥의 "사용법 다시 보기"로 언제든 다시 연다. Esc · ←/→ 로도 움직인다.
+ * 처음 온 기기에서 홈에 들어왔을 때 한 번(브라우저 저장), MY 의 "화면 안내 다시 보기"로 언제든 다시 연다. Esc · ←/→ 로도 움직인다.
  */
 import RdvMascot from '@/components/app/RdvMascot.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -12,7 +12,8 @@ const emit = defineEmits(['close'])
 
 const STEPS = [
   { target: null, title: '랑데부에 오신 걸 환영해요', body: '친구들 출발지와 되는 시간을 모아서, 가장 먼 사람도 감당할 수 있는 약속 장소를 골라 드려요. 30초면 둘러봐요.' },
-  { target: 'create', title: '모임 만들기', body: '목적과 후보 날짜만 고르면 초대 링크가 나와요. 카카오톡으로 보내면 친구들은 앱 없이 바로 참여해요.' },
+  { target: 'home-create', title: '모임 만들기', body: '목적과 날짜만 고르면 초대 링크가 나와요. 친구들은 로그인 없이 참여해요. 다른 화면에서는 + 버튼으로 만들어요.' },
+  { target: 'home-quick', title: '바로 찾아보기', body: '모임을 만들지 않고 출발지만 넣어서 만날 곳을 바로 찾아요. 가볍게 둘러볼 때 좋아요.' },
   { target: 'meetings', title: '내 모임', body: '만든 모임, 참여한 모임, 친구가 초대한 모임을 여기서 이어서 해요. 시간 → 장소 투표 → 확정 순서예요.' },
   { target: 'friends', title: '친구와 그룹', body: '친구 코드로 친구를 맺고, 그룹 탭에서 동네친구, 대학친구처럼 묶어요. 올해 자주 만난 친구는 나만 볼 수 있어요.' },
   { target: 'my', title: 'MY', body: '집, 회사 같은 내 장소를 저장해 두면 출발지를 한 번에 골라요. 화면 테마는 오른쪽 위 버튼으로 바꿔요.' },
@@ -28,7 +29,13 @@ function measure() {
   // 폰은 아래 탭, 웹은 위 메뉴에 같은 data-tour 가 있다 — 지금 보이는 쪽을 비춘다
   const el = t && [...document.querySelectorAll(`[data-tour="${t}"]`)].find((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
   if (!el) { rect.value = null; return }
-  const r = el.getBoundingClientRect()
+  // 작은 폰: 버튼이 아래 탭에 가리거나 설명 카드(약 250px) 놓을 자리가 없으면 버튼을 위쪽으로 끌어올린다
+  let r = el.getBoundingClientRect()
+  const room = Math.max(r.top, window.innerHeight - r.bottom)
+  if (t.startsWith('home-') && (r.top < 70 || r.bottom > window.innerHeight - 90 || room < 250)) {
+    window.scrollBy({ top: r.top - 90, behavior: 'instant' })
+    r = el.getBoundingClientRect()
+  }
   const pad = 8
   rect.value = { left: r.left - pad, top: r.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
 }
@@ -87,7 +94,7 @@ onBeforeUnmount(() => { window.removeEventListener('resize', measure); window.re
           <button type="button" class="coach__skip" @click="finish">건너뛰기</button>
         </div>
         <div class="coach__head">
-          <RdvMascot class="coach__mascot" :mood="i === 0 ? 'wave' : last ? 'cheer' : 'idle'" :holding="step.target === 'create' ? 'calendar' : ''" :size="52" />
+          <RdvMascot class="coach__mascot" :mood="i === 0 ? 'wave' : last ? 'cheer' : 'idle'" :holding="step.target === 'home-create' ? 'calendar' : ''" :size="52" />
           <h3 class="coach__title">{{ step.title }}</h3>
         </div>
         <p class="coach__body">{{ step.body }}</p>

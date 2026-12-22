@@ -8,6 +8,7 @@ import { dateLong, hourLabel, todaySeoul } from '@/utils/schedule'
 import NameTag from '@/components/app/NameTag.vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import UserAvatar from '@/components/app/UserAvatar.vue'
+import FirstTip from '@/components/app/FirstTip.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
@@ -116,6 +117,7 @@ function when(m) {
         </div>
       </BasePanel>
 
+      <FirstTip v-if="meetings?.length" tip="friend-days" holding="calendar" class="gap">달력에서 색칠된 날을 누르면 그날 만난 약속만 볼 수 있어요.</FirstTip>
       <div v-if="meetings?.length" class="cols">
         <BasePanel title="만난 날"><MeetingCalendar :key="code" v-model="day" :dates="meetings.map((m) => m.date)" /></BasePanel>
         <BasePanel :title="day ? dateLong(day) : '함께한 약속'">

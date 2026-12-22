@@ -4,6 +4,7 @@ import RdvIcon from '@/components/app/RdvIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { addPlace, deletePlace, fetchPlaces, updatePlace } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
+import FirstTip from '@/components/app/FirstTip.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
@@ -93,6 +94,8 @@ const remove = (p) =>
   <template v-else-if="auth.loggedIn">
     <BaseAlert v-if="error" tone="error" :title="error.message" class="gap" />
 
+    <FirstTip tip="my-places" holding="map" class="tip-gap">집이나 회사를 저장해 두면 모임에 참여할 때 출발지를 한 번에 골라요.</FirstTip>
+
     <ul v-if="places.length" class="places">
       <li v-for="p in places" :key="p.id" class="place" :class="{ editing: editingId === p.id }">
         <span class="icon" aria-hidden="true"><RdvIcon :name="ICON[p.label] ?? 'pin'" :size="22" /></span>
@@ -146,4 +149,5 @@ const remove = (p) =>
 .actions { display: flex; gap: 8px; }
 .grow { flex: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tip-gap { margin: 10px 0 14px; }
 </style>

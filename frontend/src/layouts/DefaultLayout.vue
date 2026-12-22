@@ -6,7 +6,6 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import TabBar from '@/components/app/TabBar.vue'
 import SplashScreen from '@/components/app/SplashScreen.vue'
 import CoachMarks from '@/components/app/CoachMarks.vue'
-import { tourAllowedOnMeeting } from '@/components/app/introState'
 import UserAvatar from '@/components/app/UserAvatar.vue'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -27,18 +26,26 @@ function dismissNotice() {
 
 // 첫 방문이면 시작 화면이 끝난 뒤 사용법 안내를 연다 (W-9.6). "사용법 다시 보기"로 언제든 다시
 const tourOpen = ref(false)
-window.addEventListener('rdv:tour', () => { tourOpen.value = true })
+// 다시 보기: 화면마다 한 번 뜨는 설명(FirstTip)도 처음 상태로 돌리고 홈에서 시작한다
+window.addEventListener('rdv:tour', async () => {
+  try { Object.keys(localStorage).filter((k) => k.startsWith('rdv-tip:')).forEach((k) => localStorage.removeItem(k)) } catch { /* 무시 */ }
+  await router.push('/')
+  tourPending.value = true
+})
 function onSplashDone() {
   let done = false
   try { done = localStorage.getItem('rdv-tour') === 'done' } catch { /* 저장 못 하면 매번 보일 수 있음 */ }
   if (!done) tourPending.value = true
 }
-// 개발용 로그인 화면에서는 이름 입력을, 확정된 약속 화면에서는 도장 장면을 가리지 않게, 빠져나간 뒤에 연다
+// 홈의 버튼부터 짚어 주므로 홈에서만 연다 (D-104). 초대 링크로 먼저 들어온 사람은 홈에 처음 갔을 때 본다
 const tourPending = ref(false)
-watch([tourPending, () => route.path, tourAllowedOnMeeting], ([pending, path, allowed]) => {
-  if (!pending || path.startsWith('/dev') || (path.startsWith('/m/') && !allowed)) return
-  tourPending.value = false
-  setTimeout(() => { tourOpen.value = true }, 250)
+watch([tourPending, () => route.path], ([pending, path]) => {
+  if (!pending || path !== '/') return
+  setTimeout(() => {
+    if (route.path !== '/') return
+    tourPending.value = false
+    tourOpen.value = true
+  }, 250)
 })
 
 async function signOut() {

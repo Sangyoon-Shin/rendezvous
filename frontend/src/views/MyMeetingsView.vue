@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchMyMeetings } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
+import FirstTip from '@/components/app/FirstTip.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 import { countdown, hourLabel, todaySeoul } from '@/utils/schedule'
@@ -68,6 +69,8 @@ const detail = (m) => [m.purposeLabel, m.timeStart && hourLabel(m.timeStart),
           {{ l }} <span class="count">{{ groups[k].length }}</span>
         </button>
       </div>
+
+      <FirstTip v-if="items.length" tip="my-meetings" class="tip-gap">모임을 누르면 이어서 할 수 있어요. 시간이나 장소가 아직이면 "정하는 중"에 있어요.</FirstTip>
 
       <template v-if="items.length">
       <section v-for="s in sections" :key="s.key" class="group">
@@ -140,4 +143,5 @@ const detail = (m) => [m.purposeLabel, m.timeStart && hourLabel(m.timeStart),
 .empty { text-align: center; padding: 40px 16px; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); display: grid; gap: 8px; justify-items: center; }
 .empty p { margin: 0; color: var(--color-text-muted); font-weight: 600; }
 .cta { margin-top: 6px; padding: 10px 18px; border-radius: var(--radius-sm); background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; text-decoration: none; }
+.tip-gap { margin: 18px 0 4px; }
 </style>

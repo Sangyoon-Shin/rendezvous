@@ -222,6 +222,7 @@ async function removeGroup() {
     <!-- 그룹 탭 -->
     <template v-else>
       <!-- 12-21 상윤: 그룹을 누르면 펼쳐져 멤버 목록. 이름 바꾸기 · 삭제는 오른쪽 설정 버튼 -->
+      <FirstTip v-if="data.groups.length" tip="friend-groups" class="gap">그룹을 누르면 친구들이 펼쳐져요. 모임에 초대할 때 그룹째 한 번에 부를 수 있어요.</FirstTip>
       <ul v-if="data.groups.length" class="list">
         <li v-for="g in data.groups" :key="g.id" class="group">
           <div class="group__head">
@@ -318,6 +319,8 @@ async function removeGroup() {
 .requests ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .requests li { display: flex; align-items: center; gap: 12px; }
 .requests__btns { margin-left: auto; display: flex; gap: 6px; }
+/* 거절과 수락은 색만 다르고 크기는 같게 (12-22) */
+.requests__btns :deep(.btn) { min-width: 68px; min-height: 44px; padding: 8px 16px; font-size: 15px; font-weight: 700; }
 
 /* 탭: 밑줄 */
 .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--color-border); margin-bottom: 20px; }

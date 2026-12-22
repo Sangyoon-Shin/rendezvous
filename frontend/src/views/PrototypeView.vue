@@ -2,6 +2,7 @@
 import { recommendationList } from '@/components/prototype/balanced.js'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { usePrototypeStore, MAX_PARTICIPANTS } from '@/stores/prototype'
+import FirstTip from '@/components/app/FirstTip.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
@@ -99,6 +100,8 @@ async function submit(compare = false) {
       <BaseButton variant="link" @click="store.loadOptions()">다시 시도</BaseButton>
     </template>
   </BaseAlert>
+
+  <FirstTip tip="quick-search" holding="map" class="gap-below">두 사람 이상의 출발지를 넣고 "추천 받기"를 누르면 모두가 오기 좋은 곳을 찾아 드려요.</FirstTip>
 
   <BasePanel as="form" padding="lg" novalidate @submit.prevent="submit()">
     <fieldset>
