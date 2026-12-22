@@ -1,5 +1,7 @@
 # 랑데부 API 설계서
 
+[목차와 검색이 있는 HTML 열람본](index.html#API)
+
 - 대상: 랑데부 백엔드 REST API (Spring Boot). 엔드포인트 **67개**
 - 기준: 실제 컨트롤러 코드와 springdoc 이 만든 OpenAPI 문서 (`/v3/api-docs`). 요청·응답 필드 표는 OpenAPI 에서 자동으로 뽑았다.
 - Swagger UI: 백엔드 실행 뒤 `http://localhost:8080/swagger-ui/index.html`
@@ -74,6 +76,16 @@
 | `SERVICE_UNAVAILABLE` | 503 | DB·외부 API 연결 불가 |
 
 ## 2. API 목록
+
+| 기능 영역 | API 번호 | 기능 영역 | API 번호 |
+|---|---|---|---|
+| 인증 | API-01 ~ 04 | 일정 | API-39 ~ 44 |
+| 회원 | API-05 ~ 13 | 출발 시각 | API-45 ~ 46 |
+| 친구 | API-14 ~ 24 | AI | API-47 ~ 51 |
+| 모임 | API-25 ~ 28 | 빠른 추천 | API-52 ~ 58 |
+| 참여자 | API-29 ~ 32 | 장소 | API-59 ~ 61 |
+| 추천 | API-33 ~ 34 | 운영 | API-62 |
+| 투표 · 확정 | API-35 ~ 38 | 프로필 사진 | API-63 ~ 67 |
 
 요구사항 열: 명세서의 필수 번호(F1301~F1310), 또는 추가·심화 기능.
 

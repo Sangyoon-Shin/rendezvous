@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>랑데부 · 프로젝트 산출물</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192d48;background:#f6f8fc;font:15px/1.75 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+aside{position:fixed;inset:0 auto 0 0;width:255px;background:#152b48;color:white;overflow:auto;padding:28px 18px}
+.brand{font-size:22px;letter-spacing:-1px;padding:0 12px 22px}.brand small{font-size:12px;letter-spacing:0;color:#a9c2e6}
+a{color:#2957bc;text-decoration:none}a:hover{text-decoration:underline}
+nav a,#toc a{display:block;color:#d7e2f5;padding:7px 12px;font-size:14px;border-radius:7px}
+nav a:hover,#toc a:hover{background:#284362;text-decoration:none}nav a.on{background:#355bd1;color:white;font-weight:700}
+#toc{margin-top:20px;border-top:1px solid #415777;padding-top:14px}#toc a{font-size:13px;padding-block:5px}#toc .sub{padding-left:24px;color:#a9c2e6}
+main{margin-left:255px;padding:0 4vw 90px;max-width:1510px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:9px;padding:16px 0;background:#f6f8fc}
+input,button,header a,select{background:white;font:inherit;font-size:14px;border:1px solid #cdd7e6;color:#23426c;border-radius:9px;padding:7px 13px;cursor:pointer}
+input{cursor:text;min-width:0;flex:1;max-width:420px}button:hover,header a:hover{background:#e9efff;text-decoration:none}header a{margin-left:auto}
+h1,h2,h3,h4{line-height:1.4;letter-spacing:-.035em;scroll-margin-top:100px}
+h1{font-size:34px;margin:16px 0 24px}h2{margin:48px 0 20px;padding-top:24px;border-top:2px solid #bccde5;font-size:24px}h3{color:#2453ae;font-size:20px;margin-top:36px}h4{font-size:17px;margin:30px 0 10px}
+ul,ol{padding-left:23px}li{margin:6px 0}p,li{max-width:88ch}blockquote{background:#eaf0fe;padding:13px 20px;border-left:4px solid #486ad6;margin:18px 0}blockquote p{margin:4px 0}
+code{font: .9em/1.6 ui-monospace,monospace;background:#e8edf6;padding:2px 4px;border-radius:4px;white-space:pre-wrap}
+pre{background:#162d49;color:#e7efff;padding:20px;border-radius:12px;overflow:auto}pre code{background:none}
+.wrap{overflow:auto;border-radius:10px;border:1px solid #d9e1ee;margin:14px 0 25px;max-height:72vh}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;background:white;line-height:1.65}
+th,td{text-align:left;padding:12px;vertical-align:top;min-width:78px;border-bottom:1px solid #e5ebf3}
+th{background:#e3ebf8;position:sticky;top:0;color:#254469;z-index:1}
+tbody tr:nth-child(even){background:#f9fbfe}tbody tr:hover{background:#edf4ff}
+td:first-child{font-weight:600;color:#2852a0}td.long{width:45%;min-width:290px}td.short{white-space:nowrap}
+img,figure{display:block;background:white;max-width:100%;border:1px solid #d9e1ee;border-radius:12px;margin:14px 0;cursor:zoom-in}
+figure{padding:14px;overflow:auto}figure svg{display:block;margin:auto;max-width:100%!important;height:auto}
+dialog{padding:0;width:96vw;height:93vh;border:0;border-radius:14px}dialog::backdrop{background:#0a1d38bb}
+#zoom{padding:10px 20px;display:flex;gap:8px;align-items:center;background:#edf3fe}#large{height:calc(100% - 64px);overflow:auto}
+#large>*{max-width:none!important;height:auto!important;margin:0;border:0;cursor:auto}
+#hits{position:absolute;top:90%;width:100%;max-height:60vh;overflow:auto;background:white;box-shadow:0 10px 26px #172f511c;border-radius:10px}
+#hits a{display:block;padding:10px;border-radius:0;border:0;border-bottom:1px solid #edf1f7}
+#hits small{display:block;color:#576a82}select{display:none}
+.focused{outline:3px solid #e7a837;outline-offset:-3px}summary{cursor:pointer;color:#2652aa;font-weight:bold}
+details{margin:18px 0}article[data-key="talk"] li{list-style:none;margin-left:-22px}article[data-key="talk"] li:nth-child(odd){font-weight:bold;color:#254fa9}
+@media(max-width:900px){aside{display:none}main{margin:0;padding:0 16px 60px}select{display:block;width:100%;margin-top:14px}h1{font-size:27px}header{gap:4px}header>*{font-size:12px!important;padding:8px!important}#hits{padding:0!important}th,td{padding:9px}article p{font-size:14px}}
+@media print{aside,header,select,dialog,figure+button{display:none}main{margin:0;padding:0}body{background:white;font-size:11pt}.wrap,figure{overflow:visible;max-height:none}table{font-size:8pt}td,th,td.long{min-width:0;padding:4px}td.short{white-space:normal}tr,blockquote,figure{break-inside:avoid}h2,h3,h4{break-after:avoid}article[data-key="talk"] h2{break-before:page}}
+</style>
+<aside><div class="brand"><b>랑데부</b>　<small>08조 · 산출물</small></div><nav></nav><div id="toc"></div></aside>
+<main><select aria-label="문서 선택"></select><header><input type="search" placeholder="전체 문서 검색" aria-label="전체 문서 검색"><div id="hits"></div><a id="source">원본 열기</a><button onclick="print()">인쇄</button></header><h1></h1><article></article></main>
+<dialog><div id="zoom"><button id="minus">축소</button><button id="plus">확대</button><button id="fit">폭 맞춤</button><button onclick="this.closest('dialog').close()">닫기</button></div><div id="large"></div></dialog>
+<script src="mermaid.min.js"></script>
+<script>
+const docs=/*DOCS*/, $=s=>document.querySelector(s), all=(s,root=document)=>Array.from(root.querySelectorAll(s))
+const article=$('article'), search=$('input'), hits=$('#hits'), index=[], links=new Map()
+const escapeText=t=>{let e=document.createElement('span');e.textContent=t;return e.innerHTML}
+if(window.mermaid)mermaid.initialize({startOnLoad:false,theme:'neutral',fontFamily:'Apple SD Gothic Neo, sans-serif',securityLevel:'strict',flowchart:{htmlLabels:false,curve:'linear'}})
+for(const [key,d] of Object.entries(docs)){
+ const root=document.createElement('div');root.innerHTML=d.body
+ const url='#'+key
+ $('nav').insertAdjacentHTML('beforeend','<a href="'+url+'">'+d.name+'</a>')
+ $('select').add(new Option(d.name,key))
+ let heading=''
+ all('h2,h3,h4,tr,p,li,pre',root).forEach((e,n)=>{
+   e.id='item'+n
+   if(e.matches('h2,h3,h4'))heading=e.textContent
+   const text=e.textContent.trim().replace(/\s+/g,' ')
+   if(text)index.push({key,heading,text,id:e.id})
+   let id=text.match(/^(API-\d+|SCR-\d+|UC-\d+|N?F13\d+)/)?.[1]
+   if(id && (e.matches('h3,h4')||e.matches('tr')&&['UseCase','Requirements'].includes(key)))links.set(id,url+'/'+e.id)
+ })
+ d.body=root.innerHTML
+}
+$('nav').insertAdjacentHTML('beforeend','<a href="WBS.html">WBS 간트차트 ↗</a>')
+$('select').add(new Option('WBS 간트차트','WBS'))
+$('select').onchange=e=>location.href=e.target.value==='WBS'?'WBS.html':'#'+e.target.value
+let serial=0
+async function diagrams(){
+ for(const code of all('pre code.language-mermaid',article)){
+  if(!code.isConnected||!window.mermaid)return
+  const pre=code.parentElement
+  try{
+   const {svg}=await mermaid.render('graph'+(++serial),code.textContent)
+   const fig=document.createElement('figure');fig.innerHTML=svg
+   const btn=document.createElement('button');btn.textContent='다이어그램 확대';btn.onclick=fig.onclick=()=>zoom(fig.firstElementChild)
+   pre.replaceWith(fig,btn)
+  }catch(err){pre.insertAdjacentHTML('beforebegin','<p>그림을 표시하지 못해 원문을 보여 드립니다.</p>')}
+ }
+}
+function show(){
+ const [k,id]=decodeURIComponent(location.hash.slice(1)).split('/'),key=Object.hasOwn(docs,k)?k:'Requirements',doc=docs[key]
+ hits.replaceChildren();search.value=''
+ if(article.dataset.key!==key){
+  article.dataset.key=key;article.innerHTML=doc.body
+  $('select').value=key;$('#source').href=doc.path;$('h1').textContent=doc.name
+  document.title=doc.name+' · 랑데부'
+  all('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+key))
+  $('#toc').innerHTML=all('h2,h3',article).map(e=>'<a class="'+(e.matches('h3')?'sub':'')+'" href="#'+key+'/'+e.id+'">'+escapeText(e.textContent)+'</a>').join('')
+  all('article a').forEach(a=>{for(const [k,d] of Object.entries(docs))if(a.getAttribute('href')===d.path)a.href='#'+k})
+  all('table',article).forEach(t=>{
+    let box=document.createElement('div');box.className='wrap';t.replaceWith(box);box.append(t)
+    all('th',t).forEach((h,i)=>{
+      for(let row of t.rows){
+       let c=row.cells[i];if(!c)continue
+       if(['요구사항 상세','설명','내용','URI'].includes(h.textContent))c.className='long'
+       if(/^(API-|UC-|SCR-|N?F13)\d+$/.test(c.textContent))c.className='short'
+       if(!c.children.length)c.innerHTML=c.innerHTML.replace(/(?:API-|UC-|SCR-|N?F13)\d+/g,m=>links.has(m)&&links.get(m)!=='#'+key+'/'+row.id?'<a href="'+links.get(m)+'">'+m+'</a>':m)
+      }
+    })
+  })
+  all('article img').forEach(img=>{img.onclick=()=>zoom(img);img.tabIndex=0;img.onkeydown=e=>{if(e.key==='Enter')zoom(img)}})
+  diagrams()
+ }
+ $('.focused')?.classList.remove('focused')
+ const target=id&&document.getElementById(id)
+ if(target){target.classList.add('focused');target.scrollIntoView({block:'center'})}else scrollTo(0,0)
+}
+search.oninput=()=>{
+ hits.replaceChildren();const q=search.value.trim().toLowerCase();if(!q)return
+ const results=index.filter(r=>r.text.toLowerCase().includes(q))
+ if(!results.length)hits.textContent='검색 결과가 없습니다.'
+ for(const r of results){
+ let a=document.createElement('a');a.href='#'+r.key+'/'+r.id
+ let start=Math.max(0,r.text.toLowerCase().indexOf(q)-30)
+ a.innerHTML='<small>'+escapeText(docs[r.key].name+'　'+r.heading)+'</small>'+escapeText(r.text.slice(start,start+110))
+ a.onclick=()=>{if(a.hash===location.hash)show()}
+ hits.append(a)
+ }
+}
+search.onkeydown=e=>{if(e.key==='Escape')hits.replaceChildren();if(e.key==='Enter')hits.firstChild?.click?.()}
+document.addEventListener('click',e=>{if(!e.target.closest('header'))hits.replaceChildren()})
+function zoom(node){
+ let copy=node.cloneNode(true),box=$('#large');box.replaceChildren(copy);$('dialog').showModal()
+ let factor=1
+ function resize(f){factor=Math.max(.3,Math.min(10,f));copy.style.width=box.clientWidth*factor+'px'}
+ $('#plus').onclick=()=>resize(factor*1.4);$('#minus').onclick=()=>resize(factor/1.4);$('#fit').onclick=()=>resize(1)
+ resize(1);box.scrollTo(0,0)
+}
+window.onhashchange=show;show()
+</script></html>

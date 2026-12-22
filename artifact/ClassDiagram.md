@@ -1,12 +1,18 @@
 # 랑데부 Class Diagram
 
+[목차와 검색이 있는 HTML 열람본](index.html#ClassDiagram)
+
 - 대상: 백엔드 `backend/src/main/java/com/example/meetpoint` (Spring Boot, 클래스 112개)
-- 그림은 GitLab 에서 바로 보인다 (Mermaid). 메서드는 핵심만 적었다. 같은 이름의 오버로드(토큰 문자열 / `Actor` 버전)는 하나로 줄였다.
+- 핵심 메서드만 표시하고, 토큰 문자열과 `Actor`를 받는 같은 이름의 메서드는 하나로 묶었다.
 - 표기: `+` public, `<<interface>>` 인터페이스, `<|..` 구현, `-->` 의존(생성자 주입), `..>` 사용
 
 ## 0. 계층 구조
 
-모든 기능 패키지가 같은 계층을 따른다. 명세서의 Controller – Service – Mapper 구조에서 Mapper 자리에 **Repository(JdbcTemplate + SQL)** 를 둔다. SQL 을 직접 쓰고 결과를 record 로 매핑하는 점은 MyBatis Mapper 와 역할이 같다.
+| 계층 | 책임 |
+|---|---|
+| Controller | 요청을 검증하고 인증 정보를 읽는다. |
+| Service | 업무 규칙과 권한을 확인하고 트랜잭션을 관리한다. |
+| Repository | JdbcTemplate으로 SQL을 실행하고 결과를 record로 변환한다. 명세서의 Mapper 역할을 맡는다. |
 
 ```mermaid
 classDiagram

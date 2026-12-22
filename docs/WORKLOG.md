@@ -2,6 +2,15 @@
 
 작업 단위마다 **무엇을 했는지, 왜 그렇게 정했는지, 남은 것**을 적는다. 최신 항목이 위에 온다.
 설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 임시 결정은 [stage1-decisions.md](stage1-decisions.md), 데이터 품질은 [graph/](graph/) 리포트를 본다.
+
+### 2026-12-22 · 산출물 열람본
+
+문서별 요약과 통합 검색, 도표 확대, 발표자 노트 보기 기능을 추가했다. Edge test에서 다이어그램 17개와 API-25 검색 및 관련 링크를 확인했다. SQL과 PPTX 원본은 유지했다.
+
+### 2026-12-22 · 제출용 WBS 가독성 개선
+
+전체 흐름도를 통합 과정 중심으로 줄이고 단계별 펼치기와 담당자 필터를 지원하는 독립 HTML을 추가했다. 종료일 미정 작업은 별도로 표시한다.
+
 요구사항별 처리 결과는 [REQUIREMENTS.md](REQUIREMENTS.md), 다시 요구한 사항의 해결 과정은 [REQUIREMENT-FOLLOWUPS.md](REQUIREMENT-FOLLOWUPS.md), 시스템 구조는 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 현재 상태
