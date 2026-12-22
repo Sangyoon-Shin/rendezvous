@@ -1,9 +1,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
-import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseDisclosure from '@/components/base/BaseDisclosure.vue'
+import BaseModal from '@/components/base/BaseModal.vue'
 import BasePanel from '@/components/base/BasePanel.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import AvailabilityForm from './AvailabilityForm.vue'
@@ -12,12 +11,12 @@ import ScheduleSetup from './ScheduleSetup.vue'
 import {
   confirmTime, fetchSchedule, saveAttendance, saveAvailability, unconfirmTime, updateSchedule,
 } from '@/api/scheduleApi'
-import { addDays, dateLabel, rangeLabel, timeLabel, todaySeoul, topTimeCandidates } from '@/utils/schedule'
+import { addDays, dateLabel, dateLong, rangeLabel, todaySeoul, topTimeCandidates } from '@/utils/schedule'
 import RdvIcon from '@/components/app/RdvIcon.vue'
 
 /**
  * 모임 화면의 시간 조율 칸 (specs/003-schedule US2 ~ US5). 모임 정보(meeting)가 바뀔 때마다(자동 갱신 포함)
- * 일정을 다시 읽는다 (research R6). 저장 · 확정 뒤에는 changed 를 보내 모임 정보(약속 요약 · 추천 버튼)를 갱신한다.
+ * 일정을 다시 읽는다 (research R6). 시간 넣기 · 날짜 바꾸기는 다른 입력처럼 창에서 한다 (12-22). 저장 · 확정 뒤에는 changed 를 보내 모임 정보(약속 요약 · 추천 버튼)를 갱신한다.
  */
 const props = defineProps({
   shareToken: { type: String, required: true },
@@ -61,12 +60,28 @@ const tokenFor = (p) => (p?.me ? props.tokens.participantToken : props.tokens.ho
 
 const responded = computed(() => schedule.value?.participants.filter((p) => p.responded).length ?? 0)
 const confirmed = computed(() => schedule.value?.confirmedTime ?? null)
-const allAvailable = computed(() => Boolean(schedule.value?.allAvailable?.length))
 // 12-21 상윤: 가장 많이 겹치는 후보 3개 — 방장은 카드 하나를 눌러 고르고 확정 (표에서 다시 끌지 않아도 됨)
 const candidates = computed(() => topTimeCandidates(schedule.value))
 const nameOf = (id) => schedule.value?.participants.find((p) => p.id === id)?.nickname ?? ''
 const isPicked = (c) => picked.value && picked.value.date === c.date && picked.value.start === c.start && picked.value.end === c.end
 const showGrid = ref(false)
+const painting = ref(false)
+/** 응답 현황은 숫자 대신 누구를 기다리는지로 */
+const waiting = computed(() => (schedule.value?.participants ?? []).filter((p) => !p.responded).map((p) => p.nickname))
+const progress = computed(() => {
+  const total = schedule.value?.participants.length ?? 0
+  if (!total) return ''
+  if (!waiting.value.length) return total > 1 ? `${total}명 모두 시간을 넣었어요.` : '친구들이 들어오면 겹치는 시간을 찾아 드려요.'
+  const rest = waiting.value.length - 2
+  return `${waiting.value.slice(0, 2).join(', ')}님${rest > 0 ? ` 외 ${rest}명` : ''}의 시간을 기다리고 있어요.`
+})
+const attendanceText = computed(() => {
+  const a = schedule.value?.attendance
+  if (!a) return ''
+  return [a.yes.length && `${names(a.yes)}님은 올 수 있어요`, a.no.length && `${names(a.no)}님은 못 와요`,
+    a.noResponse.length && `${names(a.noResponse)}님은 아직 답이 없어요`].filter(Boolean).join(' · ')
+})
+defineExpose({ openPaint: () => { painting.value = true } })
 
 async function run(fn) {
   busy.value = true
@@ -97,6 +112,7 @@ async function withConfirm(call) {
 
 const saveAnswer = (days) => run(async () => {
   schedule.value = await saveAvailability(answerFor.value, tokenFor(answerPerson.value), days)
+  painting.value = false
 })
 
 const mark = (p, answer) => run(async () => {
@@ -135,7 +151,7 @@ const saveSetup = () => run(async () => {
   editingSetup.value = false
 })
 
-const ATTEND = { YES: '괜찮아요', NO: '안 돼요' }
+const ATTEND = { YES: '갈 수 있어요', NO: '못 가요' }
 const attendanceOf = (id) => {
   const a = schedule.value?.attendance
   if (!a) return null
@@ -146,186 +162,119 @@ const names = (list) => list.map((x) => x.nickname).join(', ')
 
 <template>
   <BasePanel v-if="schedule?.mode" title="만날 시간" class="schedule">
-    <template #actions>
-      <BaseBadge :tone="confirmed ? 'good' : 'neutral'">
-        {{ confirmed ? '확정' : schedule.mode === 'POLL' ? `응답 ${responded}/${schedule.participants.length}명` : '' }}
-      </BaseBadge>
+    <template v-if="schedule.mode === 'POLL' && !confirmed && progress" #subtitle>
+      <p class="muted">{{ progress }}</p>
     </template>
 
-    <BaseAlert v-if="error" tone="error" :title="error.message" />
+    <BaseAlert v-if="error && !painting && !editingSetup" tone="error" :title="error.message" />
 
-    <!-- 확정된 시간 -->
-    <div v-if="confirmed" class="confirmed">
-      <strong>{{ timeLabel(confirmed) }}</strong>
-      <span class="muted">{{ schedule.mode === 'HOST' ? '방장이 정한 시간이에요.' : '방장이 확정했어요.' }}</span>
-      <BaseButton v-if="isHost && schedule.mode === 'POLL'" variant="ghost" :disabled="busy" @click="unconfirm">확정 취소</BaseButton>
+    <!-- 확정된 시간: 이 칸의 주인공. 정하는 동안의 후보는 치운다 -->
+    <div v-if="confirmed" class="settled" role="status">
+      <RdvIcon name="check" :size="22" :stroke="2.6" class="settled__check" />
+      <div class="settled__text">
+        <p class="settled__state">{{ schedule.mode === 'HOST' ? '방장이 시간을 정했어요' : '시간이 확정됐어요' }}</p>
+        <p class="settled__when">{{ dateLong(confirmed.date) }}<br />{{ rangeLabel(confirmed) }}</p>
+      </div>
     </div>
 
-    <!-- 참여자와 함께 정하기 -->
     <template v-if="schedule.mode === 'POLL'">
       <BaseAlert v-if="!confirmed && !schedule.editable" tone="warning" title="후보 날짜가 지났어요.">
         {{ isHost ? '아래에서 새 날짜를 골라 주세요.' : '방장이 새 날짜를 고를 수 있어요.' }}
       </BaseAlert>
-
-      <BaseDisclosure v-if="schedule.editable && answerable.length"
-        :summary="schedule.myAvailability ? '내 시간 수정' : '되는 시간 넣기'" :open="!schedule.myAvailability">
-        <BaseSelect v-if="answerOptions.length > 1" :model-value="answerFor" :options="answerOptions"
-          aria-label="누구의 시간을 넣을까요" @update:model-value="answerFor = $event" />
-        <AvailabilityForm :candidate-dates="schedule.candidateDates" :initial="answerInitial" :busy="busy"
-          :who="answerPerson && !answerPerson.me ? answerPerson.nickname : ''" @save="saveAnswer" />
-      </BaseDisclosure>
       <p v-else-if="!confirmed && !answerable.length && !isHost" class="muted">참여하면 되는 시간을 넣을 수 있어요.</p>
 
-      <template v-if="schedule.participants.length">
-        <section v-if="candidates.length" class="cands" aria-label="추천 시간">
-          <h4>{{ allAvailable ? '모두 만날 수 있는 시간이 있어요' : '가장 많이 겹치는 시간' }}</h4>
-          <ul>
-            <li v-for="(c, n) in candidates" :key="c.date + c.start">
-              <component :is="isHost && !confirmed ? 'button' : 'div'" :type="isHost && !confirmed ? 'button' : undefined"
-                class="cand" :class="{ 'is-picked': isPicked(c), 'is-all': c.count === c.total }"
-                :aria-pressed="isHost && !confirmed ? String(Boolean(isPicked(c))) : undefined" @click="isHost && !confirmed && pickBlock(c)">
-                <span class="cand__rank">{{ n + 1 }}</span>
-                <span class="cand__main">
-                  <strong>{{ dateLabel(c.date) }}</strong>
-                  <span class="cand__time">{{ rangeLabel(c) }}</span>
-                </span>
-                <span v-if="c.count === c.total" class="cand__all"><RdvIcon name="check" :size="14" :stroke="2.6" /> 모두 가능</span>
-                <span v-else class="cand__some">{{ c.count }}/{{ c.total }}명<small>{{ c.missing.map(nameOf).join(', ') }} 안 됨</small></span>
-              </component>
-            </li>
-          </ul>
-        </section>
-        <p v-else-if="!responded" class="muted">아직 응답한 사람이 없어요.</p>
-        <button v-if="responded" type="button" class="grid-toggle" :aria-expanded="String(showGrid)" @click="showGrid = !showGrid">
-          {{ showGrid ? '전체 시간표 접기' : isHost && !confirmed ? '전체 시간표 보기 · 직접 고르기' : '전체 시간표 보기' }}
-          <RdvIcon :name="showGrid ? 'chevron-down' : 'chevron'" :size="16" />
-        </button>
-        <AvailabilityHeatmap v-if="showGrid || !candidates.length" :schedule="schedule" :selectable="isHost && !confirmed" @pick="picked = $event" />
-      </template>
+      <fieldset v-if="!confirmed && candidates.length" class="cands">
+        <legend>겹치는 시간</legend>
+        <component :is="isHost ? 'label' : 'div'" v-for="c in candidates" :key="c.date + c.start" class="cand">
+          <input v-if="isHost" type="radio" name="time-candidate" :checked="Boolean(isPicked(c))" @change="pickBlock(c)" />
+          <span class="cand__when">{{ dateLabel(c.date) }} {{ rangeLabel(c) }}</span>
+          <span class="cand__who">{{ c.count === c.total ? '모두 돼요' : `${c.missing.map(nameOf).join(', ')}님은 안 돼요` }}</span>
+        </component>
+      </fieldset>
 
-      <div v-if="isHost && !confirmed" class="confirm-bar">
-        <span>{{ picked ? `${dateLabel(picked.date)} ${rangeLabel(picked)}` : '위 후보에서 시간을 골라 주세요.' }}</span>
-        <BaseButton variant="primary" :disabled="busy || !picked" @click="confirm">이 시간으로 확정</BaseButton>
-      </div>
+      <AvailabilityHeatmap v-if="showGrid && responded" :schedule="schedule" :selectable="isHost && !confirmed" @pick="picked = $event" />
+      <p v-if="picked && !candidates.some(isPicked)" class="custom">직접 고른 시간: {{ dateLabel(picked.date) }} {{ rangeLabel(picked) }}</p>
+      <BaseButton v-if="isHost && !confirmed && responded" variant="primary" block :disabled="busy || !picked" @click="confirm">
+        {{ picked ? '이 시간으로 확정하기' : '확정할 시간을 골라 주세요' }}
+      </BaseButton>
+      <BaseButton v-if="schedule.editable && answerable.length && !schedule.myAvailability" :variant="isHost && responded ? 'secondary' : 'primary'"
+        block @click="painting = true">되는 시간 칠하기</BaseButton>
     </template>
 
-    <!-- 방장이 정하기: 참석 표시 -->
+    <!-- 방장이 정한 시간: 올 수 있는지 -->
     <template v-else-if="schedule.attendance">
-      <p class="muted">
-        괜찮아요 {{ schedule.attendance.yes.length }} · 안 돼요 {{ schedule.attendance.no.length }}
-        · 응답 안 함 {{ schedule.attendance.noResponse.length }}
-      </p>
-      <p v-if="schedule.attendance.no.length" class="bad">안 돼요: {{ names(schedule.attendance.no) }}</p>
-      <ul v-if="answerable.length" class="attend">
-        <li v-for="p in answerable" :key="p.id">
-          <span>{{ p.me ? '나' : p.nickname }}</span>
+      <div v-for="p in answerable" :key="p.id" class="attend">
+        <span>{{ p.me ? '이 시간에 올 수 있나요?' : `${p.nickname}님은 올 수 있나요?` }}</span>
+        <span class="row">
           <BaseButton v-for="(label, v) in ATTEND" :key="v" variant="ghost" :pressed="attendanceOf(p.id) === v"
             :disabled="busy" @click="mark(p, v)">{{ label }}</BaseButton>
-        </li>
-      </ul>
+        </span>
+      </div>
+      <p v-if="attendanceText" class="muted">{{ attendanceText }}</p>
     </template>
 
-    <!-- 방장: 방식 · 후보 · 시간 바꾸기 -->
-    <template v-if="isHost && !(schedule.mode === 'POLL' && confirmed)">
-      <BaseButton v-if="!editingSetup" variant="link" @click="startSetup">
-        {{ schedule.mode === 'POLL' ? '후보 날짜 · 방식 바꾸기' : '시간 · 방식 바꾸기' }}
-      </BaseButton>
-      <form v-else class="setup" @submit.prevent="saveSetup">
+    <!-- 보조 행동은 한 줄에, 같은 모양으로 -->
+    <div class="row">
+      <template v-if="schedule.mode === 'POLL'">
+        <BaseButton v-if="schedule.editable && answerable.length && schedule.myAvailability" variant="ghost" @click="painting = true">내 시간 수정</BaseButton>
+        <BaseButton v-if="responded" variant="ghost" :aria-expanded="String(showGrid)" @click="showGrid = !showGrid">
+          {{ showGrid ? '시간표 접기' : '모두의 시간표 보기' }}</BaseButton>
+        <BaseButton v-if="isHost && confirmed" variant="ghost" :disabled="busy" @click="unconfirm">확정 취소</BaseButton>
+      </template>
+      <BaseButton v-if="isHost && !(schedule.mode === 'POLL' && confirmed)" variant="ghost" @click="startSetup">
+        {{ schedule.mode === 'POLL' ? '후보 날짜 바꾸기' : '시간 바꾸기' }}</BaseButton>
+    </div>
+
+    <BaseModal :open="painting" :title="answerPerson && !answerPerson.me ? `${answerPerson.nickname}님이 되는 시간` : '언제 만날 수 있나요?'"
+      @close="painting = false">
+      <BaseAlert v-if="error" tone="error" :title="error.message" class="modal-gap" />
+      <BaseSelect v-if="answerOptions.length > 1" class="modal-gap" :model-value="answerFor" :options="answerOptions"
+        aria-label="누구의 시간을 넣을까요" @update:model-value="answerFor = $event" />
+      <AvailabilityForm :candidate-dates="schedule.candidateDates" :initial="answerInitial" :busy="busy"
+        :who="answerPerson && !answerPerson.me ? answerPerson.nickname : ''" @save="saveAnswer" />
+    </BaseModal>
+
+    <BaseModal :open="editingSetup" :title="schedule.mode === 'POLL' ? '후보 날짜 바꾸기' : '시간 바꾸기'" @close="editingSetup = false">
+      <form class="setup" @submit.prevent="saveSetup">
+        <BaseAlert v-if="error" tone="error" :title="error.message" />
         <ScheduleSetup v-model="setup" id-prefix="edit" />
-        <div class="row">
-          <BaseButton type="submit" variant="primary" :disabled="busy">저장</BaseButton>
-          <BaseButton variant="ghost" @click="editingSetup = false">취소</BaseButton>
-        </div>
+        <BaseButton type="submit" variant="primary" block :disabled="busy">저장하기</BaseButton>
       </form>
-    </template>
+    </BaseModal>
   </BasePanel>
 </template>
 
 <style scoped>
-.schedule :deep(.panel__head) {
-  margin-bottom: var(--space-2);
+.muted { margin: 4px 0 0; color: var(--color-text-muted); font-size: 14px; line-height: 1.5; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.row:empty { display: none; }
+
+/* 확정: 이 화면에서 유일하게 색 테두리를 두른다 */
+.settled { display: flex; gap: 14px; padding: 20px; border: 2px solid var(--color-primary); border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)); }
+.settled__check { flex: none; margin-top: 1px; color: var(--color-primary); }
+.settled p { margin: 0; }
+.settled__state { font-size: 14px; font-weight: 600; color: var(--color-brand-text); line-height: 24px; }
+.settled__when { margin-top: 4px !important; font-size: 22px; font-weight: 700; line-height: 1.4; letter-spacing: -0.02em; }
+
+/* 후보: 상자 안에 상자를 겹치지 않고 줄로 */
+.cands { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cands legend { padding: 0; margin-bottom: 4px; font-size: 15px; font-weight: 600; }
+.cand { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--color-border); }
+.cand:last-child { border-bottom: 0; }
+label.cand { cursor: pointer; }
+.cand input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+.cand__when { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cand__who { font-size: 14px; color: var(--color-text-muted); }
+@media (max-width: 600px) {
+  .cand { flex-wrap: wrap; gap: 2px 12px; padding: 12px 0; }
+  label.cand .cand__when { flex-basis: calc(100% - 32px); }
+  .cand__who { flex-basis: 100%; }
+  label.cand .cand__who { padding-left: 32px; }
 }
-.muted {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-sm);
-}
-.bad {
-  margin: 0;
-  color: var(--color-bad);
-  font-size: var(--font-sm);
-}
-.confirmed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  font-size: var(--font-lg);
-}
-.blocks h4 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--font-sm);
-}
-.blocks ul,
-.attend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-1);
-}
-.blocks li,
-.attend li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.attend li > span {
-  min-width: 64px;
-  font-weight: 700;
-}
-.confirm-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--color-neutral-bg);
-  font-weight: 700;
-}
-.setup {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.schedule > * + * {
-  margin-top: var(--space-3);
-}
-/* 12-21: 후보 시간 카드 */
-.cands h4 { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
-.cands ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.cand { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px solid var(--color-border); border-radius: 16px;
-  background: var(--color-surface); text-align: left; color: var(--color-text); font: inherit; }
-button.cand { cursor: pointer; transition: border-color .15s, background-color .15s; }
-button.cand:hover { border-color: var(--color-border-strong); }
-.cand.is-picked { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface)); }
-.cand__rank { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--color-fill); font-size: 13px; font-weight: 800; color: var(--color-text-muted); }
-.cand.is-picked .cand__rank { background: var(--color-primary); color: #fff; }
-.cand__main { flex: 1; display: grid; gap: 2px; min-width: 0; }
-.cand__main strong { font-size: 15px; }
-.cand__time { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-.cand__all { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: var(--color-good-bg); color: var(--color-good); font-size: 13px; font-weight: 800; }
-.cand__some { flex: none; display: grid; justify-items: end; font-size: 14px; font-weight: 700; color: var(--color-text-muted); }
-.cand__some small { font-size: 12px; font-weight: 500; color: var(--color-text-subtle); }
-.grid-toggle { justify-self: start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 0; min-height: 36px; font-size: 14px; font-weight: 600; color: var(--color-text-muted); }
-.grid-toggle:hover { color: var(--color-text); }
+
+.custom { margin: 0; font-weight: 600; }
+.attend { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; }
+.setup { display: grid; gap: var(--space-4); }
+.modal-gap { margin-bottom: 12px; }
 </style>

@@ -8,7 +8,6 @@ import {
   deleteMeeting,
   fetchMeeting,
   fetchMeetingRecommendation,
-  addParticipantByHost,
   joinMeeting,
   removeParticipant,
   startMeetingRecommendation,
@@ -16,19 +15,19 @@ import {
   updateParticipant,
   voteCandidate,
   withdrawVote,
-  dismissSuggestion,
 } from '@/api/meetingApi'
 import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
+import { fetchSchedule } from '@/api/scheduleApi'
 import { claimParticipation } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
 import { forgetMeeting, loadTokens, saveTokens, takeHostTokenFromHash } from '@/stores/meetingTokens'
 import { DEFAULT_LIMIT } from '@/stores/prototype'
 import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
-import ConditionChat from '@/components/meeting/ConditionChat.vue'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
 import DeparturePanel from '@/components/departure/DeparturePanel.vue'
 import FriendInvite from '@/components/meeting/FriendInvite.vue'
+import HostStart from '@/components/meeting/HostStart.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -92,12 +91,11 @@ const editing = computed(() => target.value !== null)
 const form = ref(emptyForm())
 const formMode = computed(() => (target.value ? 'edit' : 'join'))
 const formTitle = computed(() => (target.value?.kind === 'host' ? `${target.value.nickname} 정보 수정`
-  : target.value ? '내 정보 수정' : formMode.value === 'add' ? '참여자 추가' : '참여하기'))
-// 공유 링크로 온 비로그인 사람: "카카오로 로그인하고 이용하기 / 비회원으로 이용하기" 먼저 (001-member US3)
-const guestChosen = ref(false)
-const showJoinChoice = computed(() => Boolean(meeting.value) && !isHost.value && !me.value && !editing.value
-  && auth.checked && !auth.loggedIn && !guestChosen.value)
-const showForm = computed(() => editing.value || (!me.value && !showJoinChoice.value))
+  : target.value ? '내 정보 수정' : '참여하기'))
+const showForm = computed(() => editing.value || !me.value)
+// 로그인은 고르는 화면 없이 참여 창 안의 링크로만 권한다 (D-93). 돌아오면 참여 창을 다시 연다
+const showLoginLink = computed(() => formMode.value === 'join' && !isHost.value && auth.checked && !auth.loggedIn)
+const loginHref = computed(() => auth.loginUrl(`${route.path}?join=1`))
 // 로그인 회원이 참여할 때 이름 칸을 닉네임으로 채워 둔다 (바꿀 수 있음, US3-3)
 watch(() => [auth.me, formMode.value], () => {
   if (auth.me && formMode.value === 'join' && !form.value.nickname) form.value.nickname = auth.me.nickname
@@ -117,12 +115,7 @@ function emptyForm() {
     shareRoute: false }
 }
 
-const departurePanel = ref(null)
-/** "더 하고 싶은 말" 저장 뒤: 모임(조건 · 시간 조율)과 귀가 칸을 다시 읽는다 (W-7.2) */
-async function onConditionsApplied() {
-  await load()
-  departurePanel.value?.reload()
-}
+const schedulePanel = ref(null)
 
 async function load() {
   error.value = null
@@ -219,15 +212,6 @@ const join = () =>
     await load()
   })
 
-// 주최자가 참여자를 직접 추가 (그 사람의 토큰은 받지 않는다 — 주최자가 고치고 뺀다)
-const hostAdd = () =>
-  act(async () => {
-    if (!form.value.nickname.trim() || !form.value.origin) throw new Error('이름과 출발지를 적어 주세요.')
-    await addParticipantByHost(share, tokens.value.hostToken, payload(form.value, false))
-    form.value = emptyForm()
-    await load()
-  })
-
 function fillForm(p) {
   form.value = { nickname: p.nickname, origin: null, maxTravelMinutes: p.maxTravelMinutes, maxTransfers: p.maxTransfers,
     maxWalkingMinutes: p.maxWalkingMinutes, preference: p.preference }
@@ -261,16 +245,16 @@ const saveEdit = () =>
     await load()
   })
 
-const submitForm = () => (formMode.value === 'edit' ? saveEdit() : formMode.value === 'add' ? hostAdd() : join())
+const submitForm = () => (formMode.value === 'edit' ? saveEdit() : join())
 
-// 12-19 개편(ufree 참고): 참여 · 추가 · 고치기는 두 단계 창 — ① 어디에서 출발하나요 ② 이름 · 이동 조건
+// 12-19 개편(ufree 참고): 참여 · 고치기는 두 단계 창 — ① 어디에서 출발하나요 ② 이름 · 이동 조건
 const formOpen = ref(false)
 const step = ref('origin')
 const joinedParty = ref(false)
 const modalOpen = computed(() => showForm.value && (formOpen.value || editing.value))
 const stepTitle = computed(() => (step.value === 'origin'
-  ? (editing.value ? '출발지를 바꿀까요?' : formMode.value === 'add' ? '함께할 사람은 어디에서 출발하나요?' : '어디에서 출발하시나요?')
-  : editing.value ? formTitle.value : formMode.value === 'add' ? '이름과 조건을 알려 주세요' : '마지막으로, 이름을 알려 주세요'))
+  ? (editing.value ? '출발지를 바꿀까요?' : '어디에서 출발하시나요?')
+  : editing.value ? formTitle.value : '마지막으로, 이름을 알려 주세요'))
 function openForm() {
   step.value = 'origin'
   error.value = null
@@ -280,6 +264,7 @@ function closeForm() {
   formOpen.value = false
   step.value = 'origin'
   if (editing.value) cancelEdit()
+  if (starting.value) finishStart()
 }
 watch(editing, (v) => { if (v) step.value = 'origin' })
 async function submitStep() {
@@ -288,11 +273,67 @@ async function submitStep() {
   if (error.value) return
   formOpen.value = false
   step.value = 'origin'
-  if (wasJoin) joinedParty.value = true
+  if (!wasJoin) return
+  if (starting.value) await nextStart()
+  else joinedParty.value = true
 }
+
+// ------------------------------------------------------------ 만든 직후 방장: 출발지 → 되는 시간 → 링크 공유 (D-92)
+/** null | 'origin' | 'time' | 'share'. 주소의 ?start=1 로 시작하고, 끝나거나 닫으면 주소에서 지운다 */
+const starting = ref(null)
+const startDates = ref([])
+
+async function beginStart() {
+  if (!meeting.value) return
+  if (route.query.start && isHost.value) {
+    if (me.value) return nextStart()
+    starting.value = 'origin'
+    openForm()
+  } else if (route.query.join) {
+    clearQuery()
+    if (!me.value) openForm()
+  }
+}
+
+/** 출발지를 넣은 뒤: 함께 시간을 정하는 모임이고 아직 안 칠했으면 시간, 아니면 공유 */
+async function nextStart() {
+  let s = null
+  try {
+    s = await fetchSchedule(share, tokens.value.participantToken)
+  } catch {
+    // 시간은 아래 "만날 시간"에서도 칠할 수 있어 공유로 넘어간다
+  }
+  const canPaint = s?.mode === 'POLL' && !s.confirmedTime && !Object.keys(s.myAvailability ?? {}).length
+  startDates.value = s?.candidateDates ?? []
+  starting.value = me.value && canPaint ? 'time' : 'share'
+}
+
+async function timeSaved() {
+  starting.value = 'share'
+  await load()
+}
+
+function skipOrigin() {
+  formOpen.value = false
+  starting.value = 'share'
+}
+
+function clearQuery() {
+  if (Object.keys(route.query).length) router.replace({ path: route.path })
+}
+
+function finishStart() {
+  starting.value = null
+  clearQuery()
+}
+// 함께 정한 시간이 확정되면 참여가 끝난 것. 방장이 처음부터 정한 모임은 확정돼 있어도 아직 초대해야 한다
+const linkOpen = ref(false)
+const inviteDone = computed(() => meeting.value?.schedule?.mode === 'POLL' && Boolean(meeting.value.schedule.confirmedTime))
+// 같이 시간을 정하는 중일 때만 시간 칠하기로 안내한다
+const canPaintTime = computed(() => meeting.value?.schedule?.mode === 'POLL' && !meeting.value.schedule.confirmedTime)
 function goSchedule() {
   joinedParty.value = false
-  document.querySelector('.schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  schedulePanel.value?.openPaint()
 }
 
 // 빼기·나가기도 되돌릴 수 없다 (다시 참여하면 출발지부터 새로 입력). 모임 지우기와 같이 확인을 받는다
@@ -455,26 +496,6 @@ const showOthers = (visible) => {
   addExcluded(visible)
   return recommend(true)
 }
-// 참여자 제안 (W-7): 방장만 보인다. 받아들이면 그대로 쓰고 닫는다
-const suggestions = computed(() => meeting.value?.suggestions ?? [])
-const SUGGESTION_LABEL = { EXCLUDE_STATION: '후보에서 빼 주세요', PURPOSE: '목적 제안' }
-const closeSuggestion = (s) =>
-  act(async () => {
-    await dismissSuggestion(share, tokens.value.hostToken, s.id)
-    await load()
-  })
-async function acceptSuggestion(s) {
-  if (s.kind === 'PURPOSE') {
-    return act(async () => {
-      meeting.value = await updateMeeting(share, tokens.value.hostToken, { subpurposeCode: s.value, customPurpose: null })
-      await dismissSuggestion(share, tokens.value.hostToken, s.id)
-      await load()
-    })
-  }
-  await closeSuggestion(s)
-  if (!excluded.value.some((x) => x.id === s.value)) excluded.value.push({ id: s.value, name: s.label })
-  return recommend(true)
-}
 const includeAll = () => {
   excluded.value = []
   return recommend(true)
@@ -520,9 +541,10 @@ const unconfirm = () =>
     meeting.value = await fetchMeeting(share, tokens.value.participantToken)
   })
 
-onMounted(() => {
+onMounted(async () => {
   if (takeHostTokenFromHash(share)) tokens.value = loadTokens(share)
-  load()
+  await load()
+  beginStart()
 })
 // 직접 입력 목적 (D-40): "고깃집 · 식사"처럼 업종을 앞에
 const purposeText = computed(() => {
@@ -584,12 +606,10 @@ onBeforeUnmount(() => {
   <template v-if="meeting">
     <AppointmentSummary :schedule="meeting.schedule" :place-name="confirmed?.stationName ?? ''" class="gap" />
     <BasePanel :title="`참여자 ${meeting.participants.length}명`" class="gap">
-      <template v-if="isHost" #actions><BaseBadge tone="accent">주최자</BaseBadge></template>
       <ul class="people">
         <li v-for="p in meeting.participants" :key="p.id">
           <strong>{{ p.nickname }}</strong>
-          <BaseBadge v-if="p.me" tone="accent">나</BaseBadge>
-          <BaseBadge v-else-if="!p.addedByHost" tone="neutral">링크로 참여</BaseBadge>
+          <span v-if="p.me" class="mine">{{ isHost ? '나 · 방장' : '나' }}</span>
           <BaseBadge v-if="p.shareRoute">경로 공개</BaseBadge>
           <span class="muted">{{ p.hasLocation ? p.displayLocation : '출발지 없음' }} · 최대 {{ p.maxTravelMinutes }}분
             <template v-if="p.preference !== 'OPTIMAL'"> · {{ PREF_LABEL[p.preference] }}</template></span>
@@ -599,21 +619,9 @@ onBeforeUnmount(() => {
           </span>
         </li>
         <li v-if="!meeting.participants.length" class="muted">
-          {{ isHost ? '아래에서 참여자를 추가해 주세요.' : '아직 아무도 참여하지 않았어요.' }}
+          아직 아무도 참여하지 않았어요.
         </li>
       </ul>
-    </BasePanel>
-
-    <BasePanel v-if="showJoinChoice" title="어떻게 참여할까요?" class="gap">
-      <ul class="perks">
-        <li>저장해 둔 집 · 회사를 출발지로 바로 골라요</li>
-        <li>내가 참여한 모임을 한곳에서 다시 볼 수 있어요</li>
-        <li>다른 기기에서도 이어서 수정할 수 있어요</li>
-      </ul>
-      <div class="row">
-        <a :href="auth.loginUrl(route.fullPath)" class="go">카카오로 로그인하고 이용하기</a>
-        <BaseButton variant="ghost" @click="guestChosen = true">비회원으로 이용하기</BaseButton>
-      </div>
     </BasePanel>
 
     <BaseAlert v-if="showClaim" tone="info" class="gap" title="이 브라우저에서 한 참여를 내 계정에 연결할까요?">
@@ -624,15 +632,15 @@ onBeforeUnmount(() => {
       </template>
     </BaseAlert>
 
-    <!-- 참여 · 추가 시작 카드 (입력은 아래 두 단계 창에서) -->
+    <!-- 참여 시작 카드 (입력은 아래 두 단계 창에서) -->
     <section v-if="showForm && !editing" class="join-card gap">
       <RdvMascot mood="idle" holding="map" :size="72" />
       <div class="join-card__text">
-        <strong>{{ formMode === 'add' ? '함께할 사람을 추가해요' : '출발역을 알려 주세요' }}</strong>
-        <span>{{ formMode === 'add' ? '출발지와 이동 조건을 대신 넣어 줄 수 있어요' : '모두에게 편리한 중간 지점을 찾아 드릴게요' }}</span>
+        <strong>출발역을 알려 주세요</strong>
+        <span>모두에게 편리한 중간 지점을 찾아 드릴게요</span>
       </div>
       <button type="button" class="join-card__btn" @click="openForm">
-        <RdvIcon :name="formMode === 'add' ? 'user-plus' : 'pin'" :size="18" /> {{ formMode === 'add' ? '추가하기' : '참여하기' }}
+        <RdvIcon name="pin" :size="18" /> 참여하기
       </button>
     </section>
 
@@ -640,12 +648,16 @@ onBeforeUnmount(() => {
       <form class="steps" @submit.prevent="step === 'origin' ? (step = 'details') : submitStep()">
         <template v-if="step === 'origin'">
           <div class="steps__art"><RdvMascot mood="idle" holding="map" :size="96" /></div>
-          <p class="steps__lead">모두에게 편리한 중간 지점을 추천해 드릴게요.</p>
+          <p class="steps__lead">{{ starting ? '모임을 만들었어요! 방장님부터 출발지를 알려 주세요.' : '모두에게 편리한 중간 지점을 추천해 드릴게요.' }}</p>
           <!-- 내 장소는 내가 참여 · 내 정보를 고칠 때만 (방장이 다른 사람을 넣거나 고칠 때는 숨김, 001-member US4) -->
           <OriginInput v-model="form.origin" input-id="m-origin" :show-saved="formMode === 'join' || target?.kind === 'self'" />
           <button type="submit" class="btn-big" :class="{ 'btn-big--wait': !form.origin && !editing }" :disabled="!form.origin && !editing">
             {{ form.origin || !editing ? '다음' : '출발지는 그대로 두기' }} <RdvIcon name="arrow" :size="20" :stroke="2.2" />
           </button>
+          <p v-if="showLoginLink" class="steps__login">
+            <a :href="loginHref">카카오로 로그인</a>하면 저장해 둔 출발지를 쓰고, 다른 기기에서도 고칠 수 있어요.
+          </p>
+          <button v-if="starting" type="button" class="steps__back" @click="skipOrigin">나중에 넣고 친구부터 초대하기</button>
         </template>
         <template v-else>
           <p v-if="form.origin" class="steps__picked"><RdvIcon name="pin" :size="16" /> {{ form.origin.label }}
@@ -675,7 +687,7 @@ onBeforeUnmount(() => {
           </label>
           <p v-if="error" class="steps__error" role="alert">{{ error.message }}</p>
           <button type="submit" class="btn-big" :disabled="busy">
-            {{ busy ? '저장 중…' : formMode === 'edit' ? '저장하기' : formMode === 'add' ? '추가하기' : '참여하기' }}
+            {{ busy ? '저장 중…' : formMode === 'edit' ? '저장하기' : '참여하기' }}
             <RdvIcon v-if="!busy" name="arrow" :size="20" :stroke="2.2" />
           </button>
           <button type="button" class="steps__back" @click="step = 'origin'"><RdvIcon name="arrow-left" :size="18" /> 출발지 다시 고르기</button>
@@ -687,39 +699,54 @@ onBeforeUnmount(() => {
       <div class="joined">
         <ConfettiBurst />
         <RdvMascot mood="cheer" :size="112" />
-        <p>이제 되는 시간을 칠하면, 다 같이 만날 시간과 장소를 찾아 드려요.</p>
-        <button type="button" class="btn-big" @click="goSchedule"><RdvIcon name="calendar" :size="20" /> 되는 시간 칠하러 가기</button>
+        <template v-if="canPaintTime">
+          <p>이제 되는 시간을 칠하면, 다 같이 만날 시간과 장소를 찾아 드려요.</p>
+          <button type="button" class="btn-big" @click="goSchedule"><RdvIcon name="calendar" :size="20" /> 되는 시간 칠하기</button>
+        </template>
+        <template v-else>
+          <p>방장이 장소를 추천받으면 여기에서 투표할 수 있어요.</p>
+          <button type="button" class="btn-big" @click="joinedParty = false">모임 화면 보기</button>
+        </template>
       </div>
     </BaseModal>
-    <div v-if="me && !editing" class="row gap">
+    <HostStart :stage="starting" :participant-id="me?.id" :participant-token="tokens.participantToken" :candidate-dates="startDates"
+      :share-url="shareUrl" :share-text="inviteText" @saved="timeSaved" @skip="starting = 'share'" @close="finishStart" />
+
+    <!-- 초대는 링크가 기본 (D-94). 공유 링크는 이 페이지 주소와 같다. 함께 시간을 정해 확정했으면 접어 둔다 (D-87) -->
+    <template v-if="isHost">
+      <BasePanel v-if="!inviteDone" title="친구 초대하기" class="gap">
+        <div class="invite">
+          <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
+          <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" variant="primary" button-title="출발지 입력하기" />
+          <FriendInvite v-if="auth.loggedIn" :share-token="share" :host-token="tokens.hostToken" />
+        </div>
+      </BasePanel>
+      <CopyField v-else-if="linkOpen" id="m-share-url" class="gap" :value="shareUrl" name="초대 링크" />
+    </template>
+    <div v-if="(me || (isHost && inviteDone)) && !editing" class="row gap">
+      <BaseButton v-if="isHost && inviteDone" variant="ghost" :aria-expanded="String(linkOpen)" @click="linkOpen = !linkOpen">
+        {{ linkOpen ? '초대 링크 접기' : '초대 링크 보기' }}</BaseButton>
+      <template v-if="me">
       <BaseButton variant="ghost" @click="startEdit">내 정보 수정</BaseButton>
       <BaseButton variant="ghost" :disabled="busy" :aria-pressed="me.shareRoute" @click="toggleShareRoute">
         {{ me.shareRoute ? '내 경로 공개 끄기' : '내 경로 다른 참여자에게 공개' }}
       </BaseButton>
       <BaseButton variant="ghost" :disabled="busy" @click="leave">모임에서 나가기</BaseButton>
+      </template>
     </div>
-    <ConditionChat v-if="me && !editing" class="gap" :participant-id="me.id"
-      :participant-token="tokens.participantToken" @applied="onConditionsApplied" @edit="startEdit" />
 
-    <!-- 링크 참여는 선택 (D-56). 공유 링크는 이 페이지 주소와 같다. 주최자 링크는 보여 주지 않는다 -->
-    <BaseDisclosure v-if="isHost" summary="직접 입력하고 싶은 사람에게 링크 보내기 (선택)" class="gap">
-      <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
-      <FormField label="초대 링크" for="m-share-url">
-        <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
-      </FormField>
-    </BaseDisclosure>
-    <div v-else class="gap invite">
+    <div v-if="!isHost" class="gap invite">
       <FormField label="초대 링크 — 다른 사람도 직접 참여할 수 있어요" for="m-share-url">
         <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
       </FormField>
       <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" button-title="출발지 입력하기" />
     </div>
 
-    <SchedulePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
-    <DeparturePanel ref="departurePanel" :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
+    <SchedulePanel ref="schedulePanel" :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens" class="gap" @changed="load" />
+    <DeparturePanel :share-token="share" :meeting="meeting" :is-host="isHost" :tokens="tokens"
       :place-name="confirmed?.stationName ?? ''" class="gap" />
 
-    <BasePanel v-if="isHost" title="주최자" class="gap">
+    <BasePanel v-if="isHost" title="만날 장소" class="gap">
       <div class="row">
         <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend">
           {{ job && !job.finishedAt ? '추천 진행 중…' : '추천 받기' }}
@@ -727,24 +754,8 @@ onBeforeUnmount(() => {
         <BaseButton v-if="!purposeEditing" variant="ghost" :disabled="busy" @click="startPurposeEdit">모임 목적 바꾸기</BaseButton>
         <BaseButton variant="ghost" :disabled="busy" @click="removeMeeting">모임 지우기</BaseButton>
       </div>
-      <!-- 12-21 상윤: 시간이 확정되면 참여는 끝난 것이라 친구 초대를 숨긴다 -->
-      <FriendInvite v-if="auth.loggedIn && !meeting.schedule?.confirmedTime" :share-token="share" :host-token="tokens.hostToken" />
       <p v-if="meeting.participants.length < 2" class="muted small plain">참여자가 2명 이상이어야 추천할 수 있어요.</p>
       <p v-else-if="timeBlocked" class="muted small plain">먼저 위에서 만날 시간을 확정해 주세요.</p>
-
-      <div v-if="suggestions.length" class="suggestions">
-        <h4>참여자 제안</h4>
-        <ul>
-          <li v-for="s in suggestions" :key="s.id">
-            <span><strong>{{ s.nickname }}</strong> · {{ SUGGESTION_LABEL[s.kind] }}: {{ s.label }}</span>
-            <span class="row">
-              <BaseButton variant="ghost" :disabled="busy || (s.kind === 'EXCLUDE_STATION' && meeting.participants.length < 2)"
-                @click="acceptSuggestion(s)">{{ s.kind === 'PURPOSE' ? '이 목적으로 바꾸기' : '빼고 추천받기' }}</BaseButton>
-              <BaseButton variant="ghost" :disabled="busy" @click="closeSuggestion(s)">닫기</BaseButton>
-            </span>
-          </li>
-        </ul>
-      </div>
 
       <form v-if="purposeEditing" class="purpose-edit" aria-label="모임 목적 바꾸기" @submit.prevent="savePurpose">
         <fieldset>
@@ -765,17 +776,17 @@ onBeforeUnmount(() => {
       <RecommendationProgress v-if="progressItems.length" :items="progressItems" :started-at="startedAt" />
       <BaseAlert v-if="job?.finishedAt && purposeChanged" tone="warning" title="모임 목적이 바뀌었어요.">
         {{ isHost ? '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 다시 추천받으면 바뀐 목적으로 찾아요.'
-          : '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 주최자가 다시 추천받으면 바뀐 목적으로 찾아요.' }}
+          : '아래 결과는 바꾸기 전 목적으로 찾은 거예요. 방장이 다시 추천받으면 바뀐 목적으로 찾아요.' }}
       </BaseAlert>
       <BaseAlert v-if="job?.stale" tone="warning" title="참여자 정보가 바뀌었어요.">
-        {{ isHost ? '다시 추천받으면 바뀐 정보로 계산해요.' : '주최자가 다시 추천받으면 바뀐 정보로 계산해요.' }}
+        {{ isHost ? '다시 추천받으면 바뀐 정보로 계산해요.' : '방장이 다시 추천받으면 바뀐 정보로 계산해요.' }}
       </BaseAlert>
       <BaseAlert v-if="job?.error" tone="error" :title="job.error.message" />
       <BaseAlert v-if="job?.notice" tone="neutral">{{ job.notice }}</BaseAlert>
       <BaseAlert v-if="job?.result?.noCandidateWithinLimits" tone="error" :title="job.result.noCandidateWithinLimits.message" />
       <BaseAlert v-if="confirmed" tone="info" class="confirmed"
         :title="`만날 곳: ${confirmed.stationName}${confirmed.fromLatestRecommendation ? '' : ' (이전 추천에서 확정)'}`">
-        주최자가 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
+        방장이 {{ new Date(confirmed.confirmedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }}에 정했어요.
         <a :href="confirmedLink" target="_blank" rel="noopener noreferrer" class="confirmed-link"
            :aria-label="(confirmed.arrivalPoint?.walkCourse ? confirmed.stationName : stationLabel(confirmed.stationName)) + ' 카카오맵 길찾기 (새 창)'">카카오맵에서 길찾기</a>
       </BaseAlert>
@@ -785,7 +796,7 @@ onBeforeUnmount(() => {
           <BaseButton variant="primary" :disabled="busy || meeting.participants.length < 2 || timeBlocked" @click="recommend()">다시 추천받기</BaseButton>
         </template>
         <template v-else-if="isHost">새 추천 결과에서 장소를 다시 확정할 수 있어요.</template>
-        <template v-else>주최자에게 다시 추천받아 달라고 말해 보세요.</template>
+        <template v-else>방장에게 다시 추천받아 달라고 말해 보세요.</template>
       </BaseAlert>
       <p v-if="isHost && excluded.length" class="muted small plain">
         뺀 후보: {{ excluded.map((x) => x.name).join(', ') }}
@@ -810,29 +821,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.suggestions { margin-top: var(--space-3); }
-.suggestions h4 { margin: 0 0 var(--space-2); font-size: 14px; }
-.suggestions ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.suggestions li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-
-/* 참여 방법 고르기 (001-member US3) */
-.perks {
-  margin: 0 0 var(--space-3);
-  padding-left: 1.2em;
-  color: var(--color-text-muted);
-  font-size: var(--font-sm);
-}
-.go {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 700;
-  text-decoration: none;
-}
+.mine { font-size: 13px; font-weight: 700; color: var(--color-brand-text); }
 .gap {
   margin-bottom: var(--space-4);
 }
@@ -889,6 +878,7 @@ onBeforeUnmount(() => {
 .row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 .plain {
@@ -952,6 +942,8 @@ onBeforeUnmount(() => {
 .steps__change { margin-left: auto; border: 0; background: none; padding: 0 4px; min-height: 0; font-size: 13px; color: var(--color-text-muted); text-decoration: underline; }
 .steps__field { display: grid; gap: 8px; }
 .steps__label { font-weight: 700; font-size: 14px; }
+.steps__login { margin: 0; text-align: center; font-size: 13px; color: var(--color-text-muted); }
+.steps__login a { color: inherit; font-weight: 700; text-decoration: underline; }
 .steps__error { margin: 0; color: var(--color-bad); font-size: 14px; }
 .steps__back { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; min-height: 44px; font-weight: 600; color: var(--color-text-muted); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }

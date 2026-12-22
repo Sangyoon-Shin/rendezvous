@@ -10,14 +10,14 @@
 :root {
   color-scheme: light;
 
-  /* W-9.6 모바일 디자인 (frontend/DESIGN.md): 버튼 · 입력 · 선택은 무채색(잉크), 색은 로고(베리) · 지도 · AI 표시에만 */
-  --color-bg: #fafaf8;            /* 앱 바탕: 따뜻한 오프화이트 (12-19 개편) */
+  /* W-9.6 모바일 디자인 (frontend/DESIGN.md): 버튼 · 입력 · 선택은 무채색이었으나 12-22 상윤: 회색 · 검정 선택을 테마 보라 계열로 통일 */
+  --color-bg: #fbfaff;            /* 앱 바탕: 아주 옅은 보라빛 흰색 */
   --color-surface: #ffffff;
-  --color-fill: #f0efeb;          /* 회색 버튼 · 입력 · 세그먼트 바탕 (따뜻한 회색) */
+  --color-fill: #f3effc;          /* 보조 버튼 · 입력 · 세그먼트 바탕 (연보라) */
   --color-text: #161616;
-  --color-text-muted: #6e6e69;
-  --color-text-subtle: #a9a8a2;   /* 주소 · 바닥글 · 화살표처럼 한 단계 더 옅은 글자 */
-  --color-border: #e9e7e2;
+  --color-text-muted: #6a6478;
+  --color-text-subtle: #a59fb3;   /* 주소 · 바닥글 · 화살표처럼 한 단계 더 옅은 글자 */
+  --color-border: #e8e2f4;
   --color-good: #0f9f73;
   --color-good-bg: #e6f8f1;
   --color-warn: #a35b00;
@@ -25,15 +25,15 @@
   --color-bad: #e5364a;
   --color-bad-bg: #ffecee;
   --color-neutral: #4e5968;
-  --color-neutral-bg: #f0efeb;
-  --color-accent: #161616;        /* 주 버튼 · 선택 = 검정 */
+  --color-neutral-bg: #f3effc;
+  --color-accent: #7c3aed;        /* 고른 상태 = 테마 보라 */
   --color-on-accent: #ffffff;
-  --color-accent-bg: #f0efeb;
-  --color-accent-text: #161616;
-  --color-accent-hover: #2e2e2e;
-  --color-hover-bg: #f5f4f1;
-  --color-border-strong: #d6d3cc;
-  --color-header-bg: rgb(250 250 248 / 0.9);
+  --color-accent-bg: #f3effc;
+  --color-accent-text: #6d28d9;
+  --color-accent-hover: #6d28d9;
+  --color-hover-bg: #f7f4fd;
+  --color-border-strong: #cfc4e6;
+  --color-header-bg: rgb(251 250 255 / 0.9);
   --color-marker: rgb(255 122 182 / 0.32); /* 제목 형광펜 */
   --color-pick: #c9b2ff;          /* 달력 · 시간표에서 고른 칸 (연보라) */
   --color-pick-band: #ebe2ff;
@@ -91,11 +91,11 @@
   --color-bad-bg: #3a1a1e;
   --color-neutral: #c3cad3;
   --color-neutral-bg: #242a32;
-  --color-accent: #eef1f4;
-  --color-on-accent: #111418;
+  --color-accent: #8b5cf6;
+  --color-on-accent: #ffffff;
   --color-accent-bg: #242a32;
-  --color-accent-text: #eef1f4;
-  --color-accent-hover: #ffffff;
+  --color-accent-text: #c4b5fd;
+  --color-accent-hover: #7c3aed;
   --color-hover-bg: #20252c;
   --color-border-strong: #3a4350;
   --color-header-bg: rgb(17 20 24 / 0.9);
