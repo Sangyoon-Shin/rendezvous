@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="409" viewBox="0 0 640 409" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="ConditionController · ConditionService · ConditionAgent">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">ConditionController</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;RestController&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+preview(id, PreviewRequest) Preview</text>
+<rect x="14" y="111" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="131.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+apply(id, Patch) ApplyResult</text>
+<rect x="14" y="140" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="160.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+dismiss(shareToken, id) void</text>
+<rect x="14" y="183" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="208.12" font-size="18" fill="white" font-weight="650" text-anchor="start">ConditionService</text>
+<text x="610" y="206.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="224" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="244.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Service&gt;&gt;</text>
+<rect x="14" y="253" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="273.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+preview(participantId, Actor, text, clientIp) Preview</text>
+<rect x="14" y="282" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="302.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+apply(participantId, Actor, Patch, clientIp) ApplyResult</text>
+<rect x="14" y="325" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="350.12" font-size="18" fill="white" font-weight="650" text-anchor="start">ConditionAgent</text>
+<text x="610" y="348.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="366" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="386.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;AI&gt;&gt;</text>
+</svg>

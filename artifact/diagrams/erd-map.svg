@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="332" viewBox="0 0 640 332" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="영역 사이의 주요 연결">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="32.46" font-size="19" fill="#173458" font-weight="700" text-anchor="start">영역 사이의 주요 연결</text>
+<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">운영 테이블은 독립 관리</text>
+<path d="M20 49H620" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="20" y="66" width="205" height="48" rx="8" fill="#eaf2ff"/>
+<text x="122" y="95.78" font-size="17" fill="#235692" font-weight="600" text-anchor="middle">회원 · 친구</text>
+<rect x="415" y="66" width="205" height="48" rx="8" fill="#e4f6f2"/>
+<text x="518" y="95.78" font-size="17" fill="#08665c" font-weight="600" text-anchor="middle">모임 · 참여</text>
+<text x="320" y="86.1" font-size="15" fill="#173458" font-weight="600" text-anchor="middle">모임 생성과 참여</text>
+<path d="M225 99H413l-9 -6 M413 99l-9 6" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="20" y="132" width="205" height="48" rx="8" fill="#eaf2ff"/>
+<text x="122" y="161.78" font-size="17" fill="#235692" font-weight="600" text-anchor="middle">모임 · 참여</text>
+<rect x="415" y="132" width="205" height="48" rx="8" fill="#e4f6f2"/>
+<text x="518" y="161.78" font-size="17" fill="#08665c" font-weight="600" text-anchor="middle">추천 · 투표</text>
+<text x="320" y="152.1" font-size="15" fill="#173458" font-weight="600" text-anchor="middle">추천 요청과 투표</text>
+<path d="M225 165H413l-9 -6 M413 165l-9 6" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="20" y="198" width="205" height="48" rx="8" fill="#eaf2ff"/>
+<text x="122" y="227.78" font-size="17" fill="#235692" font-weight="600" text-anchor="middle">추천 · 투표</text>
+<rect x="415" y="198" width="205" height="48" rx="8" fill="#e4f6f2"/>
+<text x="518" y="227.78" font-size="17" fill="#08665c" font-weight="600" text-anchor="middle">모임 · 참여</text>
+<text x="320" y="218.1" font-size="15" fill="#173458" font-weight="600" text-anchor="middle">장소 확정</text>
+<path d="M225 231H413l-9 -6 M413 231l-9 6" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="20" y="264" width="205" height="48" rx="8" fill="#eaf2ff"/>
+<text x="122" y="293.78" font-size="17" fill="#235692" font-weight="600" text-anchor="middle">지하철 · 상권</text>
+<rect x="415" y="264" width="205" height="48" rx="8" fill="#e4f6f2"/>
+<text x="518" y="293.78" font-size="17" fill="#08665c" font-weight="600" text-anchor="middle">추천 · 투표</text>
+<text x="320" y="284.1" font-size="15" fill="#173458" font-weight="600" text-anchor="middle">후보 역 제공</text>
+<path d="M225 297H413l-9 -6 M413 297l-9 6" fill="none" stroke="#496886" stroke-width="1.8"/>
+</svg>

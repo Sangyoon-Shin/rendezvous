@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="438" viewBox="0 0 640 438" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="AreaStoryController · AreaStoryWriter · GmsProperties">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">AreaStoryController</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;RestController&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+story(areaId, purpose) AreaStory</text>
+<rect x="14" y="125" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="150.12" font-size="18" fill="white" font-weight="650" text-anchor="start">AreaStoryWriter</text>
+<text x="610" y="148.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="166" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="186.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Component&gt;&gt;</text>
+<rect x="14" y="195" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="215.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+write(areaId, purposeCode) Optional~AreaStory~</text>
+<rect x="14" y="238" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="263.12" font-size="18" fill="white" font-weight="650" text-anchor="start">GmsProperties</text>
+<text x="610" y="261.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="279" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="299.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;ConfigurationProperties&gt;&gt;</text>
+<rect x="14" y="308" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="328.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">apiKey</text>
+<rect x="14" y="337" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="357.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">baseUrl</text>
+<rect x="14" y="366" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="386.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">model</text>
+<rect x="14" y="395" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="415.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+configured() boolean</text>
+</svg>

@@ -5,7 +5,7 @@ SSAFY 관통 프로젝트 AI 구현 요건을 랑데부에서 어떻게 채웠�
 
 | SSAFY 요건 | 랑데부 |
 | --- | --- |
-| AI 로 서비스 · 데이터 검색 로직 구축 | 직접 입력 목적 해석(1절), "더 하고 싶은 말" 조건 Agent(2절) |
+| AI 로 서비스 · 데이터 검색 로직 구축 | 직접 입력 목적 해석(1절), 자연어 조건 Agent(서버 API)(2절) |
 | 특화 모듈 1개 이상 (ChatBot · **Spring AI** · Spring Batch) | **Spring AI 2.0.2** — ChatClient · Tool · 프롬프트 파일 · 구조화 출력 |
 | 주요 코드 캡처 | 1-2 · 2-2 의 파일 |
 | 프롬프트 캡처 | `backend/src/main/resources/prompts/*.st` |
@@ -91,7 +91,7 @@ sequenceDiagram
 - 서버 로그에서 위 입력 원문 검색 결과 0건 (원문 미기록 확인).
 - **프롬프트 개선 기록**: 처음 지시문("비슷한 업종이 있으면 꼭 고른다")에서는 "중세 갑옷 체험", "고양이랑 놀 수 있는 곳"이 모두 방탈출·보드게임 테마로 묶이고 검색어가 "방탈출"로 바뀌었다. 목록에 없는 종류는 억지로 고르지 않고 검색어만 쓰게 고친 뒤 위 결과가 됐다 (발표의 "프롬프트 개선" 사례).
 - 범위: 랑데부는 번개 모임 장소를 잡는 서비스라 궁궐 · 박물관 같은 문화 · 관광 목적은 다루지 않는다 (2026-12-11 결정). 그런 입력은 친목 기준 상권에서 검색어로 장소를 찾는 데까지만 한다.
-- 캡처할 것: 프롬프트 파일, `ai run … tools=[listPurposes]` 로그 줄, 모임 만들기 화면의 "AI 해석" 표시.
+- 캡처할 것: 프롬프트 파일, `ai run … tools=[listPurposes]` 로그 줄, 기타 목적 입력 후 API-50 응답.
 
 ### 1-5. 테스트
 
@@ -99,9 +99,9 @@ sequenceDiagram
 
 ---
 
-## 2. "더 하고 싶은 말" 조건 Agent (W-7, `specs/005-nl-conditions` · `005-nl-conditions-2`)
+## 2. 자연어 조건 Agent(서버 API) (W-7, `specs/005-nl-conditions` · `005-nl-conditions-2`)
 
-모임에 참여한 사람이 이동 조건을 말로 적으면, Agent 가 Tool 을 여러 번 불러 **내 조건 변경**과 **방장에게 보낼 제안**으로 나눠 보여 준다. 사람이 "이대로 저장"을 눌러야 저장된다.
+12월 22일 현재 Vue 참여 화면에는 자유 입력 창이 없다. API-47은 이동 조건과 방장 제안을 해석하고, 별도 적용 요청(API-48)이 있을 때 저장한다. 아래는 서버 처리 흐름과 기존 평가 기록이다.
 
 ### 2-1. 흐름
 
@@ -121,11 +121,11 @@ sequenceDiagram
                            │  "이대로 저장"
                            ▼
 POST …/conditions/apply ─▶ 다시 검증 ─▶ 내 조건: 기존 참여자 수정 경로
-                                      └▶ 제안: participant_suggestion (V15, 원문 없음) ─▶ 방장 화면
+                                      └▶ 제안: participant_suggestion (V15, 원문 없음) ─▶ 방장용 모임 응답
 ```
 
 - 원문은 이 호출에만 쓰고 저장 · 로그 · 응답에 넣지 않는다. 다른 참여자에게도 보이지 않는다 (2026-12-11 상윤 결정).
-- 모임 전체에 관한 요청(제외 역 · 목적)은 본인이 바꾸지 못하고 **방장에게 제안**으로만 간다. 방장은 "빼고 추천받기" · "이 목적으로 바꾸기" · "닫기".
+- 모임 전체에 관한 요청(제외 역 · 목적)은 본인이 바꾸지 못하고 **방장에게 제안**으로만 간다. 방장은 API-49로 제안을 삭제할 수 있다.
 - AI 를 못 쓰면(키 없음 · 꺼짐 · 하루 100문장 초과 · 20초 초과 · 형식 오류) "직접 고쳐 주세요"로 안내하고 기존 양식은 그대로 쓴다 (헌법 VI).
 
 ### 2-2. Spring AI 구성
@@ -139,7 +139,7 @@ POST …/conditions/apply ─▶ 다시 검증 ─▶ 내 조건: 기존 참여�
 | `prompts/conditions.st` | 지시문 (구분자 `<<< >>>`, 안의 지시는 따르지 않음) |
 | `meeting/ConditionService.java` | 검증 · 변경 목록 · 저장 (AI 답을 그대로 믿지 않음, 헌법 V) |
 | `meeting/ConditionController.java` | preview · apply · 제안 닫기 API |
-| `frontend/src/components/meeting/ConditionChat.vue` | 참여자 입력 · 미리보기 · 저장 |
+| `member/ConditionFlowTest.java` (테스트) | 조건 API 권한과 적용 결과 확인 |
 
 **모델 (D-77)**: 처음에는 정확도를 위해 `gpt-6.1-sol` 로 정했지만, GMS 의 chat/completions 에서 sol 은 Tool 과 함께 쓸 수 없었다 (`reasoning_effort` 가 none 이어야 Tool 가능한데 sol 은 none 미지원 → `/v1/responses` 만 가능, Spring AI 2.0.2 OpenAI 모듈은 미지원). 그래서 `gpt-6-luna` + `reasoning_effort=none` 을 기본으로 했다. 설정 `GMS_CONDITIONS_MODEL` · `GMS_CONDITIONS_REASONING_EFFORT` 로 바꿀 수 있다.
 같은 이유로 전역 `temperature: 0.0` 을 빼고 W-6 목적 해석 요청에만 옵션으로 준다 (추론형 모델은 temperature 를 받지 않음).
@@ -164,7 +164,7 @@ POST …/conditions/apply ─▶ 다시 검증 ─▶ 내 조건: 기존 참여�
 
 - 예문 10개 모두 기대대로 (SC-002), 명령 끼워 넣기는 범위 검증으로 막힘. 서버 로그에서 입력 원문 검색 0건.
 - **개선 기록**: 첫 실행에서 "잠실"을 찾으면 잠실나루 · 잠실새내까지 3개가 모두 제외 제안으로 갔다. `searchStation` 을 "이름이 정확히 같은 역이 있으면 그 역만"으로 고친 뒤 잠실(송파구청) 하나만 간다.
-- 캡처할 것: `prompts/conditions.st`, `ai run kind=conditions tools=[searchStations, listPurposes] calls=2 dup=0 …` 로그 줄, 참여자 미리보기 화면, 방장 "참여자 제안" 목록, 2-6 비교표.
+- 캡처할 것: `prompts/conditions.st`, `ai run kind=conditions tools=[searchStations, listPurposes] calls=2 dup=0 …` 로그 줄, 민감 정보를 가린 API 미리보기·적용 응답, 2-6 비교표.
 
 ### 2-4. 테스트
 

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="470" viewBox="0 0 620 470" text-anchor="middle" font-family="Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<rect x="0" y="0" width="620" height="470" rx="0" fill="#ffffff" stroke="none"/>
+<text x="60" y="29.1" font-size="15" fill="#425772" font-weight="600">사용자</text>
+<text x="244" y="29.1" font-size="15" fill="#425772" font-weight="600">유스케이스</text>
+<text x="505" y="29.1" font-size="15" fill="#425772" font-weight="600">세부 동작 · 조건</text>
+<path d="M16 46H604" stroke="#d7e1ed"/>
+<rect x="16" y="68" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="93.78" font-size="17" fill="white" font-weight="600">방문자</text>
+<path d="M104 88H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="56" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="80.76" font-size="14" fill="#285da7" font-weight="600">UC-01</text>
+<text x="244" y="104.78" font-size="17" fill="#142b48" font-weight="600">카카오 로그인 · 가입</text>
+<path d="M358 88H377V88H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="63" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="81.76" font-size="14" fill="#08675b" font-weight="600">조건</text>
+<text x="500" y="102.44" font-size="16" fill="#142b48" font-weight="600">첫 로그인 시 가입</text>
+<path d="M16 130H604" stroke="#d7e1ed"/>
+<rect x="16" y="152" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="177.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 172H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="140" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="164.76" font-size="14" fill="#285da7" font-weight="600">UC-02</text>
+<text x="244" y="188.78" font-size="17" fill="#142b48" font-weight="600">로그아웃</text>
+<path d="M358 172H377V172H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="147" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="165.76" font-size="14" fill="#08675b" font-weight="600">결과</text>
+<text x="500" y="186.44" font-size="16" fill="#142b48" font-weight="600">세션 종료</text>
+<path d="M16 214H604" stroke="#d7e1ed"/>
+<rect x="16" y="236" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="261.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 256H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="224" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="248.76" font-size="14" fill="#285da7" font-weight="600">UC-03</text>
+<text x="244" y="272.78" font-size="17" fill="#142b48" font-weight="600">내 정보 조회 · 수정</text>
+<path d="M358 256H377V256H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="231" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="249.76" font-size="14" fill="#08675b" font-weight="600">수정</text>
+<text x="500" y="270.44" font-size="16" fill="#142b48" font-weight="600">닉네임</text>
+<path d="M16 298H604" stroke="#d7e1ed"/>
+<rect x="16" y="320" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="345.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 340H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="308" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="332.76" font-size="14" fill="#285da7" font-weight="600">UC-04</text>
+<text x="244" y="356.78" font-size="17" fill="#142b48" font-weight="600">회원 탈퇴</text>
+<path d="M358 340H377V340H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="315" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="333.76" font-size="14" fill="#08675b" font-weight="600">필수</text>
+<text x="500" y="354.44" font-size="16" fill="#142b48" font-weight="600">카카오 연결 해제</text>
+<path d="M16 382H604" stroke="#d7e1ed"/>
+<rect x="16" y="404" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="429.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 424H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="392" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="416.76" font-size="14" fill="#285da7" font-weight="600">UC-25</text>
+<text x="244" y="440.78" font-size="17" fill="#142b48" font-weight="600">프로필 사진 바꾸기</text>
+<path d="M358 424H377V424H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="399" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="417.76" font-size="14" fill="#08675b" font-weight="600">선택</text>
+<text x="500" y="438.44" font-size="16" fill="#142b48" font-weight="600">캐릭터 · 내 사진</text>
+</svg>

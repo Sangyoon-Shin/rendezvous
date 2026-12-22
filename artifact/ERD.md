@@ -5,61 +5,67 @@
 - DBMS: PostgreSQL 16 + PostGIS 3.4
 - 기준: Flyway 마이그레이션 V1 ~ V21 적용 후 최종 스키마 ([schema.sql](schema.sql))
 - 테이블 25개, 5개 영역: 회원·친구 / 모임 / 추천 / 지하철·상권 / 운영
-- 그림은 GitLab 에서 바로 보인다 (Mermaid).
+- 색은 테이블의 소속 영역을 나타낸다. 한글 논리명 아래에 실제 테이블명을 표시했다.
+- 전체도에는 키 컬럼을, 상세도에는 해당 영역의 전체 컬럼의 한글 설명, 영문 이름과 SQL 타입을 표시했다. 다른 영역의 테이블은 ‘참조’로 표시하고 필요한 컬럼만 남겼다.
 
-## 1. 전체 구조 (요약)
+## 1. 전체 구조
+
+![랑데부 전체 ERD · 25개 테이블과 33개 외래 키](diagrams/erd-all.svg)
+
+[전체 ERD 크게 열기](diagrams/erd-all.svg)
+
+**관계선 읽기**　원은 0, 짧은 막대는 1, 갈라진 끝은 여러 행을 뜻한다. 예를 들어 회원의 저장 장소는 0개 이상이고 각 저장 장소의 회원은 반드시 한 명이다. 같은 테이블 사이에 선이 여러 개라면 연결되는 FK 컬럼명을 확인한다.
+
+### 영역별로 찾기
 
 | 확인할 내용 | 상세 도표 | 중심 테이블 |
 |---|---|---|
 | 회원 정보와 친구 관계 | 2-1 회원 · 친구 | `member`, `friendship` |
-| 모임 참여와 투표 | 2-2 모임 · 추천 | `meeting`, `participant`, `meeting_vote` |
-| 추천에 쓰는 기준 데이터 | 2-3 지하철 · 상권 | `station_group` |
-| 외부 API 사용량 | 2-4 운영 | `external_api_usage` |
+| 모임 참여와 초대 | 2-2 모임 · 참여 | `meeting`, `participant` |
+| 추천과 투표 | 2-3 추천 후보 · 투표 · 확정 | `recommendation`, `meeting_vote` |
+| 추천에 쓰는 기준 데이터 | 2-4 지하철 · 상권 | `station_group` |
+| 외부 API 사용량 | 2-5 운영 | `external_api_usage` |
 
-영역 사이의 관계만 보여 준다. 컬럼은 2절.
+<details>
+<summary>분할 화면용 · 영역별 테이블과 주요 연결 보기</summary>
 
-```mermaid
-erDiagram
-    member ||--o{ saved_place : "내 장소"
-    member ||--o| member_avatar : "프로필 사진"
-    member ||--o{ friendship : "친구"
-    member ||--o{ friend_request : "친구 요청"
-    member ||--o{ friend_favorite : "즐겨찾기"
-    member ||--o{ friend_group : "그룹 소유"
-    friend_group ||--o{ friend_group_member : "구성원"
-    member ||--o{ friend_group_member : "그룹에 속함"
+![영역별 테이블 구성](erd-overview.svg)
 
-    member |o--o{ meeting : "방장"
-    meeting ||--o{ participant : "참여"
-    member |o--o{ participant : "회원 참여"
-    meeting ||--o{ meeting_invite : "초대"
-    member ||--o{ meeting_invite : "초대받음"
-    meeting ||--o{ member_meeting_link : "내 모임"
-    member ||--o{ member_meeting_link : "내 모임"
-    participant ||--o| participant_location : "출발 좌표"
-    participant ||--o{ participant_suggestion : "제안"
+![영역 사이의 주요 연결](diagrams/erd-map.svg)
 
-    meeting |o--o{ recommendation : "추천 요청"
-    recommendation |o--o{ meeting : "확정"
-    recommendation ||--o{ recommendation_candidate : "후보"
-    recommendation_candidate ||--o{ recommendation_metric : "지표"
-    recommendation ||--o{ meeting_vote : "투표 대상"
-    participant ||--o{ meeting_vote : "투표"
+운영 테이블은 다른 영역과 외래 키로 연결되지 않는다.
 
-    station_group ||--o{ recommendation_candidate : "후보 역"
-    station_group |o--o{ transit_hub : "호선별 역"
-    transit_hub ||--o{ subway_edge : "출발·도착"
-    station_group ||--o{ station_area_metric : "상권 지표"
-    station_group ||--o| station_district_profile : "상권 소개"
-```
+</details>
 
 ## 2. 상세 ERD (전체 컬럼)
 
-`PK` 기본 키, `FK` 외래 키, `UK` 유니크. 타입의 `geometry` 는 PostGIS `geometry(Point, 4326)`.
+`PK` 기본 키, `FK` 외래 키, `UK` 유니크. 분할 화면용 도표에서 관계선의 숫자는 해당 쪽에 연결될 수 있는 행 수다. 예를 들어 회원 한 명은 저장 장소를 0개 이상 가질 수 있다(1 대 0..N).
+
+`Point · 4326`은 PostGIS `geometry(Point, 4326)`이다. 복합 고유 제약과 부분 인덱스는 [SQL 스키마](schema.sql)에서 확인할 수 있다.
 
 ### 2-1. 회원 · 친구
 
-```mermaid
+![영역별 ERD 1](diagrams/erd-domain-1.svg)
+
+[원본 크기로 열기](diagrams/erd-domain-1.svg)
+
+<details>
+<summary>분할 화면용 · 관계와 세부 정의 보기</summary>
+
+![테이블 연결과 개수](diagrams/erd-01-links.svg)
+
+![member · member_avatar](diagrams/erd-01-1.svg)
+
+![saved_place · friend_request · friendship](diagrams/erd-01-2.svg)
+
+![friend_favorite · friend_group · friend_group_member](diagrams/erd-01-3.svg)
+
+</details>
+
+<details>
+<summary>Mermaid 원본 보기</summary>
+
+```text
 erDiagram
     member {
         bigint id PK
@@ -123,9 +129,35 @@ erDiagram
     member ||--o{ friend_group_member : "friend"
 ```
 
-### 2-2. 모임 · 추천
+</details>
 
-```mermaid
+### 2-2. 모임 · 참여
+
+![영역별 ERD 2](diagrams/erd-domain-2.svg)
+
+[원본 크기로 열기](diagrams/erd-domain-2.svg)
+
+<details>
+<summary>분할 화면용 · 관계와 세부 정의 보기</summary>
+
+![테이블 연결과 개수](diagrams/erd-02-links.svg)
+
+![member](diagrams/erd-02-1.svg)
+
+![meeting](diagrams/erd-02-2.svg)
+
+![participant](diagrams/erd-02-3.svg)
+
+![participant_location · participant_suggestion · meeting_invite](diagrams/erd-02-4.svg)
+
+![member_meeting_link](diagrams/erd-02-5.svg)
+
+</details>
+
+<details>
+<summary>Mermaid 원본 보기</summary>
+
+```text
 erDiagram
     member {
         bigint id PK
@@ -204,6 +236,54 @@ erDiagram
         varchar share_token
         timestamptz linked_at
     }
+    member |o--o{ meeting : "방장"
+    meeting ||--o{ participant : "참여"
+    member |o--o{ participant : "회원 참여"
+    participant ||--o| participant_location : "출발 좌표"
+    participant ||--o{ participant_suggestion : ""
+    meeting ||--o{ meeting_invite : "초대"
+    member ||--o{ meeting_invite : "초대받음"
+    member |o--o{ meeting_invite : "초대함"
+    meeting ||--o{ member_meeting_link : ""
+    member ||--o{ member_meeting_link : ""
+```
+
+</details>
+
+### 2-3. 추천 후보 · 투표 · 확정
+
+모임과 참여자는 연결에 필요한 기본 키만 표시했다. 전체 컬럼은 2-2에 있다.
+
+![영역별 ERD 3](diagrams/erd-domain-3.svg)
+
+[원본 크기로 열기](diagrams/erd-domain-3.svg)
+
+<details>
+<summary>분할 화면용 · 관계와 세부 정의 보기</summary>
+
+![테이블 연결과 개수](diagrams/erd-03-links.svg)
+
+![meeting · participant](diagrams/erd-03-1.svg)
+
+![recommendation](diagrams/erd-03-2.svg)
+
+![recommendation_candidate · recommendation_metric](diagrams/erd-03-3.svg)
+
+![meeting_vote](diagrams/erd-03-4.svg)
+
+</details>
+
+<details>
+<summary>Mermaid 원본 보기</summary>
+
+```text
+erDiagram
+    meeting {
+        bigint id PK
+    }
+    participant {
+        bigint id PK
+    }
     recommendation {
         varchar id PK
         varchar method "PURPOSE_FIT / MIDPOINT"
@@ -256,27 +336,41 @@ erDiagram
         timestamptz voted_at
     }
 
-    member |o--o{ meeting : "방장"
-    meeting ||--o{ participant : ""
-    member |o--o{ participant : ""
-    participant ||--o| participant_location : ""
-    participant ||--o{ participant_suggestion : ""
-    meeting ||--o{ meeting_invite : ""
-    member ||--o{ meeting_invite : "초대받음"
-    member |o--o{ meeting_invite : "초대함"
-    meeting ||--o{ member_meeting_link : ""
-    member ||--o{ member_meeting_link : ""
-    meeting |o--o{ recommendation : ""
+    meeting |o--o{ recommendation : "추천 요청"
     recommendation |o--o{ meeting : "확정"
     recommendation ||--o{ recommendation_candidate : ""
     recommendation_candidate ||--o{ recommendation_metric : ""
-    recommendation ||--o{ meeting_vote : ""
-    participant ||--o{ meeting_vote : ""
+    recommendation ||--o{ meeting_vote : "투표 대상"
+    participant ||--o{ meeting_vote : "투표"
 ```
 
-### 2-3. 지하철 · 상권 (공공데이터 기준 데이터)
+</details>
 
-```mermaid
+### 2-4. 지하철 · 상권 (공공데이터 기준 데이터)
+
+![영역별 ERD 4](diagrams/erd-domain-4.svg)
+
+[원본 크기로 열기](diagrams/erd-domain-4.svg)
+
+<details>
+<summary>분할 화면용 · 관계와 세부 정의 보기</summary>
+
+![테이블 연결과 개수](diagrams/erd-04-links.svg)
+
+![station_group](diagrams/erd-04-1.svg)
+
+![transit_hub](diagrams/erd-04-2.svg)
+
+![subway_edge · station_area_metric](diagrams/erd-04-3.svg)
+
+![station_district_profile · recommendation_candidate](diagrams/erd-04-4.svg)
+
+</details>
+
+<details>
+<summary>Mermaid 원본 보기</summary>
+
+```text
 erDiagram
     station_group {
         varchar id PK
@@ -340,12 +434,28 @@ erDiagram
     transit_hub ||--o{ subway_edge : "to"
     station_group ||--o{ station_area_metric : ""
     station_group ||--o| station_district_profile : ""
-    station_group ||--o{ recommendation_candidate : ""
+    station_group ||--o{ recommendation_candidate : "후보 역"
 ```
 
-### 2-4. 운영 (다른 테이블과 관계 없음)
+</details>
 
-```mermaid
+### 2-5. 운영 (다른 테이블과 관계 없음)
+
+![영역별 ERD 5](diagrams/erd-domain-5.svg)
+
+[원본 크기로 열기](diagrams/erd-domain-5.svg)
+
+<details>
+<summary>분할 화면용 · 관계와 세부 정의 보기</summary>
+
+![external_api_usage · pipeline_load_log](diagrams/erd-05-1.svg)
+
+</details>
+
+<details>
+<summary>Mermaid 원본 보기</summary>
+
+```text
 erDiagram
     external_api_usage {
         varchar provider PK
@@ -363,6 +473,8 @@ erDiagram
         timestamptz loaded_at
     }
 ```
+
+</details>
 
 ## 3. 설계 메모
 

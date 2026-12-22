@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300.0" height="740.0" viewBox="0 0 1300.0 740.0" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" aria-label="모임 목적 해석" role="img">
+<rect x="0" y="0" width="1300.0" height="740.0" rx="0" fill="#f6f9fd" stroke="none"/>
+<text x="30" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#173458">모임 목적 해석</text>
+<text x="30" y="64" font-size="16" font-weight="500" text-anchor="start" fill="#425d7c">UML   /   7개 클래스   ·   7개 관계</text>
+<rect x="30" y="79" width="1240.0" height="1" rx="0" fill="#c9d8e7" stroke="none"/>
+<g transform="translate(30 710.0)">
+<g id="edge1" class="edge">
+<title>PurposeInterpreter&#45;&gt;CustomPurposeDictionary</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M168.56,-474.17C146.87,-409.99 124.24,-307.73 164,-231 181.96,-196.35 211.54,-167.75 243.32,-144.93"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="252.51,-138.56 246.18,-149.08 249.75,-140.87 243.49,-145.21 243.31,-144.94 243.12,-144.68 249.38,-140.34 240.44,-140.8 252.51,-138.56"/>
+</g>
+<g id="edge2" class="edge">
+<title>PurposeInterpreter&#45;&gt;PurposeLlm</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M231.21,-474.23C247.47,-448.38 266.7,-417.8 284.27,-389.85"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="290.1,-380.58 288.41,-392.75 288.46,-383.79 284.41,-390.24 284.14,-390.06 283.86,-389.89 287.91,-383.45 279.87,-387.38 290.1,-380.58"/>
+</g>
+<g id="edge3" class="edge">
+<title>SpringAiPurposeLlm&#45;&gt;PurposeLlm</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" stroke-dasharray="5,2" d="M632.78,-462.07C586.35,-437.57 534.34,-410.13 487.04,-385.17"/>
+<polygon fill="none" stroke="#476489" stroke-width="1.65" points="489.07,-381.81 477.33,-380.05 485.41,-388.74 489.07,-381.81"/>
+</g>
+<g id="edge5" class="edge">
+<title>SpringAiPurposeLlm&#45;&gt;PurposeCatalogTool</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M730.64,-462.23C715.71,-435.3 698.79,-404.8 683.9,-377.94"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="678.63,-368.44 688.47,-375.79 680.65,-371.42 684.34,-378.07 684.06,-378.23 683.77,-378.39 680.08,-371.73 679.65,-380.68 678.63,-368.44"/>
+</g>
+<g id="edge4" class="edge">
+<title>SpringAiPurposeLlm&#45;&gt;ChatClient</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M811.36,-462.23C834.8,-419.96 863.12,-368.9 880.85,-336.93"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="886.12,-327.42 885.09,-339.66 884.66,-330.72 880.97,-337.38 880.69,-337.22 880.4,-337.06 884.09,-330.4 876.28,-334.77 886.12,-327.42"/>
+</g>
+<g id="edge7" class="edge">
+<title>SpringAiPurposeLlm&#45;&gt;GmsProperties</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M887.88,-462.07C958.54,-417.98 1044.46,-364.37 1094.99,-332.84"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="1104.43,-326.95 1097.59,-337.15 1101.55,-329.12 1095.1,-333.15 1094.93,-332.88 1094.75,-332.6 1101.21,-328.57 1092.26,-328.6 1104.43,-326.95"/>
+</g>
+<g id="edge6" class="edge">
+<title>PurposeCatalogTool&#45;&gt;CustomPurposeDictionary</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M575.27,-243.23C545.13,-216.58 509.3,-184.9 476.91,-156.27"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="468.94,-149.21 480.66,-152.86 471.84,-151.35 477.54,-156.39 477.33,-156.63 477.11,-156.88 471.41,-151.83 473.99,-160.41 468.94,-149.21"/>
+</g>
+<g transform="translate(0.0 -598.0)"><title>PurposeInterpreter</title><rect x="0" y="0" width="386" height="124" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="386" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="386" height="7" rx="0" fill="#485c72" stroke="none"/><text x="193.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Service»</text><text x="193.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">PurposeInterpreter</text><rect x="0" y="90" width="386" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+interpret(text, selected) Interpretation</text></g>
+<g transform="translate(254.0 -148.0)"><title>CustomPurposeDictionary</title><rect x="0" y="0" width="262" height="148" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="262" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="262" height="7" rx="0" fill="#485c72" stroke="none"/><text x="131.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Component»</text><text x="131.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">CustomPurposeDictionary</text><rect x="0" y="90" width="262" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+match(text) Match</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+themes() List&lt;Theme&gt;</text></g>
+<g transform="translate(182.0 -379.0)"><title>PurposeLlm</title><rect x="0" y="0" width="310" height="148" rx="7" fill="#fff" stroke="#a54b15"/><rect x="0" y="0" width="310" height="58" rx="6" fill="#a54b15" stroke="none"/><rect x="0" y="51" width="310" height="7" rx="0" fill="#a54b15" stroke="none"/><text x="155.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«interface»</text><text x="155.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">PurposeLlm</text><rect x="0" y="90" width="310" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+available() boolean</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+classify(text) Optional&lt;Answer&gt;</text></g>
+<g transform="translate(616.0 -610.0)"><title>SpringAiPurposeLlm</title><rect x="0" y="0" width="310" height="148" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="310" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="310" height="7" rx="0" fill="#485c72" stroke="none"/><text x="155.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Component»</text><text x="155.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">SpringAiPurposeLlm</text><rect x="0" y="90" width="310" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+available() boolean</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+classify(text) Optional&lt;Answer&gt;</text></g>
+<g transform="translate(528.0 -367.0)"><title>PurposeCatalogTool</title><rect x="0" y="0" width="232" height="124" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="232" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="232" height="7" rx="0" fill="#485c72" stroke="none"/><text x="116.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«AI Tool»</text><text x="116.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">PurposeCatalogTool</text><rect x="0" y="90" width="232" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+listPurposes() Catalog</text></g>
+<g transform="translate(796.0 -326.0)"><title>ChatClient</title><rect x="0" y="0" width="204" height="42" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="204" height="42" rx="6" fill="#485c72" stroke="none"/><text x="102.0" y="28" font-size="17" font-weight="700" text-anchor="middle" fill="white">ChatClient</text></g>
+<g transform="translate(1036.0 -326.0)"><title>GmsProperties</title><rect x="0" y="0" width="204" height="42" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="204" height="42" rx="6" fill="#485c72" stroke="none"/><text x="102.0" y="28" font-size="17" font-weight="700" text-anchor="middle" fill="white">GmsProperties</text></g>
+</g></svg>

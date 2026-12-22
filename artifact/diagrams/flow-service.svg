@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="모임이 정해지는 과정">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="32.46" font-size="19" fill="#173458" font-weight="700" text-anchor="start">모임이 정해지는 과정</text>
+<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">위에서 아래로</text>
+<path d="M20 49H620" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="75" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="99.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">01</text>
+<rect x="77" y="66" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="99.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">모임 만들기</text>
+<text x="264" y="99.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">방장이 목적과 날짜를 정하고 링크 공유</text>
+<path d="M42 113v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 142l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="151" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="175.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">02</text>
+<rect x="77" y="142" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="175.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">참여하기</text>
+<text x="264" y="175.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">각자 출발지와 이동 조건 입력</text>
+<path d="M42 189v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 218l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="227" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="251.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">03</text>
+<rect x="77" y="218" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="251.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">시간 정하기</text>
+<text x="264" y="251.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">가능 시간 투표 후 확정 또는 방장이 지정</text>
+<path d="M42 265v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 294l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="303" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="327.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">04</text>
+<rect x="77" y="294" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="327.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">장소 추천 받기</text>
+<text x="264" y="327.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">이동 조건을 충족하는 후보를 최대 5곳 비교</text>
+<path d="M42 341v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 370l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="379" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="403.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">05</text>
+<rect x="77" y="370" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="403.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">투표와 결정</text>
+<text x="264" y="403.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">참여자가 투표하고 방장이 장소 확정</text>
+<path d="M42 417v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 446l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="455" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="479.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">06</text>
+<rect x="77" y="446" width="543" height="56" rx="8" fill="#e4f6f2"/>
+<text x="94" y="479.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">출발 준비</text>
+<text x="264" y="479.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">각자의 출발 시각과 경로 확인</text>
+</svg>

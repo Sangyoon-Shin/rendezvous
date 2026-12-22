@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="557" viewBox="0 0 640 557" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="MemberController · MemberService">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">MemberController</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;RestController&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+me() MeView</text>
+<rect x="14" y="111" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="131.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+update(UpdateMeRequest) MeView</text>
+<rect x="14" y="140" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="160.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+withdraw() void</text>
+<rect x="14" y="169" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="189.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+places() List~SavedPlaceView~</text>
+<rect x="14" y="198" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="218.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+addPlace(SavedPlaceRequest) SavedPlaceView</text>
+<rect x="14" y="227" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="247.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+updatePlace(id, SavedPlaceRequest) SavedPlaceView</text>
+<rect x="14" y="256" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="276.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+deletePlace(id) void</text>
+<rect x="14" y="285" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="305.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+meetings() List~MyMeetingView~</text>
+<rect x="14" y="328" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="353.12" font-size="18" fill="white" font-weight="650" text-anchor="start">MemberService</text>
+<text x="610" y="351.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="369" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="389.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Service&gt;&gt;</text>
+<rect x="14" y="398" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="418.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+me(memberId) MeView</text>
+<rect x="14" y="427" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="447.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+updateNickname(memberId, nickname) MeView</text>
+<rect x="14" y="456" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="476.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+myMeetings(memberId) List~MyMeetingView~</text>
+<rect x="14" y="485" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="505.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+withdraw(memberId) void</text>
+<rect x="14" y="514" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="534.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+requireLogin(memberId) long</text>
+</svg>

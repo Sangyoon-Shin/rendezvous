@@ -24,8 +24,26 @@ th,td{text-align:left;padding:12px;vertical-align:top;min-width:78px;border-bott
 th{background:#e3ebf8;position:sticky;top:0;color:#254469;z-index:1}
 tbody tr:nth-child(even){background:#f9fbfe}tbody tr:hover{background:#edf4ff}
 td:first-child{font-weight:600;color:#2852a0}td.long{width:45%;min-width:290px}td.short{white-space:nowrap}
+img{height:auto}
 img,figure{display:block;background:white;max-width:100%;border:1px solid #d9e1ee;border-radius:12px;margin:14px 0;cursor:zoom-in}
 figure{padding:14px;overflow:auto}figure svg{display:block;margin:auto;max-width:100%!important;height:auto}
+article[data-key="UseCase"] img{margin:14px auto;width:100%;max-width:760px}
+article img[src^="diagrams/"],article img[src="erd-overview.svg"]{width:100%;max-width:780px;margin:14px auto;break-inside:avoid}
+article img:is([src*="/uml-"],[src*="/erd-domain-"],[src$="/erd-all.svg"]){max-width:100%}
+article details{border:1px solid #d9e1ee;border-radius:10px;margin:10px 0;padding:10px 16px}
+article summary{cursor:pointer;color:#235692;font-weight:600}
+figure+button{margin-right:8px}
+#large{cursor:grab;touch-action:none}
+#large>*{margin:0 auto!important;display:block}
+@media(max-width:700px){#zoom{gap:4px;padding:8px}#zoom button{padding:6px;font-size:12px}#zoom small{display:none}}
+#large.dragging{cursor:grabbing}
+#large>*{pointer-events:none}
+#toc a.active{background:#284362;color:white}
+#toc{padding-bottom:40px}
+article h3{scroll-margin-top:94px}
+@media(min-width:901px){aside{display:flex;flex-direction:column}#toc{overflow:auto;min-height:135px}nav{flex-shrink:0}}
+@media(max-height:730px){aside{display:block}#toc{overflow:visible}}
+@media print{figure+button+button{display:none}h3:has(+figure){break-after:avoid}}
 dialog{padding:0;width:96vw;height:93vh;border:0;border-radius:14px}dialog::backdrop{background:#0a1d38bb}
 #zoom{padding:10px 20px;display:flex;gap:8px;align-items:center;background:#edf3fe}#large{height:calc(100% - 64px);overflow:auto}
 #large>*{max-width:none!important;height:auto!important;margin:0;border:0;cursor:auto}
@@ -39,13 +57,13 @@ details{margin:18px 0}article[data-key="talk"] li{list-style:none;margin-left:-2
 </style>
 <aside><div class="brand"><b>랑데부</b>　<small>08조 · 산출물</small></div><nav></nav><div id="toc"></div></aside>
 <main><select aria-label="문서 선택"></select><header><input type="search" placeholder="전체 문서 검색" aria-label="전체 문서 검색"><div id="hits"></div><a id="source">원본 열기</a><button onclick="print()">인쇄</button></header><h1></h1><article></article></main>
-<dialog><div id="zoom"><button id="minus">축소</button><button id="plus">확대</button><button id="fit">폭 맞춤</button><button onclick="this.closest('dialog').close()">닫기</button></div><div id="large"></div></dialog>
+<dialog><div id="zoom"><button id="minus">축소</button><button id="plus">확대</button><button id="native">원본 크기</button><button id="whole">전체 보기</button><button id="fit">폭 맞춤</button><button onclick="this.closest('dialog').close()">닫기</button><small>드래그로 이동 · Ctrl 또는 ⌘ + 휠로 확대</small></div><div id="large"></div></dialog>
 <script src="mermaid.min.js"></script>
 <script>
 const docs=/*DOCS*/, $=s=>document.querySelector(s), all=(s,root=document)=>Array.from(root.querySelectorAll(s))
 const article=$('article'), search=$('input'), hits=$('#hits'), index=[], links=new Map()
 const escapeText=t=>{let e=document.createElement('span');e.textContent=t;return e.innerHTML}
-if(window.mermaid)mermaid.initialize({startOnLoad:false,theme:'neutral',fontFamily:'Apple SD Gothic Neo, sans-serif',securityLevel:'strict',flowchart:{htmlLabels:false,curve:'linear'}})
+if(window.mermaid)mermaid.initialize({startOnLoad:false,theme:'base',themeVariables:{primaryColor:'#edf3ff',primaryTextColor:'#183455',primaryBorderColor:'#688aba',lineColor:'#536c8e',secondaryColor:'#e9f7f4',tertiaryColor:'#f5f8fd',fontSize:'16px'},fontFamily:'Apple SD Gothic Neo, sans-serif',securityLevel:'strict',flowchart:{htmlLabels:false,curve:'linear'}})
 for(const [key,d] of Object.entries(docs)){
  const root=document.createElement('div');root.innerHTML=d.body
  const url='#'+key
@@ -57,7 +75,7 @@ for(const [key,d] of Object.entries(docs)){
    if(e.matches('h2,h3,h4'))heading=e.textContent
    const text=e.textContent.trim().replace(/\s+/g,' ')
    if(text)index.push({key,heading,text,id:e.id})
-   let id=text.match(/^(API-\d+|SCR-\d+|UC-\d+|N?F13\d+)/)?.[1]
+   let id=text.match(/^(API-\d+|SCR-\d+|UC-\d+[a-z]?|N?F13\d+)/)?.[1]
    if(id && (e.matches('h3,h4')||e.matches('tr')&&['UseCase','Requirements'].includes(key)))links.set(id,url+'/'+e.id)
  })
  d.body=root.innerHTML
@@ -74,7 +92,16 @@ async function diagrams(){
    const {svg}=await mermaid.render('graph'+(++serial),code.textContent)
    const fig=document.createElement('figure');fig.innerHTML=svg
    const btn=document.createElement('button');btn.textContent='다이어그램 확대';btn.onclick=fig.onclick=()=>zoom(fig.firstElementChild)
-   pre.replaceWith(fig,btn)
+   const save=document.createElement('button');save.textContent='SVG 저장'
+   save.onclick=()=>{
+    const a=document.createElement('a')
+    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}))
+    a.href=url;a.download=article.dataset.key+'-'+(all('figure',article).indexOf(fig)+1)+'.svg';a.click()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+   }
+   fig.id=pre.id;pre.replaceWith(fig,btn,save)
+   const target=document.querySelector('article .focused')
+   if(target&&target.getBoundingClientRect().top<0&&target.compareDocumentPosition(fig)&Node.DOCUMENT_POSITION_PRECEDING)target.scrollIntoView({block:'center'})
   }catch(err){pre.insertAdjacentHTML('beforebegin','<p>그림을 표시하지 못해 원문을 보여 드립니다.</p>')}
  }
 }
@@ -95,7 +122,7 @@ function show(){
        let c=row.cells[i];if(!c)continue
        if(['요구사항 상세','설명','내용','URI'].includes(h.textContent))c.className='long'
        if(/^(API-|UC-|SCR-|N?F13)\d+$/.test(c.textContent))c.className='short'
-       if(!c.children.length)c.innerHTML=c.innerHTML.replace(/(?:API-|UC-|SCR-|N?F13)\d+/g,m=>links.has(m)&&links.get(m)!=='#'+key+'/'+row.id?'<a href="'+links.get(m)+'">'+m+'</a>':m)
+       if(!c.children.length)c.innerHTML=c.innerHTML.replace(/(?:UC-\d+[a-z]?|(?:API-|SCR-|N?F13)\d+)/g,m=>links.has(m)&&links.get(m)!=='#'+key+'/'+row.id?'<a href="'+links.get(m)+'">'+m+'</a>':m)
       }
     })
   })
@@ -104,7 +131,7 @@ function show(){
  }
  $('.focused')?.classList.remove('focused')
  const target=id&&document.getElementById(id)
- if(target){target.classList.add('focused');target.scrollIntoView({block:'center'})}else scrollTo(0,0)
+ if(target){if(target.closest('details'))target.closest('details').open=true;target.classList.add('focused');target.scrollIntoView({block:'center'})}else scrollTo(0,0)
 }
 search.oninput=()=>{
  hits.replaceChildren();const q=search.value.trim().toLowerCase();if(!q)return
@@ -122,10 +149,42 @@ search.onkeydown=e=>{if(e.key==='Escape')hits.replaceChildren();if(e.key==='Ente
 document.addEventListener('click',e=>{if(!e.target.closest('header'))hits.replaceChildren()})
 function zoom(node){
  let copy=node.cloneNode(true),box=$('#large');box.replaceChildren(copy);$('dialog').showModal()
- let factor=1
+ let factor=1, drag=null
+ box.onpointerdown=e=>{
+  if(e.button!==0)return
+  drag=[e.clientX+box.scrollLeft,e.clientY+box.scrollTop]
+  box.setPointerCapture(e.pointerId);box.classList.add('dragging')
+ }
+ box.onpointermove=e=>{if(drag)box.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY)}
+ box.onlostpointercapture=()=>{drag=null;box.classList.remove('dragging')}
+ box.onwheel=e=>{
+  if(!e.ctrlKey&&!e.metaKey)return
+  e.preventDefault()
+  const old=factor,x=e.clientX-box.getBoundingClientRect().left,y=e.clientY-box.getBoundingClientRect().top
+  const left=box.scrollLeft+x,top=box.scrollTop+y
+  resize(old*Math.exp(-e.deltaY*.004))
+  box.scrollTo(left*factor/old-x,top*factor/old-y)
+ }
  function resize(f){factor=Math.max(.3,Math.min(10,f));copy.style.width=box.clientWidth*factor+'px'}
  $('#plus').onclick=()=>resize(factor*1.4);$('#minus').onclick=()=>resize(factor/1.4);$('#fit').onclick=()=>resize(1)
- resize(1);box.scrollTo(0,0)
+ function whole(){
+  const bounds=node.getBoundingClientRect()
+  resize(Math.min(1,(box.clientHeight-4)*bounds.width/(bounds.height*box.clientWidth)))
+  box.scrollTo(0,0)
+ }
+ $('#native').onclick=()=>resize((node.naturalWidth||node.getBoundingClientRect().width)/box.clientWidth)
+ $('#whole').onclick=whole
+ whole()
 }
-window.onhashchange=show;show()
+function trackSection(){
+ const headings=all('article h2,article h3')
+ const current=headings.filter(h=>h.getBoundingClientRect().top<145).pop()||headings[0]
+ const link=all('#toc a').find(a=>a.hash.endsWith('/'+current?.id))
+ if(!link||link.classList.contains('active'))return
+ $('#toc .active')?.classList.remove('active');link.classList.add('active')
+ const toc=$('#toc'),r=link.getBoundingClientRect(),t=toc.getBoundingClientRect()
+ if(r.top<t.top||r.bottom>t.bottom)toc.scrollTop+=r.top-t.top-t.height/2
+}
+window.addEventListener('scroll',trackSection,{passive:true})
+window.onhashchange=()=>{show();trackSection()};show();trackSection()
 </script></html>

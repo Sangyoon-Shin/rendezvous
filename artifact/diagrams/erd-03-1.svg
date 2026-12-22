@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="meeting · participant">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">meeting</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">TABLE</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="72.76" font-size="14" fill="#08665c" font-weight="700" text-anchor="start">PK</text>
+<text x="110" y="73.44" font-size="16" fill="#173458" font-weight="600" text-anchor="start">id</text>
+<text x="610" y="73.1" font-size="15" fill="#235692" font-weight="500" text-anchor="end">bigint</text>
+<rect x="14" y="96" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="121.12" font-size="18" fill="white" font-weight="650" text-anchor="start">participant</text>
+<text x="610" y="119.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">TABLE</text>
+<rect x="14" y="137" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="156.76" font-size="14" fill="#08665c" font-weight="700" text-anchor="start">PK</text>
+<text x="110" y="157.44" font-size="16" fill="#173458" font-weight="600" text-anchor="start">id</text>
+<text x="610" y="157.1" font-size="15" fill="#235692" font-weight="500" text-anchor="end">bigint</text>
+</svg>

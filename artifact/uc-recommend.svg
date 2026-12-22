@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="488" viewBox="0 0 620 488" text-anchor="middle" font-family="Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<rect x="0" y="0" width="620" height="488" rx="0" fill="#ffffff" stroke="none"/>
+<text x="60" y="29.1" font-size="15" fill="#425772" font-weight="600">사용자</text>
+<text x="244" y="29.1" font-size="15" fill="#425772" font-weight="600">유스케이스</text>
+<text x="505" y="29.1" font-size="15" fill="#425772" font-weight="600">세부 동작 · 조건</text>
+<path d="M16 46H604" stroke="#d7e1ed"/>
+<rect x="16" y="90" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="115.78" font-size="17" fill="white" font-weight="600">방장</text>
+<path d="M104 110H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="78" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="102.76" font-size="14" fill="#285da7" font-weight="600">UC-15</text>
+<text x="244" y="126.78" font-size="17" fill="#142b48" font-weight="600">장소 추천 받기</text>
+<path d="M358 110H377V83H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="58" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="76.76" font-size="14" fill="#08675b" font-weight="600">필수</text>
+<text x="500" y="97.44" font-size="16" fill="#142b48" font-weight="600">이동시간 계산</text>
+<path d="M358 110H377V137H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="112" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="130.76" font-size="14" fill="#08675b" font-weight="600">필수</text>
+<text x="500" y="151.44" font-size="16" fill="#142b48" font-weight="600">목적별 상권 평가</text>
+<path d="M16 174H604" stroke="#d7e1ed"/>
+<rect x="16" y="218" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="243.78" font-size="17" fill="white" font-weight="600">방문자</text>
+<path d="M104 238H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="206" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="230.76" font-size="14" fill="#285da7" font-weight="600">UC-17</text>
+<text x="244" y="254.78" font-size="17" fill="#142b48" font-weight="600">빠른 추천</text>
+<path d="M358 238H377V211H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="186" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="204.76" font-size="14" fill="#08675b" font-weight="600">필수</text>
+<text x="500" y="225.44" font-size="16" fill="#142b48" font-weight="600">이동시간 계산</text>
+<path d="M358 238H377V265H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="240" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="258.76" font-size="14" fill="#08675b" font-weight="600">필수</text>
+<text x="500" y="279.44" font-size="16" fill="#142b48" font-weight="600">목적별 상권 평가</text>
+<path d="M16 302H604" stroke="#d7e1ed"/>
+<rect x="16" y="373" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="398.78" font-size="17" fill="white" font-weight="600">참여자</text>
+<path d="M104 393H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="361" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="385.76" font-size="14" fill="#285da7" font-weight="600">UC-16</text>
+<text x="244" y="409.78" font-size="17" fill="#142b48" font-weight="600">추천 결과 보기</text>
+<path d="M358 393H377V339H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="314" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="332.76" font-size="14" fill="#08675b" font-weight="600">선택</text>
+<text x="500" y="353.44" font-size="16" fill="#142b48" font-weight="600">참여자별 경로</text>
+<path d="M358 393H377V393H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="368" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="386.76" font-size="14" fill="#08675b" font-weight="600">선택</text>
+<text x="500" y="407.44" font-size="16" fill="#142b48" font-weight="600">주변 가게</text>
+<path d="M358 393H377V447H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="422" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="440.76" font-size="14" fill="#08675b" font-weight="600">선택</text>
+<text x="500" y="461.44" font-size="16" fill="#142b48" font-weight="600">AI 상권 소개</text>
+</svg>

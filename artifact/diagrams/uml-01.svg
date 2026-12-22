@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="710" height="947.0" viewBox="0 0 710 947.0" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" aria-label="계층 구조" role="img">
+<rect x="0" y="0" width="710" height="947.0" rx="0" fill="#f6f9fd" stroke="none"/>
+<text x="30" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#173458">계층 구조</text>
+<text x="30" y="64" font-size="16" font-weight="500" text-anchor="start" fill="#425d7c">UML   /   5개 클래스   ·   4개 관계</text>
+<rect x="30" y="79" width="650" height="1" rx="0" fill="#c9d8e7" stroke="none"/>
+<g transform="translate(120.0 917.0)">
+<g id="edge1" class="edge">
+<title>Controller&#45;&gt;Service</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M242.5,-669.23C242.5,-646.9 242.5,-622.12 242.5,-599"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="242.5,-587.99 247.54,-599.19 242.83,-591.58 242.83,-599.19 242.5,-599.19 242.18,-599.19 242.18,-591.58 237.46,-599.19 242.5,-587.99"/>
+</g>
+<g id="edge2" class="edge">
+<title>Service&#45;&gt;Repository</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M203.73,-438.23C191.56,-415.38 178.02,-389.97 165.46,-366.38"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="160.32,-356.75 170.04,-364.26 162.3,-359.76 165.88,-366.48 165.59,-366.63 165.3,-366.79 161.72,-360.07 161.14,-369 160.32,-356.75"/>
+</g>
+<g id="edge3" class="edge">
+<title>Service&#45;&gt;ExternalClient</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M281.27,-438.23C293.44,-415.38 306.98,-389.97 319.54,-366.38"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="324.68,-356.75 323.86,-369 323.28,-360.07 319.7,-366.79 319.41,-366.63 319.12,-366.48 322.7,-359.76 314.96,-364.26 324.68,-356.75"/>
+</g>
+<g id="edge4" class="edge">
+<title>Repository&#45;&gt;PostgreSQL</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M120.5,-207.14C120.5,-184.49 120.5,-159.52 120.5,-136.81"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="120.5,-125.75 125.54,-136.95 120.83,-129.34 120.83,-136.95 120.5,-136.95 120.18,-136.95 120.18,-129.34 115.46,-136.95 120.5,-125.75"/>
+</g>
+<g transform="translate(113.0 -817.0)"><title>Controller</title><rect x="0" y="0" width="259" height="148" rx="7" fill="#fff" stroke="#24559b"/><rect x="0" y="0" width="259" height="58" rx="6" fill="#24559b" stroke="none"/><rect x="0" y="51" width="259" height="7" rx="0" fill="#24559b" stroke="none"/><text x="129.5" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«RestController»</text><text x="129.5" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">Controller</text><text x="13" y="80" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">REST 엔드포인트</text><text x="13" y="104" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">요청 검증 · 인증 정보 꺼내기</text><rect x="0" y="114" width="259" height="1" rx="0" fill="#93a8bd" stroke="none"/></g>
+<g transform="translate(140.5 -586.0)"><title>Service</title><rect x="0" y="0" width="204" height="148" rx="7" fill="#fff" stroke="#087965"/><rect x="0" y="0" width="204" height="58" rx="6" fill="#087965" stroke="none"/><rect x="0" y="51" width="204" height="7" rx="0" fill="#087965" stroke="none"/><text x="102.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Service»</text><text x="102.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">Service</text><text x="13" y="80" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">업무 규칙 · 권한 확인</text><text x="13" y="104" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">트랜잭션 · 요청 제한</text><rect x="0" y="114" width="204" height="1" rx="0" fill="#93a8bd" stroke="none"/></g>
+<g transform="translate(18.0 -355.0)"><title>Repository</title><rect x="0" y="0" width="205" height="148" rx="7" fill="#fff" stroke="#7145a5"/><rect x="0" y="0" width="205" height="58" rx="6" fill="#7145a5" stroke="none"/><rect x="0" y="51" width="205" height="7" rx="0" fill="#7145a5" stroke="none"/><text x="102.5" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Repository»</text><text x="102.5" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">Repository</text><text x="13" y="80" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">JdbcTemplate + SQL</text><text x="13" y="104" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">결과를 record 로 매핑</text><rect x="0" y="114" width="205" height="1" rx="0" fill="#93a8bd" stroke="none"/></g>
+<g transform="translate(259.0 -355.0)"><title>ExternalClient</title><rect x="0" y="0" width="211" height="148" rx="7" fill="#fff" stroke="#a54b15"/><rect x="0" y="0" width="211" height="58" rx="6" fill="#a54b15" stroke="none"/><rect x="0" y="51" width="211" height="7" rx="0" fill="#a54b15" stroke="none"/><text x="105.5" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«interface»</text><text x="105.5" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">ExternalClient</text><text x="13" y="80" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">카카오 경로 · 장소</text><text x="13" y="104" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">Spring AI ChatClient</text><rect x="0" y="114" width="211" height="1" rx="0" fill="#93a8bd" stroke="none"/></g>
+<g transform="translate(0.0 -124.0)"><title>PostgreSQL</title><rect x="0" y="0" width="241" height="124" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="241" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="241" height="7" rx="0" fill="#485c72" stroke="none"/><text x="120.5" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Database»</text><text x="120.5" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">PostgreSQL</text><text x="13" y="80" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">PostgreSQL 16 + PostGIS</text><rect x="0" y="90" width="241" height="1" rx="0" fill="#93a8bd" stroke="none"/></g>
+</g></svg>

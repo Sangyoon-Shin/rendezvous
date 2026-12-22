@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="444" viewBox="0 0 640 444" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="초대받은 사람 · 모임 참여">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="32.46" font-size="19" fill="#173458" font-weight="700" text-anchor="start">초대받은 사람 · 모임 참여</text>
+<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">위에서 아래로</text>
+<path d="M20 49H620" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="75" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="99.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">01</text>
+<rect x="77" y="66" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="99.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">참여 링크 열기</text>
+<text x="264" y="99.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">SCR-07  ·  모임 정보 확인</text>
+<path d="M42 113v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 142l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="151" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="175.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">02</text>
+<rect x="77" y="142" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="175.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">참여하기 선택</text>
+<text x="264" y="175.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">SCR-06  ·  로그인 없이도 참여 가능</text>
+<path d="M42 189v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 218l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="227" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="251.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">03</text>
+<rect x="77" y="218" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="251.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">카카오 로그인</text>
+<text x="264" y="251.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">선택 사항 · 복귀하면 참여 창 다시 열기</text>
+<path d="M42 265v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 294l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="303" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="327.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">04</text>
+<rect x="77" y="294" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="327.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">출발지와 조건 입력</text>
+<text x="264" y="327.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">닉네임과 이동 제한을 정하고 참여</text>
+<path d="M42 341v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 370l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="379" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="403.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">05</text>
+<rect x="77" y="370" width="543" height="56" rx="8" fill="#e4f6f2"/>
+<text x="94" y="403.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">참여자 화면</text>
+<text x="264" y="403.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">일정에 응답하고 추천 결과 확인</text>
+</svg>

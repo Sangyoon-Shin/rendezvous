@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="496" viewBox="0 0 640 496" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="RecommendationProgress · RecommendationHistoryRepository · PurposeInterpreter">
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="14" y="12" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="37.12" font-size="18" fill="white" font-weight="650" text-anchor="start">RecommendationProgress</text>
+<text x="610" y="35.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="53" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="73.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;interface&gt;&gt;</text>
+<rect x="14" y="82" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="102.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+stage(Stage)</text>
+<rect x="14" y="111" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="131.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+candidates(list)</text>
+<rect x="14" y="140" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="160.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+routes(done, total)</text>
+<rect x="14" y="183" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="208.12" font-size="18" fill="white" font-weight="650" text-anchor="start">RecommendationHistoryRepository</text>
+<text x="610" y="206.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="224" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="244.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Repository&gt;&gt;</text>
+<rect x="14" y="253" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="273.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+create(id, method, subpurpose, snapshot, createdAt, meeting)</text>
+<rect x="14" y="282" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="302.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+markRunning(id, startedAt)</text>
+<rect x="14" y="311" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="331.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+updateStage(id, stage)</text>
+<rect x="14" y="340" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="360.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+finish(id, status, ..., result, candidates)</text>
+<rect x="14" y="369" width="612" height="29" rx="3" fill="#ffffff"/>
+<text x="27" y="389.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">+find(id) Optional~StoredRecommendation~</text>
+<rect x="14" y="412" width="612" height="38" rx="8" fill="#173458"/>
+<text x="28" y="437.12" font-size="18" fill="white" font-weight="650" text-anchor="start">PurposeInterpreter</text>
+<text x="610" y="435.76" font-size="14" fill="#cae0ff" font-weight="600" text-anchor="end">CLASS</text>
+<rect x="14" y="453" width="612" height="29" rx="3" fill="#f2f6fb"/>
+<text x="27" y="473.44" font-size="16" fill="#08665c" font-weight="500" text-anchor="start">&lt;&lt;Service&gt;&gt;</text>
+</svg>

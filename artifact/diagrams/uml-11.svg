@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1274.0" height="764.0" viewBox="0 0 1274.0 764.0" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" aria-label="카카오 경로와 장소 API" role="img">
+<rect x="0" y="0" width="1274.0" height="764.0" rx="0" fill="#f6f9fd" stroke="none"/>
+<text x="30" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#173458">카카오 경로와 장소 API</text>
+<text x="30" y="64" font-size="16" font-weight="500" text-anchor="start" fill="#425d7c">UML   /   6개 클래스   ·   5개 관계</text>
+<rect x="30" y="79" width="1214.0" height="1" rx="0" fill="#c9d8e7" stroke="none"/>
+<g transform="translate(30 734.0)">
+<g id="edge1" class="edge">
+<title>KakaoTransitRouteClient&#45;&gt;TransitRouteClient</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" stroke-dasharray="5,2" d="M356.44,-486.23C335.32,-459.06 311.37,-428.26 290.36,-401.23"/>
+<polygon fill="none" stroke="#476489" stroke-width="1.65" points="293.67,-399.09 283.7,-392.65 287.48,-403.9 293.67,-399.09"/>
+</g>
+<g id="edge3" class="edge">
+<title>KakaoTransitRouteClient&#45;&gt;KakaoHttp</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M485.14,-486.23C508.5,-462.65 534.58,-436.35 558.58,-412.14"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="566.25,-404.4 561.94,-415.91 563.95,-407.18 558.59,-412.59 558.36,-412.36 558.13,-412.13 563.49,-406.72 554.78,-408.81 566.25,-404.4"/>
+</g>
+<g id="edge2" class="edge">
+<title>KakaoPlaceSearchClient&#45;&gt;PlaceSearchClient</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" stroke-dasharray="5,2" d="M950.6,-486.23C961,-459.78 972.74,-429.89 983.16,-403.39"/>
+<polygon fill="none" stroke="#476489" stroke-width="1.65" points="986.79,-404.86 987.24,-393 979.49,-401.99 986.79,-404.86"/>
+</g>
+<g id="edge4" class="edge">
+<title>KakaoPlaceSearchClient&#45;&gt;KakaoHttp</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M832.39,-486.23C802.97,-462.34 770.1,-435.65 739.97,-411.18"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="731.43,-404.24 743.3,-407.39 734.42,-406.25 740.32,-411.05 740.12,-411.3 739.91,-411.56 734.01,-406.76 736.94,-415.22 731.43,-404.24"/>
+</g>
+<g id="edge5" class="edge">
+<title>KakaoHttp&#45;&gt;KakaoQuota</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M640,-255.04C640,-233.05 640,-208.54 640,-185.19"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="640,-174 645.04,-185.2 640.33,-177.59 640.33,-185.2 640,-185.2 639.68,-185.2 639.68,-177.59 634.96,-185.2 640,-174"/>
+</g>
+<g transform="translate(0.0 -391.0)"><title>TransitRouteClient</title><rect x="0" y="0" width="470" height="124" rx="7" fill="#fff" stroke="#a54b15"/><rect x="0" y="0" width="470" height="58" rx="6" fill="#a54b15" stroke="none"/><rect x="0" y="51" width="470" height="7" rx="0" fill="#a54b15" stroke="none"/><text x="235.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«interface»</text><text x="235.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">TransitRouteClient</text><rect x="0" y="90" width="470" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+route(fromLat, fromLon, toLat, toLon) RouteResult</text></g>
+<g transform="translate(266.0 -634.0)"><title>KakaoTransitRouteClient</title><rect x="0" y="0" width="294" height="148" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="294" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="294" height="7" rx="0" fill="#485c72" stroke="none"/><text x="147.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Component»</text><text x="147.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">KakaoTransitRouteClient</text><rect x="0" y="90" width="294" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+route(...) RouteResult</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+routes(...) List&lt;RouteResult&gt;</text></g>
+<g transform="translate(810.0 -391.0)"><title>PlaceSearchClient</title><rect x="0" y="0" width="404" height="124" rx="7" fill="#fff" stroke="#a54b15"/><rect x="0" y="0" width="404" height="58" rx="6" fill="#a54b15" stroke="none"/><rect x="0" y="51" width="404" height="7" rx="0" fill="#a54b15" stroke="none"/><text x="202.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«interface»</text><text x="202.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">PlaceSearchClient</text><rect x="0" y="90" width="404" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+search(kind, lat, lon, radius) List&lt;Place&gt;</text></g>
+<g transform="translate(685.0 -634.0)"><title>KakaoPlaceSearchClient</title><rect x="0" y="0" width="474" height="148" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="474" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="474" height="7" rx="0" fill="#485c72" stroke="none"/><text x="237.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Component»</text><text x="237.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">KakaoPlaceSearchClient</text><rect x="0" y="90" width="474" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+search(...) List&lt;Place&gt;</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+searchKeyword(query, lat, lon, radius) List&lt;Place&gt;</text></g>
+<g transform="translate(506.0 -403.0)"><title>KakaoHttp</title><rect x="0" y="0" width="268" height="148" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="268" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="268" height="7" rx="0" fill="#485c72" stroke="none"/><text x="134.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Component»</text><text x="134.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">KakaoHttp</text><rect x="0" y="90" width="268" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+configured() boolean</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+get(pathAndQuery) Response</text></g>
+<g transform="translate(520.5 -172.0)"><title>KakaoQuota</title><rect x="0" y="0" width="239" height="172" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="239" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="239" height="7" rx="0" fill="#485c72" stroke="none"/><text x="119.5" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Component»</text><text x="119.5" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">KakaoQuota</text><rect x="0" y="90" width="239" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+tryAcquire(api) boolean</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+markExhausted(api)</text><text x="13" y="160" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+usage() List&lt;Usage&gt;</text></g>
+</g></svg>

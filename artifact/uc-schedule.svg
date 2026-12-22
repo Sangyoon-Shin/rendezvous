@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="386" viewBox="0 0 620 386" text-anchor="middle" font-family="Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<rect x="0" y="0" width="620" height="386" rx="0" fill="#ffffff" stroke="none"/>
+<text x="60" y="29.1" font-size="15" fill="#425772" font-weight="600">사용자</text>
+<text x="244" y="29.1" font-size="15" fill="#425772" font-weight="600">유스케이스</text>
+<text x="505" y="29.1" font-size="15" fill="#425772" font-weight="600">세부 동작 · 조건</text>
+<path d="M16 46H604" stroke="#d7e1ed"/>
+<rect x="16" y="68" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="93.78" font-size="17" fill="white" font-weight="600">방장</text>
+<path d="M104 88H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="56" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="80.76" font-size="14" fill="#285da7" font-weight="600">UC-20</text>
+<text x="244" y="104.44" font-size="16" fill="#142b48" font-weight="600">일정 방식 정하기 · 시간 확정</text>
+<path d="M358 88H377V88H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="63" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="81.76" font-size="14" fill="#08675b" font-weight="600">방식</text>
+<text x="500" y="102.44" font-size="16" fill="#142b48" font-weight="600">투표 또는 직접 지정</text>
+<path d="M16 130H604" stroke="#d7e1ed"/>
+<rect x="16" y="152" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="177.78" font-size="17" fill="white" font-weight="600">참여자</text>
+<path d="M104 172H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="140" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="164.76" font-size="14" fill="#285da7" font-weight="600">UC-21</text>
+<text x="244" y="188.78" font-size="17" fill="#142b48" font-weight="600">가능 시간 입력</text>
+<path d="M358 172H377V172H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="147" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="165.76" font-size="14" fill="#08675b" font-weight="600">조건</text>
+<text x="500" y="186.44" font-size="16" fill="#142b48" font-weight="600">날짜 투표 방식</text>
+<path d="M16 214H604" stroke="#d7e1ed"/>
+<rect x="16" y="236" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="261.78" font-size="17" fill="white" font-weight="600">참여자</text>
+<path d="M104 256H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="224" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="248.76" font-size="14" fill="#285da7" font-weight="600">UC-22</text>
+<text x="244" y="272.78" font-size="17" fill="#142b48" font-weight="600">참석 여부 응답</text>
+<path d="M358 256H377V256H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="231" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="249.76" font-size="14" fill="#08675b" font-weight="600">조건</text>
+<text x="500" y="270.44" font-size="16" fill="#142b48" font-weight="600">방장 지정 방식</text>
+<path d="M16 298H604" stroke="#d7e1ed"/>
+<rect x="16" y="320" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="345.78" font-size="17" fill="white" font-weight="600">참여자</text>
+<path d="M104 340H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="308" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="332.76" font-size="14" fill="#285da7" font-weight="600">UC-24</text>
+<text x="244" y="356.78" font-size="17" fill="#142b48" font-weight="600">출발 시각 보기</text>
+<path d="M358 340H377V340H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="315" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="333.76" font-size="14" fill="#08675b" font-weight="600">기준</text>
+<text x="500" y="354.44" font-size="16" fill="#142b48" font-weight="600">확정 장소와 시간</text>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="737" viewBox="0 0 640 737" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="데이터베이스 전체 구조">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="32.46" font-size="19" fill="#173458" font-weight="700" text-anchor="start">데이터베이스 전체 구조</text>
+<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">5개 영역  ·  25개 테이블</text>
+<path d="M20 49H620" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="15" y="62" width="610" height="166" rx="8" fill="#f2f6fd"/>
+<text x="30" y="89.12" font-size="18" fill="#235692" font-weight="700" text-anchor="start">01    회원 · 친구</text>
+<text x="605" y="88.1" font-size="15" fill="#173458" font-weight="600" text-anchor="end">8개</text>
+<text x="31" y="120.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">member</text>
+<text x="324" y="120.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">member_avatar</text>
+<text x="31" y="150.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">saved_place</text>
+<text x="324" y="150.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">friend_request</text>
+<text x="31" y="180.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">friendship</text>
+<text x="324" y="180.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">friend_favorite</text>
+<text x="31" y="210.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">friend_group</text>
+<text x="324" y="210.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">friend_group_member</text>
+<rect x="15" y="238" width="610" height="136" rx="8" fill="#ebf8f5"/>
+<text x="30" y="265.12" font-size="18" fill="#08665c" font-weight="700" text-anchor="start">02    모임 · 참여</text>
+<text x="605" y="264.1" font-size="15" fill="#173458" font-weight="600" text-anchor="end">6개</text>
+<text x="31" y="296.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">meeting</text>
+<text x="324" y="296.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">participant</text>
+<text x="31" y="326.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">participant_location</text>
+<text x="324" y="326.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">participant_suggestion</text>
+<text x="31" y="356.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">meeting_invite</text>
+<text x="324" y="356.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">member_meeting_link</text>
+<rect x="15" y="384" width="610" height="106" rx="8" fill="#f2f6fd"/>
+<text x="30" y="411.12" font-size="18" fill="#235692" font-weight="700" text-anchor="start">03    추천 · 투표</text>
+<text x="605" y="410.1" font-size="15" fill="#173458" font-weight="600" text-anchor="end">4개</text>
+<text x="31" y="442.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">recommendation</text>
+<text x="324" y="442.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">recommendation_candidate</text>
+<text x="31" y="472.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">recommendation_metric</text>
+<text x="324" y="472.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">meeting_vote</text>
+<rect x="15" y="500" width="610" height="136" rx="8" fill="#ebf8f5"/>
+<text x="30" y="527.12" font-size="18" fill="#08665c" font-weight="700" text-anchor="start">04    지하철 · 상권</text>
+<text x="605" y="526.1" font-size="15" fill="#173458" font-weight="600" text-anchor="end">5개</text>
+<text x="31" y="558.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">station_group</text>
+<text x="324" y="558.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">transit_hub</text>
+<text x="31" y="588.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">subway_edge</text>
+<text x="324" y="588.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">station_area_metric</text>
+<text x="31" y="618.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">station_district_profile</text>
+<rect x="15" y="646" width="610" height="76" rx="8" fill="#f2f6fd"/>
+<text x="30" y="673.12" font-size="18" fill="#235692" font-weight="700" text-anchor="start">05    운영</text>
+<text x="605" y="672.1" font-size="15" fill="#173458" font-weight="600" text-anchor="end">2개</text>
+<text x="31" y="704.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">external_api_usage</text>
+<text x="324" y="704.44" font-size="16" fill="#173458" font-weight="500" text-anchor="start">pipeline_load_log</text>
+</svg>

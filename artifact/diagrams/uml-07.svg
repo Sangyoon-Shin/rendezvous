@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020.0" height="764.0" viewBox="0 0 1020.0 764.0" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" aria-label="출발 시각 계산" role="img">
+<rect x="0" y="0" width="1020.0" height="764.0" rx="0" fill="#f6f9fd" stroke="none"/>
+<text x="30" y="37" font-size="23" font-weight="700" text-anchor="start" fill="#173458">출발 시각 계산</text>
+<text x="30" y="64" font-size="16" font-weight="500" text-anchor="start" fill="#425d7c">UML   /   6개 클래스   ·   5개 관계</text>
+<rect x="30" y="79" width="960.0" height="1" rx="0" fill="#c9d8e7" stroke="none"/>
+<g transform="translate(30 734.0)">
+<g id="edge1" class="edge">
+<title>DepartureController&#45;&gt;DepartureService</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M484,-486.23C484,-463.9 484,-439.12 484,-416"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="484,-404.99 489.04,-416.19 484.33,-408.58 484.33,-416.19 484,-416.19 483.68,-416.19 483.68,-408.58 478.96,-416.19 484,-404.99"/>
+</g>
+<g id="edge3" class="edge">
+<title>DepartureService&#45;&gt;DepartureRepository</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M369.28,-255.11C328.4,-229.02 282.07,-199.31 240,-172 237.58,-170.43 235.13,-168.84 232.67,-167.23"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="223.45,-161.22 235.58,-163.12 226.63,-162.91 233.01,-167.07 232.83,-167.34 232.65,-167.61 226.28,-163.46 230.08,-171.56 223.45,-161.22"/>
+</g>
+<g id="edge4" class="edge">
+<title>DepartureService&#45;&gt;TravelTimes</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M446.46,-255.04C430.92,-224.83 412.93,-189.87 397.4,-159.69"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="392.28,-149.73 401.88,-157.39 394.21,-152.78 397.69,-159.55 397.4,-159.69 397.11,-159.84 393.63,-153.08 392.92,-162 392.28,-149.73"/>
+</g>
+<g id="edge5" class="edge">
+<title>DepartureService&#45;&gt;DepartureCalculator</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" stroke-dasharray="5,2" d="M521.84,-255.04C538.99,-221.97 559.1,-183.21 575.67,-151.26"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="580.68,-141.6 580,-153.87 579.31,-144.94 575.81,-151.7 575.52,-151.55 575.23,-151.4 578.74,-144.64 571.05,-149.22 580.68,-141.6"/>
+</g>
+<g id="edge2" class="edge">
+<title>DepartureService&#45;&gt;MeetingService</title>
+<path fill="none" stroke="#476489" stroke-width="1.65" d="M606.47,-255.01C648.54,-229.35 695.68,-199.94 738,-172 766.14,-153.42 797.19,-131.39 820.65,-114.41"/>
+<polygon fill="#476489" stroke="#476489" stroke-width="1.65" points="829.56,-107.94 823.46,-118.6 826.85,-110.31 820.69,-114.78 820.5,-114.52 820.31,-114.26 826.46,-109.78 817.53,-110.44 829.56,-107.94"/>
+</g>
+<g transform="translate(302.5 -634.0)"><title>DepartureController</title><rect x="0" y="0" width="363" height="148" rx="7" fill="#fff" stroke="#24559b"/><rect x="0" y="0" width="363" height="58" rx="6" fill="#24559b" stroke="none"/><rect x="0" y="51" width="363" height="7" rx="0" fill="#24559b" stroke="none"/><text x="181.5" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«RestController»</text><text x="181.5" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">DepartureController</text><rect x="0" y="90" width="363" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+homeBy(id, HomeByRequest) HomeByView</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+departures(shareToken) DeparturesView</text></g>
+<g transform="translate(218.0 -403.0)"><title>DepartureService</title><rect x="0" y="0" width="532" height="148" rx="7" fill="#fff" stroke="#087965"/><rect x="0" y="0" width="532" height="58" rx="6" fill="#087965" stroke="none"/><rect x="0" y="51" width="532" height="7" rx="0" fill="#087965" stroke="none"/><text x="266.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Service»</text><text x="266.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">DepartureService</text><rect x="0" y="90" width="532" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+saveHomeBy(participantId, Actor, minutes, ip) HomeByView</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+departures(shareToken, Actor, ip) DeparturesView</text></g>
+<g transform="translate(0.0 -172.0)"><title>DepartureRepository</title><rect x="0" y="0" width="222" height="172" rx="7" fill="#fff" stroke="#7145a5"/><rect x="0" y="0" width="222" height="58" rx="6" fill="#7145a5" stroke="none"/><rect x="0" y="51" width="222" height="7" rx="0" fill="#7145a5" stroke="none"/><text x="111.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Repository»</text><text x="111.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">DepartureRepository</text><rect x="0" y="90" width="222" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+homeBys(meetingId)</text><text x="13" y="136" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+saveHomeBy(...)</text><text x="13" y="160" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+estimatedMinutes(...)</text></g>
+<g transform="translate(258.0 -148.0)"><title>TravelTimes</title><rect x="0" y="0" width="204" height="124" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="204" height="58" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="51" width="204" height="7" rx="0" fill="#485c72" stroke="none"/><text x="102.0" y="21" font-size="14" font-weight="500" text-anchor="middle" fill="white">«Component»</text><text x="102.0" y="44" font-size="17" font-weight="700" text-anchor="middle" fill="white">TravelTimes</text><text x="13" y="80" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">사람별 이동시간 조회</text><rect x="0" y="90" width="204" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="112" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+lookup(...)</text></g>
+<g transform="translate(498.0 -140.0)"><title>DepartureCalculator</title><rect x="0" y="0" width="222" height="108" rx="7" fill="#fff" stroke="#485c72"/><rect x="0" y="0" width="222" height="42" rx="6" fill="#485c72" stroke="none"/><rect x="0" y="35" width="222" height="7" rx="0" fill="#485c72" stroke="none"/><text x="111.0" y="28" font-size="17" font-weight="700" text-anchor="middle" fill="white">DepartureCalculator</text><text x="13" y="64" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">늦어도 출발 시각 계산</text><rect x="0" y="74" width="222" height="1" rx="0" fill="#93a8bd" stroke="none"/><text x="13" y="96" font-size="15" font-weight="500" text-anchor="start" fill="#162f4e">+compute(...)</text></g>
+<g transform="translate(756.0 -107.0)"><title>MeetingService</title><rect x="0" y="0" width="204" height="42" rx="7" fill="#fff" stroke="#087965"/><rect x="0" y="0" width="204" height="42" rx="6" fill="#087965" stroke="none"/><text x="102.0" y="28" font-size="17" font-weight="700" text-anchor="middle" fill="white">MeetingService</text></g>
+</g></svg>

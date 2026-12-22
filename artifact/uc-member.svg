@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="346" viewBox="0 0 620 346" text-anchor="middle" font-family="Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+<rect x="0" y="0" width="620" height="346" rx="0" fill="#ffffff" stroke="none"/>
+<text x="60" y="29.1" font-size="15" fill="#425772" font-weight="600">사용자</text>
+<text x="244" y="29.1" font-size="15" fill="#425772" font-weight="600">유스케이스</text>
+<text x="505" y="29.1" font-size="15" fill="#425772" font-weight="600">세부 동작 · 조건</text>
+<path d="M16 46H604" stroke="#d7e1ed"/>
+<rect x="16" y="68" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="93.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 88H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="56" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="80.76" font-size="14" fill="#285da7" font-weight="600">UC-05</text>
+<text x="244" y="104.78" font-size="17" fill="#142b48" font-weight="600">내 장소 관리</text>
+<path d="M358 88H377V88H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="63" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="81.76" font-size="14" fill="#08675b" font-weight="600">예시</text>
+<text x="500" y="102.44" font-size="16" fill="#142b48" font-weight="600">집 · 회사</text>
+<path d="M16 130H604" stroke="#d7e1ed"/>
+<rect x="16" y="152" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="177.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 172H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="140" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="164.76" font-size="14" fill="#285da7" font-weight="600">UC-06</text>
+<text x="244" y="188.78" font-size="17" fill="#142b48" font-weight="600">내 모임 보기</text>
+<path d="M358 172H377V172H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="147" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="165.76" font-size="14" fill="#08675b" font-weight="600">선택</text>
+<text x="500" y="186.44" font-size="16" fill="#142b48" font-weight="600">비회원 기록 연결</text>
+<path d="M16 214H604" stroke="#d7e1ed"/>
+<rect x="16" y="258" width="88" height="40" rx="8" fill="#214477" stroke="none"/>
+<text x="60" y="283.78" font-size="17" fill="white" font-weight="600">회원</text>
+<path d="M104 278H130" stroke="#526987" stroke-width="2"/>
+<rect x="130" y="246" width="228" height="64" rx="32" fill="#edf4ff" stroke="#87a8d7"/>
+<text x="244" y="270.76" font-size="14" fill="#285da7" font-weight="600">UC-07</text>
+<text x="244" y="294.78" font-size="17" fill="#142b48" font-weight="600">친구 · 그룹 관리</text>
+<path d="M358 278H377V251H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="226" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="244.76" font-size="14" fill="#08675b" font-weight="600">기능</text>
+<text x="500" y="265.44" font-size="16" fill="#142b48" font-weight="600">친구 요청 · 수락</text>
+<path d="M358 278H377V305H397" stroke="#536e89" stroke-width="1.8" fill="none" stroke-dasharray="5 3"/>
+<rect x="397" y="280" width="207" height="50" rx="10" fill="#eff8f6" stroke="none"/>
+<text x="500" y="298.76" font-size="14" fill="#08675b" font-weight="600">선택</text>
+<text x="500" y="319.44" font-size="16" fill="#142b48" font-weight="600">그룹 · 즐겨찾기</text>
+</svg>
