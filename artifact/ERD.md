@@ -1,11 +1,20 @@
 # 랑데부 ERD
 
+[목차와 검색이 있는 HTML 열람본](index.html#ERD)
+
 - DBMS: PostgreSQL 16 + PostGIS 3.4
 - 기준: Flyway 마이그레이션 V1 ~ V21 적용 후 최종 스키마 ([schema.sql](schema.sql))
 - 테이블 25개, 5개 영역: 회원·친구 / 모임 / 추천 / 지하철·상권 / 운영
 - 그림은 GitLab 에서 바로 보인다 (Mermaid).
 
 ## 1. 전체 구조 (요약)
+
+| 확인할 내용 | 상세 도표 | 중심 테이블 |
+|---|---|---|
+| 회원 정보와 친구 관계 | 2-1 회원 · 친구 | `member`, `friendship` |
+| 모임 참여와 투표 | 2-2 모임 · 추천 | `meeting`, `participant`, `meeting_vote` |
+| 추천에 쓰는 기준 데이터 | 2-3 지하철 · 상권 | `station_group` |
+| 외부 API 사용량 | 2-4 운영 | `external_api_usage` |
 
 영역 사이의 관계만 보여 준다. 컬럼은 2절.
 
