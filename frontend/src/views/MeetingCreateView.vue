@@ -244,7 +244,7 @@ async function submit() {
   background: var(--color-primary); color: var(--color-on-primary); font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: none; transition: filter .2s, color .2s, transform .12s; }
 .btn-big:hover:not(:disabled) { background: var(--color-primary-hover); }
 .btn-big:active { transform: scale(.98); }
-.btn-big--wait { background: var(--color-fill); color: var(--color-text-subtle); box-shadow: none; }
+.btn-big--wait, .btn-big--wait:hover:not(:disabled) { background: var(--color-fill); color: var(--color-text-subtle); box-shadow: none; }
 
 .login { justify-items: center; text-align: center; padding: 36px 24px; gap: 10px; }
 .login h2 { margin: 8px 0 0; font-size: 20px; }

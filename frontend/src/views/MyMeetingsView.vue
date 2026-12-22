@@ -143,5 +143,5 @@ const detail = (m) => [m.purposeLabel, m.timeStart && hourLabel(m.timeStart),
 .empty { text-align: center; padding: 40px 16px; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); display: grid; gap: 8px; justify-items: center; }
 .empty p { margin: 0; color: var(--color-text-muted); font-weight: 600; }
 .cta { margin-top: 6px; padding: 10px 18px; border-radius: var(--radius-sm); background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; text-decoration: none; }
-.tip-gap { margin: 18px 0 4px; }
+.tip-gap { margin: 18px 0 16px; }
 </style>

@@ -140,6 +140,47 @@ class MeetingDbTest {
         return "Bearer " + token;
     }
 
+    /** 여러 명이 같은 순간에 참여해도 정원 8명을 넘지 않는다. */
+    @Test
+    void simultaneousJoinsNeverExceedCapacity() throws Exception {
+        MeetingService s = service();
+        var m = s.create(new CreateMeetingRequest(Subpurpose.DINING_MEAL, "동시 참여"), "10.0.1.1");
+        created.add(m.shareToken());
+        String gangnam = station("강남");
+        int tries = 20;
+        var start = new CountDownLatch(1);
+        var joined = new java.util.concurrent.atomic.AtomicInteger();
+        var full = new java.util.concurrent.atomic.AtomicInteger();
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(tries);
+        try {
+            var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < tries; i++) {
+                int n = i;
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    try {
+                        s.join(m.shareToken(), new JoinRequest("친구" + n, null, gangnam, null, null, null, null),
+                                "10.0.2." + n);
+                        joined.incrementAndGet();
+                    } catch (BusinessException e) {
+                        assertThat(e.errorCode()).isEqualTo(ErrorCode.CONFLICT);
+                        full.incrementAndGet();
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var f : futures) {
+                f.get(30, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(joined.get()).isEqualTo(MeetingService.MAX_PARTICIPANTS);
+        assertThat(full.get()).isEqualTo(tries - MeetingService.MAX_PARTICIPANTS);
+        assertThat(s.get(m.shareToken(), (String) null).participants()).hasSize(MeetingService.MAX_PARTICIPANTS);
+    }
+
     @Test
     void fullFlowKeepsCoordinatesPrivateAndEnforcesRoles() throws Exception {
         MeetingService s = service();
