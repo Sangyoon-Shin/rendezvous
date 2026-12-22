@@ -27,7 +27,7 @@
 
 ## 아키텍처
 
-![랑데부 아키텍처: Vue 화면, Spring Boot 서버, PostgreSQL, 카카오와 LLM 연결](docs/images/architecture.png)
+![랑데부 아키텍처: AWS EC2 위의 Vue 화면, Spring Boot 서버, PostgreSQL과 카카오, OpenAI 연결, 자동 배포 흐름](docs/images/architecture.png)
 
 - **추천:** 지하철 그래프로 후보를 좁힌 뒤, 카카오 실제 경로로 확인하고 순위를 정합니다.
 - **배포:** master에 병합하면 GitLab Runner가 테스트하고 서버에 자동으로 반영합니다.
