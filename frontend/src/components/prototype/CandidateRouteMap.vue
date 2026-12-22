@@ -155,12 +155,12 @@ function pinPlace(place) {
 }
 
 /*
- * 묶음 기준 (12-21, 흔히 쓰는 값): 묶음 칸 60px (Mapbox 50 · Leaflet 80 사이), 2곳부터 묶고,
- * 가장 가까운 단계(레벨 1)에서만 낱개 핀 — 골목에 가게가 촘촘한 번화가는 레벨 2 에서도 핀이 겹쳐서 한 단계 더 묶는다. 8곳 이하 묶음을 누르면 확대 대신 그 가게들을 목록으로 —
+ * 묶음 기준 (12-21 상윤, 흔히 쓰는 값): 묶음 칸 60px (Mapbox 50 · Leaflet 80 사이), 겹치는 곳은 2곳부터 묶는다.
+ * 가장 가까운 단계(레벨 1, 20m)에서도 묶는다 (12-22) — 같은 건물에 있는 가게는 끝까지 확대해도 핀이 겹친다. 떨어져 있는 가게만 낱개 핀.
+ * 묶음을 누르면: 8곳 이하이거나 더 확대해도 잘 안 갈라지는 단계(listLevel 이하)면 스크롤 목록, 아니면 한 단계 확대.
  * (전체 경로 화면에서 처음 누르면 역 주변이 보이는 레벨 5 로 바로 간다)
- * 너무 붙어 있어 핀으로는 누르기 어려운 곳을 위한 것 (Leaflet 은 부채꼴로 펼치는 방식).
  */
-const CLUSTER = { gridSize: 60, minClusterSize: 2, minLevel: 2, listUpTo: 8, firstZoom: 5 }
+const CLUSTER = { gridSize: 60, minClusterSize: 2, minLevel: 1, listUpTo: 8, listLevel: 2, firstZoom: 5 }
 // 묶음 목록에서 고른 가게만 잠깐 띄우는 핀
 let focusMarker
 const clusterList = ref(null)
@@ -209,7 +209,7 @@ async function addNearbyPins(destination) {
     })
     sdk.event.addListener(clusterer, 'clusterclick', (cluster) => {
       const inside = cluster.getMarkers().map((m) => m.rdvPlace).filter(Boolean)
-      if (inside.length <= CLUSTER.listUpTo) {
+      if (inside.length <= CLUSTER.listUpTo || map.getLevel() <= CLUSTER.listLevel) {
         activePin.value = null
         listPicked.value = null
         clusterList.value = inside.sort((a, b) => a.distance - b.distance).map((p) => ({ ...pinPlace(p), raw: p }))

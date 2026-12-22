@@ -180,6 +180,10 @@ textarea {
   min-width: 0;
   transition: background-color .15s, border-color .15s, box-shadow .15s;
 }
+/* 아이폰은 글자가 16px 보다 작은 칸을 누르면 화면을 확대한다 → 손가락으로 쓰는 기기에서는 16px */
+@media (pointer: coarse) {
+  input[type='text'], input[type='search'], input[type='number'], input[type='date'], input[type='time'], select, textarea { font-size: 16px; }
+}
 textarea { min-height: 96px; }
 input::placeholder, textarea::placeholder { color: var(--color-text-subtle); }
 input[type='text']:focus,

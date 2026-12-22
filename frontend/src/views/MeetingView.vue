@@ -25,11 +25,12 @@ import { directionsUrl, searchUrl, stationLabel } from '@/config/kakaoLinks'
 import AppointmentSummary from '@/components/schedule/AppointmentSummary.vue'
 import SchedulePanel from '@/components/schedule/SchedulePanel.vue'
 import ConfirmedPlace from '@/components/meeting/ConfirmedPlace.vue'
-import { splashShowing, tourAllowedOnMeeting } from '@/components/app/introState'
+import { splashShowing } from '@/components/app/introState'
 import PlaceDecided from '@/components/meeting/PlaceDecided.vue'
 import DeparturePanel from '@/components/departure/DeparturePanel.vue'
 import FriendInvite from '@/components/meeting/FriendInvite.vue'
 import HostStart from '@/components/meeting/HostStart.vue'
+import FirstTip from '@/components/app/FirstTip.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -560,9 +561,6 @@ function celebrated() {
     return null
   }
 }
-// 첫 방문 사용법 안내는 확정 전 모임에서만 (확정된 약속에서는 도장 장면을 가린다)
-watch(() => Boolean(meeting.value && !confirmed.value), (v) => { tourAllowedOnMeeting.value = v }, { immediate: true })
-onBeforeUnmount(() => { tourAllowedOnMeeting.value = false })
 let lastCelebrated = null
 watch(() => [confirmed.value?.confirmedAt, modalOpen.value || joinedParty.value || Boolean(starting.value) || splashShowing.value],
   ([at, otherModal], old) => {
@@ -710,6 +708,7 @@ onBeforeUnmount(() => {
     </BaseAlert>
 
     <!-- 참여 시작 카드 (입력은 아래 두 단계 창에서) -->
+    <FirstTip v-if="showForm && !editing && !isHost" tip="join" class="gap">출발역과 이름만 넣으면 참여돼요. 로그인하지 않아도 괜찮아요.</FirstTip>
     <section v-if="showForm && !editing" class="join-card gap">
       <RdvMascot mood="idle" holding="map" :size="72" />
       <div class="join-card__text">
@@ -800,6 +799,7 @@ onBeforeUnmount(() => {
     <template v-if="isHost">
       <BasePanel v-if="!inviteDone" title="친구 초대하기" class="gap">
         <div class="invite">
+          <FirstTip tip="invite">친구에게 링크를 보내 주세요. 두 명 이상 모이면 만날 곳을 추천받을 수 있어요.</FirstTip>
           <CopyField id="m-share-url" :value="shareUrl" name="초대 링크" />
           <ShareButton :text="inviteText" :url="shareUrl" label="카카오톡으로 초대" variant="primary" button-title="출발지 입력하기" />
           <FriendInvite v-if="auth.loggedIn" :share-token="share" :host-token="tokens.hostToken" />

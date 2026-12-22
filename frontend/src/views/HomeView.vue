@@ -68,7 +68,7 @@ const SUBWAY = [
         </g>
       </svg>
       <span v-for="(r, i) in ROUTES" :key="'l' + r.key" class="m-label"
-        :style="{ left: r.label[0] / 9 + '%', top: r.label[1] / 5.6 + '%', '--delay': 0.3 + i * 0.25 + 's' }">
+        :style="{ '--x': r.label[0] / 9 + '%', top: r.label[1] / 5.6 + '%', '--delay': 0.3 + i * 0.25 + 's' }">
         <i :style="{ background: r.to }"></i>{{ r.station }} <b>{{ r.min }}분</b>
       </span>
       <div class="m-center" :style="{ left: CENTER[0] / 9 + '%', top: CENTER[1] / 5.6 + '%' }">
@@ -83,8 +83,8 @@ const SUBWAY = [
         <h1 id="home-title">우리 <mark class="hl">어디서</mark><br />만날까?</h1>
         <p class="hero__lead">각자 출발역을 알려 주세요.<br />모두가 오기 좋은 곳을 찾아드려요.</p>
         <div class="hero__cta">
-          <RouterLink to="/meetings/new" class="btn-big"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
-          <RouterLink to="/prototype" class="btn-sub"><RdvIcon name="search" :size="18" :stroke="2.2" /> 로그인 없이 바로 찾아보기</RouterLink>
+          <RouterLink to="/meetings/new" class="btn-big" data-tour="home-create"><RdvIcon name="plus" :size="20" :stroke="2.4" /> 모임 만들기</RouterLink>
+          <RouterLink to="/prototype" class="btn-sub" data-tour="home-quick"><RdvIcon name="search" :size="18" :stroke="2.2" /> 로그인 없이 바로 찾아보기</RouterLink>
         </div>
       </div>
     </div>
@@ -131,7 +131,7 @@ h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-heig
 @keyframes grow { to { stroke-dashoffset: 0; } }
 .m-start { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pin .45s cubic-bezier(.3,1.6,.5,1) var(--delay) forwards; }
 @keyframes pin { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
-.m-label { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: rgb(255 255 255 / .95);
+.m-label { position: absolute; left: var(--x); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: rgb(255 255 255 / .95);
   box-shadow: 0 8px 20px -10px rgb(40 20 70 / .35); font-size: 14px; color: #6e6e69; white-space: nowrap; opacity: 0;
   animation: fade .4s ease var(--delay) forwards; }
 .m-label i { width: 8px; height: 8px; border-radius: 50%; }
@@ -156,8 +156,9 @@ h1 { margin: 0; font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-heig
 @media (max-width: 899px) {
   .hero { min-height: 0; display: flex; flex-direction: column; }
   .hero__inner { padding: 20px 20px 0; }
-  .hero__map { position: relative; order: 2; top: auto; transform: none; right: auto; width: 140%; margin-left: -20%; height: auto; margin-top: 8px; }
-  .m-label { font-size: 12px; padding: 4px 9px; }
+  .hero__map { position: relative; order: 2; top: auto; transform: none; right: auto; flex: none; align-self: center; width: 140%; height: auto; margin-top: 8px; }
+  /* 지도가 화면보다 넓어(140%) 양 끝 이름표가 잘리므로 보이는 폭 안으로 당긴다 */
+  .m-label { font-size: 12px; padding: 4px 9px; left: clamp(16%, var(--x), 84% - 104px); }
 }
 @media (max-width: 767px) { .hero { margin-top: -12px; margin-bottom: 0; } }
 @media (prefers-reduced-motion: reduce) {

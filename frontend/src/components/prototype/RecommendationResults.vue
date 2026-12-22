@@ -259,6 +259,7 @@ async function showRoute(candidateId) {
             </div>
           </header>
           <FirstTip v-if="decision?.canVote" tip="vote" mood="cheer">마음에 드는 곳에 "여기 좋아요"를 눌러 투표해요. 방장이 한 곳으로 확정하면 약속 카드가 생겨요.</FirstTip>
+          <FirstTip v-else-if="shown.length > 1" tip="cards" mood="idle">카드를 옆으로 넘기면 지도와 경로도 그 후보로 바뀌어요.</FirstTip>
           <div ref="track" class="guide-cards" role="region" :aria-labelledby="id + '-cards'" tabindex="0"
             @scroll.passive="onTrackScroll" @pointerdown="onTrackInput" @touchstart.passive="onTrackInput" @wheel.passive="onTrackInput" @keydown="onTrackInput">
             <ResultCard v-for="(card, i) in shown" :key="card.candidateAreaId" :class="{ 'is-active': i === active }" :card="card" :data-as-of="dataAsOf" :purpose="purpose"

@@ -122,7 +122,17 @@ function like() {
 @media (max-width: 767px) {
   .place { grid-template-columns: 52px 1fr auto; gap: 10px; }
   .thumb { width: 52px; height: 52px; }
-  .links { column-gap: 10px; }
+  .links { column-gap: 12px; margin: -2px 0 -6px; }
+  /* 손가락으로 누르기 쉽게 위아래로 넓힌다 */
+  .links a { padding: 8px 0; }
+}
+
+/* 작은 폰의 후보 카드 안: 거리와 전화 링크가 다음 줄로 떨어지지 않게 */
+@media (max-width: 400px) {
+  .place { grid-template-columns: 44px 1fr 36px; gap: 8px; }
+  .thumb { width: 44px; height: 44px; }
+  .place .heart { width: 40px; margin-right: -4px; }
+  .links { column-gap: 9px; }
 }
 
 /* 하트: 누르면 커졌다 돌아오며 작은 점이 퍼진다 */

@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createMeeting } from '@/api/meetingApi'
 import { fetchPurposes, interpretPurpose } from '@/api/prototypeApi'
+import FirstTip from '@/components/app/FirstTip.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
@@ -132,6 +133,8 @@ async function submit() {
     </header>
 
     <BaseAlert v-if="error" tone="error" title="모임을 만들지 못했어요." class="gap">{{ error.message }}</BaseAlert>
+
+    <FirstTip v-if="auth.loggedIn" tip="create-meeting" holding="calendar" class="gap">무엇을 할지와 날짜만 고르면 초대 링크가 나와요. 친구들은 로그인 없이 들어올 수 있어요.</FirstTip>
 
     <section v-if="auth.checked && !auth.loggedIn" class="card login">
       <RdvMascot mood="wave" :size="88" />
