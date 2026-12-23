@@ -249,7 +249,7 @@ async function removeGroup() {
       </ul>
       <div v-else class="empty"><p>그룹을 만들어 친구를 묶어 보세요. 모임에 그룹째 초대할 수 있어요.</p></div>
       <form class="new-group" @submit.prevent="makeGroup">
-        <input v-model="newGroup" type="text" maxlength="12" placeholder="새 그룹 이름 (예: 대학 동기, SSAFY)" aria-label="새 그룹 이름" />
+        <input v-model="newGroup" type="text" maxlength="12" placeholder="그룹 이름을 입력하세요" aria-label="새 그룹 이름" />
         <BaseButton type="submit" variant="primary" :disabled="busy || !newGroup.trim()">만들기</BaseButton>
       </form>
     </template>
@@ -259,7 +259,7 @@ async function removeGroup() {
       <form class="sheet" @submit.prevent="send">
         <label for="friend-code" class="sheet__label">친구 코드로 요청</label>
         <div class="sheet__inline">
-          <input id="friend-code" v-model="codeInput" type="text" maxlength="9" placeholder="친구에게 받은 8자 코드" autocomplete="off" />
+          <input id="friend-code" v-model="codeInput" type="text" maxlength="9" placeholder="친구 코드를 입력하세요" autocomplete="off" />
           <BaseButton type="submit" variant="primary" :disabled="busy || codeInput.trim().length < 8">요청</BaseButton>
         </div>
         <div class="sheet__code">

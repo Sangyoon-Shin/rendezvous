@@ -13,6 +13,7 @@ const props = defineProps({
 })
 
 const PATHS = {
+  sparkle: 'M10 4.5 11.9 9.6 17 11.5l-5.1 1.9L10 18.5l-1.9-5.1L3 11.5l5.1-1.9L10 4.5ZM18.5 3v4m-2-2h4M18.5 17v4m-2-2h4',
   pencil: 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4',
   calendar: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Zm0 3h16M8 3v4m8-4v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01',
   bolt: 'M13 3 5 14h6l-1 7 8-11h-6l1-7Z',

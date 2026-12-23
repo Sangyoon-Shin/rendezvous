@@ -26,7 +26,6 @@ import { useAuthStore } from '@/stores/auth'
 const purposeIcons = {
   DINING_MEAL: 'food', DRINKING_GENERAL: 'bar', CAFE_TALK: 'cafe', SOCIAL_GENERAL: 'users',
   HOBBY_KARAOKE: 'mic', HOBBY_BOARDGAME: 'dice', SPORTS_INDOOR: 'ball', STUDY_GROUP: 'book',
-  [OTHER_PURPOSE]: 'pencil',
 }
 const auth = useAuthStore()
 const router = useRouter()
@@ -34,6 +33,9 @@ const purposes = ref([])
 const purpose = ref('DINING_MEAL')
 // 직접 입력 목적 (D-40): 만들기 전에 해석하고, 모임에는 해석 결과만 저장한다 (원문은 보내지 않음)
 const customText = ref('')
+// AI 가 이해한 결과 { text(물어본 글), value }. 같은 글이면 다시 묻지 않는다
+const understood = ref(null)
+const reading = ref(false)
 const dates = ref([])
 // 추가 설정: 방장이 날짜 · 시간을 정한다 (끄면 참여자와 함께 정하기, W-5 US1)
 const hostMode = ref(false)
@@ -71,14 +73,34 @@ function setStart(v) {
 
 /** 아직 안 채운 칸 (첫 번째만 안내) */
 const missing = computed(() => {
-  if (purpose.value === OTHER_PURPOSE && !customText.value.trim()) return { key: 'purpose', text: '모임 목적을 적어 주세요' }
+  if (purpose.value === OTHER_PURPOSE && !customText.value.trim()) return { key: 'purpose', text: 'AI에게 어떤 모임인지 말해 주세요' }
   if (!dates.value.length) return { key: 'date', text: hostMode.value ? '만날 날짜를 골라 주세요' : '후보 날짜를 골라 주세요' }
   if (hostMode.value && start.value >= end.value && end.value !== '24:00') return { key: 'time', text: '끝 시각을 시작보다 늦게 해 주세요' }
   return null
 })
 
+/** "AI에게 말하기"로 적은 글을 추천 기준으로 바꾼다 */
+async function understand() {
+  const text = customText.value.trim()
+  if (understood.value?.text !== text) understood.value = { text, value: await interpretPurpose(text, OTHER_PURPOSE_FALLBACK) }
+  return understood.value.value
+}
+
 async function next() {
+  if (reading.value) return
   if (!missing.value) {
+    error.value = null
+    if (purpose.value === OTHER_PURPOSE) {
+      reading.value = true
+      try {
+        await understand()
+      } catch (e) {
+        error.value = e
+        return
+      } finally {
+        reading.value = false
+      }
+    }
     askName.value = true
     return
   }
@@ -100,7 +122,7 @@ async function submit() {
   try {
     const selection = purpose.value
     const fallback = selection === OTHER_PURPOSE ? OTHER_PURPOSE_FALLBACK : selection
-    const interpretation = selection === OTHER_PURPOSE ? await interpretPurpose(customText.value.trim(), fallback) : null
+    const interpretation = selection === OTHER_PURPOSE ? await understand() : null
     const r = await createMeeting({
       subpurposeCode: interpretation?.purpose ?? fallback,
       title: (title.value.trim() || suggestion.value).slice(0, 40),
@@ -186,17 +208,21 @@ async function submit() {
 
       <div class="actions">
         <p class="actions__hint" aria-live="polite">{{ missing ? missing.text : '좋아요! 이제 이름만 정하면 돼요' }}</p>
-        <button type="button" class="btn-big" :class="{ 'btn-big--wait': missing }" @click="next">
-          다음 <RdvIcon name="arrow" :size="20" :stroke="2.2" />
+        <button type="button" class="btn-big" :class="{ 'btn-big--wait': missing }" :disabled="reading" @click="next">
+          {{ reading ? 'AI가 읽는 중…' : '다음' }} <RdvIcon v-if="!reading" name="arrow" :size="20" :stroke="2.2" />
         </button>
       </div>
     </div>
 
     <BaseModal :open="askName" title="마지막으로, 모임 이름을 정해 주세요" @close="askName = false">
       <form class="name-form" @submit.prevent="submit">
+        <div v-if="purpose === OTHER_PURPOSE && understood" class="understood">
+          <RdvIcon name="sparkle" :size="22" />
+          <p><strong>이렇게 찾을게요</strong>{{ understood.value.message }}</p>
+        </div>
         <label for="meeting-title" class="name-form__label">모임 이름 <span>(선택)</span></label>
         <div class="name-form__field">
-          <input id="meeting-title" v-model="title" type="text" maxlength="40" :placeholder="suggestion" />
+          <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="모임 이름을 입력하세요" />
           <button v-if="title" type="button" class="name-form__clear" aria-label="지우기" @click="title = ''"><RdvIcon name="x" :size="14" :stroke="2.4" /></button>
         </div>
         <p class="name-form__hint">비워 두면 "{{ suggestion }}"(으)로 만들어요.</p>
@@ -251,6 +277,10 @@ async function submit() {
 .login p { margin: 0 0 12px; color: var(--color-text-muted); }
 
 .name-form { display: grid; gap: 10px; }
+.understood { display: flex; gap: 10px; margin-bottom: 8px; padding: 14px; border-radius: var(--radius-sm); background: var(--color-accent-bg); }
+.understood :deep(svg) { flex: none; color: var(--color-accent-text); }
+.understood p { margin: 0; font-size: 15px; line-height: 1.5; }
+.understood strong { display: block; color: var(--color-accent-text); }
 .name-form__label { font-weight: 700; font-size: 15px; }
 .name-form__label span { color: var(--color-text-muted); font-weight: 500; }
 .name-form__field { position: relative; }

@@ -152,9 +152,11 @@ public record RecommendationResult(
      * @param headline   "식사 모임에 잘 맞아요"
      * @param reasons    근거 (최대 3개)
      * @param topPercent 추천 범위 역 중 목적 점수 상위 몇 % (모르면 null)
+     * @param activityTopPercent 상권 활성도 상위 몇 % (수도권 역 중, 모르면 null). 화면이 5단계 막대로 보인다
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record PurposeFitView(String level, String headline, List<String> reasons, Integer topPercent) {
+    public record PurposeFitView(String level, String headline, List<String> reasons, Integer topPercent,
+                                 Integer activityTopPercent) {
     }
 
     /**

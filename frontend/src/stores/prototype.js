@@ -116,7 +116,7 @@ export const usePrototypeStore = defineStore('prototype', {
     problems(state) {
       const out = []
       if (state.purpose === OTHER_PURPOSE && !state.customPurposeText.trim()) {
-        out.push('기타 모임 목적을 입력해 주세요.')
+        out.push('AI에게 어떤 모임인지 말해 주세요.')
       }
       const names = new Set()
       state.participants.forEach((p, i) => {
@@ -225,7 +225,7 @@ export const usePrototypeStore = defineStore('prototype', {
         const selection = this.purpose
         const custom = selection === OTHER_PURPOSE
         const purpose = custom ? OTHER_PURPOSE_FALLBACK : selection
-        // 기타를 선택했을 때만 해석하고 추천에는 해석 결과를 보낸다.
+        // "AI에게 말하기"를 선택했을 때만 해석하고 추천에는 해석 결과를 보낸다.
         const interpretation = custom ? await interpretPurpose(this.customPurposeText.trim(), purpose) : null
         if (token.cancelled) return
         this.interpretation = interpretation

@@ -1,6 +1,6 @@
 <script setup>
 /**
- * 하단 탭 (W-9.6, DESIGN.md 3장): 홈 · 내 모임 · (+ 모임 만들기) · 친구 · MY.
+ * 하단 탭 (W-9.6, DESIGN.md 3장): 홈 · 내 모임 · (+ 모임 만들기) · 친구 · 마이페이지.
  * data-tour 는 첫 실행 사용법(CoachMarks)이 가리키는 자리다.
  */
 import { RouterLink, useRoute } from 'vue-router'
@@ -11,7 +11,7 @@ const TABS = [
   { to: '/me/meetings', label: '내 모임', tour: 'meetings', d: 'M4 6h16M4 12h16M4 18h10' },
   { fab: true },
   { to: '/me/friends', label: '친구', tour: 'friends', d: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c.8-3.6 3.6-6 7-6s6.2 2.4 7 6 M16 3.5a4 4 0 0 1 0 7 M18.5 15c1.9.8 3 2.9 3.5 6' },
-  { to: '/me', label: 'MY', tour: 'my', exact: true, d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c1-4 4-6 8-6s7 2 8 6' },
+  { to: '/me', label: '마이페이지', tour: 'my', exact: true, d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c1-4 4-6 8-6s7 2 8 6' },
 ]
 const active = (t) => (t.exact ? route.path === t.to : route.path.startsWith(t.to))
 </script>

@@ -10,6 +10,8 @@ import BasePanel from '@/components/base/BasePanel.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { directionsUrl, stationLabel } from '@/config/kakaoLinks'
 import { arrivalNote } from './arrival'
+import { activityLevel } from './activity'
+import ActivityMark from './ActivityMark.vue'
 import NearbySearch from './NearbySearch.vue'
 import PlaceItem from './PlaceItem.vue'
 
@@ -37,6 +39,7 @@ const props = defineProps({
 })
 defineEmits(['places', 'route', 'vote', 'unvote', 'confirm', 'unconfirm', 'exclude'])
 
+const activity = computed(() => activityLevel(props.card.purposeFit?.activityTopPercent))
 const walkCourse = computed(() => props.card.arrivalPoint?.walkCourse)
 const courseShape = { LOOP: '한 바퀴', OUT_AND_BACK: '왕복', ONE_WAY: '편도' }
 const maxMinutes = computed(() => Math.max(...props.card.participants.map((p) => p.durationMinutes)))
@@ -118,6 +121,11 @@ watch(() => [props.card?.candidateAreaId, props.purpose], async ([areaId]) => {
       <ul v-if="card.purposeFit.reasons?.length" class="fit-reasons">
         <li v-for="r in card.purposeFit.reasons" :key="r">{{ r }}</li>
       </ul>
+      <div v-if="activity" class="activity">
+        <ActivityMark class="activity__mark" :level="activity.level" />
+        <p class="activity__text"><strong>상권이 {{ activity.label }}</strong>
+          <span>수도권 역 중 가게 수 상위&nbsp;{{ card.purposeFit.activityTopPercent }}%</span></p>
+      </div>
     </section>
 
     <section v-if="card.district" class="district" aria-label="이 상권은">
@@ -308,6 +316,10 @@ ul {
   font-size: 13px;
   color: var(--color-text-muted);
 }
+.activity { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.activity__mark { flex: none; }
+.activity__text { margin: 0; font-size: 13px; line-height: 1.45; }
+.activity__text strong { display: block; font-size: 14px; }
 .district {
   padding: 14px 16px;
   border-radius: var(--radius-md);

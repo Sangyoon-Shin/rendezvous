@@ -49,7 +49,7 @@ async function login(raw) {
 <template>
   <form v-if="asking" class="dev" @submit.prevent="submit">
     <p class="dev__title">테스트로 들어가기</p>
-    <input v-model="name" class="dev__input" maxlength="20" placeholder="내 이름" autofocus>
+    <input v-model="name" class="dev__input" maxlength="20" placeholder="이름을 입력하세요" autofocus>
     <button class="dev__btn" type="submit" :disabled="!name.trim()">들어가기</button>
   </form>
   <p v-else class="dev">{{ message }}</p>

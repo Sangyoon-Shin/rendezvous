@@ -68,7 +68,7 @@ async function signOut() {
           <RouterLink to="/me/meetings" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/meetings') }" data-tour="meetings">내 모임</RouterLink>
           <RouterLink to="/me/friends" class="topnav__link" :class="{ 'is-active': route.path.startsWith('/me/friends') }" data-tour="friends">친구</RouterLink>
           <RouterLink to="/guide" class="topnav__link" :class="{ 'is-active': route.path === '/guide' }">사용법</RouterLink>
-          <RouterLink to="/me" class="topnav__link" :class="{ 'is-active': route.path === '/me' }" data-tour="my">MY</RouterLink>
+          <RouterLink to="/me" class="topnav__link" :class="{ 'is-active': route.path === '/me' }" data-tour="my">마이페이지</RouterLink>
           <RouterLink to="/meetings/new" class="topnav__create" data-tour="create">+ 모임 만들기</RouterLink>
         </nav>
         <div class="topbar__right">
@@ -89,7 +89,7 @@ async function signOut() {
       </BaseAlert>
       <RouterView />
 
-      <!-- 바닥: 지도 데이터 출처만 (평가 · 상태 도구는 주소로 연다, 사용법 다시 보기는 MY) -->
+      <!-- 바닥: 지도 데이터 출처만 (평가 · 상태 도구는 주소로 연다, 사용법 다시 보기는 마이페이지) -->
       <footer class="app__footer">
         <span>지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>, 카카오</span>
       </footer>

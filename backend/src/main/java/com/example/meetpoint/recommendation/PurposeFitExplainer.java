@@ -15,7 +15,7 @@ import java.util.List;
  *   <li>정도: 추천 범위 역 중 A 상위 {@link #GOOD_TOP}% 이내 GOOD("잘 맞아요"), {@link #OK_TOP}% 이내 OK("무난해요"),
  *       그 밖은 WEAK("조금 아쉬워요"). 기준은 [가설].</li>
  *   <li>직접 입력 검색어가 있는데 그 가게를 근처에서 못 찾았으면 한 단계 낮춘다.</li>
- *   <li>근거(최대 3개): 검색어 가게 → 업종 테마 가게 수 → 목적의 주 지표 → 상권 활성도 순.</li>
+ *   <li>근거(최대 3개): 검색어 가게 → 업종 테마 가게 수 → 목적의 주 지표 순. 상권 활성도는 따로 준다 (activityTopPercent).</li>
  * </ul>
  */
 final class PurposeFitExplainer {
@@ -88,7 +88,9 @@ final class PurposeFitExplainer {
             case 1 -> "에 무난해요";
             default -> "에는 조금 아쉬워요";
         };
-        return new PurposeFitView(code, headline, reasons(a, fit, keywordFound), top);
+        Double activityPct = a.metric(Subpurpose.Metric.ACTIVITY.source());
+        return new PurposeFitView(code, headline, reasons(a, fit, keywordFound), top,
+                activityPct == null ? null : topOf(activityPct));
     }
 
     private static List<String> reasons(StationArea a, PurposeFit fit, int keywordFound) {
@@ -122,10 +124,6 @@ final class PurposeFitExplainer {
         Double raw = a.metric(primary.source());
         if (raw != null) {
             out.add(primary.label() + " " + Math.round(raw) + primary.unit());
-        }
-        Double activityPct = a.metric(Subpurpose.Metric.ACTIVITY.source());
-        if (activityPct != null) {
-            out.add("상권 활성도 수도권 역 중 상위 " + topOf(activityPct) + "%");
         }
         return out.size() > MAX_REASONS ? List.copyOf(out.subList(0, MAX_REASONS)) : List.copyOf(out);
     }

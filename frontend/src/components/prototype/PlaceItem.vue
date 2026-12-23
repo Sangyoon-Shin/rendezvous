@@ -15,7 +15,7 @@ const props = defineProps({
   place: { type: Object, required: true },
   /** 지도 표시 번호 (없으면 표시 안 함) */
   number: { type: Number, default: null },
-  /** 가까운 역 이름. 좋아요할 때 함께 적어 두어 MY 목록에서 어디 가게인지 알 수 있게 */
+  /** 가까운 역 이름. 좋아요할 때 함께 적어 두어 마이페이지 목록에서 어디 가게인지 알 수 있게 */
   area: { type: String, default: '' },
 })
 
