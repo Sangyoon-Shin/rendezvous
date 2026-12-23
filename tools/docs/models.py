@@ -178,14 +178,15 @@ def label(x,y,s,size=15,fill='#162f4e',weight=500,anchor='start'):
     return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" text-anchor="{anchor}" fill="{fill}">{escape(s)}</text>'
 def rect(x,y,w,h,fill,stroke='none',r=0):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{stroke}"/>'
-def diagram(file,heading,legend,nodes,edges,db):
-    dot=['digraph G {',f'graph [rankdir={"LR" if db or file=="uml-09" else "TB"}, nodesep=0.50,ranksep=1.15, splines=spline, newrank=true];',
+def diagram(file,heading,legend,nodes,edges,db,extra=()):
+    dot=['digraph G {',f'graph [rankdir={"LR" if db else "TB"}, nodesep=0.50,ranksep=1.15, splines=spline, newrank=true];',
          'node [shape=plain];edge [color="#476489",penwidth=1.65,arrowsize=1.12];']
     for n,(w,h,parts,body) in nodes.items():
         rows=''.join(f'<TR><TD PORT="p{i}" WIDTH="{w}" HEIGHT="{size}" FIXEDSIZE="TRUE"></TD></TR>' for i,size in enumerate(parts))
         dot.append(f'"{n}" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0" CELLSPACING="0">{rows}</TABLE>>];')
     if file=='erd-all':dot.append('{rank=same; recommendation_metric; pipeline_load_log; external_api_usage;}')
     dot.extend(edges)
+    dot.extend(extra)
     dot.append('}')
     jobs.append((file,heading,legend,nodes,'\n'.join(dot),len(edges)))
 
@@ -231,44 +232,114 @@ for ix in range(-1,5):
     heading='전체 데이터 모델' if full else areas[ix]
     diagram(name,heading,f'{len(focus)}개 테이블   /   외래 키 {len(rel)}개   ·   '+('키 컬럼만 표시' if full else '소속 테이블 전체 컬럼'),nodes,edges,True)
 
-def measure(s):
-    return sum(16 if unicodedata.east_asian_width(ch) in 'WF' else 10 if ch.isupper() else 8.6 for ch in s)
+def measure(s,size=15):
+    return size/15*sum(14 if unicodedata.east_asian_width(ch) in 'WF' else 9.6 if ch.isupper() else 7.6 for ch in s)
 doc=(root/'ClassDiagram.md').read_text()
-sections=re.findall(r'^#{2,3} (?:0\.|\d+-\d+\.) (.*)$',doc,re.M)
-assert len(sections)==17
-for i,src in enumerate(source('ClassDiagram'),1):
-    classes=defs(src)
-    edges=[]
+headings=re.findall(r'^### (\d+)-\d+\. (.*)$',doc,re.M)
+assert len(headings)==17
+groups=['계층 구조','회원 · 친구','모임 · 일정','추천 · 장소','생성형 AI','공통']
+palette=[colors[4],colors[0],colors[1],colors[2],colors[3],colors[4]]
+labels,current={},''
+for row in (Path(__file__).parent/'class_labels.txt').read_text().splitlines():
+    if m:=re.match(r'\[(\w+)\] (.+)',row):
+        current=m[1]
+        labels[current]=m[2]
+    elif row and not row.startswith('#'):
+        member,ko=row.split(' ',1)
+        labels[current,member]=ko
+sheets=[]
+home={}
+stereo={}
+for (group,heading),src in zip(headings,source('ClassDiagram'),strict=True):
+    classes={}
+    for n,rows in defs(src).items():
+        rows=[re.sub(r'~([^~]+)~',r'<\1>',s) for s in rows]
+        kind=next((s[2:-2] for s in rows if s.startswith('<<')),'')
+        rows=[s for s in rows if not s.startswith('<<')]
+        classes[n]=rows
+        if rows or n not in home:
+            home[n]=int(group)
+            stereo[n]=kind or stereo.get(n,'')
+    rel=[]
     for a,op,b,note in links(src):
         classes.setdefault(a,[])
         classes.setdefault(b,[])
         if op.startswith('<'):a,b=b,a
-        style={'<|..':'arrowhead=empty,style=dashed','<|--':'arrowhead=empty','*--':'dir=back,arrowtail=diamond','-->':'arrowhead=vee','..>':'arrowhead=vee,style=dashed'}[op]
-        edges.append(f'"{a}" -> "{b}" [{style}];')
-    nodes={}
-    for n,rows in classes.items():
-        rows=[re.sub(r'~([^~]+)~',r'<\1>',s) for s in rows]
-        kind=next((s[2:-2] for s in rows if s.startswith('<<')),'')
-        props=[s for s in rows if not s.startswith('<<') and '(' not in s]
-        methods=[s for s in rows if not s.startswith('<<') and '(' in s]
-        color=colors[0 if 'Controller' in n else 2 if 'Repository' in n else 1 if 'Service' in n else 3 if kind=='interface' else 4]
-        w=int(max(204,measure(n)*1.12+36,*[measure(r)+32 for r in rows]))
-        header=58 if kind else 42
-        h=header+(max(len(props),1)+max(len(methods),1))*24+18 if rows else header
-        body=rect(0,0,w,h,'#fff',color,7)+rect(0,0,w,header,color,r=6)
-        if rows:body+=rect(0,header-7,w,7,color)
-        if kind:body+=label(w/2,21,'«'+kind+'»',14,'white',500,'middle')
-        body+=label(w/2,header-14,n,17,'white',700,'middle')
-        y=header+5
-        if rows:
-            for group in (props,methods):
-                for s in group:body+=label(13,y+17,s);y+=24
-                if not group:y+=24
-                if group is props:
-                    body+=rect(0,y+3,w,1,'#93a8bd')
-                    y+=8
-        nodes[n]=(w,h,[h],body)
-    diagram(f'uml-{i:02}',sections[i-1],f'UML   /   {len(nodes)}개 클래스   ·   {len(edges)}개 관계',nodes,edges,False)
+        rel.append((a,op,b))
+    sheets.append((int(group),heading,classes,rel))
+full={n for _,_,classes,_ in sheets for n,rows in classes.items() if rows}
+for _,_,classes,_ in sheets:
+    for n in classes:
+        home.setdefault(n,5)
+styles={'<|..':'arrowhead=empty,style=dashed','<|--':'arrowhead=empty','*--':'dir=back,arrowtail=diamond','-->':'arrowhead=vee','..>':'arrowhead=vee,style=dashed'}
+def member(n,s):
+    """그림 한 줄을 (구분, 한글 설명, 이름, 타입)으로 나눈다."""
+    if m:=re.match(r'([+~-]?[\w]+)(\(.*\)) ?(.*)$',s):
+        return '메서드',labels[n,m[1].lstrip('+~-')],m[1]+m[2],m[3]
+    if m:=re.match(r'([A-Z]\w*|[a-z]+) ([a-z]\w*)$',s):
+        return '속성',labels[n,m[2]],m[2],m[1]
+    if (n,s.split(' ')[0]) in labels:
+        return '속성',labels[n,s.split(' ')[0]],s,''
+    return '설명',s,'',''
+def class_node(n,rows,w,cut,group):
+    """ERD 테이블 상자와 같은 형식의 클래스 상자."""
+    color=palette[home[n]]
+    h=58+26*len(rows)
+    body=rect(0,0,w,h,'white','#aec1d6',8)+rect(0,0,w,58,color,r=7)
+    if rows:body+=rect(0,46,w,12,color)
+    body+=label(14,22,labels[n],17,'white',700)+label(14,45,n,16,'white',550)
+    tag='참조' if group is not None and n in full and not rows else stereo.get(n) or 'class'
+    body+=label(w-13,21,tag,13,'#fff',500,'end')
+    before=''
+    for j,(kind,ko,name,typ) in enumerate(rows):
+        y=58+26*j
+        if j%2==0:body+=rect(1,y,w-2,25,'#f1f5fa')
+        if before=='속성' and kind=='메서드':body+=rect(1,y-1,w-2,1.5,'#93a8bd')
+        before=kind
+        body+=label(10,y+18,kind,13,color,700)+label(58,y+18,ko,14,'#28486a')
+        if name:body+=label(cut,y+18,name,15)
+        if typ:body+=label(w-12,y+18,typ,14,'#47617b',500,'end')
+    return w,h,[58]+[26]*len(rows),body
+def depth(rel):
+    """왼쪽에서 오른쪽으로 놓일 단의 수."""
+    level={}
+    for _ in rel:
+        for a,_,b in rel:level[b]=max(level.get(b,1),level.get(a,1)+1)
+    return max(level.values(),default=1)
+def class_edges(rel,fold=False,split=()):
+    # split 에 든 클래스는 상속, 구현 화살표를 첫 행으로 받아 다른 화살표와 겹치지 않게 한다.
+    # 네 단이 넘으면 record 를 저장소 아래에 두어 글자가 작아지지 않게 한다.
+    if fold and depth(rel)>3:
+        below=[r for r in rel if stereo.get(r[2])=='record']
+        rest=[r for r in rel if r not in below]
+        repo=below[0][0]
+        assert len(below)<=2 and all(a==repo for a,_,_ in below)
+        chain=[b for _,_,b in below[1:]]+[repo,below[0][2]]
+        same='{rank=same; '+' '.join(f'"{n}";' for n in chain)+'}'
+        # 첫 record 는 저장소 아래, 둘째는 위에 둔다.
+        down=f'"{repo}":s -> "{below[0][2]}":n [{styles[below[0][1]]},color="{palette[home[repo]]}"];'
+        up=[f'"{b}":s -> "{repo}":n [dir=back,arrowtail=vee,style=dashed,color="{palette[home[repo]]}"];' for _,_,b in below[1:]]
+        return class_edges(rest,split=split),[same],[down,*up]
+    return [f'"{a}":p0:e -> "{b}":p{int(op.startswith("<") and b in split)}:w [{styles[op]},color="{palette[home[a]]}"];' for a,op,b in rel]
+every=[]
+for i,(group,heading,classes,rel) in enumerate(sheets,1):
+    parsed={n:[member(n,s) for s in rows] for n,rows in classes.items()}
+    flat=[r for rows in parsed.values() for r in rows]
+    cut=int(max([150]+[58+measure(r[1],14)+16 for r in flat if r[2]]))
+    w=int(max([380]+[cut+measure(r[2])+(measure(r[3],14)+18 if r[3] else 0)+12 for r in flat]+[58+measure(r[1],14)+14 for r in flat if not r[2]]
+              +[measure(n,16)+30 for n in classes]+[measure(labels[n],17)+measure(stereo.get(n) or 'class',13)+50 for n in classes]))
+    nodes={n:class_node(n,rows,w,cut,group) for n,rows in parsed.items()}
+    split={n for n,rows in classes.items() if rows}
+    edges,extra=class_edges(rel,split=split),[]
+    if depth(rel)>3 and any(stereo.get(b)=='record' for _,_,b in rel):
+        edges,extra,below=class_edges(rel,True,split)
+        edges+=below
+    own=sum(bool(rows) for rows in classes.values())
+    diagram(f'uml-{i:02}',heading,f'{own}개 클래스   /   관계 {len(rel)}개   ·   핵심 메서드 표시',nodes,edges,True,extra)
+    if group:every+=[r for r in rel if r not in every]
+names=[n for n in home if home[n] and any(n in (a,b) for a,_,b in every)]
+diagram('uml-all','전체 클래스 구조',f'{len(names)}개 클래스   /   관계 {len(every)}개   ·   클래스 이름만 표시',
+        {n:class_node(n,[],342,0,None) for n in names},class_edges(every),True)
 
 js="""const viz=require('@viz-js/viz');viz.instance().then(v=>{
 const graphs=JSON.parse(require('fs').readFileSync(0,'utf8'));
