@@ -568,6 +568,16 @@ classDiagram
 
 ### 3-1. 추천 요청과 진행 상태
 
+| 처리 순서 | 담당 클래스 | 역할 |
+|---|---|---|
+| 1. 요청 | `MeetingService` | 방장 권한과 일정, 참여자별 출발지를 확인한다. |
+| 2. 작업 관리 | `RecommendationJobService` | 비동기 작업을 시작하고 진행 상태를 관리한다. |
+| 3. 시간 추정 | `Origins`, `SubwayGraph` | 접근 역을 찾고 탑승·환승 시간을 구한다. |
+| 4. 후보 축소 | `PrototypeRecommendationService`, `RecommendationRules` | 상권 점수와 추정 시간을 적용해 경로를 조회할 후보를 고른다. |
+| 5. 균형 평가 | `BalancedRanking` | 이동 제한을 통과한 후보의 목적 점수와 개인별 시간을 비교한다. |
+
+[추천 엔진 설계서](RecommendationEngine.md)에 단계별 계산과 입력값이 있다.
+
 ![UML 클래스 다이어그램 8](diagrams/uml-08.svg)
 
 [원본 크기로 열기](diagrams/uml-08.svg)

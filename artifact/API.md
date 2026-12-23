@@ -1821,6 +1821,10 @@ DELETE /api/participants/{id}
 
 #### API-33 모임 추천 시작
 
+**출발지 검색부터 결과까지**　API-59에서 고른 좌표를 API-29로 등록한다. 방장이 API-33을 호출하면 서버가 참여자의 좌표와 이동 조건을 읽는다. 클라이언트는 API-34로 작업 상태와 결과를 확인한다. 투표는 API-35, 확정은 API-37이다.
+
+일반 추천은 보정한 상권 중심을 도착점으로 쓰고, 보정하지 않은 곳은 역 좌표를 쓴다. [추천 엔진 설계서](RecommendationEngine.md) 7~9절에 경로 추정과 최종 검증 기준이 있다.
+
 ```http
 POST /api/meetings/{shareToken}/recommendations
 ```
