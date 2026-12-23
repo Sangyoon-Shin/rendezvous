@@ -233,6 +233,7 @@ displayName 표시할 역 이름
 [StationData] 역 데이터
 graph 지하철 그래프
 areas 역 목록
+bus 버스 노선망
 area 역 조회
 profile 상권 조회
 [StationArea] 역과 상권
@@ -242,6 +243,17 @@ lat 위도
 lon 경도
 metric 상권 지표 조회
 arrivalWalkMinutes 상권 도보 시간
+[GraphRoutes] 예상 경로 계산
+route 예상 경로 계산
+[TransitSearch] 버스, 지하철 탐색
+MAX_RIDES 최대 탑승 횟수
+from 출발지에서 탐색
+to 도착지까지 결과
+[BusNetwork] 버스 노선망
+stops 정류장 목록
+routes 노선 목록
+callsAt 정류장에 서는 노선
+near 가까운 정류장
 [SubwayGraph] 지하철 그래프
 version 그래프 버전
 reachFrom 도달 시간 계산

@@ -55,7 +55,7 @@ FULL = (CF, '참여자가 이미 8명')
 NAME = (CF, '모임에 같은 닉네임이 있음')
 ORIGIN = (BAD, '출발지가 없거나 추천 범위 밖')
 NOPART = (NF, '참여자가 없음')
-QUOTA = (QX, '오늘 쓸 수 있는 경로 조회 수가 부족함')
+QUOTA = (QX, '오늘 쓸 수 있는 장소 검색 한도가 부족함 (경로 한도가 부족하면 버스와 지하철 노선으로 계산한 예상 시간으로 추천)')
 BUSY = (SU, '대기 중인 추천이 많음')
 
 # 영역: (이름, 설명, [(번호, 메서드, 경로, 기능, 설명, 권한, 성공, 시간당 제한, 요구사항, [(오류 코드, 상황)])])
@@ -559,6 +559,7 @@ PurposeFitView.level|`GOOD` 잘 맞음, `OK` 보통, `WEAK` 약함
 PurposeFitView.headline|한 줄 평가
 PurposeFitView.reasons|근거. 최대 3개
 PurposeFitView.topPercent|추천 범위 역 중 상위 몇 %인지
+PurposeFitView.activityTopPercent|상권 활성도가 수도권 역 중 상위 몇 %인지. 모르면 생략
 ParticipantTravel.durationMinutes|이동 시간(분)
 ParticipantTravel.transferCount|환승 횟수
 ParticipantTravel.walkingMinutes|도보 시간(분). 모르면 `null`

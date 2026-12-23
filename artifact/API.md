@@ -3939,6 +3939,7 @@ GET /api/health
 | `purposeFit.headline` | string | 한 줄 평가 |
 | `purposeFit.reasons` | string[] | 근거. 최대 3개 |
 | `purposeFit.topPercent` | int | 추천 범위 역 중 상위 몇 %인지 |
+| `purposeFit.activityTopPercent` | int | 상권 활성도가 수도권 역 중 상위 몇 %인지. 모르면 생략 |
 | `homeLateCount` | int | 귀가 마감을 못 지키는 사람 수 |
 
 ### ParticipantTravel

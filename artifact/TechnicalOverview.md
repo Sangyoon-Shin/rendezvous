@@ -123,6 +123,7 @@ L은 참여자가 설정한 최대 허용 시간 중 가장 큰 값이다. 모�
 | 같은 모임에서 연속으로 요청할 때 | 작업 확인과 등록을 동기화한다. 이미 대기하거나 실행 중인 작업이 있으면 그 ID를 반환한다. |
 | 경로 여러 건을 조회할 때 | Java 21 가상 스레드로 요청을 실행하고 세마포어로 추천 작업당 동시 조회를 5건까지 허용한다. |
 | 일시적 경로 오류가 발생할 때 | 최초 조회 몫을 확보하고 전체 50건 한도 안에서 해당 경로를 한 번 더 조회한다. 끝내 확인하지 못한 후보는 제외한다. |
+| 경로 조회 한도가 모자랄 때 | 모든 후보를 버스와 지하철 노선으로 계산한 예상 시간으로 비교하고, 결과에 예상 시간임을 표시한다. |
 | 참여자가 조건을 바꿀 때 | 작업 시작 당시의 참여자 목록과 정보 버전을 현재 값과 비교해 이전 결과에 `stale=true`를 표시한다. |
 
 작업 상태는 서버 메모리의 `ConcurrentHashMap`에 둔다. 서버가 여러 대인 구성에서 중복 요청을 막으려면 인스턴스 간 작업 공유가 필요하다.
@@ -132,7 +133,7 @@ L은 참여자가 설정한 최대 허용 시간 중 가장 큰 값이다. 모�
 - **외부 경로 연동** — 4인 추천에서 카카오 경로 39건을 조회한 서비스 실행 1회에 4.03초가 걸렸다. 가게 검색은 모의 응답을 사용했고 HTTP 요청과 화면 표시 시간은 제외했다.
 - **병렬 처리 비교** — 모의 응답을 건당 20ms로 고정하고 조건별 20회 측정했다. 동시 조회를 1건에서 5건으로 늘리자 처리 시간 중앙값이 936ms에서 198ms로 78.8% 줄었다. 이 비율은 모의 실험에만 해당한다.
 
-[비동기 작업 관리](../backend/src/main/java/com/example/meetpoint/recommendation/RecommendationJobService.java) · [경로 조회와 추천 처리](../backend/src/main/java/com/example/meetpoint/recommendation/PrototypeRecommendationService.java)
+[비동기 작업 관리](../backend/src/main/java/com/example/meetpoint/recommendation/RecommendationJobService.java) · [경로 조회와 추천 처리](../backend/src/main/java/com/example/meetpoint/recommendation/PrototypeRecommendationService.java) · [버스와 지하철 예상 시간](../backend/src/main/java/com/example/meetpoint/recommendation/TransitSearch.java)
 
 ## 6. 일정 조율과 자연어 입력
 
