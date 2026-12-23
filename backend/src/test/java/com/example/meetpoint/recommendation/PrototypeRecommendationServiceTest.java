@@ -399,6 +399,20 @@ class PrototypeRecommendationServiceTest {
         assertThat(all).extracting(Card::candidateAreaId).contains("S6");
     }
 
+    /** 화면에 보이는 목록은 균형 추천이다. 여기에만 상권 특징이 빠져 동네 소개가 안 보였다 (12-23). */
+    @Test
+    void d39_balancedCardsAlsoCarryDistrictProfile() {
+        StationData base = city();
+        Map<String, com.example.meetpoint.area.DistrictProfile> profiles = new java.util.HashMap<>();
+        base.areas().keySet().forEach(id -> profiles.put(id,
+                new com.example.meetpoint.area.DistrictProfile(id + " 일대", "가게가 많다.", List.of("식사"))));
+        var data = new StationData(base.graph(), base.areas(), base.region(), base.dataAsOf(), base.analysisVersion(),
+                profiles);
+        RecommendationResult r = run(data, null, Subpurpose.DINING_MEAL, p("가", "S0", 60), p("나", "S7", 60));
+        assertThat(r.balancedRecommendations()).isNotEmpty().allSatisfy(c ->
+                assertThat(c.district().name()).isEqualTo(c.candidateAreaId() + " 일대"));
+    }
+
     // --- E5 보조
 
     private record Passed(String id, double rank, int tmax) {

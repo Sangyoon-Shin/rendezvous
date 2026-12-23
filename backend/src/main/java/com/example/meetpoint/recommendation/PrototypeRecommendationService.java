@@ -478,7 +478,7 @@ public class PrototypeRecommendationService {
         return withCustom(result(partial ? "PARTIAL" : "DONE", purpose, data, main.cards(),
                 BenefitEvaluator.commonSummary(main.benefits()), null, warnings, estimated, calls.get(),
                 placeCalls.get(), midpointInfo, nearby == null ? null : nearby.cards()), custom)
-                .withBalanced(combined == null ? null : combined.cards());
+                .withBalanced(combined == null ? null : withDistricts(combined.cards(), data));
     }
 
     private static RecommendationResult withCustom(RecommendationResult r, RecommendationResult.CustomPurposeView c) {
