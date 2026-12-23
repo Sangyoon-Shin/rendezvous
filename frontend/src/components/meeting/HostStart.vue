@@ -66,7 +66,8 @@ async function save(days) {
 .lead { margin: -4px 0 16px; color: var(--color-text-muted); line-height: 1.6; }
 .error { margin-bottom: 12px; }
 .later { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; font-weight: 600; color: var(--color-text-muted); }
-.share { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; }
+/* 칸 폭을 고정한다: 긴 초대 주소가 칸을 밀어내 아이폰에서 복사 버튼이 잘렸다 (12-23) */
+.share { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; text-align: center; }
 .share .lead { margin: 0 0 8px; }
 .share__main { display: grid; width: 100%; }
 .share__main :deep(.share__button) { width: 100%; min-height: 56px; }

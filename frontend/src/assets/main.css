@@ -257,3 +257,8 @@ mark.hl, .hl {
   white-space: nowrap;
   border: 0;
 }
+/* 따로 정하지 않은 버튼과 링크의 초점 테두리: 브라우저 기본 파랑 대신 테마 보라 (12-23) */
+:where(a, button, summary):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
