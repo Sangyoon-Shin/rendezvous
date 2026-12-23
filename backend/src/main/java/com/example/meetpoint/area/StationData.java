@@ -1,5 +1,6 @@
 package com.example.meetpoint.area;
 
+import com.example.meetpoint.transit.graph.BusNetwork;
 import com.example.meetpoint.transit.graph.SubwayGraph;
 import java.util.Arrays;
 import java.util.Collection;
@@ -14,9 +15,16 @@ import java.util.Map;
  * @param dataAsOf        상가정보 기준 연월
  * @param analysisVersion 지표 계산 버전
  * @param profiles        역 묶음 id → 카드에 붙일 상권 특징 (D-39). 연결된 상권이 없는 역은 없음
+ * @param bus             버스 노선망 (D-110). 적재하지 않았으면 빈 노선망이고 예상 시간은 지하철만으로 계산
  */
 public record StationData(SubwayGraph graph, Map<String, StationArea> areas, String region, String dataAsOf,
-                          String analysisVersion, Map<String, DistrictProfile> profiles) {
+                          String analysisVersion, Map<String, DistrictProfile> profiles, BusNetwork bus) {
+
+    /** 버스 노선망이 없는 형식. */
+    public StationData(SubwayGraph graph, Map<String, StationArea> areas, String region, String dataAsOf,
+                       String analysisVersion, Map<String, DistrictProfile> profiles) {
+        this(graph, areas, region, dataAsOf, analysisVersion, profiles, BusNetwork.EMPTY);
+    }
 
     /** 상권 특징이 없는 형식. */
     public StationData(SubwayGraph graph, Map<String, StationArea> areas, String region, String dataAsOf,

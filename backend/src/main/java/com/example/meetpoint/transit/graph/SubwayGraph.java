@@ -75,26 +75,40 @@ public final class SubwayGraph {
     public record Path(double minutes, int transfers, List<Ride> rides) {
     }
 
-    private record Search(double[] dist, int[] transfers, int[] prev) {
+    private record Search(double[] dist, int[] transfers, int[] prev, String[] origin) {
+    }
+
+    /** 여러 역에서 저마다 다른 시각에 출발했을 때 가장 빠른 도착. from = 그 경로가 출발한 역 묶음 */
+    public record Arrival(double minutes, int transfers, String from) {
+    }
+
+    private Search search(String originGroupId) {
+        return search(Map.of(originGroupId, 0.0));
     }
 
     /**
      * 출발 역 묶음의 모든 노선 노드에서 동시에 출발하는 다익스트라 (명세서 8.3 다중 출발점).
      * 같은 시간이면 환승이 적은 경로를 남긴다.
+     *
+     * @param starts 역 묶음 id → 그 역에서 출발하는 시각 (분)
      */
-    private Search search(String originGroupId) {
+    private Search search(Map<String, Double> starts) {
         int n = hubs.size();
         double[] dist = new double[n];
         int[] transfers = new int[n];
         int[] prev = new int[n];
+        String[] origin = new String[n];
         Arrays.fill(dist, Double.POSITIVE_INFINITY);
         Arrays.fill(prev, -1);
         PriorityQueue<double[]> pq = new PriorityQueue<>((a, b) -> a[0] != b[0]
                 ? Double.compare(a[0], b[0]) : Double.compare(a[1], b[1]));
-        for (int s : groupHubs.getOrDefault(originGroupId, List.of())) {
-            dist[s] = 0;
-            pq.add(new double[] {0, 0, s});
-        }
+        starts.forEach((group, at) -> {
+            for (int s : groupHubs.getOrDefault(group, List.of())) {
+                dist[s] = at;
+                origin[s] = group;
+                pq.add(new double[] {at, 0, s});
+            }
+        });
         while (!pq.isEmpty()) {
             double[] cur = pq.poll();
             int u = (int) cur[2];
@@ -108,11 +122,12 @@ public final class SubwayGraph {
                     dist[e.to()] = nd;
                     transfers[e.to()] = nt;
                     prev[e.to()] = u;
+                    origin[e.to()] = origin[u];
                     pq.add(new double[] {nd, nt, e.to()});
                 }
             }
         }
-        return new Search(dist, transfers, prev);
+        return new Search(dist, transfers, prev, origin);
     }
 
     /** 지나는 역까지 담은 경로 (지도에 선을 그릴 때). 이어지지 않으면 null. */
@@ -155,20 +170,27 @@ public final class SubwayGraph {
 
     /** 반환: 역 묶음 id → 가장 빠른 노드의 시간. */
     public Map<String, Reach> reachFrom(String originGroupId) {
-        Search s = search(originGroupId);
+        Map<String, Reach> out = new HashMap<>();
+        reachFrom(Map.of(originGroupId, 0.0)).forEach((g, a) -> out.put(g, new Reach(a.minutes(), a.transfers())));
+        return out;
+    }
+
+    /** 여러 역에서 저마다의 시각(분)에 출발할 때, 역 묶음 id → 가장 빠른 도착. */
+    public Map<String, Arrival> reachFrom(Map<String, Double> starts) {
+        Search s = search(starts);
         int n = hubs.size();
         double[] dist = s.dist();
         int[] transfers = s.transfers();
-        Map<String, Reach> best = new HashMap<>();
+        Map<String, Arrival> best = new HashMap<>();
         for (int i = 0; i < n; i++) {
             if (Double.isInfinite(dist[i])) {
                 continue;
             }
             String g = hubs.get(i).groupId();
-            Reach r = best.get(g);
+            Arrival r = best.get(g);
             if (r == null || dist[i] < r.minutes() - 1e-9
                     || (Math.abs(dist[i] - r.minutes()) <= 1e-9 && transfers[i] < r.transfers())) {
-                best.put(g, new Reach(dist[i], transfers[i]));
+                best.put(g, new Arrival(dist[i], transfers[i], s.origin()[i]));
             }
         }
         return best;

@@ -211,7 +211,7 @@ stage(330,428,290,'제출 준비','설계 문서 7종 · 발표 자료 작성')
 save('flow-project.svg',528,'프로젝트 전체 흐름')
 
 # 한 열에서 영역 이름과 소속 테이블을 함께 찾을 수 있게 한다.
-heading('데이터베이스 전체 구조','5개 영역  ·  25개 테이블')
+heading('데이터베이스 전체 구조','5개 영역  ·  27개 테이블')
 seen=set()
 y=62
 for i,area in enumerate(['회원 · 친구','모임 · 참여','추천 · 투표','지하철 · 상권','운영'],1):
@@ -225,7 +225,7 @@ for i,area in enumerate(['회원 · 친구','모임 · 참여','추천 · 투표
     for j,t in enumerate(tables):
         text(31+j%2*293,y+53+j//2*30,t,16,navy,500,width=285)
     y+=h+10
-assert len(seen)==25
+assert len(seen)==27
 save('overview.svg',y+5,'데이터베이스 전체 구조')
 (out/'overview.svg').replace(root/'erd-overview.svg')
 

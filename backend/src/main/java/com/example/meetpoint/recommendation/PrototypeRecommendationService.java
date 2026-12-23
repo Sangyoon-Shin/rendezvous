@@ -144,17 +144,17 @@ public class PrototypeRecommendationService {
 
     public RecommendationResult recommend(PrototypeRecommendationRequest request) {
         StationData data = repository.get();
-        return recommend(request, data, routeClient());
+        return recommend(request, data, routeClientFor(request.participants().size()));
     }
 
     public RecommendationResult recommendMidpoint(PrototypeRecommendationRequest request) {
-        return recommend(request, repository.get(), routeClient(), true);
+        return recommend(request, repository.get(), routeClientFor(request.participants().size()), true);
     }
 
     /** 비동기 작업용: 진행 상황을 알리며 계산한다 (명세서 14장). */
     public RecommendationResult recommend(PrototypeRecommendationRequest request, boolean midpoint,
                                           RecommendationProgress progress) {
-        return recommend(request, repository.get(), routeClient(), midpoint, progress);
+        return recommend(request, repository.get(), routeClientFor(request.participants().size()), midpoint, progress);
     }
 
     /**
@@ -166,34 +166,39 @@ public class PrototypeRecommendationService {
         TransitRouteClient client = routeClient();
         List<String> near = request.participants().stream().map(p -> Origins.resolve(p, data).near()).toList();
         if (client != null) {
-            checkDailyQuota(request.participants().size());
+            checkPlaceQuota();
         }
         return near;
     }
 
-    /**
-     * 시작 전에 이번 작업이 쓸 최대 호출 수를 계산해, 오늘 남은 한도가 모자라면 시작하지 않는다 (명세서 16.3).
-     * 경로: 참여자 수 × 축소 후보 수 (≤ 첫 조회 상한) + 재시도 여유, 장소: 카드 3장 × 분류 3가지.
-     */
-    void checkDailyQuota(int participants) {
-        if (quota == null) {
-            return;
-        }
-        int[] sizes = RecommendationRules.shortlistSizes(participants, props.routeBudget());
-        int routes = Math.min(props.jobCallBudget(), participants * (sizes[0] + sizes[1]));
-        KakaoQuota.Usage r = quota.usage(KakaoQuota.Api.ROUTE);
-        KakaoQuota.Usage l = quota.usage(KakaoQuota.Api.LOCAL);
-        if (r.remaining() < routes) {
-            throw new BusinessException(ErrorCode.QUOTA_EXCEEDED, "오늘 쓸 수 있는 경로 조회가 " + r.remaining()
-                    + "회 남아 이번 추천(최대 " + routes + "회)을 시작할 수 없어요. 내일 다시 시도해 주세요.");
-        }
-        if (l.remaining() < PLACE_CALLS_PER_JOB) {
+    /** 장소 검색 한도가 모자라면 시작하지 않는다 (명세서 16.3): 카드 3장 × 분류 3가지. 대신할 자료가 없다. */
+    void checkPlaceQuota() {
+        if (quota != null && quota.usage(KakaoQuota.Api.LOCAL).remaining() < PLACE_CALLS_PER_JOB) {
             throw new BusinessException(ErrorCode.QUOTA_EXCEEDED,
                     "오늘 쓸 수 있는 장소 검색 한도에 닿아 추천을 시작할 수 없어요. 내일 다시 시도해 주세요.");
         }
     }
 
-    /** @param routeClient null 이면 추정 모드 (지하철 그래프 시간, 외부 호출 없음) */
+    /**
+     * 이번 작업이 쓸 최대 경로 호출 수(참여자 수 × 축소 후보 수, ≤ 작업 예산)만큼 오늘 한도가 남았는지 (명세서 16.3).
+     * 모자라면 호출하지 않고 노선망 추정으로 추천한다 (D-109).
+     */
+    boolean routeQuotaLeft(int participants) {
+        if (quota == null) {
+            return true;
+        }
+        int[] sizes = RecommendationRules.shortlistSizes(participants, props.routeBudget());
+        int routes = Math.min(props.jobCallBudget(), participants * (sizes[0] + sizes[1]));
+        return quota.usage(KakaoQuota.Api.ROUTE).remaining() >= routes;
+    }
+
+    /** 이번 작업에 쓸 경로 제공자. null 이면 노선망 추정 (추정 모드이거나 오늘 경로 한도가 모자람). */
+    private TransitRouteClient routeClientFor(int participants) {
+        TransitRouteClient client = routeClient();
+        return client == null || routeQuotaLeft(participants) ? client : null;
+    }
+
+    /** @param routeClient null 이면 추정 모드 (우리 노선망 시간, 외부 호출 없음) */
     RecommendationResult recommend(PrototypeRecommendationRequest request, StationData data,
                                    TransitRouteClient routeClient) {
         return recommend(request, data, routeClient, false);
@@ -207,7 +212,6 @@ public class PrototypeRecommendationService {
     RecommendationResult recommend(PrototypeRecommendationRequest request, StationData data,
                                    TransitRouteClient routeClient, boolean midpoint, RecommendationProgress progress) {
         progress.stage(RecommendationProgress.Stage.ESTIMATING);
-        boolean estimated = routeClient == null;
         PurposeFit fit = fit(request);
         Subpurpose purpose = fit.base();
         boolean walk = !midpoint && fit.theme() != null && "walk".equals(fit.theme().code());
@@ -217,21 +221,10 @@ public class PrototypeRecommendationService {
         int[] limits = ps.stream().mapToInt(Participant::travelLimit).toArray();
         List<Origins.Origin> origins = ps.stream().map(p -> Origins.resolve(p, data)).toList();
         List<Warning> warnings = new ArrayList<>();
-        if (estimated) {
-            for (int i = 0; i < n; i++) {
-                if (origins.get(i).busAccess()) {
-                    warnings.add(new Warning("ORIGIN_BUS_ESTIMATE", ps.get(i).nickname()
-                            + "님 출발지는 걸어서 15분 안에 역이 없어, 가까운 역까지 버스로 가는 것으로 추정했어요.", null));
-                }
-            }
-            warnings.add(new Warning("TRAVEL_ESTIMATED",
-                    "이동시간은 지하철 그래프 추정값입니다 (TRANSIT_PROVIDER=estimate). 실제와 다를 수 있어요.", null));
-        }
 
         // 1~2. 추정과 축소
         Map<String, Map<String, SubwayGraph.Reach>> reachCache = new java.util.HashMap<>();
         List<Estimated> estimates = new ArrayList<>();
-        Map<String, int[]> estimatedTransfers = new java.util.HashMap<>();
         RecommendationResult.Midpoint midpointInfo = null;
         List<StationArea> candidates;
         if (midpoint) {
@@ -252,17 +245,14 @@ public class PrototypeRecommendationService {
             }
             StationArea a = course == null ? station : course.destination(station);
             double[] est = new double[n];
-            int[] transfers = new int[n];
             boolean reachable = true;
             for (int i = 0; i < n; i++) {
                 double best = Double.POSITIVE_INFINITY;
                 for (Origins.Access ac : origins.get(i).access()) {
                     double t;
-                    int tr;
                     // 역에 내려 상권 중심까지 걷는 시간 (D-36, 옮기지 않았으면 0)
                     if (ac.station().id().equals(a.id())) {
                         t = Math.min(ac.minutes() + a.arrivalWalkMinutes(), origins.get(i).walkTo(a));
-                        tr = 0;
                     } else {
                         SubwayGraph.Reach r = reachCache.computeIfAbsent(ac.station().id(),
                                 id -> data.graph().reachFrom(id)).get(a.id());
@@ -270,14 +260,12 @@ public class PrototypeRecommendationService {
                             continue;
                         }
                         t = ac.minutes() + RecommendationRules.WAIT_MINUTES + r.minutes() + a.arrivalWalkMinutes();
-                        tr = r.transfers();
                     }
                     if (t < best) {
                         best = t;
-                        transfers[i] = tr;
                     }
                 }
-                if (Double.isInfinite(best) && (!midpoint || estimated)) {
+                if (Double.isInfinite(best) && (!midpoint || routeClient == null)) {
                     reachable = false;
                     break;
                 }
@@ -285,7 +273,6 @@ public class PrototypeRecommendationService {
             }
             if (reachable) {
                 estimates.add(new Estimated(a, est, course == null ? fit.activity(a) : WalkCourses.score(course.course())));
-                estimatedTransfers.put(a.id(), transfers);
             }
         }
         List<Estimated> shortlist;
@@ -307,9 +294,15 @@ public class PrototypeRecommendationService {
         // 3. 실제 경로
         AtomicInteger calls = new AtomicInteger();
         progress.stage(RecommendationProgress.Stage.ROUTING);
-        Map<String, Trip[]> routes = estimated
-                ? estimateRoutes(data, shortlist, origins, estimatedTransfers)
+        Map<String, Trip[]> fetched = routeClient == null ? null
                 : fetchRoutes(shortlist, origins, ps, routeClient, calls, progress);
+        // 도중에 한도가 차면 받은 경로도 버리고 모두 추정으로 바꾼다: 실제와 추정을 섞으면 후보끼리 비교가 어긋난다 (D-109)
+        boolean estimated = fetched == null || quotaExceeded(fetched);
+        Map<String, Trip[]> routes = estimated ? estimateRoutes(data, shortlist, origins, ps) : fetched;
+        if (estimated) {
+            shortlist = withEstimates(shortlist, routes);
+            addEstimateWarnings(warnings, ps, routes, !data.bus().isEmpty());
+        }
 
         // 선호를 적용하지 못한 참여자 안내 (구간 시간 없음 → 최적으로 대체, 4.4-4)
         for (int i = 0; i < n; i++) {
@@ -359,16 +352,11 @@ public class PrototypeRecommendationService {
         }
         for (int i = 0; i < n; i++) {
             if (!anyRoute[i] && !shortlist.isEmpty()) {
-                // 실패 원인이 한도·장애면 출발지 탓으로 안내하지 않는다
+                // 실패 원인이 장애면 출발지 탓으로 안내하지 않는다 (한도 초과는 위에서 추정으로 바뀜)
                 int idx = i;
-                boolean quotaHit = shortlist.stream().anyMatch(e ->
-                        routes.get(e.area().id())[idx].route().status() == TransitRouteClient.Status.QUOTA_EXCEEDED);
                 boolean outage = shortlist.stream().allMatch(e ->
                         routes.get(e.area().id())[idx].route().status().retryable());
-                if (quotaHit) {
-                    warnings.add(new Warning("QUOTA_EXCEEDED",
-                            "오늘 쓸 수 있는 경로 조회를 다 써서 추천을 마치지 못했어요. 내일 다시 시도해 주세요.", null));
-                } else if (outage) {
+                if (outage) {
                     warnings.add(new Warning("API_UNAVAILABLE",
                             "경로 조회 서비스가 응답하지 않아 추천을 마치지 못했어요. 잠시 후 다시 시도해 주세요.", null));
                 } else {
@@ -549,9 +537,6 @@ public class PrototypeRecommendationService {
 
     /** 모든 후보가 경로 조회 실패로 빠졌을 때, 원인에 맞는 안내. */
     private static String routeFailureMessage(Map<String, String> excluded) {
-        if (excluded.containsValue(TransitRouteClient.Status.QUOTA_EXCEEDED.name())) {
-            return "오늘 쓸 수 있는 경로 조회를 다 써서 추천을 마치지 못했어요. 내일 다시 시도해 주세요.";
-        }
         boolean outage = !excluded.isEmpty() && excluded.values().stream().allMatch(code ->
                 code.equals(TransitRouteClient.Status.API_UNAVAILABLE.name())
                         || code.equals(TransitRouteClient.Status.API_TIMEOUT.name()));
@@ -629,26 +614,63 @@ public class PrototypeRecommendationService {
         return kakaoRoutes;
     }
 
-    /** 추정 모드: 도보 + 대기 + 그래프 시간, 환승은 그래프 경로 기준. 도보 제한은 판단하지 못함. */
+    private static boolean quotaExceeded(Map<String, Trip[]> routes) {
+        return routes.values().stream().flatMap(java.util.Arrays::stream)
+                .anyMatch(t -> t.route().status() == TransitRouteClient.Status.QUOTA_EXCEEDED);
+    }
+
+    private void addEstimateWarnings(List<Warning> warnings, List<Participant> ps, Map<String, Trip[]> routes,
+                                     boolean withBus) {
+        for (int i = 0; i < ps.size(); i++) {
+            int idx = i;
+            // 노선을 모르는 버스 구간 = 역까지 거리로 어림한 것
+            if (routes.values().stream().flatMap(t -> t[idx].route().legs().stream())
+                    .anyMatch(l -> l.mode() == Mode.BUS && l.lineNames().isEmpty())) {
+                warnings.add(new Warning("ORIGIN_BUS_ESTIMATE", ps.get(i).nickname()
+                        + "님 출발지는 걸어서 15분 안에 역이 없어, 가까운 역까지 버스로 가는 것으로 추정했어요.", null));
+            }
+        }
+        warnings.add(new Warning("TRAVEL_ESTIMATED", props.estimateOnly()
+                ? "이동시간은 노선 데이터 추정값입니다 (TRANSIT_PROVIDER=estimate). 실제와 다를 수 있어요."
+                : "오늘 쓸 수 있는 실제 경로 조회를 다 써서 " + (withBus ? "지하철과 버스 노선으로 계산한" : "지하철 기준")
+                        + " 예상 시간으로 추천했어요. " + (withBus ? "교통 상황" : "버스 노선")
+                        + ", 교통수단 선호, 최대 도보 시간은 반영하지 못해 실제와 다를 수 있어요.", null));
+    }
+
+    /**
+     * 한도 없이 쓰는 예상 경로 (D-109, D-110): 버스와 지하철 노선망에서 가장 빠른 경로, 버스 노선망이 없으면 지하철만.
+     * 최대 환승은 지킬 수 있으면 지키고, 도보 제한은 판단하지 못한다.
+     */
     private static Map<String, Trip[]> estimateRoutes(StationData data, List<Estimated> shortlist,
-                                                      List<Origins.Origin> origins, Map<String, int[]> transfers) {
+                                                      List<Origins.Origin> origins, List<Participant> ps) {
+        List<TransitSearch> searches = new ArrayList<>();   // 출발지마다 한 번만 찾아 모든 후보에 쓴다
+        origins.forEach(o -> searches.add(TransitSearch.from(data, o.lat(), o.lng())));
         Map<String, Trip[]> out = new LinkedHashMap<>();
         for (Estimated e : shortlist) {
             Trip[] rs = new Trip[origins.size()];
             for (int i = 0; i < rs.length; i++) {
-                boolean walkOnly = origins.get(i).walkTo(e.area()) <= Origins.WALK_ONLY_MINUTES;
-                int minutes = (int) Math.round(walkOnly ? origins.get(i).walkTo(e.area()) : e.estimates()[i]);
-                GraphRoutes.Route line = GraphRoutes.route(data, origins.get(i), e.area());
-                List<RouteLeg> legs = line != null ? line.legs()
-                        : List.of(new RouteLeg(Mode.SUBWAY, null, List.of()));
-                RouteResult r = new RouteResult(TransitRouteClient.Status.OK, minutes,
-                        walkOnly ? 0 : transfers.get(e.area().id())[i], null, null, legs);
-                rs[i] = new Trip(r, walkOnly ? new Origins.Walk(minutes, Origins.WalkQuality.ESTIMATED)
+                GraphRoutes.Route line = GraphRoutes.route(data, origins.get(i), e.area(), searches.get(i),
+                        ps.get(i).maxTransfers());
+                if (line == null) {   // 중간 역 비교: 노선망으로 이어지지 않는 역
+                    rs[i] = new Trip(RouteResult.fail(TransitRouteClient.Status.ROUTE_NOT_FOUND, "추정 경로 없음"),
+                            new Origins.Walk(null, Origins.WalkQuality.MISSING), false);
+                    continue;
+                }
+                boolean walkOnly = line.legs().stream().allMatch(l -> l.mode() == Mode.WALKING);
+                RouteResult r = new RouteResult(TransitRouteClient.Status.OK, line.minutes(), line.transfers(), null, null,
+                        line.legs());
+                rs[i] = new Trip(r, walkOnly ? new Origins.Walk(line.minutes(), Origins.WalkQuality.ESTIMATED)
                         : new Origins.Walk(null, Origins.WalkQuality.MISSING), walkOnly);
             }
             out.put(e.area().id(), rs);
         }
         return out;
+    }
+
+    /** 기록에 남는 추정 시간을 카드에 보인 예상 시간과 같게 한다. */
+    private static List<Estimated> withEstimates(List<Estimated> shortlist, Map<String, Trip[]> routes) {
+        return shortlist.stream().map(e -> new Estimated(e.area(), java.util.Arrays.stream(routes.get(e.area().id()))
+                .mapToDouble(t -> t.route().ok() ? t.route().minutes() : Double.NaN).toArray(), e.activity())).toList();
     }
 
     private Map<String, Trip[]> fetchRoutes(List<Estimated> shortlist, List<Origins.Origin> origins,

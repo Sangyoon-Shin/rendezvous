@@ -261,7 +261,7 @@ function addLabel(point, label, color, destination, minutes) {
   if (minutes != null) {
     const m = document.createElement('span')
     Object.assign(m.style, { marginLeft: '5px', fontWeight: '500', color: '#161616' })
-    m.textContent = minutes + '분'
+    m.textContent = approx.value + minutes + '분'
     content.append(m)
   }
   const pin = document.createElement('div')
@@ -363,7 +363,7 @@ function addDestination(point) {
     padding: '5px 11px', borderRadius: '12px', background: '#7c3aed', color: 'white',
     font: '700 12px/1.4 Pretendard, sans-serif', whiteSpace: 'nowrap', boxShadow: '0 6px 16px -6px rgba(0,0,0,.45)',
   })
-  bubble.textContent = arrivalLabel(props.card) + (averageMinutes.value ? ' 평균 ' + averageMinutes.value + '분' : '')
+  bubble.textContent = arrivalLabel(props.card) + (averageMinutes.value ? ' 평균 ' + approx.value + averageMinutes.value + '분' : '')
   const holder = document.createElement('div')
   const glow = document.createElement('span')
   Object.assign(glow.style, {
@@ -379,6 +379,8 @@ function addDestination(point) {
   requestAnimationFrame(() => { if (wrap.parentElement) wrap.parentElement.style.pointerEvents = 'none' })
 }
 
+/** 추정 시간이면 숫자 앞에 붙인다 (카드와 같은 표시) */
+const approx = computed(() => (props.card.travel.estimated ? '약 ' : ''))
 const averageMinutes = computed(() => {
   const mins = props.card.participants.map((p) => p.durationMinutes).filter(Number.isFinite)
   return mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : null
@@ -585,7 +587,7 @@ onBeforeUnmount(() => {
             <span class="person-dot" aria-hidden="true"></span>
             {{ route.nickname }}<template v-if="route.mine"> (나)</template>
           </span>
-          <strong>{{ card.travel.estimated ? '약 ' : '' }}{{ route.durationMinutes }}분</strong>
+          <strong>{{ approx }}{{ route.durationMinutes }}분</strong>
           <span v-if="route.sameStation" class="muted">출발지가 도착역이에요.</span>
           <template v-else>
             <span v-if="fromName(route)" class="route-from"><LineBadges v-if="fromLines(route).length" :lines="fromLines(route)" />{{ fromName(route) }}</span>

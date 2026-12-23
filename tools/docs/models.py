@@ -10,8 +10,8 @@ root=Path(__file__).resolve().parents[2]/'artifact'
 dest=root/'diagrams'
 colors=['#24559b','#087965','#7145a5','#a54b15','#485c72']
 areas=['회원 · 친구','모임 · 참여','추천 · 투표','지하철 · 상권','운영']
-tables='member member_avatar saved_place friend_request friendship friend_favorite friend_group friend_group_member meeting participant participant_location participant_suggestion meeting_invite member_meeting_link recommendation recommendation_candidate recommendation_metric meeting_vote station_group transit_hub subway_edge station_area_metric station_district_profile external_api_usage pipeline_load_log'.split()
-title=dict(zip(tables,'회원|프로필 사진|저장 장소|친구 요청|친구 관계|즐겨찾기|친구 그룹|그룹 구성원|모임|참여자|출발 좌표|참여 조건 제안|모임 초대|회원 모임 연결|추천 이력|추천 후보|후보 평가 지표|장소 투표|역 묶음|교통 거점|지하철 구간|상권 지표|상권 프로필|외부 API 사용량|적재 기록'.split('|'),strict=True))
+tables='member member_avatar saved_place friend_request friendship friend_favorite friend_group friend_group_member meeting participant participant_location participant_suggestion meeting_invite member_meeting_link recommendation recommendation_candidate recommendation_metric meeting_vote station_group transit_hub subway_edge station_area_metric station_district_profile bus_stop bus_route external_api_usage pipeline_load_log'.split()
+title=dict(zip(tables,'회원|프로필 사진|저장 장소|친구 요청|친구 관계|즐겨찾기|친구 그룹|그룹 구성원|모임|참여자|출발 좌표|참여 조건 제안|모임 초대|회원 모임 연결|추천 이력|추천 후보|후보 평가 지표|장소 투표|역 묶음|교통 거점|지하철 구간|상권 지표|상권 프로필|버스 정류장|버스 노선|외부 API 사용량|적재 기록'.split('|'),strict=True))
 # 같은 물리명은 영역에 관계없이 같은 용어로 표기한다.
 logical = dict(line.split(' ',1) for line in """added_by_host 방장 대리 등록
 address 주소
@@ -71,12 +71,14 @@ invited_by 초대한 회원
 kakao_id 카카오 회원번호
 kind 종류
 label 표시 문구
+lat 위도
 last_login_at 마지막 로그인
 length_m 거리(m)
 line_code 노선 코드
 line_name 노선명
 linked_at 연결 시각
 loaded_at 적재 시각
+lon 경도
 location_version 위치 버전
 max_transfers 최대 환승 수
 max_travel_minutes 최대 이동 시간(분)
@@ -91,6 +93,7 @@ minutes 소요 시간(분)
 name 이름
 nearby_rank 이동시간 순위
 nickname 닉네임
+offset_tenths 누적 시간(0.1분)
 owner_member 소유 회원
 owner_member_id 방장 ID
 participant_id 참여자 ID
@@ -124,6 +127,7 @@ stale 조건 변경 여부
 started_at 시작 시각
 station_group_id 역 묶음 ID
 status 상태
+stop_ids 정류장 순서
 subpurpose_code 세부 목적 코드
 time_confirmed_at 시간 확정 시각
 time_date 모임 날짜
@@ -140,8 +144,9 @@ updated_at 수정 시각
 usage_date 사용일
 value 값
 version 버전
-voted_at 투표 시각""".splitlines())
-area={t:sum(i>=k for k in [8,14,18,23]) for i,t in enumerate(tables)}
+voted_at 투표 시각
+wait_minutes 대기 시간(분)""".splitlines())
+area={t:sum(i>=k for k in [8,14,18,25]) for i,t in enumerate(tables)}
 sql=re.sub('--[^\n]*','',(root/'schema.sql').read_text())
 columns={}
 refs={}
@@ -150,7 +155,7 @@ for t,body in re.findall(r'CREATE TABLE (\w+) \((.*?)\n\);',sql,re.S):
     for row in re.split(r',\s*\n',body.strip()):
         row=' '.join(row.split())
         if row.startswith(('UNIQUE','CONSTRAINT','CHECK','PRIMARY KEY','FOREIGN')):continue
-        m=re.match(r'(\w+)\s+(\w+(?:\([^)]*\))?(?:\[\])?)',row)
+        m=re.match(r'(\w+)\s+(DOUBLE PRECISION|\w+(?:\([^)]*\))?(?:\[\])?)',row)
         c,typ=m.groups()
         columns[t][c]=typ.lower().replace('geometry(point, 4326)','Point · 4326')
         if (ref:=re.search(r'REFERENCES (\w+)\((\w+)\)',row)):

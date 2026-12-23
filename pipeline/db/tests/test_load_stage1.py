@@ -40,7 +40,8 @@ class BuildSqlTest(unittest.TestCase):
     def test_counts_and_transaction(self):
         sql, counts = ld.build_sql(GRAPH, METRICS)
         self.assertEqual(counts, {"station_group": 2, "transit_hub": 2, "subway_edge": 1,
-                                  "station_area_metric": len(ld.METRIC_PATHS), "station_district_profile": 0})
+                                  "station_area_metric": len(ld.METRIC_PATHS), "station_district_profile": 0,
+                                  "bus_stop": 0, "bus_route": 0})
         self.assertLess(sql.index("BEGIN;"), sql.index("TRUNCATE"))
         self.assertLess(sql.index("TRUNCATE"), sql.index("INSERT INTO station_group"))
         self.assertLess(sql.index("INSERT INTO pipeline_load_log"), sql.index("COMMIT;"))
@@ -107,6 +108,16 @@ class BuildSqlTest(unittest.TestCase):
         self.assertIn("'theme_group_500m', 99, FALSE", sql)
         with self.assertRaises(SystemExit):
             ld.build_sql(GRAPH, METRICS, None, themes, None, {**group, "graphVersion": "old"})
+
+    def test_bus_network_loaded(self):
+        """D-110: 버스 정류장과 노선은 전체 교체한다."""
+        bus = {"stops": [["가's", 37.5, 127.0], ["나", 37.51, 127.0]], "routes": [["146", "서울", 2.5, [0, 1], [0, 23]]]}
+        sql, counts = ld.build_sql(GRAPH, METRICS, bus=bus)
+        self.assertEqual((counts["bus_stop"], counts["bus_route"]), (2, 1))
+        self.assertIn("(0, '가''s', 37.5, 127.0)", sql)
+        self.assertIn("(0, '146', '서울', 2.5, '{0,1}', '{0,23}')", sql)
+        truncate = next(line for line in sql.splitlines() if line.startswith("TRUNCATE"))
+        self.assertIn("bus_route, bus_stop", truncate)
 
     def test_quotes_escaped(self):
         self.assertEqual(ld.lit("O'Neil"), "'O''Neil'")

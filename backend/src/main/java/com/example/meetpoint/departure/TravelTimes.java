@@ -1,9 +1,13 @@
 package com.example.meetpoint.departure;
 
 import com.example.meetpoint.area.StationArea;
+import com.example.meetpoint.area.StationData;
 import com.example.meetpoint.area.StationDataRepository;
+import com.example.meetpoint.common.exception.BusinessException;
 import com.example.meetpoint.meeting.MeetingRepository.Location;
 import com.example.meetpoint.meeting.MeetingRepository.Participant;
+import com.example.meetpoint.recommendation.GraphRoutes;
+import com.example.meetpoint.recommendation.Origins;
 import com.example.meetpoint.recommendation.RecommendationJobService;
 import com.example.meetpoint.recommendation.RecommendationJobService.JobView;
 import com.example.meetpoint.recommendation.RecommendationProperties;
@@ -34,7 +38,8 @@ import org.springframework.stereotype.Component;
  * <ol>
  *   <li>확정한 추천 작업이 아직 메모리에 있으면(30분) 그 카드의 값 — 외부 호출 0</li>
  *   <li>없으면 카카오 경로를 사람마다 1회 조회하고 결과 분만 메모리 캐시 30분 [가설]</li>
- *   <li>추정 모드(TRANSIT_PROVIDER=estimate)면 그 추천 기록의 그래프 추정 시간 (estimated 표시)</li>
+ *   <li>카카오 오늘 한도가 찼으면 그 사람은 버스와 지하철 노선망 추정 (estimated 표시, D-109 · D-110). 한도가 풀리면 다시 조회하게 5분만 캐시</li>
+ *   <li>추정 모드(TRANSIT_PROVIDER=estimate)면 그 추천 기록의 추정 시간 (estimated 표시)</li>
  * </ol>
  * 로그에는 모임 id 와 출처 · 개수만 남긴다.
  */
@@ -126,6 +131,9 @@ public class TravelTimes {
                 synchronized (locks[(int) (meetingId % locks.length)]) {
                     calls = byRoute(meetingId, stationId, stationName, rest, locations, beforeRoute, out);
                 }
+                if (rest.stream().anyMatch(p -> out.get(p.id()).estimated())) {
+                    source = Source.ESTIMATE;
+                }
             }
         }
         // 참여 순서 유지
@@ -200,6 +208,7 @@ public class TravelTimes {
         Instant now = clock.instant();
         cache.values().removeIf(e -> e.expires().isBefore(now));
         int calls = 0;
+        boolean checked = false;
         for (Participant p : rest) {
             Location loc = locations.get(p.id());
             if (loc == null) {
@@ -216,21 +225,52 @@ public class TravelTimes {
                 out.put(p.id(), Travel.FAILED);
                 continue;
             }
-            if (calls == 0) {
+            if (!checked) {
                 beforeRoute.run();
+                checked = true;
             }
-            calls++;
             Travel t;
             try {
                 RouteResult res = client.route(loc.lat(), loc.lng(), dest[0], dest[1]);
-                t = res.ok() && res.minutes() != null ? Travel.ok(res.minutes(), false) : Travel.FAILED;
+                if (res.status() == TransitRouteClient.Status.QUOTA_EXCEEDED) {
+                    t = estimate(p, loc, stationId, stationName);
+                } else {
+                    calls++;
+                    t = res.ok() && res.minutes() != null ? Travel.ok(res.minutes(), false) : Travel.FAILED;
+                }
             } catch (RuntimeException e) {
+                calls++;
                 t = Travel.FAILED;
             }
-            cache.put(key, new Entry(t, now.plus(t.status() == Status.OK ? CACHE_TTL : FAILURE_TTL)));
+            boolean real = t.status() == Status.OK && !t.estimated();
+            cache.put(key, new Entry(t, now.plus(real ? CACHE_TTL : FAILURE_TTL)));
             out.put(p.id(), t);
         }
         return calls;
+    }
+
+    /** 지금 출발지에서 확정 장소까지 노선망 추정. 확정 화면의 경로 선({@code DepartureService.drawnCard})과 같은 값. */
+    private Travel estimate(Participant p, Location loc, String stationId, String stationName) {
+        StationData data = stations.get();
+        StationArea station = data.area(stationId);
+        if (station == null) {
+            return Travel.FAILED;
+        }
+        try {
+            GraphRoutes.Route r = GraphRoutes.route(data, Origins.resolve(p.nickname(), loc.lat(), loc.lng(), data),
+                    arrival(station, stationName));
+            return r == null ? Travel.FAILED : Travel.ok(r.minutes(), true);
+        } catch (BusinessException e) {
+            return Travel.FAILED;   // 추천 범위 밖
+        }
+    }
+
+    /** 도착점을 산책 코스 만남 지점으로 옮긴 역. 산책 코스가 아니면 그대로 (상권 중심). */
+    static StationArea arrival(StationArea station, String stationName) {
+        RecommendationResult.ArrivalPoint walk = WalkCourses.confirmedArrival(station.id(), stationName);
+        return walk == null ? station : new StationArea(station.id(), station.name(), station.lines(),
+                station.lat(), station.lon(), station.address(), station.metrics(), walk.lat(), walk.lng(),
+                Origins.walkMinutes(StationArea.distanceMeters(station.lat(), station.lon(), walk.lat(), walk.lng())));
     }
 
     /** 확정 장소 도착점: 산책 코스 만남 지점이면 그곳, 아니면 추천과 같은 상권 중심(없으면 역). */

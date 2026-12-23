@@ -99,6 +99,7 @@ flowchart LR
 | V6 | `participant.share_route` (다른 참여자에게 경로 공개 동의, 기본 false) | 백엔드 (D-35) |
 | V7 | `station_group.area_point`, `area_walk_minutes` (후보의 상권 중심, 파이프라인이 채움) | 백엔드 (D-36) |
 | V8 | `recommendation_candidate.nearby_rank` ("가까운 곳" 보기 순위) | 백엔드 (D-38) |
+| V22 | `bus_stop`, `bus_route` (한도 소진 때의 예상 시간용 버스 노선망) | 파이프라인이 쓰고 백엔드가 읽음 (D-110) |
 
 ---
 
@@ -114,6 +115,7 @@ flowchart LR
 |---|---|
 | `pipeline/subway` | 역 좌표 파일 + 경유역 API + TAGO 시간표로 수도권 지하철 그래프 (노드 783, 간선 1,876), 보정표 `corrections.json` |
 | `pipeline/places` | 상가(상권)정보로 수도권 역 638곳(서울·경기·인천)의 음식점·주점·카페 지표. OpenStreetMap 으로 공원·한강 지표(D-47) |
+| `pipeline/bus` | 서울·경기·인천 공공데이터로 버스 노선망 (정류장 43,597, 노선 2,565). 한도 소진 때의 예상 시간에만 씀 (D-110) |
 | `pipeline/db` | 그래프·지표를 V2 테이블에 적재, 건수·버전 검증 |
 | `tools/phase0` | 외부 API 검증 스크립트 (Phase 0) |
 | `tools/git` | 커밋 전 비밀값 검사 훅 |
@@ -150,6 +152,7 @@ flowchart LR
 | ODsay | 도보 포함 경로 비교용 | Phase 0 검증 | 개인 폴더만 | 일 약 30회 (실측) |
 | 공공데이터포털 — TAGO 지하철 시간표, 도시철도 경유역 | 지하철 그래프 역간 시간·순서 | 파이프라인 | 응답 캐시 `data/raw/api/` (git 제외) | |
 | 공공데이터 — 전국 도시철도역사정보 (xlsx) | 역 좌표·주소 | 파이프라인 | `data/raw/` (git 제외) | 좌표 오류 3건 보정 |
+| 공공데이터 — 서울·경기·인천 버스 노선과 정류장, 서울 구간별 운행시간 | 한도 소진 때의 예상 시간 (D-110) | 파이프라인 | `data/raw/bus/` (git 제외) | 파일별 이용 조건은 [data/README.md](../data/README.md) |
 | 소상공인시장진흥공단 상가(상권)정보 (CSV, 서울·경기·인천) | 역 주변 상권 지표 | 파이프라인 | `data/raw/` (git 제외) | 기준월 2026-09 |
 | OpenStreetMap (Overpass) | 산책·공원 테마: 역별 걸어서 10분 안 공원 수·면적, 한강 거리 (D-47) | 파이프라인 | 원본 `data/raw/osm/` (git 제외), 역별 지표만 DB | ODbL — 저장·가공 가능, 화면에 "© OpenStreetMap contributors" 표시(푸터·카드 상세). 명세서상 산책은 5단계 이후였으나 사용자 요청으로 앞당김 |
 | SSAFY GMS (OpenAI 호환) | 직접 입력 목적 중 사전에 없는 말 해석 (D-40) | Phase 0 / 2026-11-25 | 하루 200회 | 추천 문구는 LLM 을 쓰지 않음 (명세서 10.9·10.11). 입력 원문은 저장하지 않음 |
