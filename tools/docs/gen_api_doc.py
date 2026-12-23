@@ -13,6 +13,11 @@ import sys
 
 spec = json.load(open(sys.argv[1]))
 S = spec['components']['schemas']
+# 개발 로그인이 꺼진 서버의 OpenAPI에는 MemberDtos.DevLoginRequest가 없다.
+S.setdefault('DevLoginRequest', {
+    'type': 'object', 'required': ['nickname'],
+    'properties': {'nickname': {'type': 'string', 'minLength': 1, 'maxLength': 20}},
+})
 paths = spec['paths']
 
 
@@ -680,6 +685,7 @@ RESP_AT[37] = {**MEETING, 'host': True, 'decision': {**MEETING['decision'], 'con
 RESP_AT[36] = {**MEETING, 'decision': {'recommendationId': 'a1b2c3d4', 'tallies': [], 'myVote': None, 'confirmed': None}}
 JOIN = {'nickname': '민지', 'origin': {'label': '강남역', 'lat': 37.4977, 'lng': 127.0279}, 'maxTravelMinutes': 45, 'maxTransfers': 1, 'preference': 'OPTIMAL', 'shareRoute': True}
 REQ_AT = {
+    4: {'nickname': '민지'},
  25: {'subpurposeCode': 'DINING_MEAL', 'title': '금요일 저녁 모임', 'schedule': {'mode': 'POLL', 'candidateDates': ['2026-12-26', '2026-12-27']}},
  27: {'title': '토요일 점심 모임'}, 29: JOIN, 30: {'nickname': '준호', 'originStationId': 'G0017', 'maxTravelMinutes': 45, 'maxTransfers': 1}, 31: {'maxTravelMinutes': 60, 'clearMaxTransfers': True},
  40: {'mode': 'HOST', 'time': {'date': '2026-12-26', 'start': '18:00', 'end': '21:00'}, 'confirm': False},
@@ -844,7 +850,9 @@ P(f'''# 랑데부 API 명세서
 | API 수 | {len(A)}개 |
 | 인증 | 카카오 로그인 세션 또는 참여자 토큰 |
 | Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
-| 기준 | 2026-12-22, 컨트롤러 코드와 OpenAPI |
+| 기준 | 2026-12-24, 컨트롤러 코드와 로컬 OpenAPI |
+
+메서드와 경로를 한 쌍으로 센다. 로컬 OpenAPI의 52개 경로에 66개 작업이 있다. 여기에 Spring Security가 처리하는 카카오 로그인 시작·콜백·로그아웃과 설정으로 켜는 개발용 로그인(API-01~04)을 포함했다.
 
 [공통 규칙](#1-공통-규칙) | [API 목록](#2-api-목록) | [API 상세](#3-api-상세) | [공통 객체](#4-공통-객체)
 
@@ -924,7 +932,7 @@ P(f'''# 랑데부 API 명세서
 | `SAVED_PLACE_LIMIT` | 409 | 내 장소 개수 초과 |
 | `ALREADY_JOINED_AS_MEMBER` | 409 | 이미 참여한 모임 |
 | `TOO_MANY_REQUESTS` | 429 | 시간당 요청 제한 초과 |
-| `QUOTA_EXCEEDED` | 429 | 카카오 API 하루 한도 도달 |
+| `QUOTA_EXCEEDED` | 429 | 장소 검색 한도 부족. 추천 중 경로 한도가 부족하면 예상 시간으로 전환 |
 | `INTERNAL_ERROR` | 500 | 서버 오류 |
 | `SERVICE_UNAVAILABLE` | 503 | DB 또는 외부 서비스 연결 불가 |
 
@@ -959,6 +967,8 @@ for i, (area, _, es) in enumerate(AREAS, 1):
     P('[API 목록으로](#2-api-목록)\n')
     for n, m, p, name, desc, auth, ok, limit, req, errors in es:
         P(f'#### API-{n:02d} {name}\n')
+        if n == 33:
+            P('**출발지 검색부터 결과까지**\u3000API-59에서 고른 좌표를 API-29로 등록한다. 방장이 API-33을 호출하면 서버가 참여자의 좌표와 이동 조건을 읽는다. 클라이언트는 API-34로 작업 상태와 결과를 확인한다. 투표는 API-35, 확정은 API-37이다.\n\n일반 추천은 보정한 상권 중심을 도착점으로 쓰고, 보정하지 않은 곳은 역 좌표를 쓴다. [추천 엔진 설계서](RecommendationEngine.md) 7~9절에 경로 추정과 최종 검증 기준이 있다.\n')
         P(f'```http\n{m} {p}\n```\n')
         P(desc + '\n')
         status = ' / '.join(f'{c} {STATUS[c]}' for c in ok.split(' / '))

@@ -7,7 +7,9 @@
 | API 수 | 70개 |
 | 인증 | 카카오 로그인 세션 또는 참여자 토큰 |
 | Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
-| 기준 | 2026-12-22, 컨트롤러 코드와 OpenAPI |
+| 기준 | 2026-12-24, 컨트롤러 코드와 로컬 OpenAPI |
+
+메서드와 경로를 한 쌍으로 센다. 로컬 OpenAPI의 52개 경로에 66개 작업이 있다. 여기에 Spring Security가 처리하는 카카오 로그인 시작·콜백·로그아웃과 설정으로 켜는 개발용 로그인(API-01~04)을 포함했다.
 
 [공통 규칙](#1-공통-규칙) | [API 목록](#2-api-목록) | [API 상세](#3-api-상세) | [공통 객체](#4-공통-객체)
 
@@ -87,7 +89,7 @@
 | `SAVED_PLACE_LIMIT` | 409 | 내 장소 개수 초과 |
 | `ALREADY_JOINED_AS_MEMBER` | 409 | 이미 참여한 모임 |
 | `TOO_MANY_REQUESTS` | 429 | 시간당 요청 제한 초과 |
-| `QUOTA_EXCEEDED` | 429 | 카카오 API 하루 한도 도달 |
+| `QUOTA_EXCEEDED` | 429 | 장소 검색 한도 부족. 추천 중 경로 한도가 부족하면 예상 시간으로 전환 |
 | `INTERNAL_ERROR` | 500 | 서버 오류 |
 | `SERVICE_UNAVAILABLE` | 503 | DB 또는 외부 서비스 연결 불가 |
 
