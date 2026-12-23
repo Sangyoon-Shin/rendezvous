@@ -1,27 +1,191 @@
 # 랑데부 (Rendezvous)
 
-**우리 어디서 만날까?** 각자의 출발지와 이동 조건, 모임 목적을 함께 따져 모두에게 공평한 시간과 장소를 추천합니다.
-링크 하나로 참여하고, 투표하고, 확정까지 끝냅니다.
+### AI Agent 기반 모임 장소 추천 서비스
 
-- **서비스:** https://rdv-ssafy.duckdns.org (서울 · 경기 · 인천, 대중교통 기준)
-- **팀:** SSAFY 16기 8조 · 박천익 · 신상윤
+**우리 언제, 어디서 만날까?** 링크 하나만 보내면 고민이 끝납니다.
+모두가 되는 시간을 찾고, 출발지와 모임 목적에 딱 맞는 장소를 추천해 드립니다.
+
+- **바로 써 보기:** https://rdv-ssafy.duckdns.org (서울, 경기, 인천 대중교통 기준)
+- **만든 사람들:** SSAFY 16기 8조 박천익, 신상윤
+
+![랑데부 주요 화면: 초대, 시간 맞추기, 장소 추천, 비교와 투표, 약속 확정](docs/images/flow/highlight.jpg)
 
 ## 주요 기능
 
 | 기능 | 소개 |
 |---|---|
-| **간편한 참여** | 방장은 카카오로 로그인하고, 친구는 초대 링크로 로그인 없이도 참여합니다. 자주 만나는 친구는 그룹으로 묶어 초대합니다. |
-| **시간 맞추기** | 각자 가능한 시간을 칠하면 많이 겹치는 후보 시간 최대 3개를 보여 주고, 방장이 확정합니다. |
-| **공평한 장소 추천** | 모두의 이동 조건을 지키는 곳 중에서 모임 목적, 평균 이동시간, 사람 사이 시간 차이를 함께 따져 최대 5곳을 고릅니다. |
-| **한눈에 보는 지도** | 사람별 경로와 추천 장소를 보여 주고, 역에서 걸어서 5분 안의 가게를 묶어 보여 줍니다. |
-| **AI 도움** | 직접 쓴 모임 목적을 해석해 알맞은 기준으로 추천하고, 추천한 상권의 소개글을 씁니다. |
-| **투표와 출발 안내** | 마음에 드는 곳에 투표하고 방장이 확정하면, 사람마다 늦어도 몇 시에 출발할지 알려 줍니다. |
+| **AI Agent** | 목록에 없는 모임도 직접 적으면 AI Agent가 뜻을 이해해 알맞은 추천 기준을 고르고, 추천한 동네도 소개해 줍니다. |
+| **간편한 참여** | 친구는 초대 링크만 누르면 로그인 없이 참여할 수 있습니다. 자주 만나는 친구는 그룹으로 한 번에 초대합니다. |
+| **시간 맞추기** | 각자 되는 시간을 칠하면, 가장 많이 겹치는 시간을 최대 3개까지 찾아 줍니다. |
+| **맞춤 장소 추천** | 실제 대중교통 경로를 비교해, 다 같이 모이기 편하고 모임 목적에도 맞는 곳을 최대 5곳 추천합니다. |
+| **한눈에 보는 지도** | 모두의 이동 경로와 역에서 걸어서 5분 안에 있는 가게를 지도에서 바로 볼 수 있습니다. |
+| **투표와 출발 안내** | 투표로 장소를 정하고 나면, 늦어도 몇 시에 출발해야 하는지 사람마다 알려 줍니다. |
 
-출발지는 다른 사람에게 "○○역 근처"로만 보이고, 카카오에서 받은 경로와 장소 결과는 저장하지 않습니다.
+## 화면 흐름도
+
+보라색 선은 방장, 분홍색 선은 참여자의 화면입니다. 그림을 누르면 크게 볼 수 있습니다.
+
+### 웹
+
+<details>
+<summary><b>웹 전체 흐름도 보기</b></summary>
+<br>
+
+![랑데부 웹 화면 흐름도: 방장과 참여자가 시작부터 다음 약속까지 거치는 여덟 단계](docs/images/flow/web.png)
+
+</details>
+
+<details>
+<summary><b>웹 화면 단계별로 크게 보기</b></summary>
+<br>
+
+<details>
+<summary><b>1. 시작</b> - 모임을 만들거나, 만날 곳만 바로 찾기</summary>
+<br>
+
+![웹 1단계 시작 화면](docs/images/flow/web-1.jpg)
+
+</details>
+
+<details>
+<summary><b>2. 모임 만들기</b> - 방장만 카카오로 로그인</summary>
+<br>
+
+![웹 2단계 모임 만들기 화면](docs/images/flow/web-2.jpg)
+
+</details>
+
+<details>
+<summary><b>3. 참여하기</b> - 방장이 먼저 넣고 링크를 보내면, 친구는 로그인 없이 참여</summary>
+<br>
+
+![웹 3단계 참여하기 화면](docs/images/flow/web-3.jpg)
+
+</details>
+
+<details>
+<summary><b>4. 시간 정하기</b> - 모두 되는 시간을 찾아 방장이 확정</summary>
+<br>
+
+![웹 4단계 시간 정하기 화면](docs/images/flow/web-4.jpg)
+
+</details>
+
+<details>
+<summary><b>5. 장소 추천</b> - 다 같이 모이기 편한 곳을 최대 5곳 추천</summary>
+<br>
+
+![웹 5단계 장소 추천 화면](docs/images/flow/web-5.jpg)
+
+</details>
+
+<details>
+<summary><b>6. 확정</b> - 방장이 표를 보고 정하면 모두에게 알림</summary>
+<br>
+
+![웹 6단계 확정 화면](docs/images/flow/web-6.jpg)
+
+</details>
+
+<details>
+<summary><b>7. 약속 완성</b> - 랑이가 티켓을 쓰고 도장을 찍은 뒤, 지도와 출발 시각 안내</summary>
+<br>
+
+![웹 7단계 약속 완성 화면](docs/images/flow/web-7.jpg)
+
+</details>
+
+<details>
+<summary><b>8. 다음 약속</b> - 기록이 쌓여 다음 약속이 쉬워짐</summary>
+<br>
+
+![웹 8단계 다음 약속 화면](docs/images/flow/web-8.jpg)
+
+</details>
+
+</details>
+
+### 모바일
+
+<details>
+<summary><b>모바일 전체 흐름도 보기</b></summary>
+<br>
+
+![랑데부 모바일 화면 흐름도: 방장과 참여자가 시작부터 다음 약속까지 거치는 여덟 단계](docs/images/flow/mobile.png)
+
+</details>
+
+<details>
+<summary><b>모바일 화면 단계별로 크게 보기</b></summary>
+<br>
+
+<details>
+<summary><b>1. 시작</b> - 모임을 만들거나, 만날 곳만 바로 찾기</summary>
+<br>
+
+![모바일 1단계 시작 화면](docs/images/flow/mobile-1.jpg)
+
+</details>
+
+<details>
+<summary><b>2. 모임 만들기</b> - 방장만 카카오로 로그인</summary>
+<br>
+
+![모바일 2단계 모임 만들기 화면](docs/images/flow/mobile-2.jpg)
+
+</details>
+
+<details>
+<summary><b>3. 참여하기</b> - 방장이 먼저 넣고 링크를 보내면, 친구는 로그인 없이 참여</summary>
+<br>
+
+![모바일 3단계 참여하기 화면](docs/images/flow/mobile-3.jpg)
+
+</details>
+
+<details>
+<summary><b>4. 시간 정하기</b> - 모두 되는 시간을 찾아 방장이 확정</summary>
+<br>
+
+![모바일 4단계 시간 정하기 화면](docs/images/flow/mobile-4.jpg)
+
+</details>
+
+<details>
+<summary><b>5. 장소 추천</b> - 다 같이 모이기 편한 곳을 최대 5곳 추천</summary>
+<br>
+
+![모바일 5단계 장소 추천 화면](docs/images/flow/mobile-5.jpg)
+
+</details>
+
+<details>
+<summary><b>6. 확정</b> - 방장이 표를 보고 정하면 모두에게 알림</summary>
+<br>
+
+![모바일 6단계 확정 화면](docs/images/flow/mobile-6.jpg)
+
+</details>
+
+<details>
+<summary><b>7. 약속 완성</b> - 랑이가 티켓을 쓰고 도장을 찍은 뒤, 지도와 출발 시각 안내</summary>
+<br>
+
+![모바일 7단계 약속 완성 화면](docs/images/flow/mobile-7.jpg)
+
+</details>
+
+<details>
+<summary><b>8. 다음 약속</b> - 기록이 쌓여 다음 약속이 쉬워짐</summary>
+<br>
+
+![모바일 8단계 다음 약속 화면](docs/images/flow/mobile-8.jpg)
+
+</details>
+
+</details>
 
 ## 시스템 지도
-
-이용 순서대로 기능이 어떻게 이어지고, 각 단계가 무엇을 쓰는지 보여 줍니다.
 
 ![랑데부 시스템 지도: 로그인부터 출발까지 여섯 단계](docs/images/system-map.png)
 
@@ -29,10 +193,10 @@
 
 ![랑데부 아키텍처: AWS EC2 위의 Vue 화면, Spring Boot 서버, PostgreSQL과 카카오, OpenAI 연결, 자동 배포 흐름](docs/images/architecture.png)
 
-- **추천:** 지하철 그래프로 후보를 좁힌 뒤, 카카오 실제 경로로 확인하고 순위를 정합니다.
-- **배포:** master에 병합하면 GitLab Runner가 테스트하고 서버에 자동으로 반영합니다.
+- **추천:** 지하철 노선으로 후보를 먼저 좁히고, 카카오 실제 경로로 이동 시간을 확인해 순위를 정합니다.
+- **배포:** master에 병합하면 테스트를 거쳐 서버에 자동으로 반영됩니다.
 
-자세한 구조와 설계 이유는 [아키텍처 문서](docs/ARCHITECTURE.md)와 [기술 명세](docs/tech-stack.md)에 있습니다.
+더 자세한 내용은 [아키텍처 문서](docs/ARCHITECTURE.md)와 [기술 명세](docs/tech-stack.md)에서 볼 수 있습니다.
 
 ## 제출 산출물
 
@@ -59,7 +223,7 @@ cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'     # ht
 cd frontend && npm run dev                                                  # http://localhost:5173 (새 터미널)
 ```
 
-키 발급, 환경 변수, 데이터 적재는 [개발 안내](docs/DEVELOPMENT.md), 서버 운영은 [배포 안내](docs/DEPLOY.md)를 봅니다.
+키 발급과 환경 변수, 데이터 넣는 방법은 [개발 안내](docs/DEVELOPMENT.md)에, 서버 운영 방법은 [배포 안내](docs/DEPLOY.md)에 정리했습니다.
 
 ## 데이터 출처
 
