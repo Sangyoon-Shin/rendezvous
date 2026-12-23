@@ -130,7 +130,8 @@ app:
     api-key: ${OPENAI_API_KEY:${GMS_API_KEY:}}
     base-url: ${OPENAI_API_BASE_URL:${GMS_API_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}}
     model: ${GMS_MODEL:gpt-4o-mini}
-    timeout-ms: ${EXTERNAL_API_TIMEOUT_MS:5000}
+    # Tool 왕복까지 보통 2~5초. 5초에서는 끊기는 일이 있어 8초로 둔다 (D-108). 화면 요청 제한 10초보다 짧아야 한다
+    timeout-ms: ${GMS_TIMEOUT_MS:8000}
     purpose-enabled: ${PURPOSE_LLM_ENABLED:true}
     # 하루 호출 상한 (서버 메모리) [가설]
     daily-cap: ${GMS_DAILY_CAP:200}

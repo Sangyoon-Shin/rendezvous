@@ -6,7 +6,7 @@
 | 파일 | 내용 |
 | --- | --- |
 | `cases_conditions.json` | W-7 32사례 (이동시간 · 환승 · 도보 · 선호 · 여러 조건 · 제외 역 · 목적 · 관계없는 말 · 끼워 넣기 · 되돌리기) |
-| `cases_purpose.json` | W-6 14사례 (사전에 없는 말 위주) |
+| `cases_purpose.json` | W-6 37사례 (사전에 없는 말, 기분만 적은 말, 확인용 문장) |
 | `run_eval.py` | 실행 · 채점 · 요약 (`<label>.json`, `<label>.md`) |
 
 ## 돌리는 법

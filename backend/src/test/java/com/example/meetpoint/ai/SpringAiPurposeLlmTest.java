@@ -122,5 +122,8 @@ class SpringAiPurposeLlmTest {
         assertThat(c.themes()).extracting(PurposeCatalogTool.ThemeOption::code)
                 .containsExactlyInAnyOrderElementsOf(new CustomPurposeDictionary().themes().stream()
                         .map(CustomPurposeDictionary.Theme::code).toList());
+        // 고르는 기준(when)이 빠진 항목이 없어야 한다 (D-108)
+        assertThat(c.purposes()).allSatisfy(o -> assertThat(o.when()).as(o.code()).isNotBlank());
+        assertThat(c.themes()).allSatisfy(o -> assertThat(o.when()).as(o.code()).isNotBlank());
     }
 }

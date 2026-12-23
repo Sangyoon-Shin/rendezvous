@@ -116,14 +116,25 @@ public class PurposeInterpreter {
         if (purpose == null) {
             purpose = theme != null ? theme.base() : fallback;
         }
-        // 테마가 있으면 검색어는 그 테마의 사전 낱말일 때만 (예: "실내 운동"은 헬스장까지 찾으므로 테마 대표 낱말로)
-        if (theme != null && (keyword == null || dictionary.match(keyword).theme() != theme)) {
+        // 검색어가 사전 낱말이면 더 구체적인 검색어 쪽 테마를 따른다 (D-108):
+        // 테마를 비워 두고 "공원" → 산책, 공원 / 한식 + "마라탕" → 중식, 마라
+        Theme byKeyword = keyword == null ? null : dictionary.match(keyword).theme();
+        if (byKeyword != null && (theme == null || byKeyword.base() == theme.base())) {
+            theme = byKeyword;
+        }
+        // 놀거리 테마의 검색어는 사전 낱말일 때만 쓴다 (예: "실내 운동"은 헬스장까지 찾으므로 테마 대표 낱말로).
+        // 먹는 테마는 사전에 없는 음식도 많아 AI 검색어를 그대로 쓴다 (예: 한식 + "감자탕", D-108)
+        if (theme != null && (keyword == null || (byKeyword != theme && !isFood(theme)))) {
             keyword = theme.keywords().getFirst();
         }
         if (theme != null) {
             keyword = theme.searchKeywordOr(keyword);
         }
         return new Interpretation(purpose, theme, keyword, Source.LLM);
+    }
+
+    private static boolean isFood(Theme theme) {
+        return theme.base() == Subpurpose.DINING_MEAL || theme.base() == Subpurpose.DRINKING_GENERAL;
     }
 
     /** 제어 문자를 빼고 앞뒤 공백을 다듬어 최대 길이로 자른다. */
