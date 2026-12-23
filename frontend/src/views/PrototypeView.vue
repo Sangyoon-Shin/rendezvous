@@ -114,7 +114,7 @@ async function submit(compare = false) {
       <ol class="people">
         <li v-for="(p, i) in store.participants" :key="i" class="person">
           <FormField class="name" label="이름" :for="'name-' + i">
-            <input :id="'name-' + i" v-model="p.nickname" type="text" maxlength="20" />
+            <input :id="'name-' + i" v-model="p.nickname" type="text" maxlength="20" placeholder="이름을 입력하세요" />
           </FormField>
           <FormField class="origin" label="출발지" :for="'origin-' + i">
             <!-- 내 장소는 첫 줄(나)에만: 저장한 집 · 회사는 내 것이라 다른 사람 줄에 보이면 안 된다 (001-member US4) -->

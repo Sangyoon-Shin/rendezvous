@@ -739,7 +739,7 @@ onBeforeUnmount(() => {
           <p v-if="form.origin" class="steps__picked"><RdvIcon name="pin" :size="16" /> {{ form.origin.label }}
             <button type="button" class="steps__change" @click="step = 'origin'">바꾸기</button></p>
           <FormField label="이름" for="m-name">
-            <input id="m-name" v-model="form.nickname" type="text" maxlength="20" placeholder="모임에서 보일 이름" />
+            <input id="m-name" v-model="form.nickname" type="text" maxlength="20" placeholder="이름을 입력하세요" />
           </FormField>
           <div class="steps__field">
             <span class="steps__label">최대 이동 시간</span>

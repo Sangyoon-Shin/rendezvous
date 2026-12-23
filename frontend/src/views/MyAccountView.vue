@@ -13,7 +13,7 @@ import ThemeToggle from '@/components/base/ThemeToggle.vue'
 import LoginRequired from '@/components/member/LoginRequired.vue'
 
 /**
- * MY (001-member US6, W-9.6 디자인): 프로필 카드(닉네임 바로 고치기) · 숫자 3칸 · 메뉴 목록 · 맨 아래 탈퇴.
+ * 마이페이지 (001-member US6, W-9.6 디자인): 프로필 카드(닉네임 바로 고치기) · 숫자 3칸 · 메뉴 목록 · 맨 아래 탈퇴.
  * 상윤 12-17: 밑줄 글자 링크 · 긴 설명 대신 앱에서 흔한 메뉴 줄로.
  */
 const auth = useAuthStore()
@@ -113,7 +113,7 @@ const openTour = () => window.dispatchEvent(new CustomEvent('rdv:tour'))
 </script>
 
 <template>
-  <h1 class="title">MY</h1>
+  <h1 class="title">마이페이지</h1>
 
   <LoginRequired v-if="auth.checked && !auth.loggedIn" redirect="/me" />
   <template v-else-if="auth.loggedIn">

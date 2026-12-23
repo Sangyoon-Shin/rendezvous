@@ -196,7 +196,7 @@ async function submit() {
       <form class="name-form" @submit.prevent="submit">
         <label for="meeting-title" class="name-form__label">모임 이름 <span>(선택)</span></label>
         <div class="name-form__field">
-          <input id="meeting-title" v-model="title" type="text" maxlength="40" :placeholder="suggestion" />
+          <input id="meeting-title" v-model="title" type="text" maxlength="40" placeholder="모임 이름을 입력하세요" />
           <button v-if="title" type="button" class="name-form__clear" aria-label="지우기" @click="title = ''"><RdvIcon name="x" :size="14" :stroke="2.4" /></button>
         </div>
         <p class="name-form__hint">비워 두면 "{{ suggestion }}"(으)로 만들어요.</p>

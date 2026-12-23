@@ -37,7 +37,7 @@ const value = computed({
     <FormField v-if="value === OTHER_PURPOSE" class="custom-purpose" label="모임 목적 직접 입력" :for="inputId">
       <input :id="inputId" v-model="customText" type="text" maxlength="40" autocomplete="off"
         :required="!currentCustom" :pattern="currentCustom ? undefined : '.*\\S.*'"
-        placeholder="예: 한강 산책, 회식, 조용한 와인바" />
+        placeholder="모임 목적을 입력하세요" />
     </FormField>
   </div>
 </template>

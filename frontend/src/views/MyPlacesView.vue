@@ -114,9 +114,9 @@ const remove = (p) =>
         </button>
       </div>
       <label v-if="form.label === '직접 입력'" class="sr-only" for="place-custom">이름 적기</label>
-      <input v-if="form.label === '직접 입력'" id="place-custom" v-model="form.customLabel" type="text" maxlength="20" placeholder="이름 (예: 헬스장)" />
+      <input v-if="form.label === '직접 입력'" id="place-custom" v-model="form.customLabel" type="text" maxlength="20" placeholder="장소 이름을 입력하세요" />
       <label class="sr-only" for="place-origin">장소</label>
-      <OriginInput v-model="form.origin" input-id="place-origin" :show-saved="false" />
+      <OriginInput v-model="form.origin" input-id="place-origin" :show-saved="false" placeholder="장소를 입력하세요" />
       <div class="actions">
         <BaseButton v-if="editingId" @click="cancel">취소</BaseButton>
         <BaseButton type="submit" variant="primary" :disabled="busy" class="grow">{{ editingId ? '저장' : '추가하기' }}</BaseButton>

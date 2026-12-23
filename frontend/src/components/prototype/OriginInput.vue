@@ -17,6 +17,7 @@ const props = defineProps({
   inputId: { type: String, required: true },
   // 로그인 회원의 저장 장소를 입력칸 위에 보여 줄지 (001-member US4). 내 장소 화면 자체에서는 끈다
   showSaved: { type: Boolean, default: true },
+  placeholder: { type: String, default: '출발지를 입력하세요' },
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -147,7 +148,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       :class="{ 'has-saved': saved.length }"
       type="text"
       autocomplete="off"
-      :placeholder="saved.length ? '역, 장소, 주소, 또는 내 장소 고르기' : '역, 장소, 주소 (예: 홍대입구, 부평, 판교역)'"
+      :placeholder="placeholder"
       role="combobox"
       :aria-expanded="open && list.length > 0"
       :aria-controls="inputId + '-list'"

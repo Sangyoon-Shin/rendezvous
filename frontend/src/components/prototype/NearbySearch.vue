@@ -94,7 +94,7 @@ function clear() {
         type="text"
         maxlength="30"
         autocomplete="off"
-        placeholder="직접 입력 (예: 파스타)"
+        placeholder="찾을 장소를 입력하세요"
       />
       <BaseButton type="submit" variant="secondary" :disabled="loading || !query.trim()">
         {{ loading ? '찾는 중…' : '검색' }}
