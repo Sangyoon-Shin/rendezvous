@@ -1599,7 +1599,7 @@ POST /api/meetings/{shareToken}/participants
 | `maxTransfers` | int | 선택 | 최대 환승 횟수. 없으면 제한 없음 (0 ~ 5) |
 | `maxWalkingMinutes` | int | 선택 | 최대 도보 시간(분). 없으면 제한 없음 (0 ~ 60) |
 | `preference` | string | 선택 | 교통수단 선호, 기본 `OPTIMAL`. [코드 값](#1-6-코드-값) |
-| `shareRoute` | boolean | 선택 | 내 상세 경로를 다른 참여자에게 공개, 기본 `false` |
+| `shareRoute` | boolean | 선택 | 내 상세 경로를 다른 참여자에게 공개, 기본 `false`. 참여 화면(API-29)은 `true`로 보낸다 |
 
 ```json
 {
@@ -1679,7 +1679,7 @@ POST /api/meetings/{shareToken}/participants/by-host
 | `maxTransfers` | int | 선택 | 최대 환승 횟수. 없으면 제한 없음 (0 ~ 5) |
 | `maxWalkingMinutes` | int | 선택 | 최대 도보 시간(분). 없으면 제한 없음 (0 ~ 60) |
 | `preference` | string | 선택 | 교통수단 선호, 기본 `OPTIMAL`. [코드 값](#1-6-코드-값) |
-| `shareRoute` | boolean | 선택 | 내 상세 경로를 다른 참여자에게 공개, 기본 `false` |
+| `shareRoute` | boolean | 선택 | 내 상세 경로를 다른 참여자에게 공개, 기본 `false`. 참여 화면(API-29)은 `true`로 보낸다 |
 
 ```json
 {
@@ -1885,7 +1885,7 @@ POST /api/meetings/{shareToken}/recommendations
 GET /api/recommendations/{id}
 ```
 
-진행 단계와 추천 결과를 조회한다. 끝날 때까지 1초 간격으로 호출한다. 다른 참여자의 상세 경로는 공개에 동의한 경우에만 보인다.
+진행 단계와 추천 결과를 조회한다. 끝날 때까지 1초 간격으로 호출한다. 다른 참여자의 출발지 근처 도보 구간은 경로를 공개한 경우에만 보이고, 숨기면 탑승 구간만 보인다.
 
 | 권한 | 성공 | 요청 제한 | 요구사항 |
 |---|---|---|---|
