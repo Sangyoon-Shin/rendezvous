@@ -1,0 +1,331 @@
+# 클래스 다이어그램의 한글 이름. 클래스 줄 아래에 멤버를 적는다.
+[Controller] 요청 처리
+[Service] 업무 처리
+[Repository] 데이터 접근
+[ExternalClient] 외부 API 호출
+[PostgreSQL] 데이터베이스
+[MemberController] 회원 API
+me 내 정보 조회
+update 내 정보 수정
+withdraw 회원 탈퇴
+places 내 장소 목록
+addPlace 내 장소 추가
+updatePlace 내 장소 수정
+deletePlace 내 장소 삭제
+meetings 내 모임 목록
+[MemberService] 회원 서비스
+me 내 정보 조회
+updateNickname 닉네임 변경
+myMeetings 내 모임 목록
+withdraw 회원 탈퇴
+requireLogin 로그인 확인
+[SavedPlaceService] 내 장소 서비스
+list 목록 조회
+add 추가
+update 수정
+delete 삭제
+[KakaoOAuth2UserService] 카카오 로그인 처리
+loadUser 카카오 회원 확인
+[MemberRepository] 회원 저장소
+upsertByKakaoId 가입 또는 갱신
+findById 회원 조회
+updateNickname 닉네임 변경
+myMeetings 내 모임 목록
+delete 회원 삭제
+[SavedPlaceRepository] 내 장소 저장소
+list 목록 조회
+find 한 건 조회
+insertWithinLimit 한도 안에서 추가
+update 수정
+delete 삭제
+[KakaoUnlinkClient] 카카오 연결 해제
+configured 설정 여부
+unlink 연결 끊기
+[Member] 회원
+id 식별자
+nickname 닉네임
+createdAt 가입 시각
+[AvatarController] 프로필 사진 API
+info 사진 버전 조회
+mine 내 사진 조회
+upload 사진 등록
+remove 사진 삭제
+friend 친구 사진 조회
+sniff 파일 형식 확인
+[AvatarRepository] 프로필 사진 저장소
+find 사진 조회
+version 사진 버전 조회
+save 사진 저장
+delete 사진 삭제
+[FriendController] 친구 API
+view 친구 화면 조회
+request 친구 요청
+accept 요청 수락
+unfriend 친구 끊기
+favorite 즐겨찾기 설정
+addGroup 그룹 만들기
+setGroups 친구의 그룹 지정
+invite 모임에 초대
+[FriendService] 친구 서비스
+view 친구 화면 조회
+request 친구 요청
+accept 요청 수락
+unfriend 친구 끊기
+addGroup 그룹 만들기
+renameGroup 그룹 이름 변경
+deleteGroup 그룹 삭제
+setGroups 친구의 그룹 지정
+favorite 즐겨찾기 설정
+invite 모임에 초대
+[FriendRepository] 친구 저장소
+byCode 친구 코드로 조회
+addRequest 요청 저장
+makeFriends 친구 관계 저장
+friends 친구 목록
+groups 그룹 목록
+setGroups 친구의 그룹 저장
+invite 초대 저장
+[MeetingController] 모임 API
+create 모임 만들기
+get 모임 조회
+update 모임 수정
+delete 모임 삭제
+join 모임 참여
+addByHost 방장이 참여자 추가
+updateParticipant 참여 조건 수정
+deleteParticipant 참여자 빼기
+vote 장소 투표
+confirm 장소 확정
+recommend 추천 시작
+recommendation 추천 조회
+[MeetingService] 모임 서비스
+create 모임 만들기
+get 모임 조회
+update 모임 수정
+delete 모임 삭제
+join 모임 참여
+claim 비회원 참여 연결
+updateParticipant 참여 조건 수정
+deleteParticipant 참여자 빼기
+recommend 추천 시작
+vote 장소 투표
+confirm 장소 확정
+requireHost 방장 확인
+requireSelf 본인 확인
+[MeetingRepository] 모임 저장소
+createMeeting 모임 저장
+meetingByShareHash 링크로 모임 조회
+updateMeeting 모임 수정
+deleteMeeting 모임 삭제
+participants 참여자 목록
+addParticipant 참여자 저장
+updateParticipant 참여 조건 수정
+deleteParticipant 참여자 삭제
+locations 출발 좌표 조회
+purgeExpiredLocations 만료 좌표 삭제
+upsertVote 투표 저장
+confirm 장소 확정 저장
+[Meeting] 모임
+id 식별자
+title 모임 이름
+subpurposeCode 모임 목적 코드
+expiresAt 만료 시각
+[Participant] 참여자
+id 식별자
+meetingId 모임 ID
+nickname 닉네임
+maxTravelMinutes 최대 이동 시간(분)
+[LocationRetention] 출발 좌표 보관 관리
+purge 만료 좌표 삭제
+[ConditionController] 자연어 조건 API
+preview 조건 미리보기
+apply 조건 저장
+dismiss 제안 삭제
+[ConditionService] 자연어 조건 서비스
+preview 조건 미리보기
+apply 조건 저장
+[ScheduleController] 일정 API
+view 일정 조회
+update 일정 방식 변경
+availability 가능 시간 입력
+confirm 시간 확정
+attendance 참석 여부 입력
+[ScheduleService] 일정 서비스
+view 일정 조회
+update 일정 방식 변경
+saveAvailability 가능 시간 저장
+confirmTime 시간 확정
+saveAttendance 참석 여부 저장
+[ScheduleRepository] 일정 저장소
+state 일정 상태 조회
+save 일정 저장
+availability 가능 시간 조회
+saveAvailability 가능 시간 저장
+saveAttendance 참석 여부 저장
+[ScheduleCalculator] 가능 시간 계산
+compute 겹치는 시간 계산
+[DepartureController] 출발 시각 API
+homeBy 귀가 마감 입력
+departures 출발 시각 조회
+[DepartureService] 출발 시각 서비스
+saveHomeBy 귀가 마감 저장
+departures 출발 시각 조회
+[DepartureRepository] 귀가 마감 저장소
+homeBys 귀가 마감 조회
+saveHomeBy 귀가 마감 저장
+estimatedMinutes 예상 이동 시간 조회
+[TravelTimes] 이동 시간 조회
+lookup 이동 시간 조회
+[DepartureCalculator] 출발 시각 계산
+compute 출발, 귀가 시각 계산
+[PrototypeRecommendationController] 빠른 추천 API
+stations 역 목록
+purposes 모임 목적 목록
+interpret 직접 입력 목적 해석
+startJob 추천 시작
+job 추천 조회
+recommend 추천 (동기)
+midpoint 중간 지점 추천
+[RecommendationJobService] 추천 작업 서비스
+start 작업 시작
+get 작업 조회
+[Method] 추천 방식
+PURPOSE_FIT 목적 맞춤
+MIDPOINT 중간 지점
+[RecommendationProgress] 추천 진행 상황
+stage 진행 단계 기록
+candidates 후보 기록
+routes 경로 조회 수 기록
+[RecommendationHistoryRepository] 추천 이력 저장소
+create 이력 저장
+markRunning 시작 기록
+updateStage 단계 기록
+finish 결과 저장
+find 이력 조회
+[PrototypeRecommendationService] 장소 추천 서비스
+stations 역 목록
+recommend 장소 추천
+preflight 추천 전 검사
+[RecommendationRules] 추천 규칙
+meetsPurpose 목적 적합 여부
+activityScore 목적 점수
+travelScore 이동 점수
+shortlist 후보 추리기
+fairRank 공평 순위 점수
+rank 순위 결정
+[BalancedRanking] 균형 추천
+SLOT_MIN_FIT 최소 적합도
+SLOT_SCORE_MARGIN 허용 점수 차
+MIN_TRAVEL_MINUTES 최소 이동 시간
+select 균형 후보 선택
+[BenefitEvaluator] 추천 이유 평가
+evaluate 추천 이유 계산
+[Subpurpose] 모임 목적
+SOCIAL_GENERAL 친목
+DINING_MEAL 식사
+DRINKING_GENERAL 술자리
+... 그 밖의 목적
+weights 지표 가중치
+benefits 추천 이유 목록
+[StationDataRepository] 역 데이터 저장소
+get 역 데이터 조회
+displayName 표시할 역 이름
+[StationData] 역 데이터
+graph 지하철 그래프
+areas 역 목록
+area 역 조회
+profile 상권 조회
+[StationArea] 역과 상권
+id 식별자
+name 역 이름
+lat 위도
+lon 경도
+metric 상권 지표 조회
+arrivalWalkMinutes 상권 도보 시간
+[SubwayGraph] 지하철 그래프
+version 그래프 버전
+reachFrom 도달 시간 계산
+[TransitRouteClient] 대중교통 경로 조회
+route 경로 조회
+[KakaoTransitRouteClient] 카카오 경로 조회
+route 경로 조회
+routes 경로 후보 조회
+[PlaceSearchClient] 장소 검색
+search 주변 장소 검색
+[KakaoPlaceSearchClient] 카카오 장소 검색
+search 주변 장소 검색
+searchKeyword 검색어로 검색
+[KakaoHttp] 카카오 API 호출
+configured 설정 여부
+get 요청 보내기
+[KakaoQuota] 카카오 호출 한도
+tryAcquire 호출 가능 확인
+markExhausted 한도 도달 기록
+usage 사용량 조회
+[LocationController] 장소 API
+search 출발지 검색
+nearby 주변 가게 검색
+placePhoto 가게 사진 조회
+[LocationSearchService] 출발지 검색 서비스
+search 출발지 검색
+[NearbyPlaceService] 주변 가게 서비스
+search 주변 가게 검색
+[PurposeInterpreter] 목적 해석
+interpret 목적 해석
+[CustomPurposeDictionary] 목적 사전
+match 사전에서 찾기
+themes 테마 목록
+[PurposeLlm] 목적 해석 AI
+available 사용 가능 여부
+classify 목적 분류
+[SpringAiPurposeLlm] Spring AI 목적 해석
+available 사용 가능 여부
+classify 목적 분류
+[PurposeCatalogTool] 목적 목록 Tool
+listPurposes 목적 목록 제공
+[ConditionAgent] 자연어 조건 Agent
+available 사용 가능 여부
+interpret 조건 해석
+[ConditionTools] 조건 해석 Tool
+context 현재 조건 제공
+day 날짜 확인
+searchStations 역 검색
+[ChatClient] Spring AI 클라이언트
+[ToolRoundCounter] Tool 호출 횟수
+[AreaStoryController] 상권 소개글 API
+story 소개글 조회
+[AreaStoryWriter] 상권 소개글 작성
+write 소개글 작성
+[GmsProperties] AI 연결 설정
+apiKey API 키
+baseUrl API 주소
+model 모델 이름
+configured 설정 여부
+[SecurityConfig] 보안 설정
+[CurrentMember] 현재 회원
+id 회원 ID
+actor 요청자 확인
+[Actor] 요청자
+bearer 참여자 토큰
+memberId 회원 ID
+isMember 회원 여부
+[Tokens] 토큰 도구
+newToken 토큰 생성
+hash 토큰 해시
+bearer 헤더에서 토큰 추출
+[RateLimiter] 요청 제한
+check 요청 횟수 확인
+[GlobalExceptionHandler] 예외 처리
+handleBusiness 업무 오류 응답
+handleValidation 입력 오류 응답
+handleUnexpected 서버 오류 응답
+[BusinessException] 업무 예외
+errorCode 오류 코드
+[ErrorCode] 오류 코드
+status HTTP 상태
+defaultMessage 기본 메시지
+[ErrorResponse] 오류 응답
+code 오류 코드
+message 오류 메시지
+status HTTP 상태
+[RuntimeException] 실행 예외
