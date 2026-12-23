@@ -1876,7 +1876,7 @@ POST /api/meetings/{shareToken}/recommendations
 | HTTP | 코드 | 상황 |
 |---|---|---|
 | 409 | `CONFLICT` | 참여자가 2명 미만이거나, 시간이 정해지지 않았거나, 출발지가 없는 참여자가 있음 |
-| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 경로 조회 수가 부족함 |
+| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 장소 검색 한도가 부족함 (경로 한도가 부족하면 버스와 지하철 노선으로 계산한 예상 시간으로 추천) |
 | 503 | `SERVICE_UNAVAILABLE` | 대기 중인 추천이 많음 |
 
 #### API-34 모임 추천 조회
@@ -3163,7 +3163,7 @@ POST /api/prototype/recommendation-jobs
 | HTTP | 코드 | 상황 |
 |---|---|---|
 | 400 | `INVALID_INPUT` | 출발지가 없거나 추천 범위 밖 |
-| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 경로 조회 수가 부족함 |
+| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 장소 검색 한도가 부족함 (경로 한도가 부족하면 버스와 지하철 노선으로 계산한 예상 시간으로 추천) |
 | 503 | `SERVICE_UNAVAILABLE` | 대기 중인 추천이 많음 |
 
 #### API-55 빠른 추천 조회
@@ -3321,7 +3321,7 @@ POST /api/prototype/recommendations
 | HTTP | 코드 | 상황 |
 |---|---|---|
 | 400 | `INVALID_INPUT` | 출발지가 없거나 추천 범위 밖 |
-| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 경로 조회 수가 부족함 |
+| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 장소 검색 한도가 부족함 (경로 한도가 부족하면 버스와 지하철 노선으로 계산한 예상 시간으로 추천) |
 
 #### API-57 중간 지점 추천 (동기)
 
@@ -3408,7 +3408,7 @@ POST /api/prototype/recommendations/midpoint
 | HTTP | 코드 | 상황 |
 |---|---|---|
 | 400 | `INVALID_INPUT` | 출발지가 없거나 추천 범위 밖 |
-| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 경로 조회 수가 부족함 |
+| 429 | `QUOTA_EXCEEDED` | 오늘 쓸 수 있는 장소 검색 한도가 부족함 (경로 한도가 부족하면 버스와 지하철 노선으로 계산한 예상 시간으로 추천) |
 
 #### API-58 외부 API 사용량 조회
 

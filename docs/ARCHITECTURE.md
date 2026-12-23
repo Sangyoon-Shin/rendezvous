@@ -193,13 +193,14 @@ flowchart TB
     subgraph OFF["오프라인: 데이터가 바뀔 때 한 번"]
         A1["역 좌표 파일<br/>경유역 API<br/>TAGO 시간표"] --> B1["pipeline/subway<br/>지하철 그래프<br/>(783 노드, 1,876 간선)"]
         A2["상가정보 CSV<br/>(서울·경기·인천)"] --> B2["pipeline/places<br/>역 638곳 상권 지표<br/>+ 상권 중심(D-36)"]
-        B1 & B2 --> C1["pipeline/db<br/>한 트랜잭션 적재"]
+        A3["서울·경기·인천<br/>버스 노선·정류장<br/>서울 구간 운행시간"] --> B3["pipeline/bus<br/>버스 노선망<br/>(정류장 43,597, 노선 2,565)"]
+        B1 & B2 & B3 --> C1["pipeline/db<br/>한 트랜잭션 적재"]
     end
     subgraph ON["온라인: 요청마다"]
         D1["백엔드 시작 후 첫 요청"] --> D2["그래프·지표를 메모리에 올림<br/>(StationDataRepository)"]
         D2 --> D3["추천마다 메모리에서 계산"]
     end
-    C1 --> DB[("station_group · transit_hub<br/>subway_edge · station_area_metric")]
+    C1 --> DB[("station_group · transit_hub<br/>subway_edge · station_area_metric<br/>bus_stop · bus_route")]
     DB --> D1
 ```
 
@@ -218,8 +219,8 @@ flowchart TB
 | 패키지 | 책임 | 주요 클래스 |
 |---|---|---|
 | `area` | 역(환승 묶음)·상권 지표·상권 중심 읽기, 수도권 범위 판정 | `StationDataRepository`, `StationData`, `StationArea` |
-| `transit` | 지하철 그래프·다익스트라, 카카오 경로 어댑터, 교통 선호 선택 | `SubwayGraph`, `KakaoTransitRouteClient`, `RoutePreference` |
-| `recommendation` | 추천 계산, 규칙, 출발지 처리, 이점 문구, 비동기 작업, 기록 | `PrototypeRecommendationService`, `RecommendationRules`, `Origins`, `BenefitEvaluator`, `RecommendationJobService`, `RecommendationHistoryRepository` |
+| `transit` | 지하철 그래프·다익스트라, 버스 노선망, 카카오 경로 어댑터, 교통 선호 선택 | `SubwayGraph`, `BusNetwork`, `KakaoTransitRouteClient`, `RoutePreference` |
+| `recommendation` | 추천 계산, 예상 경로(버스+지하철), 규칙, 출발지 처리, 이점 문구, 비동기 작업, 기록 | `PrototypeRecommendationService`, `TransitSearch`, `GraphRoutes`, `RecommendationRules`, `Origins`, `BenefitEvaluator`, `RecommendationJobService`, `RecommendationHistoryRepository` |
 | `purpose` | 세부 목적별 가중치·필수 조건·이점 목록 | `Subpurpose` |
 | `location` | 출발지 검색(역 → 장소 → 주소), 가게 검색 | `LocationSearchService`, `KakaoPlaceSearchClient` |
 | `meeting` | 모임·참여자·토큰, 결과 공개 범위, 좌표 보관 기간 | `MeetingService`, `MeetingRepository`, `LocationRetention` |
@@ -279,6 +280,8 @@ flowchart TB
 **도착점(D-36):** 후보마다 "상권 중심"이 있다. 역에서 직선 700m 안에 확실히 큰 음식점 밀집이 있으면 그 지점이고, 없으면 역이다. 카카오 경로의 목적지, 가게 검색 중심, 지도 도착점, 1km 간격 판정은 모두 이 지점 기준이다. 출발 쪽 접근 역 계산은 역 좌표를 쓴다.
 
 **비교 버전(중간 역):** 출발 좌표들의 지리적 중심에서 가장 가까운 역 1곳만 같은 흐름으로 계산한다(상권 중심 미적용, 두 보기 없음). 평가(명세서 22.9)에서 대조군으로 쓴다.
+
+**한도 소진:** 오늘 경로 한도가 모자라거나 도중에 차면 4단계 전체를 버스와 지하철 노선으로 계산한 예상 시간(`TransitSearch`)으로 바꿔 추천을 마친다(D-109 · D-110). 후보를 추리는 앞 단계는 그대로다. 결과에는 추정 안내가 붙는다.
 
 **추정 모드:** `TRANSIT_PROVIDER=estimate`면 4단계를 그래프 추정값으로 대신해 경로 호출 없이 전체 흐름을 돌린다(화면 개발·기준 결과 생성용).
 
@@ -416,6 +419,7 @@ erDiagram
 | V10 | `meeting.custom_theme_code`·`custom_keyword` 등 (직접 입력 목적의 해석 결과, 원문 미저장) | 백엔드 |
 | V11 | `meeting_vote`, 모임 확정 열 (투표·확정, `station_group` 외래 키 없음) | 백엔드 |
 | V12 | `participant.added_by_host` (주최자가 넣은 참여자) | 백엔드 |
+| V22 | `bus_stop`, `bus_route` (한도 소진 때의 예상 시간용 버스 노선망, D-110) | 파이프라인 → 백엔드 |
 
 공간 자료형(`geometry(Point, 4326)`)과 GiST 인덱스는 역 좌표·상권 중심·원본 좌표에 쓴다. 입력 스냅샷과 원천 id 묶음은 JSONB다.
 

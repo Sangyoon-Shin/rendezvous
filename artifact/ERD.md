@@ -3,14 +3,14 @@
 [목차와 검색이 있는 HTML 열람본](index.html#ERD)
 
 - DBMS: PostgreSQL 16 + PostGIS 3.4
-- 기준: Flyway 마이그레이션 V1 ~ V21 적용 후 최종 스키마 ([schema.sql](schema.sql))
-- 테이블 25개, 5개 영역: 회원·친구 / 모임 / 추천 / 지하철·상권 / 운영
+- 기준: Flyway 마이그레이션 V1 ~ V22 적용 후 최종 스키마 ([schema.sql](schema.sql))
+- 테이블 27개, 5개 영역: 회원·친구 / 모임 / 추천 / 지하철·상권 / 운영
 - 색은 테이블의 소속 영역을 나타낸다. 한글 논리명 아래에 실제 테이블명을 표시했다.
 - 전체도에는 키 컬럼을, 상세도에는 해당 영역의 전체 컬럼의 한글 설명, 영문 이름과 SQL 타입을 표시했다. 다른 영역의 테이블은 ‘참조’로 표시하고 필요한 컬럼만 남겼다.
 
 ## 1. 전체 구조
 
-![랑데부 전체 ERD · 25개 테이블과 33개 외래 키](diagrams/erd-all.svg)
+![랑데부 전체 ERD · 27개 테이블과 33개 외래 키](diagrams/erd-all.svg)
 
 [전체 ERD 크게 열기](diagrams/erd-all.svg)
 
@@ -363,7 +363,9 @@ erDiagram
 
 ![subway_edge · station_area_metric](diagrams/erd-04-3.svg)
 
-![station_district_profile · recommendation_candidate](diagrams/erd-04-4.svg)
+![station_district_profile · recommendation_candidate · bus_stop](diagrams/erd-04-4.svg)
+
+![bus_route](diagrams/erd-04-5.svg)
 
 </details>
 
@@ -427,6 +429,20 @@ erDiagram
     recommendation_candidate {
         bigint id PK
         varchar station_group_id FK
+    }
+    bus_stop {
+        int id PK
+        varchar name
+        float lat
+        float lon
+    }
+    bus_route {
+        int id PK
+        varchar name
+        varchar region
+        numeric wait_minutes
+        array stop_ids "정류장 순서"
+        array offset_tenths "누적 시간(0.1분)"
     }
 
     station_group |o--o{ transit_hub : ""

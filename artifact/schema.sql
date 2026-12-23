@@ -13,7 +13,8 @@
 --            3) 추천           recommendation, recommendation_candidate,
 --                              recommendation_metric
 --            4) 지하철·상권    station_group, transit_hub, subway_edge,
---                              station_area_metric, station_district_profile
+--                              station_area_metric, station_district_profile,
+--                              bus_stop, bus_route
 --            5) 운영           external_api_usage, pipeline_load_log
 -- 실행     : 빈 DB 에서 psql -f schema.sql
 --            (실제 서비스는 Flyway 가 마이그레이션 파일로 같은 스키마를 만든다)
@@ -177,6 +178,25 @@ CREATE TABLE station_district_profile (
     description         TEXT            NOT NULL,
     purposes            JSONB           NOT NULL,
     analysis_version    VARCHAR(32)     NOT NULL
+);
+
+-- 버스 정류장 (경로 조회 한도가 찼을 때의 예상 시간용)
+CREATE TABLE bus_stop (
+    id                  INTEGER         PRIMARY KEY,
+    name                VARCHAR(200)    NOT NULL,
+    lat                 DOUBLE PRECISION NOT NULL,
+    lon                 DOUBLE PRECISION NOT NULL
+);
+
+-- 버스 노선 (지나는 정류장 순서와 첫 정류장부터 걸린 시간)
+CREATE TABLE bus_route (
+    id                  INTEGER         PRIMARY KEY,
+    name                VARCHAR(100)    NOT NULL,
+    region              VARCHAR(20)     NOT NULL,
+    wait_minutes        NUMERIC(4,1)    NOT NULL CHECK (wait_minutes > 0),
+    stop_ids            INTEGER[]       NOT NULL,                 -- 지나는 순서대로 bus_stop.id
+    offset_tenths       INTEGER[]       NOT NULL,                 -- 0.1분 단위
+    CHECK (cardinality(stop_ids) = cardinality(offset_tenths))
 );
 
 

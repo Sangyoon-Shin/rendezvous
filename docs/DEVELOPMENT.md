@@ -27,7 +27,7 @@ cd frontend && npm run dev                                                  # ht
 
 | 키 | 되는 것 |
 |---|---|
-| **키 없이** (`backend/.env` 에 `TRANSIT_PROVIDER=estimate`) | 역으로 출발지 고르기, 지하철 그래프 **추정** 이동시간으로 추천 카드·상권 특징·모임·투표. 가게 목록·장소/주소 검색·지도는 안 나옴 |
+| **키 없이** (`backend/.env` 에 `TRANSIT_PROVIDER=estimate`) | 역으로 출발지 고르기, 버스와 지하철 노선으로 계산한 **예상** 이동시간으로 추천 카드·상권 특징·모임·투표. 가게 목록·장소/주소 검색·지도는 안 나옴 |
 | **카카오 키 2개** (`backend/.env` `KAKAO_REST_API_KEY`, `frontend/.env.local` `VITE_KAKAO_MAP_APP_KEY`) | 위 전부 + 카카오 실제 경로 시간, 가게 정보, 장소·주소 출발지, 지도·경로 표시, 카카오톡 공유 |
 | 그 밖의 키 (TMAP·ODsay·공공데이터·GMS) | 데이터 파이프라인·검증 스크립트, 직접 입력 목적의 LLM 해석(GMS). 없어도 앱은 동작 |
 
@@ -42,10 +42,10 @@ cd frontend && npm run dev                                                  # ht
 ```text
 ├── backend/      # Spring Boot: member(로그인·MY·프로필 사진), friend(친구·그룹), meeting(모임·투표·확정), participant(참여),
 │                 #   schedule(가능 시간·시간 확정), departure(출발 시각), recommendation(추천·작업·기록·균형 순위),
-│                 #   transit(지하철 그래프·카카오 경로), area·place(역·상권·가게), location(출발지·근처 검색),
+│                 #   transit(지하철 그래프·버스 노선망·카카오 경로), area·place(역·상권·가게), location(출발지·근처 검색),
 │                 #   purpose·ai(목적·LLM 해석·조건 바꾸기·상권 소개), metric, common(오류·로그·한도·요청 제한)
 ├── frontend/     # Vue 3: views(홈·빠른 추천·모임·MY·친구·내 장소), components(app·base·meeting·member·schedule·departure·prototype)
-├── pipeline/     # Python: subway(지하철 그래프), places(상권 지표·상권 특징·공원), db(적재)
+├── pipeline/     # Python: subway(지하철 그래프), bus(버스 노선망), places(상권 지표·상권 특징·공원), db(적재)
 ├── data/build/   # 파이프라인 산출물 JSON (git 포함, 새 PC 바로 적재)
 ├── artifact/     # 제출 산출물 (요구사항·UseCase·WBS·ERD·API·Class·화면 정의서, 발표 자료, 시연영상 시나리오)
 ├── docs/         # 명세서 v2.5, 결정 기록(D-번호), 진행 현황, 작업 기록, 요구사항, 아키텍처, 배포, 평가
@@ -104,7 +104,7 @@ Flyway 검증(validate) 오류로 백엔드가 뜨지 않는다. 로컬 DB 는 �
 ```powershell
 docker compose down -v          # DB 컨테이너와 데이터(볼륨 meetpoint-db-data) 삭제
 docker compose up -d db         # 빈 DB 로 다시 시작 (healthy 될 때까지 기다림)
-cd backend; ./gradlew bootRun --args='--spring.profiles.active=local'   # Flyway V1~V21 적용, 뜨면 그대로 둠
+cd backend; ./gradlew bootRun --args='--spring.profiles.active=local'   # Flyway V1~V22 적용, 뜨면 그대로 둠
 ```
 
 다른 터미널에서 (프로젝트 루트) 역 데이터를 다시 넣는다. `data/build/*.json` 은 git 에 있으므로 보통 `load_stage1` 만 하면 된다.
@@ -132,7 +132,7 @@ docker compose up -d db
 cd backend; ./gradlew bootRun
 ```
 
-- 기본 프로필은 `local`(PostGIS 연결)이다. 기동 시 Flyway가 `V1` ~ `V21` 마이그레이션을 적용한다 (테이블 25개, [ERD](../artifact/ERD.md)).
+- 기본 프로필은 `local`(PostGIS 연결)이다. 기동 시 Flyway가 `V1` ~ `V22` 마이그레이션을 적용한다 (테이블 27개, [ERD](../artifact/ERD.md)).
 - DB 없이 실행하려면:
 
 ```powershell
@@ -152,7 +152,7 @@ cd frontend; npm install; npm run dev
 | Health Check | `curl http://localhost:8080/api/health` | `local`: `status: UP`, `database: UP (PostGIS x.y.z)` / `nodb`: `status: DEGRADED`, `database: NOT_CONFIGURED` |
 | API 문서 | http://localhost:8080/swagger-ui.html | Swagger UI |
 | 프론트엔드 연동 | http://localhost:5173/status (바닥글 "시스템 상태") | 백엔드·데이터베이스 정상 표시 |
-| 테스트 | `cd backend; ./gradlew test` (DB 테스트는 로컬 DB 있을 때), `cd frontend; node --test tests/*.test.js` | 모두 통과 (2026-12-21 기준 백엔드 254개 · 프론트 25개) |
+| 테스트 | `cd backend; ./gradlew test` (DB 테스트는 로컬 DB 있을 때), `cd frontend; node --test tests/*.test.js` | 모두 통과 (2026-12-23 기준 백엔드 276개 · 프론트 40개) |
 
 ## 환경 변수
 
@@ -168,7 +168,7 @@ cd frontend; npm install; npm run dev
 | | `GMS_API_KEY` | AI 기능(직접 입력 목적 해석 · 조건 바꾸기 · 상권 소개). 없으면 사전만 쓰고 AI 기능은 꺼짐 |
 | | `KAKAO_CLIENT_SECRET`, `KAKAO_ADMIN_KEY` | 카카오 로그인 클라이언트 시크릿(켰을 때만), 탈퇴 시 카카오 연결 끊기용 Admin 키(선택) |
 | | `DEV_LOGIN_ENABLED` | 개발 · 데모용 가짜 로그인. 배포에서는 반드시 `false` |
-| | `TRANSIT_PROVIDER` | `kakao`(기본) 또는 `estimate`(외부 경로 호출 없이 지하철 그래프 추정) |
+| | `TRANSIT_PROVIDER` | `kakao`(기본) 또는 `estimate`(외부 경로 호출 없이 버스와 지하철 노선으로 계산한 예상 시간) |
 | | `RATE_LIMIT_RECOMMEND_PER_HOUR`, `FORWARD_HEADERS_STRATEGY` | IP 당 시간당 추천 횟수(기본 8), 프록시 뒤 실제 IP 읽기(기본 native) |
 | `frontend/.env.local` | `VITE_API_BASE_URL`, `VITE_API_TIMEOUT_MS` | 백엔드 주소, 요청 타임아웃 |
 | | `VITE_KAKAO_MAP_APP_KEY` | 카카오맵·공유용 JavaScript 키. 비어 있으면 지도 자리에 "미연결" 표시 |
@@ -206,11 +206,13 @@ python -m unittest discover -s pipeline -t . -p "test_*.py"  # 그래프 테스�
 python -m pipeline.places.station_metrics   # 수도권 역 638곳(서울 308·경기 244·인천 86)의 음식점·주점·카페 + 노래방·스터디카페·실내 스포츠·보드게임(D-58) 지표 → data/build/station_metrics.json, docs/graph/station-metrics-report.md
 python -m pipeline.places.fetch_osm         # 산책·공원(D-47): OpenStreetMap 공원·한강 → data/raw/osm/ (키 없음, 약 2분)
 python -m pipeline.places.green_space       # 역별 걸어서 10분 안 공원 수·면적, 한강 거리 → data/build/green_counts.json
-python -m pipeline.db.load_stage1           # transit_hub·subway_edge·station_area_metric 교체, station_group 갱신(추천 이력이 참조)
+python -m pipeline.bus.build_network        # 한도 소진 때의 예상 시간용 버스 노선망(D-110) → data/build/bus_network.json (키 없음, 원천은 data/README.md)
+python -m pipeline.db.load_stage1           # transit_hub·subway_edge·station_area_metric·bus_stop·bus_route 교체, station_group 갱신(추천 이력이 참조)
 ```
 
 - 입력: `data/raw/소상공인시장진흥공단_상가(상권)정보_{서울,경기,인천}_*.csv` 세 파일 (공공데이터포털 전국 압축 파일에서 꺼내 넣는다, 기준 연월이 같아야 함)
-- 적재 전에 백엔드를 `local` 프로필로 한 번 실행해 Flyway V2 로 테이블을 만든다.
+- 적재 전에 백엔드를 `local` 프로필로 한 번 실행해 Flyway 로 테이블을 만든다 (버스 테이블은 V22). 적재한 뒤에는 백엔드를 다시 시작해야 새 데이터를 읽는다.
+- `bus_network.json` 이 없으면 버스 없이 적재하고, 예상 시간은 지하철로만 계산한다.
 - 적재는 한 트랜잭션이라 실패하면 이전 데이터가 그대로 남고, 여러 번 실행해도 결과가 같다. 기본은 DB 컨테이너 안의 psql 을 쓰며(`docker exec`), 다른 psql 은 `PSQL_CMD` 로 지정한다.
 - 추천 후보 기록(`recommendation_candidate`)이 역 데이터를 참조하므로, 기록이 1건이라도 있으면 아무것도 지우지 않고 멈춘다. 기록을 지우고 다시 적재하려면 `--reset-history` 를 붙인다 (후보·지표 기록만 지우고 `recommendation` 작업 행은 남긴다).
 - 품질 리포트: [docs/graph/subway-graph-report.md](graph/subway-graph-report.md)
@@ -238,7 +240,7 @@ curl.exe -s http://localhost:8080/api/prototype/purposes       # 목적 목록 (
 - 흐름: 출발지에서 도보 15분 안의 역(최대 3) → 다익스트라 추정으로 각자 제한 + 15분 안의 역 → 축소 최대 8곳 → **카카오 실제 경로**(추천 1회 ≤ 40회) → 모두 제한 통과한 곳 중 목적 적합도 · 평균 이동시간 · 시간 차이로 최대 5곳(균형 순위 D-85 · D-86) → "이곳을 선택하면" 문구 + 카카오 방문 후보
 - `backend/.env` 의 `KAKAO_REST_API_KEY` 가 필요하다. 화면 개발 중에는 `TRANSIT_PROVIDER=estimate` 로 외부 경로 호출 없이 추정값을 쓸 수 있다(결과에 '추정' 경고).
 - 데이터는 처음 요청 때 DB 에서 읽어 메모리에 둔다. `load_stage1` 로 다시 적재하면 백엔드를 재시작한다.
-- 외부 호출 한도 (명세서 16.3): 카카오 무료 한도를 다 쓴다(D-44): 경로 하루 1,000회, 장소·주소 검색 100,000회(`KAKAO_LOCAL_DAILY_FREE`, 카카오 쿼터 문서 기준). 비율은 `KAKAO_DAILY_USAGE_RATIO`(기본 1.0), 추가 상한은 `KAKAO_ROUTE_DAILY_CAP`·`KAKAO_LOCAL_DAILY_CAP`(기본 0 = 없음). 유료 API 를 켜 두었다면 비율을 0.9 처럼 낮춰 여유를 둔다. 오늘 사용량은 `curl.exe -s http://localhost:8080/api/prototype/quota`. 남은 한도가 이번 추천에 모자라면 시작 시 429 `QUOTA_EXCEEDED`.
+- 외부 호출 한도 (명세서 16.3): 카카오 무료 한도를 다 쓴다(D-44): 경로 하루 1,000회, 장소·주소 검색 100,000회(`KAKAO_LOCAL_DAILY_FREE`, 카카오 쿼터 문서 기준). 비율은 `KAKAO_DAILY_USAGE_RATIO`(기본 1.0), 추가 상한은 `KAKAO_ROUTE_DAILY_CAP`·`KAKAO_LOCAL_DAILY_CAP`(기본 0 = 없음). 유료 API 를 켜 두었다면 비율을 0.9 처럼 낮춰 여유를 둔다. 오늘 사용량은 `curl.exe -s http://localhost:8080/api/prototype/quota`. 남은 경로 한도가 이번 추천에 모자라면 버스와 지하철 노선으로 계산한 예상 시간으로 추천하고(D-109 · D-110), 장소 검색 한도가 모자라면 시작 시 429 `QUOTA_EXCEEDED`.
 
 **결과 화면:** 홈의 **출발역만 넣고 바로 찾기**나 <http://localhost:5173/prototype>에서 목적과 참여자 2~8명의 출발지·이동 조건을 넣으면 최대 5개 후보가 나온다. 지도 아래 후보 카드를 좌우로 넘기며 장점·근거·이동시간을 보고, 앞에 놓인 카드의 참여자별 경로가 지도에 보인다. 입력 초안은 이 브라우저에만 남고, 출발지는 역으로 고른 경우에만 저장한다. 기타 입력 원문은 초안에 저장하지 않는다.
 
