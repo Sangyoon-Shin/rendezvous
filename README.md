@@ -23,167 +23,18 @@
 
 ## 화면 흐름도
 
-보라색 선은 방장, 분홍색 선은 참여자의 화면입니다. 그림을 누르면 크게 볼 수 있습니다.
+시작부터 다음 약속까지 여덟 단계입니다. 방장과 참여자의 웹, 모바일 화면은 [화면 흐름도](artifact/Screens.md#1-화면-흐름도)에서 크게 볼 수 있습니다.
 
-### 웹
-
-<details>
-<summary><b>웹 전체 흐름도 보기</b></summary>
-<br>
-
-![랑데부 웹 화면 흐름도: 방장과 참여자가 시작부터 다음 약속까지 거치는 여덟 단계](docs/images/flow/web.png)
-
-</details>
-
-<details>
-<summary><b>웹 화면 단계별로 크게 보기</b></summary>
-<br>
-
-<details>
-<summary><b>1. 시작</b> - 모임을 만들거나, 만날 곳만 바로 찾기</summary>
-<br>
-
-![웹 1단계 시작 화면](docs/images/flow/web-1.jpg)
-
-</details>
-
-<details>
-<summary><b>2. 모임 만들기</b> - 방장만 카카오로 로그인</summary>
-<br>
-
-![웹 2단계 모임 만들기 화면](docs/images/flow/web-2.jpg)
-
-</details>
-
-<details>
-<summary><b>3. 참여하기</b> - 방장이 먼저 넣고 링크를 보내면, 친구는 로그인 없이 참여</summary>
-<br>
-
-![웹 3단계 참여하기 화면](docs/images/flow/web-3.jpg)
-
-</details>
-
-<details>
-<summary><b>4. 시간 정하기</b> - 모두 되는 시간을 찾아 방장이 확정</summary>
-<br>
-
-![웹 4단계 시간 정하기 화면](docs/images/flow/web-4.jpg)
-
-</details>
-
-<details>
-<summary><b>5. 장소 추천</b> - 다 같이 모이기 편한 곳을 최대 5곳 추천</summary>
-<br>
-
-![웹 5단계 장소 추천 화면](docs/images/flow/web-5.jpg)
-
-</details>
-
-<details>
-<summary><b>6. 확정</b> - 방장이 표를 보고 정하면 모두에게 알림</summary>
-<br>
-
-![웹 6단계 확정 화면](docs/images/flow/web-6.jpg)
-
-</details>
-
-<details>
-<summary><b>7. 약속 완성</b> - 랑이가 티켓을 쓰고 도장을 찍은 뒤, 지도와 출발 시각 안내</summary>
-<br>
-
-![웹 7단계 약속 완성 화면](docs/images/flow/web-7.jpg)
-
-</details>
-
-<details>
-<summary><b>8. 다음 약속</b> - 기록이 쌓여 다음 약속이 쉬워짐</summary>
-<br>
-
-![웹 8단계 다음 약속 화면](docs/images/flow/web-8.jpg)
-
-</details>
-
-</details>
-
-### 모바일
-
-<details>
-<summary><b>모바일 전체 흐름도 보기</b></summary>
-<br>
-
-![랑데부 모바일 화면 흐름도: 방장과 참여자가 시작부터 다음 약속까지 거치는 여덟 단계](docs/images/flow/mobile.png)
-
-</details>
-
-<details>
-<summary><b>모바일 화면 단계별로 크게 보기</b></summary>
-<br>
-
-<details>
-<summary><b>1. 시작</b> - 모임을 만들거나, 만날 곳만 바로 찾기</summary>
-<br>
-
-![모바일 1단계 시작 화면](docs/images/flow/mobile-1.jpg)
-
-</details>
-
-<details>
-<summary><b>2. 모임 만들기</b> - 방장만 카카오로 로그인</summary>
-<br>
-
-![모바일 2단계 모임 만들기 화면](docs/images/flow/mobile-2.jpg)
-
-</details>
-
-<details>
-<summary><b>3. 참여하기</b> - 방장이 먼저 넣고 링크를 보내면, 친구는 로그인 없이 참여</summary>
-<br>
-
-![모바일 3단계 참여하기 화면](docs/images/flow/mobile-3.jpg)
-
-</details>
-
-<details>
-<summary><b>4. 시간 정하기</b> - 모두 되는 시간을 찾아 방장이 확정</summary>
-<br>
-
-![모바일 4단계 시간 정하기 화면](docs/images/flow/mobile-4.jpg)
-
-</details>
-
-<details>
-<summary><b>5. 장소 추천</b> - 다 같이 모이기 편한 곳을 최대 5곳 추천</summary>
-<br>
-
-![모바일 5단계 장소 추천 화면](docs/images/flow/mobile-5.jpg)
-
-</details>
-
-<details>
-<summary><b>6. 확정</b> - 방장이 표를 보고 정하면 모두에게 알림</summary>
-<br>
-
-![모바일 6단계 확정 화면](docs/images/flow/mobile-6.jpg)
-
-</details>
-
-<details>
-<summary><b>7. 약속 완성</b> - 랑이가 티켓을 쓰고 도장을 찍은 뒤, 지도와 출발 시각 안내</summary>
-<br>
-
-![모바일 7단계 약속 완성 화면](docs/images/flow/mobile-7.jpg)
-
-</details>
-
-<details>
-<summary><b>8. 다음 약속</b> - 기록이 쌓여 다음 약속이 쉬워짐</summary>
-<br>
-
-![모바일 8단계 다음 약속 화면](docs/images/flow/mobile-8.jpg)
-
-</details>
-
-</details>
+| 단계 | 하는 일 |
+|---|---|
+| [1. 시작](artifact/Screens.md#1단계-시작) | 모임을 만들거나, 만날 곳만 바로 찾기 |
+| [2. 모임 만들기](artifact/Screens.md#2단계-모임-만들기) | 방장만 카카오로 로그인 |
+| [3. 참여하기](artifact/Screens.md#3단계-참여하기) | 방장이 먼저 넣고 링크를 보내면, 친구는 로그인 없이 참여 |
+| [4. 시간 정하기](artifact/Screens.md#4단계-시간-정하기) | 모두 되는 시간을 찾아 방장이 확정 |
+| [5. 장소 추천](artifact/Screens.md#5단계-장소-추천) | 다 같이 모이기 편한 곳을 최대 5곳 추천 |
+| [6. 확정](artifact/Screens.md#6단계-확정) | 방장이 표를 보고 정하면 모두에게 알림 |
+| [7. 약속 완성](artifact/Screens.md#7단계-약속-완성) | 랑이가 티켓을 쓰고 도장을 찍은 뒤, 지도와 출발 시각 안내 |
+| [8. 다음 약속](artifact/Screens.md#8단계-다음-약속) | 기록이 쌓여 다음 약속이 쉬워짐 |
 
 ## 시스템 지도
 
@@ -209,7 +60,7 @@
 | ERD | [artifact/ERD.md](artifact/ERD.md) · [artifact/schema.sql](artifact/schema.sql) |
 | API 설계서 | [artifact/API.md](artifact/API.md) |
 | Class Diagram | [artifact/ClassDiagram.md](artifact/ClassDiagram.md) |
-| 화면 정의서 | [artifact/Screens.md](artifact/Screens.md) (캡처: `artifact/screens/`) |
+| 화면 정의서 | [artifact/Screens.md](artifact/Screens.md) |
 | 발표 자료 | `artifact/랑데부_08조_발표.pptx` |
 | 시연영상 시나리오 | [artifact/시연영상_시나리오.md](artifact/시연영상_시나리오.md) |
 
