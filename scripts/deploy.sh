@@ -42,6 +42,8 @@ SUM=$(cat data/build/*.json | sha256sum | cut -c1-16)
 if [ "$(cat "$STAMP" 2>/dev/null)" != "$SUM" ]; then
   python3 -m pipeline.db.load_stage1 | tail -2
   echo "$SUM" > "$STAMP"
+  # 백엔드는 처음 요청 때 읽은 데이터를 계속 쓴다: 적재 전에 읽었을 수 있어 다시 띄운다
+  $COMPOSE restart backend
 else
   echo "바뀐 것 없음"
 fi

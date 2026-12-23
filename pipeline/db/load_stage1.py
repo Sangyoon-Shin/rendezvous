@@ -2,6 +2,7 @@
 
 data/build/subway_graph.json 과 data/build/station_metrics.json 을
 station_group / transit_hub / subway_edge / station_area_metric 테이블에 넣는다.
+data/build/bus_network.json 이 있으면 bus_stop / bus_route 도 넣는다 (D-110).
 
 - 테이블은 Flyway V2 가 만든다 (백엔드를 local 프로필로 한 번 실행).
 - 한 트랜잭션 안에서 transit_hub / subway_edge / station_area_metric 은 비우고 다시 채우고,
@@ -35,8 +36,10 @@ DISTRICTS = ROOT / "data" / "build" / "districts.json"   # 상권 특징 (D-39).
 THEMES = ROOT / "data" / "build" / "theme_counts.json"
 GREEN = ROOT / "data" / "build" / "green_counts.json"   # 산책·공원 (D-47, OpenStreetMap). 없으면 산책 테마 순위 없이 적재
 GROUP = ROOT / "data" / "build" / "group_counts.json"   # 회식·단체 (D-50, 일반음식점 인허가). 있으면 업종 수 대신 넓은 가게 수
+BUS = ROOT / "data" / "build" / "bus_network.json"      # 버스 노선망 (D-110). 없으면 예상 시간은 지하철만으로 계산
 SQL_OUT = ROOT / "data" / "build" / "load_stage1.sql"
 TABLES = ["station_district_profile", "station_area_metric", "subway_edge", "transit_hub", "station_group"]
+BUS_TABLES = ["bus_route", "bus_stop"]
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -55,6 +58,10 @@ def lit(v) -> str:
     if isinstance(v, (dict, list)):
         return lit(json.dumps(v, ensure_ascii=False)) + "::jsonb"
     return "'" + str(v).replace("'", "''") + "'"
+
+
+def int_array(v: list[int]) -> str:
+    return "'{" + ",".join(map(str, v)) + "}'"
 
 
 def point(lat: float, lon: float) -> str:
@@ -121,7 +128,7 @@ def data_as_of(store_source: str) -> str:
 
 def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
               themes: dict | None = None, green: dict | None = None,
-              group: dict | None = None) -> tuple[str, dict]:
+              group: dict | None = None, bus: dict | None = None) -> tuple[str, dict]:
     version = graph["graphVersion"]
     if metrics.get("graphVersion") != version:
         raise SystemExit(f"지표({metrics.get('graphVersion')})와 그래프({version}) 버전이 다름: "
@@ -224,11 +231,17 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
                 profile_rows.append([lit(gid), lit(p["district"]), lit(p["description"]), lit(p["purposes"]),
                                      lit(d_version)])
 
+    stops, routes = (bus["stops"], bus["routes"]) if bus else ([], [])
+    stop_rows = [[lit(i), lit(n), lit(lat), lit(lon)] for i, (n, lat, lon) in enumerate(stops)]
+    route_rows = [[lit(i), lit(n), lit(region), lit(wait), int_array(ids), int_array(offsets)]
+                  for i, (n, region, wait, ids, offsets) in enumerate(routes)]
+
     counts = {"station_group": len(group_rows), "transit_hub": len(hub_rows), "subway_edge": len(edge_rows),
-              "station_area_metric": len(metric_rows), "station_district_profile": len(profile_rows)}
+              "station_area_metric": len(metric_rows), "station_district_profile": len(profile_rows),
+              "bus_stop": len(stop_rows), "bus_route": len(route_rows)}
     # station_group 은 추천 이력(V3 recommendation_candidate)이 참조하므로 비우지 않고 갱신한다.
     # 새 그래프에 없는 역은 지우되, 이력이 참조하면 외래 키 오류로 전체가 되돌아간다 (이력을 지우지 않음).
-    sql = ["\\set ON_ERROR_STOP on", "BEGIN;", f"TRUNCATE {', '.join(TABLES[:-1])} RESTART IDENTITY;"]
+    sql = ["\\set ON_ERROR_STOP on", "BEGIN;", f"TRUNCATE {', '.join(TABLES[:-1] + BUS_TABLES)} RESTART IDENTITY;"]
     sql += insert("station_group", ["id", "name", "point", "address", "area_point", "area_walk_minutes",
                                     "graph_version"], group_rows,
                   suffix="\nON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, point = EXCLUDED.point, "
@@ -243,6 +256,8 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
                                           "data_as_of", "analysis_version"], metric_rows)
     sql += insert("station_district_profile", ["station_group_id", "district_name", "description", "purposes",
                                                "analysis_version"], profile_rows)
+    sql += insert("bus_stop", ["id", "name", "lat", "lon"], stop_rows)
+    sql += insert("bus_route", ["id", "name", "region", "wait_minutes", "stop_ids", "offset_tenths"], route_rows)
     sql.append(f"INSERT INTO pipeline_load_log (dataset, version, row_counts) VALUES "
                f"('stage1', {lit(version)}, {lit(counts)});")
     sql.append("COMMIT;")
@@ -250,7 +265,9 @@ def build_sql(graph: dict, metrics: dict, districts: dict | None = None,
                "SELECT 'transit_hub', count(*) FROM transit_hub UNION ALL "
                "SELECT 'subway_edge', count(*) FROM subway_edge UNION ALL "
                "SELECT 'station_area_metric', count(*) FROM station_area_metric UNION ALL "
-               "SELECT 'station_district_profile', count(*) FROM station_district_profile;")
+               "SELECT 'station_district_profile', count(*) FROM station_district_profile UNION ALL "
+               "SELECT 'bus_stop', count(*) FROM bus_stop UNION ALL "
+               "SELECT 'bus_route', count(*) FROM bus_route;")
     return "\n".join(sql) + "\n", counts
 
 
@@ -280,7 +297,7 @@ def run_psql(sql: str) -> str:
     out, err = r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
     if r.returncode != 0:
         if "does not exist" in err and "relation" in err:
-            err += "\n→ 테이블이 없음: 백엔드를 local 프로필로 한 번 실행해 Flyway V2 를 적용하세요."
+            err += "\n→ 테이블이 없음: 백엔드를 local 프로필로 한 번 실행해 Flyway V2 를 적용하세요. (bus_ 테이블은 V22)"
         raise SystemExit(f"psql 실패 (exit {r.returncode}):\n{err.strip()}")
     return out
 
@@ -306,7 +323,10 @@ def main() -> None:
     group = json.loads(GROUP.read_text(encoding="utf-8")) if GROUP.exists() else None
     if group is None:
         print("data/build/group_counts.json 없음: 회식은 업종 수(대용)로 적재 (python -m pipeline.places.restaurant_size)")
-    sql, counts = build_sql(graph, metrics, districts, themes, green, group)
+    bus = json.loads(BUS.read_text(encoding="utf-8")) if BUS.exists() else None
+    if bus is None:
+        print("data/build/bus_network.json 없음: 버스 없이 적재 (python -m pipeline.bus.build_network)")
+    sql, counts = build_sql(graph, metrics, districts, themes, green, group, bus)
     SQL_OUT.write_text(sql, encoding="utf-8")
     print(f"SQL {SQL_OUT.relative_to(ROOT)} ({counts})")
     if args.sql_only:
