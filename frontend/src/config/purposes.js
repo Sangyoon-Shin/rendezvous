@@ -2,8 +2,9 @@
  * 모임 목적 화면 표시 (이름은 서버 /api/prototype/purposes 의 label 을 쓴다).
  * 목적이 8개로 늘어 두 묶음으로 나눠 보여 준다 (D-58). 묶음에 없는 새 목적은 "그 밖의 목적"으로.
  */
-// 기타는 화면에서만 쓰며, 해석이 어려울 때는 친목 목적을 기준으로 삼는다.
+// "AI에게 말하기"(직접 입력)는 화면에서만 쓰며, 해석이 어려울 때는 친목 목적을 기준으로 삼는다.
 export const OTHER_PURPOSE = '__OTHER__'
+export const OTHER_PURPOSE_LABEL = 'AI에게 말하기'
 export const OTHER_PURPOSE_FALLBACK = 'SOCIAL_GENERAL'
 
 export const PURPOSE_HINT = {
