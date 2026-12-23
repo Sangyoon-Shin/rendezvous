@@ -113,7 +113,7 @@ AREAS = [
  ]),
  ('추천', '모임 장소 추천', [
   (33, 'POST', '/api/meetings/{shareToken}/recommendations', '모임 추천 시작', '추천 작업을 만들고 바로 응답한다. 결과는 API-34로 조회한다. 진행 중인 작업이 있으면 그 작업을 돌려준다. 본문은 생략할 수 있다.', '방장', '202', 8, 'F1331, F1333', [(CF, '참여자가 2명 미만이거나, 시간이 정해지지 않았거나, 출발지가 없는 참여자가 있음'), QUOTA, BUSY]),
-  (34, 'GET', '/api/recommendations/{id}', '모임 추천 조회', '진행 단계와 추천 결과를 조회한다. 끝날 때까지 1초 간격으로 호출한다. 다른 참여자의 상세 경로는 공개에 동의한 경우에만 보인다.', '링크', '200', None, 'F1331, F1332, F1333', [(UA, '`X-Share-Token`이 없음'), (NF, '추천이 없거나 다른 모임의 추천')]),
+  (34, 'GET', '/api/recommendations/{id}', '모임 추천 조회', '진행 단계와 추천 결과를 조회한다. 끝날 때까지 1초 간격으로 호출한다. 다른 참여자의 출발지 근처 도보 구간은 경로를 공개한 경우에만 보이고, 숨기면 탑승 구간만 보인다.', '링크', '200', None, 'F1331, F1332, F1333', [(UA, '`X-Share-Token`이 없음'), (NF, '추천이 없거나 다른 모임의 추천')]),
  ]),
  ('투표, 확정', '장소 투표, 장소 확정', [
   (35, 'POST', '/api/meetings/{shareToken}/vote', '장소 투표', '가장 최근 추천 결과 중 한 곳에 투표한다. 다시 보내면 표가 바뀐다.', '참여자', '200', None, 'F1315', [(BAD, '추천 결과에 없는 장소'), (CF, '추천 결과가 없거나, 끝나지 않았거나, 새 추천이 나옴')]),
@@ -194,7 +194,7 @@ maxWalkingMinutes|최대 도보 시간(분). 없으면 제한 없음
 clearMaxTransfers|`true`면 환승 제한 해제
 clearMaxWalkingMinutes|`true`면 도보 제한 해제
 preference|교통수단 선호, 기본 `OPTIMAL`
-shareRoute|내 상세 경로를 다른 참여자에게 공개, 기본 `false`
+shareRoute|내 상세 경로를 다른 참여자에게 공개, 기본 `false`. 참여 화면(API-29)은 `true`로 보낸다
 excludeStationIds|추천에서 뺄 역 id
 customPurpose|직접 입력한 목적. API-50 결과를 쓴다
 themeCode|업종 테마 코드
