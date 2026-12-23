@@ -478,6 +478,18 @@ erDiagram
 
 ## 3. 설계 메모
 
+### 추천에 쓰는 좌표
+
+| 위치 | 컬럼 | 역할 |
+|---|---|---|
+| 참여자가 선택한 지점 | `participant_location.point` | 실제 경로의 출발지 |
+| 역 대표 좌표 | `station_group.point` | 출발지 주변에서 접근할 역 탐색 |
+| 상권 중심 | `station_group.area_point` | 경로의 목적지와 가게 검색 중심. NULL이면 역 대표 좌표 사용 |
+
+세 지점의 관계는 추천할 때 계산한다. 참여자별로 모든 역과의 조합을 미리 저장하지 않는다. [추천 엔진 설계서](RecommendationEngine.md) 4절에 종로3가의 도착점을 조회하는 SQL이 있다.
+
+### 데이터 관리 원칙
+
 | 항목 | 내용 |
 |---|---|
 | 비회원 참여 | `participant.member_id` 는 NULL 허용. 계정 없이 닉네임과 토큰으로 참여하고, 권한은 토큰 해시(`token_hash`, `share_token_hash`, `host_token_hash`)로 구분한다. 토큰 원문은 저장하지 않는다. |

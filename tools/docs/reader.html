@@ -31,6 +31,11 @@ article[data-key="UseCase"] img{margin:14px auto;width:100%;max-width:760px}
 article img[src^="diagrams/"],article img[src="erd-overview.svg"]{width:100%;max-width:780px;margin:14px auto;break-inside:avoid}
 article img:is([src*="/uml-"],[src*="/erd-domain-"],[src$="/erd-all.svg"]){max-width:100%}
 article details{border:1px solid #d9e1ee;border-radius:10px;margin:10px 0;padding:10px 16px}
+.route-budget{background:#f1edff;color:#302250;border-radius:12px;padding:20px;margin:20px 0}
+.route-budget label{display:flex;align-items:center;gap:12px;font-weight:600}
+.route-budget input{cursor:pointer;accent-color:#6c38cd;padding:0}
+.route-budget output{display:block;font-size:20px;font-weight:700;margin:10px 0}
+.route-budget small{font-size:14px}
 article summary{cursor:pointer;color:#235692;font-weight:600}
 figure+button{margin-right:8px}
 #large{cursor:grab;touch-action:none}
@@ -66,6 +71,7 @@ const escapeText=t=>{let e=document.createElement('span');e.textContent=t;return
 if(window.mermaid)mermaid.initialize({startOnLoad:false,theme:'base',themeVariables:{primaryColor:'#edf3ff',primaryTextColor:'#183455',primaryBorderColor:'#688aba',lineColor:'#536c8e',secondaryColor:'#e9f7f4',tertiaryColor:'#f5f8fd',fontSize:'16px'},fontFamily:'Apple SD Gothic Neo, sans-serif',securityLevel:'strict',flowchart:{htmlLabels:false,curve:'linear'}})
 for(const [key,d] of Object.entries(docs)){
  const root=document.createElement('div');root.innerHTML=d.body
+ if(key==='RecommendationEngine')root.innerHTML=root.innerHTML.replace('<!-- route-budget -->','<div class="route-budget"><label>참여 인원 <b></b><input type="range" min="2" max="8" value="4" aria-label="참여 인원"></label><output aria-live="polite"></output><small></small></div>')
  const url='#'+key
  $('nav').insertAdjacentHTML('beforeend','<a href="'+url+'">'+d.name+'</a>')
  $('select').add(new Option(d.name,key))
@@ -105,11 +111,29 @@ async function diagrams(){
   }catch(err){pre.insertAdjacentHTML('beforebegin','<p>그림을 표시하지 못해 원문을 보여 드립니다.</p>')}
  }
 }
+function routeBudget(n){
+ const limit=Math.min(12,Math.floor(40/n))
+ return {limit,initial:limit*n}
+}
+function attachBudget(){
+ const panel=article.querySelector('.route-budget')
+ if(!panel)return
+ const slider=panel.querySelector('input'),result=panel.querySelector('output')
+ function refresh(){
+  const n=Number(slider.value),b=routeBudget(n)
+  panel.querySelector('b').textContent=n+'명'
+  result.textContent='후보 최대 '+b.limit+'곳 × '+n+'명 = 최초 최대 '+b.initial+'건'
+  panel.querySelector('small').textContent='카카오 경로 API의 최초 호출 한도입니다. 도보만으로 갈 수 있는 경로는 제외하며 재시도와 가게 검색은 별도입니다.'
+ }
+ slider.oninput=refresh
+ refresh()
+}
 function show(){
  const [k,id]=decodeURIComponent(location.hash.slice(1)).split('/'),key=Object.hasOwn(docs,k)?k:'Requirements',doc=docs[key]
  hits.replaceChildren();search.value=''
  if(article.dataset.key!==key){
   article.dataset.key=key;article.innerHTML=doc.body
+  attachBudget()
   $('select').value=key;$('#source').href=doc.path;$('h1').textContent=doc.name
   document.title=doc.name+' · 랑데부'
   all('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+key))

@@ -14,18 +14,18 @@ here = Path(__file__).resolve().parent
 root = here.parents[1] / 'artifact'
 modules = Path(sys.argv[1]).resolve()
 docs = {}
-for script in ('usecase.py', 'diagrams.py'):
-    subprocess.run([sys.executable, str(here / script)], check=True)
-
-
-subprocess.run([sys.executable, str(here/'models.py'), str(modules)], check=True)
+# 문서만 수정한 경우 기존 그림을 유지한다.
+if '--reuse-diagrams' not in sys.argv[2:]:
+    for script in ('usecase.py', 'diagrams.py'):
+        subprocess.run([sys.executable, str(here / script)], check=True)
+    subprocess.run([sys.executable, str(here/'models.py'), str(modules)], check=True)
 
 
 def add(key, name, path, body):
     docs[key] = dict(name=name, path=path.name, body=body)
 
 
-for key, name in [('Requirements','요구사항 정의서'), ('UseCase','유스케이스'),
+for key, name in [('Requirements','요구사항 정의서'), ('TechnicalOverview','기술 설명서'), ('DataManagement','데이터 관리 설계서'), ('RecommendationEngine','추천 엔진 설계서'), ('Performance','추천 성능 검증'), ('UseCase','유스케이스'),
                   ('Screens','화면 정의서'), ('ERD','데이터베이스 관계도'),
                   ('ClassDiagram','클래스 다이어그램'), ('API','API 설계서'),
                   ('시연영상_시나리오','시연 영상 시나리오')]:
@@ -54,14 +54,40 @@ with zipfile.ZipFile(path) as deck:
         tree = ET.fromstring(deck.read(f'ppt/{part}s/{part}{i}.xml'))
         return [s for p in tree.findall('.//{*}p')
                 if (s := ''.join(t.text or '' for t in p.findall('.//{*}t')).strip())]
-    for i in range(1,17):
+    count = len(ET.fromstring(deck.read('ppt/presentation.xml')).findall('.//{*}sldId'))
+    for i in range(1,count+1):
         title, *lines = paragraphs('slide', i)
         notes = paragraphs('notesSlide',i)
         if notes and notes[-1] == str(i):
             notes.pop()
         body += f'\n## {i:02}　{html.escape(title)}\n\n'
-        body += '\n'.join('- '+html.escape(s) for s in lines)
-        body += '\n\n> **발표자 노트**\n>\n> ' + ' '.join(map(html.escape, notes)) + '\n'
+        # 표의 행과 열을 보존하고 하단 쪽 번호는 본문에서 제외한다.
+        tree = ET.fromstring(deck.read(f'ppt/slides/slide{i}.xml'))
+        if lines and lines[-1] == str(i):
+            lines.pop()
+        if '인하대역' in title and '694m' in title:
+            # 지도 위의 표식과 출처는 그림에 포함되어 있다.
+            end = next(j for j, line in enumerate(lines) if 'OpenStreetMap' in line)
+            lines[1:end+1] = ['\n![인하대역과 후문 쪽 상권 중심](diagrams/engine-inha.png)\n']
+            lines[-2:] = [' — '.join(lines[-2:])]
+        for table in tree.findall('.//{*}tbl'):
+            rows = [[''.join(t.text or '' for t in cell.findall('.//{*}t')).strip()
+                     for cell in row.findall('{*}tc')] for row in table.findall('{*}tr')]
+            values = [v for row in rows for v in row if v]
+            start = next(j for j in range(len(lines)) if lines[j:j+len(values)] == values)
+            if rows[0][0]:
+                block = ['| ' + ' | '.join(row) + ' |' for row in rows]
+                block.insert(1, '|' + '---|' * len(rows[0]))
+                replacement = '\n' + '\n'.join(block) + '\n'
+            elif values == ['상권', '역']:
+                replacement = '\n![종로3가역과 상권 중심](diagrams/engine-jongno.svg)\n'
+            else:
+                replacement = ', '.join(values)
+            lines[start:start+len(values)] = [replacement]
+        body += '\n'.join(s if s.startswith(('\n|','\n![')) else '- '+html.escape(s) for s in lines)
+        notes = [s for s in notes if s != 'Notes']
+        body += '\n\n> **발표자 노트**\n>\n> ' + '\n>\n> '.join(
+            '**근거 자료**' if s=='Sources' else html.escape(s) for s in notes) + '\n'
 add('talk','발표 자료 · 읽기용',path,body)
 js = """const md=require('marked');let data=JSON.parse(require('fs').readFileSync(0,'utf8'));
 for(const doc of Object.values(data))doc.body=md.parse(doc.body);
