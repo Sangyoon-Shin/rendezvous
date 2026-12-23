@@ -145,9 +145,8 @@ class CustomPurposeRecommendationTest {
                 List.of(p("가", "S0"), p("나", "S7"))), city(), null);
         var fit = r.recommendations().getFirst().purposeFit();
         assertThat(fit.headline()).startsWith("식사 모임에");
-        assertThat(fit.reasons()).hasSize(2);
-        assertThat(fit.reasons().getFirst()).startsWith("반경 500m 음식점 ");
-        assertThat(fit.reasons().get(1)).startsWith("상권 활성도 수도권 역 중 상위 ");
+        assertThat(fit.reasons()).singleElement().asString().startsWith("반경 500m 음식점 ");
+        assertThat(fit.activityTopPercent()).isBetween(1, 100);
         assertThat(r.nearbyRecommendations()).allSatisfy(c -> assertThat(c.purposeFit()).isNotNull());
     }
 
