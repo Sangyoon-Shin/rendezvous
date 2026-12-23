@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="528" viewBox="0 0 640 528" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="프로젝트 전체 흐름">
 <rect width="100%" height="100%" fill="#fff"/>
 <text x="20" y="32.46" font-size="19" fill="#173458" font-weight="700" text-anchor="start">랑데부 프로젝트 전체 흐름</text>
-<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">2026.11.18 – 12.22</text>
+<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">2026.11.18 – 12.23</text>
 <path d="M20 49H620" fill="none" stroke="#496886" stroke-width="1.8"/>
 <rect x="20" y="68" width="290" height="78" rx="13" fill="#eaf2ff"/>
 <text x="165.0" y="99.46000000000001" font-size="19" fill="#235692" font-weight="700" text-anchor="middle">MeetPoint</text>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif" role="img" aria-label="추천 엔진의 처리 순서">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="32.46" font-size="19" fill="#173458" font-weight="700" text-anchor="start">추천 엔진의 처리 순서</text>
+<text x="620" y="31.1" font-size="15" fill="#235692" font-weight="600" text-anchor="end">위에서 아래로</text>
+<path d="M20 49H620" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="75" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="99.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">01</text>
+<rect x="77" y="66" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="99.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">교통망 구축</text>
+<text x="264" y="99.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">노선별 거점 783개를 역 638곳으로 묶음</text>
+<path d="M42 113v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 142l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="151" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="175.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">02</text>
+<rect x="77" y="142" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="175.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">상권 분석</text>
+<text x="264" y="175.202" font-size="15.3" fill="#08665c" font-weight="550" text-anchor="start">100m 격자로 찾은 상권 중심과 업종 지표 저장</text>
+<path d="M42 189v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 218l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="227" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="251.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">03</text>
+<rect x="77" y="218" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="251.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">모임 참여</text>
+<text x="264" y="251.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">출발 좌표와 개인별 이동 조건 등록</text>
+<path d="M42 265v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 294l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="303" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="327.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">04</text>
+<rect x="77" y="294" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="327.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">이동시간 추정</text>
+<text x="264" y="327.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">접근 시간과 승차, 환승, 도착 후 도보 합산</text>
+<path d="M42 341v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 370l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="379" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="403.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">05</text>
+<rect x="77" y="370" width="543" height="56" rx="8" fill="#f1f6fd"/>
+<text x="94" y="403.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">경로 확인</text>
+<text x="264" y="403.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">4인 기준 최대 10곳의 이동 경로 조회</text>
+<path d="M42 417v36" fill="none" stroke="#496886" stroke-width="1.8"/>
+<path d="M36 446l6 7 6 -7" fill="none" stroke="#496886" stroke-width="1.8"/>
+<rect x="21" y="455" width="42" height="38" rx="16" fill="#235692"/>
+<text x="42" y="479.44" font-size="16" fill="white" font-weight="700" text-anchor="middle">06</text>
+<rect x="77" y="446" width="543" height="56" rx="8" fill="#e4f6f2"/>
+<text x="94" y="479.78" font-size="17" fill="#173458" font-weight="700" text-anchor="start">균형 추천</text>
+<text x="264" y="479.44" font-size="16" fill="#08665c" font-weight="550" text-anchor="start">제한을 통과한 후보 중 최대 5곳 선정</text>
+</svg>

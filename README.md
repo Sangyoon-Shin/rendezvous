@@ -8,6 +8,8 @@
 - **바로 써 보기:** https://rdv-ssafy.duckdns.org (서울, 경기, 인천 대중교통 기준)
 - **만든 사람들:** SSAFY 16기 8조 박천익, 신상윤
 
+[기술 설명서](artifact/TechnicalOverview.md) · [데이터 관리](artifact/DataManagement.md) · [추천 엔진](artifact/RecommendationEngine.md) · [성능 검증](artifact/Performance.md) · [발표 자료](artifact/랑데부_08조_발표.pptx)
+
 ![랑데부 주요 화면: 초대, 시간 맞추기, 장소 추천, 비교와 투표, 약속 확정](docs/images/flow/highlight.jpg)
 
 ## 주요 기능
@@ -49,11 +51,21 @@
 
 더 자세한 내용은 [아키텍처 문서](docs/ARCHITECTURE.md)와 [기술 명세](docs/tech-stack.md)에서 볼 수 있습니다.
 
+## 약속 장소를 고르는 기준
+
+1. **상권 중심을 찾습니다.** 수도권 역 638곳 중 278곳은 업소가 밀집한 지점을 도착점으로 씁니다. 종로3가역에서는 역에서 상권까지 걷는 약 3.9분도 예상 시간에 포함합니다.
+2. **경로 조회 대상을 줄입니다.** 자체 지하철 그래프에서 다익스트라 알고리즘으로 이동시간을 추정합니다. 4인 모임은 일반 역 후보 최대 10곳의 경로를 먼저 확인합니다.
+3. **개인별 이동 제한을 확인합니다.** 균형 추천의 첫 두 곳은 목적 적합도 50%, 평균 이동시간 25%, 최장·최단 이동시간 차이 25%로 평가합니다.
+
 ## 제출 산출물
 
 | 산출물 | 파일 |
 |---|---|
 | 통합 열람본 | [문서 검색과 도표](artifact/index.html) · [간트차트](artifact/WBS.html) (저장소를 내려받아 브라우저에서 열기) |
+| 데이터 관리 | [원본 수집, 적재 검증, 갱신과 삭제](artifact/DataManagement.md) |
+| 기술 설명서 | [공간 데이터, 추천 알고리즘, 비동기 처리와 실험 결과](artifact/TechnicalOverview.md) |
+| 성능 검증 | [중간점 비교, 카카오 실측과 병렬 조회 실험](artifact/Performance.md) |
+| 추천 엔진 | [공간 데이터 처리와 추천 점수 계산 사례](artifact/RecommendationEngine.md) |
 | 요구사항 정의서 | [artifact/Requirements.md](artifact/Requirements.md) |
 | UseCase Diagram | [artifact/UseCase.md](artifact/UseCase.md) |
 | WBS | [artifact/WBS.md](artifact/WBS.md) |
@@ -61,7 +73,7 @@
 | API 설계서 | [artifact/API.md](artifact/API.md) |
 | Class Diagram | [artifact/ClassDiagram.md](artifact/ClassDiagram.md) |
 | 화면 정의서 | [artifact/Screens.md](artifact/Screens.md) |
-| 발표 자료 | `artifact/랑데부_08조_발표.pptx` |
+| 발표 자료 | [25장 발표 자료와 발표자 노트](artifact/랑데부_08조_발표.pptx) |
 | 시연영상 시나리오 | [artifact/시연영상_시나리오.md](artifact/시연영상_시나리오.md) |
 
 ## 실행

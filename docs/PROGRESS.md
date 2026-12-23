@@ -3,7 +3,7 @@
 > **처음 보는 사람·다른 PC·AI 도구(Codex, Claude)는 이 문서부터 읽는다.** 지금의 목표, 어디까지 됐는지, 진행 중인 작업, 다음 할 일을 한 장으로 둔다.
 > 작업 단위가 끝날 때마다 이 문서를 고친다. 날짜별 자세한 기록은 [WORKLOG.md](WORKLOG.md), 결정 근거는 [stage1-decisions.md](stage1-decisions.md), 설계 기준은 [명세서 v2.5](MeetPoint_spec_v2.5.md), 수정 요구·개선 과정 전체는 [REVISION-HISTORY.md](REVISION-HISTORY.md).
 
-마지막 갱신: 2026-12-22
+마지막 갱신: 2026-12-23
 
 ---
 
@@ -69,7 +69,8 @@
 
 - 산출물 도표 재배치 완료. ERD 전체 구성도는 `artifact/erd-overview.svg`에 있으며 테이블 변경 시 상세 ERD와 함께 갱신한다.
 
-- [산출물 열람본](../artifact/index.html)에서 9종 문서를 검색하고 간트차트를 열 수 있다. 원본 변경 후 `tools/docs/build_reader.py`로 다시 생성한다.
+- [기술 설명서](../artifact/TechnicalOverview.md), [데이터 관리](../artifact/DataManagement.md), [추천 엔진](../artifact/RecommendationEngine.md), [성능 검증](../artifact/Performance.md)과 발표 자료 25장을 정리했다.
+- [산출물 열람본](../artifact/index.html)에서 13종 문서를 검색하고 간트차트를 열 수 있다. 원본 변경 후 `tools/docs/build_reader.py`로 다시 생성한다.
 
 - 제출용 [HTML 간트차트](../artifact/WBS.html) 작성 완료. WBS 표를 변경하면 HTML 데이터도 함께 갱신한다.
 

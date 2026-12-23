@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="502" viewBox="0 0 640 502" role="img" aria-labelledby="title desc" font-family="Apple SD Gothic Neo,Malgun Gothic,sans-serif">
+<title id="title">종로3가역과 보정한 상권 중심</title>
+<desc id="desc">상권 중심은 역 중심에서 서쪽으로 약 225m, 북쪽으로 약 18m 떨어져 있다. 한 칸은 100m이고 두 원의 반경은 각 500m다.</desc>
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse" x="11" y="30"><path d="M32 0H0V32" fill="none" stroke="#d2dbee" stroke-width="1.3"/></pattern></defs>
+<rect width="640" height="502" fill="white"/>
+<g fill="#1a2b47" font-weight="700"><text x="20" y="31" font-size="20">종로3가역에서 상권 중심까지</text><text x="619" y="30" font-size="15" text-anchor="end">한 칸 100m</text></g>
+<rect x="20" y="54" width="600" height="370" fill="#f8fafc"/>
+<rect x="20" y="54" width="600" height="370" fill="url(#grid)"/>
+<circle cx="355.12" cy="243.91" r="160" fill="#ed3d81" fill-opacity=".055" stroke="#bc366e" stroke-width="2" stroke-dasharray="6 5"/>
+<circle cx="283" cy="238" r="160" fill="#7744d8" fill-opacity=".085" stroke="#6036bb" stroke-width="2.5"/>
+<path d="M283 238L355.12 243.91" stroke="#192a47" stroke-width="3"/>
+<path d="M283 238L218 174H131" fill="none" stroke="#6036bb" stroke-width="2"/>
+<path d="M355 244L426 308H510" fill="none" stroke="#bc366e" stroke-width="2"/>
+<g font-size="18" font-weight="700">
+<text x="130" y="164" fill="#5423aa">상권 중심</text><text x="425" y="331" fill="#9f204f">종로3가역</text>
+<text x="319" y="219" fill="#152136" text-anchor="middle">226m</text></g>
+<circle cx="283" cy="238" r="8" fill="#6134c6" stroke="#fff" stroke-width="2"/><circle cx="355.12" cy="243.91" r="8" fill="#cb246f" stroke="white" stroke-width="2"/>
+<g fill="#354763" font-size="15"><text x="320" y="454" text-anchor="middle">두 원의 반경은 각각 500m입니다. 실선은 보정 후, 점선은 보정 전입니다.</text>
+<text x="320" y="481" text-anchor="middle">두 지점의 좌표를 평면에 표시했습니다. 도보 약 3.9분은 직선거리로 추정한 값입니다.</text></g>
+</svg>
