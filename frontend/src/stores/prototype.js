@@ -13,9 +13,11 @@ import { OTHER_PURPOSE, OTHER_PURPOSE_FALLBACK } from '@/config/purposes'
 let currentToken = { cancelled: false }
 
 const DRAFT_KEY = 'meetpoint.prototype.draft'
+const DRAFT_VERSION = 2 // 2: 기본 최대 이동시간 120분 (D-111)
+const OLD_DEFAULT_LIMIT = 45
 export const MIN_PARTICIPANTS = 2
 export const MAX_PARTICIPANTS = 8
-export const DEFAULT_LIMIT = 45 // D-52: 60분이면 서울 안 거의 모든 후보가 통과해 제한이 의미 없음
+export const DEFAULT_LIMIT = 120 // D-111: 모임 참여 창과 같은 기본값 (이전 45분, D-52)
 
 function emptyParticipant(index) {
   return {
@@ -45,6 +47,8 @@ function loadDraft() {
     d.participants = d.participants.map((p) => ({
       ...emptyParticipant(0),
       ...p,
+      // 이전 초안의 45분은 고른 값이 아니라 예전 기본값일 때가 많아 새 기본값으로 바꾼다
+      ...(d.version !== DRAFT_VERSION && Number(p.maxTravelMinutes) === OLD_DEFAULT_LIMIT && { maxTravelMinutes: DEFAULT_LIMIT }),
       origin: draftOrigin(p.origin),
       legacyStationId: p.origin ? undefined : p.stationId, // 이전 초안 형식 (역 id)
       stationId: undefined,
@@ -162,6 +166,7 @@ export const usePrototypeStore = defineStore('prototype', {
     },
     persist() {
       saveDraft({
+        version: DRAFT_VERSION,
         purpose: this.purpose === OTHER_PURPOSE ? null : this.purpose,
         participants: this.participants.map((p) => ({ ...p, origin: draftOrigin(p.origin) })),
       })

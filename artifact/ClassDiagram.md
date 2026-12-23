@@ -106,7 +106,7 @@ classDiagram
 | `departure` | DepartureController | DepartureService | DepartureRepository | 귀가 마감, 사람별 출발 시각 |
 | `recommendation` | PrototypeRecommendationController | PrototypeRecommendationService, RecommendationJobService | RecommendationHistoryRepository | 만남 장소 추천 (비동기 작업) |
 | `location` | LocationController | LocationSearchService, NearbyPlaceService, PlacePhotoService | KakaoPlaceSearchClient | 출발지 검색, 주변 가게 |
-| `transit` | – | – | SubwayGraph, KakaoTransitRouteClient | 지하철 그래프, 대중교통 경로 |
+| `transit` | – | – | SubwayGraph, BusNetwork, KakaoTransitRouteClient | 지하철 그래프, 버스 노선망, 대중교통 경로 |
 | `area` | – | – | StationDataRepository | 역·상권 데이터 (메모리 캐시) |
 | `purpose` · `ai` | AreaStoryController | PurposeInterpreter, ConditionAgent, AreaStoryWriter | SpringAiPurposeLlm | 생성형 AI 기능 |
 | `common` | GlobalExceptionHandler | RateLimiter, KakaoQuota | KakaoHttp | 보안, 예외, 카카오 공통 |
@@ -575,6 +575,7 @@ classDiagram
 | 3. 시간 추정 | `Origins`, `SubwayGraph` | 접근 역을 찾고 탑승·환승 시간을 구한다. |
 | 4. 후보 축소 | `PrototypeRecommendationService`, `RecommendationRules` | 상권 점수와 추정 시간을 적용해 경로를 조회할 후보를 고른다. |
 | 5. 균형 평가 | `BalancedRanking` | 이동 제한을 통과한 후보의 목적 점수와 개인별 시간을 비교한다. |
+| 한도 부족 시 | `GraphRoutes`, `TransitSearch` | 카카오 경로 대신 버스와 지하철 노선으로 예상 시간을 계산한다. |
 
 [추천 엔진 설계서](RecommendationEngine.md)에 단계별 계산과 입력값이 있다.
 
@@ -660,7 +661,7 @@ classDiagram
 
 ![PrototypeRecommendationService · RecommendationRules · BalancedRanking](diagrams/class-09-1.svg)
 
-![BenefitEvaluator · Subpurpose](diagrams/class-09-2.svg)
+![GraphRoutes · TransitSearch · BenefitEvaluator · Subpurpose](diagrams/class-09-2.svg)
 
 </details>
 
@@ -691,6 +692,14 @@ classDiagram
         +select(passed, times, ...) List
         균형 추천 최대 5곳 (V21 balanced_rank)
     }
+    class GraphRoutes {
+        +route(data, from, to) Route
+    }
+    class TransitSearch {
+        MAX_RIDES = 4
+        ~from(data, lat, lng) TransitSearch
+        ~to(destination, maxTransfers) Arrival
+    }
     class BenefitEvaluator {
         +evaluate(...)
         이곳을 선택하면 이점
@@ -710,6 +719,10 @@ classDiagram
     PrototypeRecommendationService --> KakaoQuota
     PrototypeRecommendationService ..> RecommendationRules
     PrototypeRecommendationService ..> BalancedRanking
+    PrototypeRecommendationService ..> GraphRoutes : 한도 부족 시
+    PrototypeRecommendationService ..> TransitSearch : 한도 부족 시
+    GraphRoutes ..> TransitSearch
+    TransitSearch --> BusNetwork
     PrototypeRecommendationService ..> BenefitEvaluator
     PrototypeRecommendationService ..> Subpurpose
 ```
@@ -729,7 +742,7 @@ classDiagram
 
 ![StationDataRepository · StationData · StationArea](diagrams/class-10-1.svg)
 
-![SubwayGraph](diagrams/class-10-2.svg)
+![SubwayGraph · BusNetwork](diagrams/class-10-2.svg)
 
 </details>
 
@@ -747,6 +760,7 @@ classDiagram
     class StationData {
         <<record>>
         SubwayGraph graph
+        BusNetwork bus
         Map areas
         +area(id) StationArea
         +profile(id) DistrictProfile
@@ -764,8 +778,15 @@ classDiagram
         +version() String
         +reachFrom(originGroupId) Map
     }
+    class BusNetwork {
+        +stops() List
+        +routes() List
+        +callsAt(stop) List
+        +near(lat, lon, maxMeters, distance) List
+    }
     StationDataRepository ..> StationData
     StationData *-- SubwayGraph
+    StationData *-- BusNetwork
     StationData *-- StationArea
 ```
 

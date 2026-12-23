@@ -189,7 +189,7 @@ for key,(title,rows) in flows.items():
     save('flow-'+key+'.svg',y+46,title)
 
 # 서로 다른 두 프로젝트가 합쳐지고 배포와 제출 준비가 병행된 경로
-heading('랑데부 프로젝트 전체 흐름','2026.11.18 – 12.23')
+heading('랑데부 프로젝트 전체 흐름','2026.11.18 – 12.24')
 def stage(x,y,w,title,detail,bg=pale,fg=blue):
     rect(x,y,w,78,bg,13)
     text(x+w/2,y+25,title,19,fg,700,'middle')
