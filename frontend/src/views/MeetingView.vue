@@ -467,6 +467,8 @@ const progressItems = computed(() =>
 )
 const list = computed(() => recommendationList(job.value?.result))
 const cards = computed(() => list.value.cards)
+// 카카오 경로 한도가 차서 예상 시간으로 추천한 결과 (D-109, D-110)
+const estimatedNotice = computed(() => job.value?.result?.warnings?.find((w) => w.code === 'TRAVEL_ESTIMATED')?.message)
 
 // ------------------------------------------------------------ 투표·확정 (D-54)
 // 가장 최근 추천이 끝났을 때만 고를 수 있다 (서버도 같은 조건을 확인)
@@ -881,6 +883,7 @@ onBeforeUnmount(() => {
       </div>
       <BaseButton v-if="cards.length && confirmed?.fromLatestRecommendation" :aria-expanded="String(!folded)" @click="candidatesOpen = !candidatesOpen">
         {{ folded ? '후보와 이동 경로 보기' : '후보 접기' }}</BaseButton>
+      <BaseAlert v-if="estimatedNotice && cards.length && !folded" tone="warning" title="이동시간은 예상 시간이에요.">{{ estimatedNotice }}</BaseAlert>
       <RecommendationResults v-if="cards.length && !folded" :key="job.jobId" :cards="cards"
         :balanced="list.balanced"
         :purpose="purposeText" :purpose-code="job.result.subpurposeCode" :data-as-of="job.result.versions?.dataAsOf"

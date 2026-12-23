@@ -13,10 +13,13 @@ import com.example.meetpoint.meeting.MeetingRepository.Participant;
 import com.example.meetpoint.recommendation.RecommendationJobService;
 import com.example.meetpoint.transit.client.TransitRouteClient;
 import com.example.meetpoint.transit.client.TransitRouteClient.RouteResult;
+import com.example.meetpoint.transit.graph.SubwayGraph;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -96,5 +99,38 @@ class TravelTimesTest {
         assertThat(r.byParticipant().get(10L).estimated()).isTrue();
         assertThat(r.byParticipant().get(11L).status()).isEqualTo(TravelTimes.Status.ROUTE_FAILED);
         assertThat(calls.get()).isZero();
+    }
+
+    /** D-109: 한도가 차면 지금 출발지에서 노선망 추정으로 채우고, 5분 뒤 다시 조회해 실제 시간으로 돌아온다. */
+    @Test
+    void 한도가_차면_지하철_추정으로_채우고_풀리면_실제로_돌아온다() {
+        StationArea a = new StationArea("SGA", "출발", List.of("1호선"), 37.55, 126.90, "서울특별시", Map.of());
+        StationArea b = new StationArea(STATION, "홍대입구", List.of("1호선"), 37.55, 127.00, "서울특별시", Map.of());
+        SubwayGraph graph = new SubwayGraph(List.of(new SubwayGraph.Hub("A", "L1", "1호선", "출발", "SGA"),
+                new SubwayGraph.Hub("B", "L1", "1호선", "홍대입구", STATION)),
+                List.of(new SubwayGraph.EdgeRow("A", "B", 20, false)), "test");
+        when(stations.get()).thenReturn(new StationData(graph, Map.of("SGA", a, STATION, b), "서울", "", "test"));
+        AtomicBoolean spent = new AtomicBoolean(true);
+        TransitRouteClient limited = (fromLat, fromLon, toLat, toLon) -> spent.get()
+                ? RouteResult.fail(TransitRouteClient.Status.QUOTA_EXCEEDED, "한도") : RouteResult.ok(31, 0, 0);
+        Clock clock = mock(Clock.class);
+        Instant now = Instant.parse("2026-12-23T14:58:00Z");
+        when(clock.instant()).thenReturn(now);
+        TravelTimes t = new TravelTimes(jobs, repo, stations, () -> limited, false, clock);
+        List<Participant> ps = List.of(person(10, "가영", 1), person(11, "나영", 1));
+        Map<Long, Location> locs = Map.of(10L, new Location(37.55, 126.90, 1),
+                11L, new Location(35.10, 129.00, 1));   // 나영은 추천 범위 밖
+
+        TravelTimes.Lookup r = lookup(t, ps, locs);
+        assertThat(r.source()).isEqualTo(TravelTimes.Source.ESTIMATE);
+        assertThat(r.routeCalls()).isZero();
+        assertThat(r.byParticipant().get(10L)).isEqualTo(new TravelTimes.Travel(TravelTimes.Status.OK, 23, true));   // 대기 3 + 탑승 20
+        assertThat(r.byParticipant().get(11L).status()).isEqualTo(TravelTimes.Status.ROUTE_FAILED);
+
+        spent.set(false);
+        when(clock.instant()).thenReturn(now.plus(TravelTimes.FAILURE_TTL).plusSeconds(1));
+        TravelTimes.Lookup back = lookup(t, List.of(person(10, "가영", 1)), locs);
+        assertThat(back.source()).isEqualTo(TravelTimes.Source.ROUTE);
+        assertThat(back.byParticipant().get(10L)).isEqualTo(new TravelTimes.Travel(TravelTimes.Status.OK, 31, false));
     }
 }

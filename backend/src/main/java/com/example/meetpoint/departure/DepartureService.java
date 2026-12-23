@@ -194,9 +194,7 @@ public class DepartureService {
             return null;
         }
         ArrivalPoint walk = WalkCourses.confirmedArrival(c.stationGroupId(), c.stationName());
-        StationArea to = walk == null ? station : new StationArea(station.id(), station.name(), station.lines(),
-                station.lat(), station.lon(), station.address(), station.metrics(), walk.lat(), walk.lng(),
-                Origins.walkMinutes(StationArea.distanceMeters(station.lat(), station.lon(), walk.lat(), walk.lng())));
+        StationArea to = TravelTimes.arrival(station, c.stationName());
         Map<Long, Location> locations = meetingRepo.locations(m.id());
         // "늦어도 이때 출발하세요"와 같은 시간을 보인다. 시간이 정해지기 전에는 카카오를 부르지 않고 추정값만 쓴다
         Map<Long, Travel> times = Map.of();

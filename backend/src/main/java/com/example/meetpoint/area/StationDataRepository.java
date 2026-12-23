@@ -3,6 +3,7 @@ package com.example.meetpoint.area;
 import com.example.meetpoint.common.exception.BusinessException;
 import com.example.meetpoint.common.exception.ErrorCode;
 import com.example.meetpoint.recommendation.RecommendationProperties;
+import com.example.meetpoint.transit.graph.BusNetwork;
 import com.example.meetpoint.transit.graph.SubwayGraph;
 import java.util.HashMap;
 import java.util.List;
@@ -16,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * station_group / transit_hub / subway_edge / station_area_metric 을 읽어 메모리에 둔다 (Python 이 적재, Spring 은 읽기만).
+ * station_group / transit_hub / subway_edge / station_area_metric / bus_stop / bus_route 를 읽어 메모리에 둔다 (Python 이 적재, Spring 은 읽기만).
  * 처음 요청 때 한 번 읽는다. 데이터를 다시 적재하면 백엔드를 재시작한다.
  */
 @Component
@@ -127,9 +128,28 @@ public class StationDataRepository {
                     profiles.put(rs.getString(1), new DistrictProfile(plain(displayDistrictName(rs.getString(2))), plain(rs.getString(3)),
                             purposes(rs.getString(4)).stream().map(StationDataRepository::plain).toList()));
                 });
-        log.info("Station data loaded: graph={}, hubs={}, edges={}, areas={}, areasWithMetrics={}, districtProfiles={}",
-                version, hubs.size(), edges.size(), areas.size(), metrics.size(), profiles.size());
-        return new StationData(graph, Map.copyOf(areas), props.region(), meta[0], meta[1], Map.copyOf(profiles));
+        BusNetwork bus = loadBus(jdbc);
+        log.info("Station data loaded: graph={}, hubs={}, edges={}, areas={}, areasWithMetrics={}, districtProfiles={}, "
+                        + "busStops={}, busRoutes={}", version, hubs.size(), edges.size(), areas.size(), metrics.size(),
+                profiles.size(), bus.stops().size(), bus.routes().size());
+        if (bus.isEmpty()) {
+            log.warn("Bus network is empty: estimates use the subway only (python -m pipeline.db.load_stage1)");
+        }
+        return new StationData(graph, Map.copyOf(areas), props.region(), meta[0], meta[1], Map.copyOf(profiles), bus);
+    }
+
+    private static BusNetwork loadBus(JdbcTemplate jdbc) {
+        List<BusNetwork.Stop> stops = jdbc.query("SELECT name, lat, lon FROM bus_stop ORDER BY id",
+                (rs, i) -> new BusNetwork.Stop(rs.getString(1), rs.getDouble(2), rs.getDouble(3)));
+        List<BusNetwork.Route> routes = jdbc.query(
+                "SELECT name, wait_minutes, stop_ids, offset_tenths FROM bus_route ORDER BY id",
+                (rs, i) -> new BusNetwork.Route(rs.getString(1), rs.getDouble(2),
+                        ints(rs.getArray(3)), ints(rs.getArray(4))));
+        return new BusNetwork(stops, routes);
+    }
+
+    private static int[] ints(java.sql.Array a) throws java.sql.SQLException {
+        return java.util.Arrays.stream((Integer[]) a.getArray()).mapToInt(Integer::intValue).toArray();
     }
 
     private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();

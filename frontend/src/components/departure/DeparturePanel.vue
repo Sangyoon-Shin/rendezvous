@@ -50,6 +50,7 @@ watch(() => props.meeting, () => {
 }, { immediate: true })
 
 const rows = computed(() => data.value?.rows ?? [])
+const estimated = computed(() => rows.value.some((r) => r.status === 'OK' && r.estimated))
 </script>
 
 <template>
@@ -72,6 +73,8 @@ const rows = computed(() => data.value?.rows ?? [])
         </span>
       </li>
     </ul>
+    <!-- 추정은 실제보다 짧을 수 있어 늦지 않게 알린다 (D-109) -->
+    <p v-if="data?.ready && estimated" class="muted small">'약'은 노선 정보로 계산한 예상 시간이라 실제보다 짧을 수 있어요. 조금 더 일찍 출발해 주세요.</p>
   </BasePanel>
 </template>
 

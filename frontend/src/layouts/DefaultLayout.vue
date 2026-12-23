@@ -89,9 +89,9 @@ async function signOut() {
       </BaseAlert>
       <RouterView />
 
-      <!-- 바닥: 지도 데이터 출처만 (평가 · 상태 도구는 주소로 연다, 사용법 다시 보기는 마이페이지) -->
+      <!-- 바닥: 지도와 버스 노선 데이터 출처만 (서울 노선 정보는 출처 표시 조건, D-110. 평가 · 상태 도구는 주소로 연다, 사용법 다시 보기는 마이페이지) -->
       <footer class="app__footer">
-        <span>지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>, 카카오</span>
+        <span>지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>, 카카오, 버스 노선 서울특별시, 경기도, 인천광역시</span>
       </footer>
     </main>
 
