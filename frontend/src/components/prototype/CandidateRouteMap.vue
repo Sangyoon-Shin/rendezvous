@@ -467,7 +467,9 @@ function renderMap() {
     const bounds = new sdk.LatLngBounds()
     for (const point of locations.values()) bounds.extend(position(point))
     // 모두의 출발지와 도착점이 한눈에 보이는 배율 그대로 둔다 (12-22 상윤: 자동 확대는 뺌)
-    map.setBounds(bounds, 120, 56, 40, 56)
+    // 폰 지도는 작아서 여백을 줄여야 경로가 보일 만큼 가까워진다 (12-23)
+    if (map.getNode().clientWidth < 480) map.setBounds(bounds, 92, 44, 28, 44)
+    else map.setBounds(bounds, 80, 56, 36, 56)
   }
 }
 
@@ -641,7 +643,7 @@ onBeforeUnmount(() => {
   color: var(--color-text-subtle, #8a8199); cursor: pointer;
 }
 .map {
-  height: clamp(320px, 45vw, 440px);
+  height: clamp(320px, 45vw, 500px);
   background: var(--color-surface);
   overflow: hidden;
   border-radius: 20px;
@@ -663,6 +665,10 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 8px;
+}
+/* 컴퓨터에서는 다섯 명까지 한 줄에 놓는다 (12-23) */
+@media (min-width: 1000px) {
+  .route-list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 }
 .route-item {
   font: inherit;
