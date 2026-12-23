@@ -146,15 +146,55 @@ class PurposeInterpreterTest {
         assertThat(inTheme.keyword()).isEqualTo("볼링");
     }
 
+    /** 검색어가 같은 목적의 다른 테마 낱말이면 그 테마로 옮긴다 (D-108). 예전에는 "마라탕"이 "한정식"으로 바뀌었다. */
+    @Test
+    void llmKeywordOfSiblingThemeMovesTheme() {
+        Interpretation spicy = withLlm(new PurposeLlm.Answer("DINING_MEAL", "korean", "마라탕"))
+                .interpret("매운 거 먹고 싶어", Subpurpose.SOCIAL_GENERAL);
+        assertThat(spicy.theme().code()).isEqualTo("chinese");
+        assertThat(spicy.keyword()).isEqualTo("마라탕");
+        // 기본 목적이 다른 테마로는 옮기지 않는다
+        Interpretation other = withLlm(new PurposeLlm.Answer("SOCIAL_GENERAL", "sports", "마라탕"))
+                .interpret("몸 풀고 싶어", Subpurpose.SOCIAL_GENERAL);
+        assertThat(other.theme().code()).isEqualTo("sports");
+        assertThat(other.keyword()).isEqualTo("당구");
+        // 사전에 없는 음식은 AI 검색어 그대로, 검색어가 없으면 테마의 대표 낱말
+        assertThat(withLlm(new PurposeLlm.Answer("DINING_MEAL", "korean", "감자탕"))
+                .interpret("뜨끈한 국물", Subpurpose.SOCIAL_GENERAL).keyword()).isEqualTo("감자탕");
+        assertThat(withLlm(new PurposeLlm.Answer("DINING_MEAL", "korean", null))
+                .interpret("엄마 손맛", Subpurpose.SOCIAL_GENERAL).keyword()).isEqualTo("한식");
+        // 테마를 비워 두어도 검색어가 사전 낱말이면 그 테마로
+        Interpretation park = withLlm(new PurposeLlm.Answer("SOCIAL_GENERAL", null, "산책"))
+                .interpret("바람 쐬고 싶다", Subpurpose.SOCIAL_GENERAL);
+        assertThat(park.theme().code()).isEqualTo("walk");
+        assertThat(park.keyword()).isEqualTo("공원");
+    }
+
+    /** "게임"만으로는 PC방인지 보드게임인지 알 수 없어 AI 에 맡긴다 (D-108). */
+    @Test
+    void plainGameIsLeftToLlm() {
+        Interpretation i = withLlm(new PurposeLlm.Answer("HOBBY_BOARDGAME", "activity", "방탈출"))
+                .interpret("머리 쓰는 게임 하고 싶어", Subpurpose.SOCIAL_GENERAL);
+        assertThat(i.source()).isEqualTo(Source.LLM);
+        assertThat(i.purpose()).isEqualTo(Subpurpose.HOBBY_BOARDGAME);
+        assertThat(dict("보드게임 하자").theme().code()).isEqualTo("activity");
+    }
+
     @Test
     void llmKeywordOnlyKeepsSelectedPurposeWithThatKeyword() {
-        Interpretation i = withLlm(new PurposeLlm.Answer(null, null, "독서실"))
-                .interpret("조용히 책 읽을 곳", Subpurpose.CAFE_TALK);
+        Interpretation i = withLlm(new PurposeLlm.Answer(null, null, "만화방"))
+                .interpret("만화 보면서 쉴 곳", Subpurpose.CAFE_TALK);
         assertThat(i.source()).isEqualTo(Source.LLM);
         assertThat(i.purpose()).isEqualTo(Subpurpose.CAFE_TALK);
         assertThat(i.theme()).isNull();
-        assertThat(i.keyword()).isEqualTo("독서실");
-        assertThat(i.message()).isEqualTo("카페, 대화 기준으로 고르고 '독서실'로 가게를 찾을게요.");
+        assertThat(i.keyword()).isEqualTo("만화방");
+        assertThat(i.message()).isEqualTo("카페, 대화 기준으로 고르고 '만화방'으로 가게를 찾을게요.");
+        // 검색어가 사전 낱말이면 고른 목적은 그대로 두고 그 업종 테마만 더한다 (D-108)
+        Interpretation study = withLlm(new PurposeLlm.Answer(null, null, "독서실"))
+                .interpret("조용히 책 읽을 곳", Subpurpose.CAFE_TALK);
+        assertThat(study.purpose()).isEqualTo(Subpurpose.CAFE_TALK);
+        assertThat(study.theme().code()).isEqualTo("study");
+        assertThat(study.keyword()).isEqualTo("독서실");
         assertThat(withLlm(new PurposeLlm.Answer(null, null, null)).interpret("아무 말", Subpurpose.CAFE_TALK)
                 .source()).isEqualTo(Source.FALLBACK);
     }

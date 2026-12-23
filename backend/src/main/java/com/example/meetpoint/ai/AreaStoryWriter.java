@@ -52,6 +52,8 @@ public class AreaStoryWriter {
     private static final Logger log = LoggerFactory.getLogger(AreaStoryWriter.class);
     static final int MAX_STORY = 220;
     static final int MAX_TAGS = 5;
+    /** 화면 요청 제한(10초)을 넘겨 기다리지 않는다 */
+    private static final long MAX_WAIT_MS = 10_000;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final ExecutorService CALLS = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -117,7 +119,7 @@ public class AreaStoryWriter {
             }
         }, CALLS);
         try {
-            AreaStory made = clean(p.name(), call.get(props.timeoutMs() * 2L, TimeUnit.MILLISECONDS), p.description());
+            AreaStory made = clean(p.name(), call.get(Math.min(props.timeoutMs() * 2L, MAX_WAIT_MS), TimeUnit.MILLISECONDS), p.description());
             if (made == null) {
                 return Optional.of(fallback);
             }

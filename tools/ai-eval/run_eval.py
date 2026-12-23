@@ -74,6 +74,12 @@ def matches(expected, actual):
     return actual in expected if isinstance(expected, list) else actual == expected
 
 
+def accepted(want, got):
+    """W-6 accept 한 줄: 적힌 칸만 비교한다."""
+    actual = {"purpose": got["purpose"], "theme": got["themeCode"], "keyword": got["keyword"]}
+    return all(matches(v, actual[k]) for k, v in want.items())
+
+
 # W-7.2: 평가 모임의 후보 날짜. 요일 토큰은 오늘+2일 이후 첫 그 요일 (실행 날짜와 관계없이 같은 모양)
 WEEKDAY = {"MON": 0, "TUE": 1, "WED": 2, "THU": 3, "FRI": 4, "SAT": 5, "SUN": 6}
 CANDIDATES = ("FRI", "SAT", "SUN", "WED")
@@ -209,12 +215,12 @@ def run_purpose(base, tail, runs, only):
             else:
                 source = p["source"]
                 if "accept" in case:
-                    ok = any(p["purpose"] == a["purpose"] and a.get("theme") in (None, p["themeCode"]) for a in case["accept"])
+                    ok = any(accepted(a, p) for a in case["accept"])
                     want = case["accept"]
                 else:
                     ok = matches(case["purpose"], p["purpose"])
                     want = case["purpose"]
-                why = "" if ok else f"purpose={p['purpose']} theme={p['themeCode']} (기대 {want})"
+                why = "" if ok else f"purpose={p['purpose']} theme={p['themeCode']} keyword={p['keyword']} source={source} (기대 {want})"
             rows.append({"suite": "purpose", "id": case["id"], "group": "목적 해석", "text": case["text"], "run": r + 1,
                          "ok": ok, "why": why, "ms": ms, "source": source, **info})
             mark = "O" if ok else "X"

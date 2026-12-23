@@ -46,14 +46,15 @@ public class CustomPurposeDictionary {
      * @param weight        순위 A 에서 테마 백분위 비중 (없으면 0.5) [가설]
      * @param metricLabel   지표 이름 (없으면 "반경 500m {label}")
      * @param noun          검색 결과를 세는 말 (없으면 "가게"). 예: 공원은 "장소"
+     * @param when          AI 가 이 테마를 고를 때 보는 설명 (D-108). 사전 찾기에는 쓰지 않는다
      */
     public record Theme(String code, String label, Subpurpose base, boolean storeBasis, List<String> small,
                         List<String> keywords, String searchKeyword, Integer searchRadius, Double weight,
-                        String metricLabel, String noun) {
+                        String metricLabel, String noun, String when) {
 
         public Theme(String code, String label, Subpurpose base, boolean storeBasis, List<String> small,
                      List<String> keywords) {
-            this(code, label, base, storeBasis, small, keywords, null, null, null, null, null);
+            this(code, label, base, storeBasis, small, keywords, null, null, null, null, null, null);
         }
 
         /** 카카오 장소 검색어: 테마에 정한 말이 있으면 그것, 없으면 맞은 낱말 */
@@ -104,6 +105,7 @@ public class CustomPurposeDictionary {
     private final String version;
     private final List<String> negations;
     private final Map<Subpurpose, List<String>> purposeWords;
+    private final Map<Subpurpose, String> purposeWhen = new EnumMap<>(Subpurpose.class);
     private final Map<String, Theme> themes;
     private final Set<String> fallbackThemes = new java.util.HashSet<>();
 
@@ -120,6 +122,10 @@ public class CustomPurposeDictionary {
             List<String> words = new ArrayList<>();
             root.path("purposeWords").path(p.name()).forEach(n -> words.add(normalize(n.asString())));
             purposeWords.put(p, List.copyOf(words));
+            String when = optText(root.path("purposeWhen"), p.name());
+            if (when != null) {
+                purposeWhen.put(p, when);
+            }
         }
         themes = new LinkedHashMap<>();
         for (JsonNode t : root.path("themes")) {
@@ -132,7 +138,7 @@ public class CustomPurposeDictionary {
                     List.copyOf(small), List.copyOf(keywords), optText(t, "searchKeyword"),
                     t.hasNonNull("searchRadius") ? t.get("searchRadius").asInt() : null,
                     t.hasNonNull("weight") ? t.get("weight").asDouble() : null,
-                    optText(t, "metricLabel"), optText(t, "noun"));
+                    optText(t, "metricLabel"), optText(t, "noun"), optText(t, "when"));
             themes.put(theme.code(), theme);
             if (t.path("fallback").asBoolean(false)) {
                 fallbackThemes.add(theme.code());
@@ -161,6 +167,11 @@ public class CustomPurposeDictionary {
 
     public List<Theme> themes() {
         return List.copyOf(themes.values());
+    }
+
+    /** AI 가 이 목적을 고를 때 보는 설명 (D-108). 없으면 null. */
+    public String purposeWhen(Subpurpose purpose) {
+        return purposeWhen.get(purpose);
     }
 
     public Optional<Theme> theme(String code) {
