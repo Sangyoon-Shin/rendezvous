@@ -57,7 +57,7 @@ with zipfile.ZipFile(path) as deck:
     count = len(ET.fromstring(deck.read('ppt/presentation.xml')).findall('.//{*}sldId'))
     for i in range(1,count+1):
         title, *lines = paragraphs('slide', i)
-        notes = paragraphs('notesSlide',i)
+        notes = paragraphs('notesSlide', i) if f'ppt/notesSlides/notesSlide{i}.xml' in deck.namelist() else []
         if notes and notes[-1] == str(i):
             notes.pop()
         body += f'\n## {i:02}　{html.escape(title)}\n\n'
@@ -86,6 +86,9 @@ with zipfile.ZipFile(path) as deck:
             lines[start:start+len(values)] = [replacement]
         body += '\n'.join(s if s.startswith(('\n|','\n![')) else '- '+html.escape(s) for s in lines)
         notes = [s for s in notes if s != 'Notes']
+        if not notes:
+            body += '\n'
+            continue
         body += '\n\n> **발표자 노트**\n>\n> ' + '\n>\n> '.join(
             '**근거 자료**' if s=='Sources' else html.escape(s) for s in notes) + '\n'
 add('talk','발표 자료 · 읽기용',path,body)
