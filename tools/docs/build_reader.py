@@ -84,6 +84,11 @@ with zipfile.ZipFile(path) as deck:
             else:
                 replacement = ', '.join(values)
             lines[start:start+len(values)] = [replacement]
+        # 슬라이드에 표시된 YouTube 단축 주소를 열람본에서도 클릭할 수 있게 한다.
+        for line in lines[:]:
+            if re.fullmatch(r'https://youtu\.be/[A-Za-z0-9_-]{11}', line):
+                body += f'[YouTube에서 시연 영상 보기]({line})\n\n'
+                lines.remove(line)
         body += '\n'.join(s if s.startswith(('\n|','\n![')) else '- '+html.escape(s) for s in lines)
         notes = [s for s in notes if s != 'Notes']
         if not notes:
