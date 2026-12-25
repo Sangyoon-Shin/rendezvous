@@ -5,8 +5,7 @@
 **우리 언제, 어디서 만날까?** 링크 하나만 보내면 고민이 끝납니다.
 모두가 되는 시간을 찾고, 출발지와 모임 목적에 딱 맞는 장소를 추천해 드립니다.
 
-- **바로 써 보기:** https://rdv-ssafy.duckdns.org (서울, 경기, 인천 대중교통 기준)
-- **만든 사람들:** SSAFY 16기 8조 박천익, 신상윤
+- **만든 사람들:** 박천익, 신상윤
 
 [기술 설명서](artifact/TechnicalOverview.md) · [데이터 관리](artifact/DataManagement.md) · [추천 엔진](artifact/RecommendationEngine.md) · [성능 검증](artifact/Performance.md) · [발표 자료](artifact/랑데부_08조_발표.pptx)
 
